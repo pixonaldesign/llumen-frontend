@@ -2255,7 +2255,6 @@ export function CompactAssistantDemo() {
   const [briefingView, setBriefingView] = useHistoryParam<TopBarView>(VIEW_PARAM, 'briefing', parseTopBarView, leaveStudio)
   const [studioAskBar, setStudioAskBar] = useState<StudioAskBar | null>(null)
   /** The Briefing map fills the viewport: the page shader under it can't be seen. */
-  const [briefingMapFills, setBriefingMapFills] = useState(false)
   /** Picking a style from the palette also opens the view it styles. */
   const pickFindingsStyle = useCallback(
     (next: FindingsStyle) => {
@@ -3147,7 +3146,6 @@ export function CompactAssistantDemo() {
         onViewChange={setBriefingView}
         onStudioAskBarChange={setStudioAskBar}
         covered={pageCovered}
-        onMapFillsView={setBriefingMapFills}
       />
     ) : landingVariant === 'briefing-2' ? (
       <Briefing2Landing
@@ -3188,7 +3186,7 @@ export function CompactAssistantDemo() {
       >
         <div className={styles.demoPageShader} aria-hidden>
           <MeshGradient
-            speed={open || storyActive || inStudio || pageCovered || briefingMapFills ? 0 : 0.4}
+            speed={0}
             scale={1}
             distortion={0.09}
             swirl={0}
