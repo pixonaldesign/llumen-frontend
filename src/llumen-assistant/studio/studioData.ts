@@ -26,6 +26,7 @@ export type StudioPage =
   | 'workflows'
   | 'members'
   | 'apps'
+  | 'context'
 
 export type StatusTone = 'positive' | 'warning' | 'negative' | 'neutral' | 'brand' | 'muted'
 
@@ -62,10 +63,45 @@ export type StudioAsset = {
   type: string
   status: string
   updated: string
-  image: string
+  /** A pre-rendered thumbnail; assets drawn live from `STUDIO_ASSET_VISUALS` leave it out. */
+  image?: string
+  /** The data source it reads; defaults to its category's source (`assetSource`). */
+  source?: string
+}
+
+export type AgentStatus = 'Active' | 'Inactive'
+
+/** Where each category's assets read from; categories that build their own data (filters, text, analysis) have none. */
+const CATEGORY_SOURCE: Record<string, string> = {
+  Traffic: 'ITC traffic sensors',
+  Mobility: 'Bus network (GTFS)',
+  Operations: 'Service requests',
+  Safety: 'Incident reports',
+  Environment: 'Air quality stations',
+  Monitoring: 'Air quality stations',
+  Emissions: 'Emissions inventory',
+  'Net-Zero': 'Emissions inventory',
+  Energy: 'Energy meters',
+  Groundwater: 'Groundwater wells',
+  'Water Quality': 'Groundwater wells',
+  Biodiversity: 'Species surveys',
+  'Real Estate': 'Property transactions',
+}
+
+export const NO_SOURCE = 'None'
+
+export function assetSource(asset: StudioAsset) {
+  return asset.source ?? CATEGORY_SOURCE[asset.category] ?? NO_SOURCE
+}
+
+/** The monitoring agent runs while the asset is in use and has a source to watch. */
+export function assetAgentStatus(asset: StudioAsset): AgentStatus {
+  return asset.status !== 'Inactive' && assetSource(asset) !== NO_SOURCE ? 'Active' : 'Inactive'
 }
 
 const asset = (slug: string) => `${b}/asset-${slug}.png`
+
+const stagingMap = (slug: string) => `${b}/staging/map-${slug}.jpg`
 
 export const STUDIO_ASSETS: StudioAsset[] = [
   {
@@ -207,6 +243,321 @@ export const STUDIO_ASSETS: StudioAsset[] = [
     status: 'Inactive',
     updated: '1 week ago',
     image: asset('fuel-consumption'),
+  },
+  {
+    id: 'worst-sections',
+    title: 'Worst sections',
+    description: 'The five sections with the most delay in each simulated scenario',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Active',
+    updated: '10 min ago',
+  },
+  {
+    id: 'scenario-summary',
+    title: 'Scenario summary',
+    description: 'Network speed, delay and gridlock for each simulated scenario',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Active',
+    updated: '12 min ago',
+  },
+  {
+    id: 'model-properties',
+    title: 'About this model',
+    description: 'Package, version and coordinate system of the KAFD traffic model',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Active',
+    updated: '2 days ago',
+  },
+  {
+    id: 'emissions-by-vehicle-type',
+    title: 'Emissions by vehicle type',
+    description: 'CO₂, NOx and particulate output per vehicle and for each fleet in the KAFD run',
+    category: 'Environment',
+    type: 'Table',
+    status: 'Active',
+    updated: '25 min ago',
+  },
+  {
+    id: 'run-worst-sections',
+    title: 'Worst sections in the run',
+    description: 'Delay, queues and lane configuration of the eight most delayed sections',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Active',
+    updated: '40 min ago',
+  },
+  {
+    id: 'ranked-comparison',
+    title: 'Ranked comparison',
+    description: 'Sections ranked by the change in delay between the baseline and the alternative',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Pending Review',
+    updated: '1 hour ago',
+  },
+  {
+    id: 'section-metrics',
+    title: 'All metrics for this section',
+    description: 'Every measured metric for the selected section, baseline against alternative',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Active',
+    updated: '1 hour ago',
+  },
+  {
+    id: 'live-traffic-incidents',
+    title: 'Live Traffic Incidents',
+    description: 'Current jams on the network, longest delay first',
+    category: 'Traffic',
+    type: 'Table',
+    status: 'Active',
+    updated: '2 min ago',
+  },
+  {
+    id: 'exposure-by-section',
+    title: 'Pollutant exposure by section',
+    description: 'NOx and particulates against the crossings, bus stops and traffic on each section',
+    category: 'Environment',
+    type: 'Table',
+    status: 'Active',
+    updated: '3 hours ago',
+  },
+  {
+    id: 'overdue-cases',
+    title: 'Top 3 overdue cases awaiting response',
+    description: 'The three correspondence cases longest past their response deadline',
+    category: 'Operations',
+    type: 'Table',
+    status: 'Active',
+    updated: '30 min ago',
+  },
+  {
+    id: 'slow-restaurants',
+    title: 'Slowest restaurants by prep time',
+    description: 'Restaurants whose prep time costs riders the most hours',
+    category: 'Operations',
+    type: 'Table',
+    status: 'Active',
+    updated: '5 hours ago',
+  },
+  {
+    id: 'employee-directory',
+    title: 'Employee Directory',
+    description: 'ID, name, gender, birth date and hire date of every employee',
+    category: 'Operations',
+    type: 'Table',
+    status: 'Inactive',
+    updated: '3 days ago',
+  },
+  {
+    id: 'service-frequency',
+    title: 'Service frequency scenarios',
+    description: 'Peak and off-peak headways scored for each Qatar Rail service scenario',
+    category: 'Mobility',
+    type: 'Table',
+    status: 'Active',
+    updated: '6 hours ago',
+  },
+  {
+    id: 'persona-guide',
+    title: 'Persona guide',
+    description: 'Qatar Rail rider personas, their profile, basket size and favourite categories',
+    category: 'Mobility',
+    type: 'Table',
+    status: 'Active',
+    updated: '1 day ago',
+  },
+  {
+    id: 'incident-status-grid',
+    title: 'Active Incidents Status',
+    description: 'Open, in-progress and total active incidents, with their status',
+    category: 'Operations',
+    type: 'KPI Grid',
+    status: 'Active',
+    updated: '40 min ago',
+  },
+  {
+    id: 'correspondence-status-grid',
+    title: 'Correspondence Status',
+    description: 'Total, pending and overdue correspondence items',
+    category: 'Operations',
+    type: 'KPI Grid',
+    status: 'Pending Review',
+    updated: '1 day ago',
+  },
+  {
+    id: 'fundamental-diagram',
+    title: 'Fundamental diagram · flow vs density, size = speed',
+    description: 'Exit flow against density for every section, coloured by road class',
+    category: 'Traffic',
+    type: 'Scatter Chart',
+    status: 'Active',
+    updated: '3 hours ago',
+  },
+  {
+    id: 'traffic-rose',
+    title: 'Traffic rose · heading and speed band',
+    description: 'Share of traffic by heading, split into speed bands',
+    category: 'Traffic',
+    type: 'Polar',
+    status: 'Active',
+    updated: '5 hours ago',
+  },
+  {
+    id: 'section-speed-range',
+    title: 'Slowest to fastest section per interval, mean as reference',
+    description: 'Spread of section speeds through the day, with the network mean',
+    category: 'Traffic',
+    type: 'Range',
+    status: 'Active',
+    updated: '6 hours ago',
+  },
+  {
+    id: 'sla-compliance',
+    title: 'SLA Compliance Score',
+    description: 'Share of service requests closed within their agreed time',
+    category: 'Operations',
+    type: 'Score Indicator',
+    status: 'Pending Review',
+    updated: '2 days ago',
+  },
+  {
+    id: 'travel-time-anomalies',
+    title: 'Anomaly Detection · Travel Time Fences',
+    description: 'Anomaly detection on “Travel Time Fences Map Visualization 2” — 383 anomalies',
+    category: 'Analytics',
+    type: 'Anomaly Detection',
+    status: 'Active',
+    updated: '15 min ago',
+  },
+  {
+    id: 'junction-clusters',
+    title: 'Spatial Clustering · Abu Dhabi Junction Points',
+    description: 'Spatial clustering on “Abu Dhabi Junction Points” — 39 clusters',
+    category: 'Analytics',
+    type: 'DBSCAN Clusters',
+    status: 'Active',
+    updated: '20 min ago',
+  },
+  {
+    id: 'commute-time',
+    title: 'Average bus commute time',
+    description: 'Door-to-door bus journey time across Abu Dhabi, by district',
+    category: 'Mobility',
+    type: 'KPI',
+    status: 'Active',
+    updated: '25 min ago',
+  },
+  {
+    id: 'corniche-speed-occupancy',
+    title: 'Speed vs occupancy · Corniche',
+    description: 'Sensor speed against lane occupancy on the Corniche corridor',
+    category: 'Traffic',
+    type: 'Scatter Chart',
+    status: 'Inactive',
+    updated: '2 days ago',
+  },
+  {
+    id: 'groundwater-forecast',
+    title: 'Groundwater level forecast to 2030',
+    description: 'Projected well levels under current abstraction',
+    category: 'Groundwater',
+    type: 'Area Chart',
+    status: 'Active',
+    updated: '5 hours ago',
+  },
+  {
+    id: 'bus-stops',
+    title: 'Abu Dhabi Bus Stop Locations',
+    description: 'Every bus stop in the emirate, as points',
+    category: 'Mobility',
+    type: 'Points',
+    status: 'Active',
+    updated: '25 min ago',
+    image: stagingMap('points'),
+  },
+  {
+    id: 'district-boundaries',
+    title: 'Abu Dhabi districts (boundaries)',
+    description: 'District boundary polygons for the emirate',
+    category: 'Mobility',
+    type: 'Area',
+    status: 'Active',
+    updated: '2 hours ago',
+    image: stagingMap('area'),
+  },
+  {
+    id: 'monitored-junctions',
+    title: 'Abu Dhabi Monitored Junctions',
+    description: 'Junctions with live monitoring, sized by throughput',
+    category: 'Mobility',
+    type: 'Discs',
+    status: 'Active',
+    updated: '4 hours ago',
+    image: stagingMap('discs'),
+  },
+  {
+    id: 'kafd-section-delay',
+    title: 'KAFD run 2 · section delay',
+    description: 'Simulated delay along each road section around KAFD',
+    category: 'Traffic',
+    type: 'Fences',
+    status: 'Active',
+    updated: '35 min ago',
+    image: stagingMap('fences'),
+  },
+  {
+    id: 'incident-density',
+    title: 'Incident Density Heatmap by Location',
+    description: 'Where traffic incidents concentrate across the network',
+    category: 'Traffic',
+    type: 'Heatmap',
+    status: 'Active',
+    updated: '1 hour ago',
+    image: stagingMap('heatmap'),
+  },
+  {
+    id: 'dust-forecast',
+    title: 'Dust forecast, PM10 and PM2.5 (µg/m³), hourly — Gulf',
+    description: 'Hourly gridded dust concentration forecast across the Gulf',
+    category: 'Environment',
+    type: 'Heatmap Field',
+    status: 'Active',
+    updated: '3 hours ago',
+    image: stagingMap('heatmap-field'),
+  },
+  {
+    id: 'shared-housing',
+    title: 'Shared Housing by Type',
+    description: 'Shared housing units by location, extruded by count',
+    category: 'Real Estate',
+    type: 'Pillars',
+    status: 'Pending Review',
+    updated: '1 day ago',
+    image: stagingMap('pillars'),
+  },
+  {
+    id: 'rail-zone-flows',
+    title: 'Qatar Rail — Zone to station flows by hour',
+    description: 'Passenger flows from each zone to its rail station',
+    category: 'Mobility',
+    type: 'Arcs',
+    status: 'Active',
+    updated: '2 days ago',
+    image: stagingMap('arcs'),
+  },
+  {
+    id: 'wind-forecast',
+    title: 'Hourly Wind Speed and Direction Map',
+    description: 'Animated hourly wind field, coloured by speed',
+    category: 'Environment',
+    type: 'Wind',
+    status: 'Active',
+    updated: '5 hours ago',
+    image: stagingMap('wind'),
   },
 ]
 

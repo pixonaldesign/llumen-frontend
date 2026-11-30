@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, MagnifyingGlass } from '@phosphor-icons/react'
+import { useDemoCommands } from '../demo-recorder/useDemoCommands'
+import { DEMO_SPACE, DEMO_SPACE_OPTIONS, switchDemoSpace } from './demoSpace'
 import type { ChatInteractionModel } from './interactionModel'
 import {
   COMPARISON_SPLIT_OPTIONS,
@@ -14,6 +16,7 @@ import {
   type StudioStyle,
   type TopBarVariant,
 } from './prototypeChrome'
+import { setStudioPreviewState, useStudioPreviewState, type StudioPreviewState } from './studio/studioPreviewState'
 import styles from './CommandPalette.module.css'
 
 type Command = {
@@ -22,14 +25,38 @@ type Command = {
   label: string
   hint: string
   active?: boolean
+  /** No longer used in demos; kept reachable for reference. */
+  archived?: boolean
   /** Keyboard shortcut that runs the command outside the palette. */
   shortcut?: string
   run: () => void
 }
 
 /** The tab row under the search: every command, or one group's. */
-const TABS = ['All', 'Landing', 'Findings', 'Studio', 'Shaders', 'Comparison', 'Top bar', 'UX', 'Aurora'] as const
+const TABS = [
+  'All',
+  'Space',
+  'Landing',
+  'Findings',
+  'Studio',
+  'States',
+  'Shaders',
+  'Comparison',
+  'Top bar',
+  'UX',
+  'Aurora',
+  'Demo',
+] as const
 type Tab = (typeof TABS)[number]
+
+/** Forced data states for reviewing Studio's asset cards and list. */
+const PREVIEW_STATE_OPTIONS: { state: StudioPreviewState; label: string; hint: string }[] = [
+  { state: 'ready', label: 'Data · Live', hint: 'Cards show their data' },
+  { state: 'loading', label: 'Data · Card loading', hint: 'Skeletons, then the error after 15 s' },
+  { state: 'error', label: 'Data · Card error', hint: "Couldn't load data, with Retry" },
+  { state: 'loading-list', label: 'Data · List loading', hint: 'Placeholder cards on Assets' },
+  { state: 'no-thumbnail', label: 'Data · No thumbnails', hint: 'Every card on its mesh cover' },
+]
 
 export type CommandPaletteProps = {
   open: boolean
@@ -51,6 +78,8 @@ export type CommandPaletteProps = {
   onOpenAurora: () => void
   onCurrentAurora: () => void
   onDualStateAurora: () => void
+  /** Dubai Municipality only: the Aurora warns of a potential rain flood in Downtown Dubai. */
+  onFloodAlert: () => void
 }
 
 export function CommandPalette({
@@ -73,12 +102,16 @@ export function CommandPalette({
   onOpenAurora,
   onCurrentAurora,
   onDualStateAurora,
+  onFloodAlert,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('All')
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const previewState = useStudioPreviewState()
+  const close = useCallback(() => onOpenChange(false), [onOpenChange])
+  const demoCommands = useDemoCommands(open, close)
 
   const commands = useMemo<Command[]>(() => {
     const choose = (run: () => void) => () => {
@@ -86,6 +119,14 @@ export function CommandPalette({
       onOpenChange(false)
     }
     return [
+      ...DEMO_SPACE_OPTIONS.map((option) => ({
+        id: `space-${option.space}`,
+        group: 'Space',
+        label: option.label,
+        hint: option.hint,
+        active: DEMO_SPACE === option.space,
+        run: choose(() => switchDemoSpace(option.space)),
+      })),
       {
         id: 'briefing',
         group: 'Landing',
@@ -100,6 +141,7 @@ export function CommandPalette({
         label: 'Landing · Briefing 2',
         hint: 'Full-screen findings feed, with My Assets',
         active: landing === 'briefing-2',
+        archived: true,
         run: choose(() => onLanding('briefing-2')),
       },
       {
@@ -124,6 +166,7 @@ export function CommandPalette({
         label: 'Feed · Full screen',
         hint: 'Scroll findings over a traveling map',
         active: landing === 'feed',
+        archived: true,
         run: choose(() => onLanding('feed')),
       },
       {
@@ -132,6 +175,7 @@ export function CommandPalette({
         label: 'Feed · Contained',
         hint: 'Same feed, cards at 70% width',
         active: landing === 'feed-card',
+        archived: true,
         run: choose(() => onLanding('feed-card')),
       },
       {
@@ -140,6 +184,7 @@ export function CommandPalette({
         label: 'Feed · Conversational',
         hint: 'Findings as chat bubbles over the map',
         active: landing === 'feed-chat',
+        archived: true,
         run: choose(() => onLanding('feed-chat')),
       },
       ...FINDINGS_STYLE_OPTIONS.map((option) => ({
@@ -157,6 +202,14 @@ export function CommandPalette({
         hint: option.hint,
         active: studioStyle === option.style,
         run: choose(() => onStudioStyle(option.style)),
+      })),
+      ...PREVIEW_STATE_OPTIONS.map((option) => ({
+        id: `state-${option.state}`,
+        group: 'States',
+        label: option.label,
+        hint: option.hint,
+        active: previewState === option.state,
+        run: choose(() => setStudioPreviewState(option.state)),
       })),
       ...STUDIO_SHADER_OPTIONS.map((option) => ({
         id: `shader-${option.shader}`,
@@ -237,9 +290,26 @@ export function CommandPalette({
           onDualStateAurora()
         },
       },
+      ...(DEMO_SPACE === 'dm'
+        ? [
+            {
+              id: 'flood-alert',
+              group: 'Aurora',
+              label: 'Potential rain flood warning',
+              hint: 'Aurora alert: Downtown Dubai could flood by 4 PM',
+              run: () => {
+                onOpenChange(false)
+                onFloodAlert()
+              },
+            },
+          ]
+        : []),
+      ...demoCommands,
     ]
   }, [
+    onFloodAlert,
     comparisonSplit,
+    demoCommands,
     findingsStyle,
     landing,
     onComparisonSplit,
@@ -253,6 +323,7 @@ export function CommandPalette({
     onStudioStyle,
     onTopBar,
     onUx,
+    previewState,
     studioShader,
     studioStyle,
     topBar,
@@ -263,7 +334,7 @@ export function CommandPalette({
     const q = query.trim().toLowerCase()
     const inTab = tab === 'All' ? commands : commands.filter((command) => command.group === tab)
     if (!q) return inTab
-    return inTab.filter((command) => `${command.group} ${command.label} ${command.hint}`.toLowerCase().includes(q))
+    return inTab.filter((command) => `${command.group} ${command.label} ${command.hint}${command.archived ? ' archived' : ''}`.toLowerCase().includes(q))
   }, [commands, query, tab])
 
   const pickTab = (next: Tab) => {
@@ -320,7 +391,7 @@ export function CommandPalette({
   })
 
   return createPortal(
-    <div className={styles.backdrop} onMouseDown={() => onOpenChange(false)}>
+    <div className={styles.backdrop} data-demo-ignore onMouseDown={() => onOpenChange(false)}>
       <div
         className={styles.panel}
         role="dialog"
@@ -353,7 +424,7 @@ export function CommandPalette({
               setQuery(event.target.value)
               setCursor(0)
             }}
-            placeholder="Landing, findings, Studio, shaders, comparison, top bar, UX, Aurora…"
+            placeholder="Landing, findings, Studio, states, shaders, comparison, top bar, UX, Aurora, demo…"
             aria-label="Filter commands"
             aria-controls="command-palette-list"
             aria-activedescendant={filtered[activeIndex] ? `command-${filtered[activeIndex].id}` : undefined}
@@ -398,6 +469,7 @@ export function CommandPalette({
                     <span className={styles.itemLabel}>{command.label}</span>
                     <span className={styles.itemHint}>{command.hint}</span>
                   </span>
+                  {command.archived ? <span className={styles.archived}>Archived</span> : null}
                   {command.shortcut ? (
                     <kbd className={styles.kbd} aria-label={`Shortcut ${command.shortcut}`}>
                       {command.shortcut}

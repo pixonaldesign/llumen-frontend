@@ -3,6 +3,8 @@
  * Integration: theme tokens in src/styles/tokens.css; icons in public/llumen-assets/*.svg.
  */
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,6 +20,7 @@ import { llumenAssets } from './assets'
 import LandingHomeDefault from './landing/LandingHomeDefault'
 import { BriefingLanding } from './landing/BriefingLanding'
 import type { TopBarView } from './landing/LandingTopBar'
+import { PAGE_PARAM, VIEW_PARAM, useHistoryParam } from './studio/studioLocation'
 import { Briefing2Landing } from './landing/Briefing2Landing'
 import { FeedLanding } from './landing/FeedLanding'
 import { OverlayScrollThumb } from './landing/OverlayScrollThumb'
@@ -82,6 +85,12 @@ import {
 } from './landing/LandingAskStage'
 import { findingReply, tellMeMorePrompt } from './landing/landingAskReplies'
 import { findingExperience } from './landing/landingFindingExperiences'
+import {
+  FLOOD_ALERT,
+  estateFindingExperience,
+  isEstateFindingPlace,
+} from './municipality/dmFindingExperiences'
+import { bySpace } from './demoSpace'
 import { CommandPalette } from './CommandPalette'
 import {
   persistComparisonSplit,
@@ -109,8 +118,7 @@ import {
   readChatInteractionModel,
   type ChatInteractionModel,
 } from './interactionModel'
-import { StoryView } from './story/StoryView'
-import { EstateStoryView, type EstateAskContext } from './realEstate/EstateStoryView'
+import type { EstateAskContext } from './realEstate/EstateStoryView'
 import { ESTATE_STORIES, isEstateStory } from './realEstate/estateScenario'
 import type { StoryMapView } from './story/StoryMap'
 import type { StoryAiSnapshot, StoryMapCapture } from './story/storyAiScenarios'
@@ -192,6 +200,26 @@ import {
 import type { SendVisualState } from './SendButton'
 import { useRevealScrollbarOnScroll } from './useRevealScrollbarOnScroll'
 import { useStickToBottomScroll } from './useStickToBottomScroll'
+
+const loadStoryView = () => import('./story/StoryView')
+const loadEstateStoryView = () => import('./realEstate/EstateStoryView')
+const StoryView = lazy(() => loadStoryView().then((module) => ({ default: module.StoryView })))
+const EstateStoryView = lazy(() => loadEstateStoryView().then((module) => ({ default: module.EstateStoryView })))
+/** How long after mount the story views are fetched, so they don't compete with the landing's first map tiles. */
+const STORY_PREFETCH_MS = 2500
+
+const parseTopBarView = (value: string | null): TopBarView | null =>
+  value === 'briefing' || value === 'assets' || value === 'studio' ? value : null
+
+/** The Studio's page only means something inside the Studio. */
+const leaveStudio = (next: TopBarView) => (next === 'studio' ? [] : [PAGE_PARAM])
+
+/** Dubai Municipality's Briefings have no chat bar: neither on the page nor in the AI panel its findings open. */
+const BRIEFING_CHAT_BAR = bySpace({ llumen: true, dm: false })
+/** Dubai Municipality's AI panel shows Conversations and New conversation without letting either be clicked. */
+const ASK_SESSIONS_LOCKED = bySpace({ llumen: false, dm: true })
+/** Where an answer's map is when nothing narrower names it. */
+const SPACE_PLACE = bySpace({ llumen: 'Abu Dhabi', dm: 'Dubai' })
 
 type ChatMessage = SavedChatMessage
 
@@ -411,7 +439,8 @@ type LandingAskPlan = {
   prompt?: string
   reply: AssistantReplyPayload
   stateId: string
-  map: { snapshot: StoryAiSnapshot; captureDelay: number; revealWith?: string } | null
+  /** `open` puts the map up with the stage, before the reply, instead of sliding it in alongside. */
+  map: { snapshot: StoryAiSnapshot; captureDelay: number; revealWith?: string; open?: boolean } | null
 }
 
 /**
@@ -423,19 +452,42 @@ function planLandingAsk(subject: LandingAskSubject): LandingAskPlan {
   const finding = subject && 'finding' in subject ? subject.finding : null
   const location = subject && 'location' in subject ? subject.location : null
   const stateId = `map-state-${Date.now()}`
-  const experience = finding ? findingExperience(finding.id, (place) => `${stateId}-${place}`) : null
-  if (experience) {
+  const estate = finding ? estateFindingExperience(finding.id, (place) => `${stateId}-${place}`) : null
+  if (estate) {
     return {
-      prompt: experience.prompt,
-      stateId: experience.map?.stateId ?? stateId,
-      reply: experience.reply,
-      map: experience.map
+      prompt: estate.prompt,
+      stateId: estate.map?.stateId ?? stateId,
+      reply: estate.reply,
+      map: estate.map
         ? {
-            snapshot: experience.map.snapshot,
+            snapshot: estate.map.snapshot,
             captureDelay: REGION_ANNOTATION_CAPTURE_DELAY_MS,
-            revealWith: experience.map.revealWith,
+            revealWith: estate.map.revealWith,
+            open: estate.map.open,
           }
         : null,
+    }
+  }
+  const experience = finding ? findingExperience(finding.id) : null
+  if (experience) {
+    const snapshot: StoryAiSnapshot | null = experience.map
+      ? {
+          cards: null,
+          region: false,
+          areaEffect: null,
+          filterLabels: {},
+          findingPlace: experience.map.place,
+          findingAreas: experience.map.areas,
+          findingAffected: experience.map.affected,
+        }
+      : null
+    return {
+      stateId,
+      reply:
+        experience.map && snapshot
+          ? withMapState(experience.reply, { stateId, snapshot, ...experience.map })
+          : experience.reply,
+      map: snapshot ? { snapshot, captureDelay: REGION_ANNOTATION_CAPTURE_DELAY_MS } : null,
     }
   }
   const region = location ? locationRegion(location) : null
@@ -1234,12 +1286,11 @@ export function CompactAssistantDemo() {
     launchAlert()
   }, [activeStoryId, hubStoryOpen, launchAlert])
 
-  const launchCurrentAurora = useCallback(() => {
-    const template = nextAlertFromPool(
-      alertPoolIndexRef.current,
-      alertCentreRef.current ? ENVIRONMENT_ALERT_POOL : ALERT_FINDING_POOL,
-    )
-    alertPoolIndexRef.current += 1
+  /** Raises `chosen`, or the next alert from the pool. */
+  const launchCurrentAurora = useCallback((chosen?: FindingToastItem) => {
+    const template =
+      chosen ?? nextAlertFromPool(alertPoolIndexRef.current, alertCentreRef.current ? ENVIRONMENT_ALERT_POOL : ALERT_FINDING_POOL)
+    if (!chosen) alertPoolIndexRef.current += 1
     const alert: FindingToastInstance = { ...template, severity: 'alert', instanceId: uid() }
     const show = (borderCue = true) => {
       pendingClearRef.current = null
@@ -1309,6 +1360,8 @@ export function CompactAssistantDemo() {
     }, STAGED_AURORA_PHASE1_MS)
   }, [activeStoryId, hubStoryOpen, isHub, open])
 
+  const launchFloodAlert = useCallback(() => launchCurrentAurora(FLOOD_ALERT), [launchCurrentAurora])
+
   const launchDualStateAurora = useCallback(() => {
     const notices: FindingToastInstance[] = []
     for (let i = 0; i < 4; i++) {
@@ -1377,7 +1430,7 @@ export function CompactAssistantDemo() {
     const onKey = (event: KeyboardEvent) => {
       if (!event.metaKey || !event.altKey || !event.shiftKey) return
       const launch =
-        event.code === 'KeyF' ? launchFindingShortcut : event.code === 'KeyA' ? launchCurrentAurora : null
+        event.code === 'KeyF' ? launchFindingShortcut : event.code === 'KeyA' ? () => launchCurrentAurora() : null
       if (!launch) return
       event.preventDefault()
       event.stopPropagation()
@@ -2136,8 +2189,16 @@ export function CompactAssistantDemo() {
   const startStoryFlight = useCallback((storyId: string) => {
     storyGateRef.current = { landed: false, loaded: false, painted: false }
     window.clearTimeout(storyGraceRef.current)
+    void (isEstateStory(storyId) ? loadEstateStoryView() : loadStoryView())
     setStoryFlightId(storyId)
     setStoryHandoff('flight')
+  }, [])
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadStoryView()
+      void loadEstateStoryView()
+    }, STORY_PREFETCH_MS)
+    return () => window.clearTimeout(timer)
   }, [])
   useEffect(() => {
     if (storyHandoff !== 'flight' || !storyFlightId) return
@@ -2191,26 +2252,27 @@ export function CompactAssistantDemo() {
   /** Remounts the Briefing page when a story is left before it has settled, dropping its flight state. */
   const [landingEpoch, setLandingEpoch] = useState(0)
   /** The Briefing top bar's Briefing / Studio switch; the Studio has no hub composer unless its page asks for it. */
-  const [briefingView, setBriefingView] = useState<TopBarView>('briefing')
+  const [briefingView, setBriefingView] = useHistoryParam<TopBarView>(VIEW_PARAM, 'briefing', parseTopBarView, leaveStudio)
   const [studioAskBar, setStudioAskBar] = useState<StudioAskBar | null>(null)
+  /** The Briefing map fills the viewport: the page shader under it can't be seen. */
   /** Picking a style from the palette also opens the view it styles. */
   const pickFindingsStyle = useCallback(
     (next: FindingsStyle) => {
       onFindingsStyleChange(next)
       setBriefingView('briefing')
     },
-    [onFindingsStyleChange],
+    [onFindingsStyleChange, setBriefingView],
   )
   const pickStudioStyle = useCallback((next: StudioStyle) => {
     persistStudioStyle(next)
     setStudioStyle(next)
     setBriefingView('studio')
-  }, [])
+  }, [setBriefingView])
   const pickStudioShader = useCallback((next: StudioShader) => {
     persistStudioShader(next)
     setStudioShader(next)
     setBriefingView('studio')
-  }, [])
+  }, [setBriefingView])
   const pickComparisonSplit = useCallback((next: ComparisonSplit) => {
     persistComparisonSplit(next)
     setComparisonSplit(next)
@@ -2464,7 +2526,8 @@ export function CompactAssistantDemo() {
       setChatTitle(plan.prompt ? truncateTitle(plan.prompt) : finding ? truncateTitle(finding.title) : titleFromReply(reply))
       setMessages([{ id: uid(), role: 'user', text: plan.prompt ?? prompt }])
       const messageId = startAssistantReply(reply)
-      if (map) landingAskPendingRef.current = { messageId, stateId, ...map }
+      if (map?.open) setLandingAskMap({ open: true, snapshot: map.snapshot, capture: { stateId, delay: map.captureDelay } })
+      else if (map) landingAskPendingRef.current = { messageId, stateId, ...map }
     },
     [openLandingAsk, resetConversation, startAssistantReply],
   )
@@ -2475,8 +2538,8 @@ export function CompactAssistantDemo() {
     if (!pending || pending.messageId !== messageId) return
     if (componentId !== null && componentId !== (pending.revealWith ?? pending.stateId)) return
     landingAskPendingRef.current = null
-    // A finding's place is its own scene and goes in with the slide; other annotations land once the map settles.
-    const placed = pending.snapshot.findingPlace !== undefined
+    // An estate finding's place is its own scene and goes in with the slide; other annotations land once the map settles.
+    const placed = isEstateFindingPlace(pending.snapshot.findingPlace)
     setLandingAskMap((current) => ({ ...current, open: true, snapshot: placed ? pending.snapshot : current.snapshot }))
     window.clearTimeout(landingAskMapTimer.current)
     landingAskMapTimer.current = window.setTimeout(() => {
@@ -2905,8 +2968,7 @@ export function CompactAssistantDemo() {
   const railComposerOpen = open && !hubSessionsRail
   const hubChatComponents = storyActive ? storyChatComponents : []
   const inStudio = landingVariant === 'briefing' && !storyActive && briefingView === 'studio'
-  /** Briefings has no chat bar: neither on the page nor in the AI panel its findings open. */
-  const briefingWithoutBar = landingVariant === 'briefing' && !storyActive && !inStudio
+  const briefingWithoutBar = !BRIEFING_CHAT_BAR && landingVariant === 'briefing' && !storyActive && !inStudio
   const showComposer = !(briefingWithoutBar && landingAsk)
   const showHub =
     isHub &&
@@ -3058,6 +3120,9 @@ export function CompactAssistantDemo() {
   /** Styles 5 and 6 on the findings: a toast takes the finding's place instead of floating over the composer. */
   const toastInFindings = toastOverHub && alertCentre
 
+  /** The ask stage or the expanded chat fills the screen: what's underneath stops animating. */
+  const pageCovered = (Boolean(landingAsk) && !landingAskShrunk && !landingAskLeaving) || (open && expanded)
+
   const landingHome =
     landingVariant === 'briefing' ? (
       <BriefingLanding
@@ -3080,6 +3145,7 @@ export function CompactAssistantDemo() {
         view={briefingView}
         onViewChange={setBriefingView}
         onStudioAskBarChange={setStudioAskBar}
+        covered={pageCovered}
       />
     ) : landingVariant === 'briefing-2' ? (
       <Briefing2Landing
@@ -3136,6 +3202,7 @@ export function CompactAssistantDemo() {
           ref={(node) => setLandingScrollEl((current) => (current === node ? current : node))}
         >
           {!storyActive || storyHandoff || storyRelease ? landingHome : null}
+          <Suspense fallback={null}>
           {storyActive && isEstateStory(activeStoryId) ? (
             <EstateStoryView
               key={activeStoryId}
@@ -3182,6 +3249,7 @@ export function CompactAssistantDemo() {
               comparisonDirection={comparisonSplit}
             />
           ) : null}
+          </Suspense>
         </div>
         {storyActive || inStudio ? null : <OverlayScrollThumb scrollEl={landingScrollEl} />}
         </div>
@@ -3409,7 +3477,7 @@ export function CompactAssistantDemo() {
                   onAddSource={addSource}
                   shrunk={landingAskShrunk}
                   onToggleShrunk={() => setLandingAskShrunk((current) => !current)}
-                  sessionsLocked
+                  sessionsLocked={ASK_SESSIONS_LOCKED}
                 />
               </div>
             }
@@ -3421,7 +3489,7 @@ export function CompactAssistantDemo() {
               <LandingAskAsset
                 stateId={landingAskAsset?.stateId ?? null}
                 title={landingAskAsset?.title ?? chatTitle}
-                place={landingAskAsset?.place ?? 'Dubai'}
+                place={landingAskAsset?.place ?? SPACE_PLACE}
                 caption={landingAskAsset?.caption}
                 analysis={landingAskAsset?.analysis}
                 onShowInConversation={
@@ -3623,6 +3691,7 @@ export function CompactAssistantDemo() {
           onOpenAurora={() => onAuroraPanelOpenChange(true)}
           onCurrentAurora={launchCurrentAurora}
           onDualStateAurora={launchDualStateAurora}
+          onFloodAlert={launchFloodAlert}
         />
         <ShareModal
           open={shareOpen}

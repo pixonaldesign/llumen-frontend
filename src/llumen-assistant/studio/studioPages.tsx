@@ -1,10 +1,10 @@
-import { useContext, useState, type CSSProperties, type ReactNode } from 'react'
+import { useContext, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   CalendarBlank,
   CalendarCheck,
   CaretDown,
-  ChartLine,
+  CaretUp,
   Chalkboard,
   CheckCircle,
   Clock,
@@ -43,6 +43,9 @@ import {
   STUDIO_ROOMS,
   STUDIO_SLIDES,
   STUDIO_WORKFLOWS,
+  ageMinutes,
+  assetAgentStatus,
+  assetSource,
   type ApiRequest,
   type AppKind,
   type FilterKind,
@@ -67,23 +70,63 @@ import {
   TextSegments,
   type Layout,
 } from './studioUi'
-import { useRefine } from './studioHooks'
+import { useDragScroll, useEdgeFade } from './dragScroll'
+import { useRefine, type Order } from './studioHooks'
 import { PageHeadSlot } from './studioPageHeadSlot'
-import { STUDIO_ASSET_CHARTS } from './studioAssetCharts'
-import { StudioAssetChart } from './StudioAssetChart'
+import { AssetSkeleton, AssetThumb, StudioAssetVisual, type SkeletonShape } from './StudioAssetVisual'
+import { useStudioPreviewState } from './studioPreviewState'
+import { StudioTypeIcon } from './StudioTypeIcon'
 import styles from './StudioView.module.css'
 
-type Column = { label: string; width?: number }
+/** `lg` columns drop out below 1280 px and `md` ones below 1024 px, so the rest keep room to read. */
+type ColumnHide = 'lg' | 'md'
+
+type Column = {
+  label: string
+  width?: number
+  /** The `orders` key its header sorts by; columns without one have plain headers. */
+  sort?: string
+  hide?: ColumnHide
+}
 
 function columnTemplate(columns: Column[]) {
   return columns.map((column) => (column.width ? `${column.width}px` : 'minmax(0, 1fr)')).join(' ')
+}
+
+/** The grid at full width, then without the columns each breakpoint drops. */
+function columnTemplates(columns: Column[]) {
+  return {
+    '--cols': columnTemplate(columns),
+    '--cols-lg': columnTemplate(columns.filter((column) => column.hide !== 'lg')),
+    '--cols-md': columnTemplate(columns.filter((column) => !column.hide)),
+  } as CSSProperties
+}
+
+function SortHeader({ column, order, onOrder }: { column: Column; order: Order | null; onOrder: (next: Order) => void }) {
+  const active = order?.key === column.sort
+  const desc = active && order !== null && order.desc
+  const direction = active ? (desc ? 'descending' : 'ascending') : 'none'
+  const Arrow = desc ? CaretDown : CaretUp
+  return (
+    <span role="columnheader" aria-sort={direction} data-hide={column.hide}>
+      <button
+        type="button"
+        className={styles.sortHeader}
+        data-active={active || undefined}
+        onClick={() => onOrder({ key: column.sort!, desc: active ? !desc : false })}
+      >
+        {column.label}
+        <Arrow size={12} weight="bold" aria-hidden />
+      </button>
+    </span>
+  )
 }
 
 /**
  * The page's sticky head: title and search with the create button, an optional row of filters, and the
  * table's column labels in list layouts.
  */
-function PageHead({
+export function PageHead({
   title,
   titleExtra,
   placeholder,
@@ -92,21 +135,28 @@ function PageHead({
   action,
   actionIcon = <Plus size={20} aria-hidden />,
   onAction,
+  controls,
   filters,
   tools,
   columns,
+  order = null,
+  onOrder,
 }: {
   title: string
   titleExtra?: ReactNode
   placeholder: string
   query: string
   onQuery: (value: string) => void
-  action: string
+  action?: string
   actionIcon?: ReactNode
   onAction?: () => void
+  /** Replaces the create button, for pages whose head carries their own tools. */
+  controls?: ReactNode
   filters?: ReactNode
   tools?: ReactNode
   columns?: Column[]
+  order?: Order | null
+  onOrder?: (next: Order) => void
 }) {
   const slot = useContext(PageHeadSlot)
   const head = (
@@ -118,9 +168,12 @@ function PageHead({
         </div>
         <div className={styles.controls}>
           <SearchField placeholder={placeholder} value={query} onChange={onQuery} />
-          <Button icon={actionIcon} onClick={onAction}>
-            {action}
-          </Button>
+          {controls ??
+            (action ? (
+              <Button icon={actionIcon} onClick={onAction}>
+                {action}
+              </Button>
+            ) : null)}
         </div>
       </div>
       {filters || tools ? (
@@ -130,10 +183,16 @@ function PageHead({
         </div>
       ) : null}
       {columns ? (
-        <div className={styles.tableHead} style={{ '--cols': columnTemplate(columns) } as CSSProperties}>
-          {columns.map((column, index) => (
-            <span key={`${column.label}-${index}`}>{column.label}</span>
-          ))}
+        <div className={styles.tableHead} style={columnTemplates(columns)}>
+          {columns.map((column, index) =>
+            column.sort && onOrder ? (
+              <SortHeader key={`${column.label}-${index}`} column={column} order={order} onOrder={onOrder} />
+            ) : (
+              <span key={`${column.label}-${index}`} data-hide={column.hide}>
+                {column.label}
+              </span>
+            ),
+          )}
         </div>
       ) : null}
     </div>
@@ -145,7 +204,7 @@ function Row({ columns, children, onClick }: { columns: Column[]; children: Reac
   return (
     <div
       className={styles.row}
-      style={{ '--cols': columnTemplate(columns) } as CSSProperties}
+      style={columnTemplates(columns)}
       onClick={onClick}
       data-clickable={onClick ? 'true' : undefined}
     >
@@ -154,8 +213,12 @@ function Row({ columns, children, onClick }: { columns: Column[]; children: Reac
   )
 }
 
-function Cell({ children }: { children: ReactNode }) {
-  return <span className={styles.cell}>{children}</span>
+function Cell({ children, hide }: { children: ReactNode; hide?: ColumnHide }) {
+  return (
+    <span className={styles.cell} data-hide={hide}>
+      {children}
+    </span>
+  )
 }
 
 function NoResults() {
@@ -176,29 +239,32 @@ function NameBlock({ name, detail, extra }: { name: string; detail?: ReactNode; 
 /* ---------------------------------------------------------------- Assets */
 
 const ASSET_COLUMNS: Column[] = [
-  { label: 'Asset' },
-  { label: 'Category', width: 160 },
-  { label: 'Type', width: 160 },
-  { label: 'Status', width: 160 },
-  { label: 'Last Updated', width: 160 },
+  { label: 'Asset', sort: 'name' },
+  { label: 'Tags', width: 130, sort: 'tags', hide: 'md' },
+  { label: 'Type', width: 130, sort: 'type' },
+  { label: 'Source', width: 170, sort: 'source', hide: 'lg' },
+  { label: 'User Status', width: 136, sort: 'status' },
+  { label: 'Agent Status', width: 120, sort: 'agent', hide: 'lg' },
+  { label: 'Last Updated', width: 120, sort: 'updated' },
   { label: '', width: 32 },
 ]
 
 /** An asset in a grid: its chart over its type, category and status. `index` staggers the chart's entrance. */
 export function AssetCard({ item, index = 0, onOpen }: { item: StudioAsset; index?: number; onOpen?: () => void }) {
+  const tagsRef = useRef<HTMLDivElement>(null)
+  useDragScroll(tagsRef)
+  useEdgeFade(tagsRef)
   return (
     <article className={styles.assetCard} aria-label={item.title} onClick={onOpen}>
       <div className={styles.assetImage}>
-        {STUDIO_ASSET_CHARTS[item.id] ? (
-          <StudioAssetChart chart={STUDIO_ASSET_CHARTS[item.id]} delay={Math.min(index, 8) * 60} />
-        ) : (
-          <img src={item.image} alt={item.title} loading="lazy" />
-        )}
+        <StudioAssetVisual asset={item} delay={Math.min(index, 8) * 60} />
         <AssetActions title={item.title} />
       </div>
       <div className={styles.assetMeta}>
-        <Tag icon={<ChartLine size={16} aria-hidden />}>{item.type}</Tag>
-        <Tag>{item.category}</Tag>
+        <div ref={tagsRef} className={styles.metaTags}>
+          <Tag icon={<StudioTypeIcon type={item.type} />}>{item.type}</Tag>
+          <Tag>{item.category}</Tag>
+        </div>
         <span className={styles.metaEnd}>
           <StatusChip label={item.status} />
         </span>
@@ -207,16 +273,48 @@ export function AssetCard({ item, index = 0, onOpen }: { item: StudioAsset; inde
   )
 }
 
+const LOADING_PLACEHOLDERS: SkeletonShape[] = ['chart', 'table', 'chart', 'map', 'chart', 'chart', 'table', 'chart']
+
+/** A card while the asset list itself loads: nothing is known yet, so its meta row is placeholder too. */
+function AssetCardPlaceholder({ shape }: { shape: SkeletonShape }) {
+  return (
+    <div className={`${styles.assetCard} ${styles.assetCardPlaceholder}`} aria-hidden>
+      <div className={styles.assetImage}>
+        <AssetSkeleton shape={shape} />
+      </div>
+      <div className={styles.assetMeta}>
+        <span className={styles.metaPlaceholder} style={{ width: 84 }} />
+        <span className={styles.metaPlaceholder} style={{ width: 64 }} />
+        <span className={styles.metaEnd}>
+          <span className={styles.metaPlaceholder} style={{ width: 72 }} />
+        </span>
+      </div>
+    </div>
+  )
+}
+
 export function AssetsPage({ onCreate }: { onCreate: () => void }) {
   const [layout, setLayout] = useState<Layout>('grid')
+  const listLoading = useStudioPreviewState() === 'loading-list'
   const list = useRefine(STUDIO_ASSETS, {
     text: (item) => `${item.title} ${item.description}`,
     name: (item) => item.title,
     updated: (item) => item.updated,
     fields: {
-      Category: (item) => item.category,
+      Tags: (item) => item.category,
       Type: (item) => item.type,
-      Status: (item) => item.status,
+      Source: assetSource,
+      'User Status': (item) => item.status,
+      'Agent Status': assetAgentStatus,
+    },
+    orders: {
+      name: (item) => item.title,
+      tags: (item) => item.category,
+      type: (item) => item.type,
+      source: assetSource,
+      status: (item) => item.status,
+      agent: assetAgentStatus,
+      updated: (item) => -ageMinutes(item.updated),
     },
   })
   return (
@@ -228,7 +326,7 @@ export function AssetsPage({ onCreate }: { onCreate: () => void }) {
         onQuery={list.setQuery}
         action="Create Asset"
         onAction={onCreate}
-        filters={<FilterBar list={list} keys={['Category', 'Type', 'Status']} />}
+        filters={<FilterBar list={list} keys={['Tags', 'Type', 'Source', 'User Status', 'Agent Status']} />}
         tools={
           <>
             <LayoutToggle value={layout} onChange={setLayout} />
@@ -236,8 +334,16 @@ export function AssetsPage({ onCreate }: { onCreate: () => void }) {
           </>
         }
         columns={layout === 'list' ? ASSET_COLUMNS : undefined}
+        order={list.order}
+        onOrder={list.setOrder}
       />
-      {list.rows.length === 0 ? (
+      {listLoading ? (
+        <div className={`${styles.grid} ${styles.assetGrid}`} role="status" aria-label="Loading assets">
+          {LOADING_PLACEHOLDERS.map((shape, index) => (
+            <AssetCardPlaceholder key={index} shape={shape} />
+          ))}
+        </div>
+      ) : list.rows.length === 0 ? (
         <NoResults />
       ) : layout === 'grid' ? (
         <div className={`${styles.grid} ${styles.assetGrid}`}>
@@ -251,14 +357,28 @@ export function AssetsPage({ onCreate }: { onCreate: () => void }) {
             <Row key={item.id} columns={ASSET_COLUMNS}>
               <span className={styles.lead}>
                 <span className={styles.preview}>
-                  <img src={item.image} alt="" loading="lazy" />
+                  <AssetThumb asset={item} className={styles.previewFill} />
                 </span>
                 <NameBlock name={item.title} detail={item.description} />
               </span>
-              <Cell>{item.category}</Cell>
-              <Cell>{item.type}</Cell>
+              <Cell hide="md">
+                <Tag>{item.category}</Tag>
+              </Cell>
+              <Cell>
+                <span className={styles.cellText} title={item.type}>
+                  {item.type}
+                </span>
+              </Cell>
+              <Cell hide="lg">
+                <span className={styles.cellText} title={assetSource(item)}>
+                  {assetSource(item)}
+                </span>
+              </Cell>
               <Cell>
                 <StatusChip label={item.status} />
+              </Cell>
+              <Cell hide="lg">
+                <StatusChip label={assetAgentStatus(item)} />
               </Cell>
               <Cell>{item.updated}</Cell>
               <RowMenu label={item.title} />

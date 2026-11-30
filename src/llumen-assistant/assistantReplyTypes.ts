@@ -109,6 +109,18 @@ export type StoryReplyChartData =
       before: number[]
       after: number[]
     }
+  | {
+      /** A KPI over its sparkline. */
+      type: 'spark'
+      title: string
+      value: string
+      unit?: string
+      color: string
+      points: readonly number[]
+      xLabels: [start: string, end: string]
+      /** Readouts up the left, in the points' own units; the top one also fixes the scale, so cards can share it. */
+      yTicks?: readonly { value: number; label: string }[]
+    }
 
 export type CreatedComponentPreview =
   | { kind: 'kpi'; value: string; unit?: string; status?: string; statusTone?: 'critical' | 'normal' | 'warning' }
@@ -191,6 +203,11 @@ export type AgentResponseBlock =
       caption: string
       displayMode: 'inline' | 'subcontext'
       openSubcontext?: boolean
+    }
+  | {
+      /** Small assets side by side, each still its own component. */
+      type: 'visualRow'
+      componentIds: string[]
     }
   | {
       type: 'report'

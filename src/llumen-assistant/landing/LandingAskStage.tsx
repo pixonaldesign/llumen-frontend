@@ -18,7 +18,7 @@ import { CaretDown, DotsSix } from '@phosphor-icons/react'
 import gsap from 'gsap'
 import { MapBleedHeader, type DetailTab } from '../ComponentDetailPanel'
 import detailStyles from '../compact-assistant.module.css'
-import { MESH_COLORS_LUMEN_DARK, MESH_FRAME_PANEL } from '../paperMeshConstants'
+import { MESH_COLORS_LUMEN_DARK, MESH_FRAME_PANEL, MESH_MAX_PIXEL_COUNT_DEMO_PAGE } from '../paperMeshConstants'
 import {
   locationAnnotation,
   schoolMarkersAnnotation,
@@ -26,17 +26,32 @@ import {
   topSchoolsAnnotation,
 } from '../story/storyAnnotations'
 import type { StoryAiSnapshot, StoryMapCapture } from '../story/storyAiScenarios'
-import { StoryMap, type StoryMapHandle } from '../story/StoryMap'
+import { StoryMap, type StoryMapAnnotationLayer, type StoryMapHandle } from '../story/StoryMap'
 import mapStyles from '../story/StoryMap.module.css'
 import styles from './LandingAskStage.module.css'
-import { findingStage, isFindingPlace, type FindingStageId } from './landingFindingExperiences'
+import {
+  findingAffectedMarkers,
+  findingAffectedRegion,
+  findingAreas,
+  findingRegion,
+  findingSceneIndex,
+  isFindingPlace,
+} from './landingFindingExperiences'
+import {
+  estateFindingStage,
+  isEstateFindingPlace,
+  type EstateFindingStageId,
+} from '../municipality/dmFindingExperiences'
 import { EstateMap, type EstateMapHandle } from '../realEstate/EstateMap'
 import { EstateLegendGlyph } from '../realEstate/EstateLegendGlyph'
 import estateStyles from '../realEstate/EstateStory.module.css'
 import type { EstateTower } from '../realEstate/estateMapLayers'
+import { waterEnd } from '../realEstate/floodWater'
 import type { MapDataLayer } from '../realEstate/estateTypes'
 import storyStyles from '../story/StoryView.module.css'
 import { createCameraLink } from '../story/storyCameraLink'
+import { StoryTimeSeries } from '../story/StoryTimeSeries'
+import { TIMELINE_GRANULARITIES } from '../story/storyTimeline'
 
 /** Loads the asset builder's styles only once Data or Source is opened. */
 const LandingAssetPanels = lazy(() => import('./LandingAssetPanels'))
@@ -107,6 +122,15 @@ export function LandingAskStage({
   const stageRef = useRef<HTMLDivElement>(null)
   const [closing, setClosing] = useState(false)
   const reduceMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  /** Mapbox setup blocks the main thread, so a hidden map pane waits for the morph to finish. */
+  const [mapMounted, setMapMounted] = useState(() => mapOpen || reduceMotion)
+  if (mapOpen && !mapMounted) setMapMounted(true)
+
+  useEffect(() => {
+    if (mapMounted) return
+    const timer = window.setTimeout(() => setMapMounted(true), MORPH_IN_S * 1000)
+    return () => window.clearTimeout(timer)
+  }, [mapMounted])
 
   useLayoutEffect(() => {
     const el = stageRef.current
@@ -199,6 +223,7 @@ export function LandingAskStage({
           swirl={0}
           frame={MESH_FRAME_PANEL}
           colors={[...MESH_COLORS_LUMEN_DARK]}
+          maxPixelCount={MESH_MAX_PIXEL_COUNT_DEMO_PAGE}
           className={`${styles.backdropShader}${thinking ? ` ${styles.backdropShaderActive}` : ''}`}
         />
       </div>
@@ -208,7 +233,7 @@ export function LandingAskStage({
           {chat}
         </section>
         <section className={styles.mapPane} aria-label="Map" aria-hidden={!mapOpen || shrunk}>
-          {map}
+          {mapMounted ? map : null}
         </section>
       </div>
     </div>
@@ -326,7 +351,7 @@ function FindingMapData({ layers, towers }: { layers: MapDataLayer[]; towers: Es
   const labelled = towers.filter((tower) => tower.label !== false && !tower.footprint)
   const [open, setOpen] = useState(false)
   return (
-    <div className={`${storyStyles.mapData} ${styles.mapData}`}>
+    <div className={storyStyles.mapData}>
       <button
         type="button"
         className={`${storyStyles.mapDataHeader}${open ? '' : ` ${storyStyles.mapDataHeaderSolo}`}`}
@@ -480,6 +505,77 @@ function CompareHandle({
   )
 }
 
+const PLAYER_GRANULARITY = TIMELINE_GRANULARITIES.find((granularity) => granularity.id === 'hour')!
+const PLAYER_STEP_MS = 650
+/** Lets the stage open and the scene grow in before the water starts rising. */
+const PLAYER_START_MS = 1400
+/** How long the last frame holds before the storm plays again. */
+const PLAYER_HOLD_MS = 2400
+
+/** Steps a view's water through its frames from the moment the view opens, over and over until paused. */
+function useWaterPlayer(place: EstateFindingStageId, frameCount: number) {
+  const last = frameCount - 1
+  const [state, setState] = useState({ place, frame: 0, playing: true, started: false })
+  const [speed, setSpeed] = useState(1)
+  if (state.place !== place) setState({ place, frame: 0, playing: true, started: false })
+  const stepMs = Math.round(PLAYER_STEP_MS / speed)
+  useEffect(() => {
+    if (!state.playing || last < 1) return
+    const timer = window.setTimeout(
+      () => setState((current) => ({ ...current, frame: current.frame >= last ? 0 : current.frame + 1, started: true })),
+      !state.started ? PLAYER_START_MS : state.frame >= last ? PLAYER_HOLD_MS : stepMs,
+    )
+    return () => window.clearTimeout(timer)
+  }, [state, last, stepMs])
+  return {
+    frame: Math.min(state.frame, Math.max(0, last)),
+    playing: state.playing,
+    speed,
+    stepMs,
+    onFrameChange: (frame: number) => setState((current) => ({ ...current, frame, started: true })),
+    onPlayingChange: (playing: boolean) =>
+      setState((current) => ({
+        ...current,
+        playing,
+        started: true,
+        frame: playing && current.frame >= last ? 0 : current.frame,
+      })),
+    onSpeedChange: setSpeed,
+  }
+}
+
+/**
+ * Runs the maps' water on with the player: while it plays, each step glides from the hour before to the
+ * new one over the step's length, so the water rises without a jump; a picked hour lands at once.
+ */
+function useWaterTime(
+  maps: RefObject<EstateMapHandle | null>[],
+  frame: number,
+  playing: boolean,
+  stepMs: number,
+  active: boolean,
+  /** Changes when a map mounts or unmounts, so a new one picks up the hour. */
+  mapKey: string,
+) {
+  const fromRef = useRef(frame)
+  useEffect(() => {
+    const set = (hours: number | null) => maps.forEach((map) => map.current?.setWaterTime(hours))
+    if (!active) return set(null)
+    const from = fromRef.current
+    fromRef.current = frame
+    if (!playing || frame !== from + 1) return set(frame)
+    const start = performance.now()
+    let raf = 0
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / stepMs)
+      set(from + t)
+      if (t < 1) raf = window.requestAnimationFrame(tick)
+    }
+    tick(start)
+    return () => window.cancelAnimationFrame(raf)
+  }, [maps, frame, playing, stepMs, active, mapKey])
+}
+
 /**
  * A real-estate finding's place, as Tell Me More reads it: every tall tower coloured by its potential. A
  * solution opens below the problem it solves, the two maps on one camera with a divider between them.
@@ -489,26 +585,54 @@ function FindingPlaceMap({
   capture,
   onCapture,
   preview,
-}: Omit<LandingAskMapProps, 'snapshot'> & { place: FindingStageId }) {
+}: Omit<LandingAskMapProps, 'snapshot'> & { place: EstateFindingStageId }) {
   const handleRef = useRef<EstateMapHandle>(null)
   const stackRef = useRef<HTMLDivElement>(null)
   const [cameraLink] = useState(createCameraLink)
   const [split, setSplit] = useState(COMPARE_SPLIT_DEFAULT)
-  const stage = findingStage(place)
+  const stage = estateFindingStage(place)
   const compare = preview ? undefined : stage.compare
   const camera = useMemo(
     () => (preview ? { ...stage.camera, zoom: stage.camera.zoom + PREVIEW_ZOOM_OFFSET } : stage.camera),
     [preview, stage],
   )
+  const water = !preview && stage.player ? stage.scene.water : undefined
+  const frameCount = water ? Math.floor(waterEnd(water)) + 1 : 0
+  const playable = frameCount > 1
+  const player = useWaterPlayer(place, frameCount)
+  const beforeRef = useRef<EstateMapHandle>(null)
+  const [waterMaps] = useState(() => [handleRef, beforeRef])
+  useWaterTime(waterMaps, player.frame, player.playing, player.stepMs, playable, compare ? 'compare' : 'single')
+  const range = useMemo(() => ({ id: 'storm', label: 'Storm', unit: 'hour' as const, amount: frameCount - 1 }), [frameCount])
+  const playerCard =
+    playable && stage.player ? (
+      <StoryTimeSeries
+        range={range}
+        granularity={PLAYER_GRANULARITY}
+        frameCount={frameCount}
+        end={stage.player.end}
+        editable={false}
+        {...player}
+      />
+    ) : null
+  /* Mid-play frames would make a poor thumbnail: a playing view is captured off screen, at rest. */
+  const [captured, setCaptured] = useState<string | null>(null)
+  const captureAtRest = useCallback(
+    (stateId: string, shot: StoryMapCapture) => {
+      setCaptured(stateId)
+      onCapture(stateId, shot)
+    },
+    [onCapture],
+  )
   useEffect(() => {
-    if (!capture) return
+    if (!capture || playable) return
     const timer = window.setTimeout(() => {
       void handleRef.current?.capture().then((shot) => {
         if (shot) onCapture(capture.stateId, shot)
       })
     }, capture.delay)
     return () => window.clearTimeout(timer)
-  }, [capture, onCapture])
+  }, [capture, onCapture, playable])
   const [stackSize, setStackSize] = useState<{ height: number; header: number } | null>(null)
   useLayoutEffect(() => {
     const stack = stackRef.current
@@ -541,9 +665,12 @@ function FindingPlaceMap({
             padding={padding?.before ?? MAP_PADDING}
             controlsClassName={styles.mapControls}
             cameraLink={cameraLink}
+            handleRef={beforeRef}
           />
           <span className={styles.compareTag}>{compare.labels[0]}</span>
-          <FindingMapData layers={compare.before.layers} towers={compare.before.scene.towers} />
+          <div className={styles.mapDock}>
+            <FindingMapData layers={compare.before.layers} towers={compare.before.scene.towers} />
+          </div>
         </div>
       ) : null}
       <div className={compare ? `${styles.comparePane} ${styles.compareAfter}` : styles.mapSingle}>
@@ -560,16 +687,26 @@ function FindingPlaceMap({
           cameraLink={compare ? cameraLink : undefined}
         />
         {compare ? <span className={styles.compareTag}>{compare.labels[1]}</span> : null}
-        {preview ? null : <FindingMapData layers={stage.layers} towers={stage.scene.towers} />}
+        {preview ? null : (
+          <div className={styles.mapDock}>
+            {playerCard}
+            <FindingMapData layers={stage.layers} towers={stage.scene.towers} />
+          </div>
+        )}
       </div>
       {compare ? <CompareHandle stackRef={stackRef} split={split} onSplit={setSplit} /> : null}
+      {capture && playable && captured !== capture.stateId ? (
+        <div className={styles.captureStage} aria-hidden>
+          <QueuedCapture key={capture.stateId} stateId={capture.stateId} place={place} onCapture={captureAtRest} />
+        </div>
+      ) : null}
     </div>
   )
 }
 
-/** The story map with whatever the reply annotated on it. */
+/** The story map with whatever the reply annotated on it, or an estate finding's own scene. */
 export function LandingAskMap({ snapshot, ...rest }: LandingAskMapProps) {
-  const place = isFindingPlace(snapshot?.findingPlace) ? snapshot.findingPlace : null
+  const place = isEstateFindingPlace(snapshot?.findingPlace) ? snapshot.findingPlace : null
   if (place) return <FindingPlaceMap place={place} {...rest} />
   return <ReplyMap snapshot={snapshot} {...rest} />
 }
@@ -588,9 +725,9 @@ export function FindingCaptureQueue({
   pending: { stateId: string; snapshot: StoryAiSnapshot }[]
   onCapture: (stateId: string, capture: StoryMapCapture) => void
 }) {
-  const next = pending.find((item) => isFindingPlace(item.snapshot.findingPlace))
+  const next = pending.find((item) => isEstateFindingPlace(item.snapshot.findingPlace))
   const place = next?.snapshot.findingPlace
-  if (!next || !isFindingPlace(place)) return null
+  if (!next || !isEstateFindingPlace(place)) return null
   return (
     <div className={styles.captureStage} aria-hidden>
       <QueuedCapture key={next.stateId} stateId={next.stateId} place={place} onCapture={onCapture} />
@@ -604,12 +741,12 @@ function QueuedCapture({
   onCapture,
 }: {
   stateId: string
-  place: FindingStageId
+  place: EstateFindingStageId
   onCapture: (stateId: string, capture: StoryMapCapture) => void
 }) {
   const handleRef = useRef<EstateMapHandle>(null)
   const timerRef = useRef(0)
-  const stage = findingStage(place)
+  const stage = estateFindingStage(place)
   useEffect(() => () => window.clearTimeout(timerRef.current), [])
   const onReady = useCallback(
     (ready: 'loaded' | 'painted') => {
@@ -641,7 +778,17 @@ function ReplyMap({ snapshot, capture, onCapture, preview = false }: LandingAskM
   const onHandle = useCallback((handle: StoryMapHandle | null) => {
     handleRef.current = handle
   }, [])
-  const region = useMemo(() => (snapshot?.region ? snapshotRegion(snapshot) : null), [snapshot])
+  const place = isFindingPlace(snapshot?.findingPlace) ? snapshot.findingPlace : null
+  const affected = snapshot?.findingAffected
+  const region = useMemo(() => {
+    if (place) return affected ? findingAffectedRegion(place, affected) : findingRegion(place)
+    return snapshot?.region ? snapshotRegion(snapshot) : null
+  }, [place, affected, snapshot])
+  const annotations = useMemo<StoryMapAnnotationLayer | null>(() => {
+    if (!place) return null
+    const items = affected ? findingAffectedMarkers(place, affected) : findingAreas(place, snapshot?.findingAreas)
+    return { items, validity: {}, selectedId: null, drawing: null }
+  }, [place, affected, snapshot?.findingAreas])
   const annotation = useMemo(() => {
     const request = snapshot?.annotation
     if (!request) return null
@@ -660,7 +807,7 @@ function ReplyMap({ snapshot, capture, onCapture, preview = false }: LandingAskM
 
   return (
     <StoryMap
-      sceneIndex={0}
+      sceneIndex={place ? findingSceneIndex(place) : 0}
       framePhase={0}
       flyToScene={false}
       cameraPadding={preview ? PREVIEW_PADDING : MAP_PADDING}
@@ -670,6 +817,7 @@ function ReplyMap({ snapshot, capture, onCapture, preview = false }: LandingAskM
       controlsClassName={styles.mapControls}
       region={region}
       annotation={annotation}
+      annotations={annotations}
       cameraRequest={cameraRequest}
       onHandle={onHandle}
     />

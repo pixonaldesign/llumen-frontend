@@ -177,8 +177,8 @@
 }
 
 .navItem:focus-visible {
-  outline: 2px solid var(--st-brand);
-  outline-offset: -2px;
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset-inset);
 }
 
 .navItem[aria-current='page'] {
@@ -278,6 +278,14 @@
 .main::-webkit-scrollbar-thumb {
   border-radius: 99px;
   background: var(--lc-scrollbar-thumb, rgba(255, 255, 255, 0.24));
+}
+
+/* Chromium drops ::-webkit-scrollbar sizing when scrollbar-color is set, which brings back the 11 px bar. */
+@supports selector(::-webkit-scrollbar) {
+  .main {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
 }
 
 @keyframes page-in {
@@ -382,6 +390,75 @@
   white-space: nowrap;
 }
 
+/* Cut-off cells carry a title, so the full value is a hover away. */
+.cellText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sortHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.sortHeader svg {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.sortHeader:hover,
+.sortHeader[data-active] {
+  color: var(--st-text);
+}
+
+.sortHeader:hover svg,
+.sortHeader:focus-visible svg,
+.sortHeader[data-active] svg {
+  opacity: 1;
+}
+
+.sortHeader:focus-visible {
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset);
+}
+
+/* List columns marked `lg` drop out below 1280 px, and `md` ones too below 1024 px. */
+@media (max-width: 1279px) {
+  .tableHead,
+  .row {
+    grid-template-columns: var(--cols-lg, var(--cols));
+  }
+
+  .tableHead > [data-hide='lg'],
+  .row > [data-hide='lg'] {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .tableHead,
+  .row {
+    grid-template-columns: var(--cols-md, var(--cols));
+  }
+
+  .tableHead > [data-hide],
+  .row > [data-hide] {
+    display: none;
+  }
+}
+
 .lead {
   display: flex;
   align-items: center;
@@ -482,6 +559,11 @@
   object-fit: contain;
 }
 
+.previewFill {
+  width: 100%;
+  height: 100%;
+}
+
 .previewPortrait {
   width: 64px;
   height: 114px;
@@ -566,8 +648,8 @@
 
 .rowActions .execute:focus-visible,
 .workflowActions .execute:focus-visible {
-  outline: 2px solid var(--st-brand);
-  outline-offset: 2px;
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset);
 }
 
 .avatar {
@@ -713,8 +795,8 @@
 .iconButton:focus-visible,
 .modalTab:focus-visible,
 .toggle:focus-visible {
-  outline: 2px solid var(--st-brand);
-  outline-offset: 2px;
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset);
 }
 
 .dropdownWrap {
@@ -832,8 +914,8 @@
 }
 
 .dropdownWrap .filterClear:focus-visible {
-  outline: 2px solid var(--st-brand);
-  outline-offset: 1px;
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset);
 }
 
 .dropdownWrap ~ .clearFilters {
@@ -1171,6 +1253,18 @@
   border-radius: 16px;
 }
 
+.assetCardPlaceholder {
+  cursor: default;
+  pointer-events: none;
+}
+
+.metaPlaceholder {
+  display: inline-block;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
 .assetImage::after {
   position: absolute;
   inset: 0;
@@ -1232,8 +1326,8 @@
 }
 
 .assetActions .assetAction:focus-visible {
-  outline: 2px solid #70aeff;
-  outline-offset: -2px;
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset-inset);
 }
 
 .assetImage img,
@@ -1258,6 +1352,50 @@
   flex: 1 1 auto;
   justify-content: flex-end;
   min-width: 0;
+}
+
+/* The type and category tags scroll (or drag) sideways when they don't fit beside the status, fading out
+   at whichever edge has more past it. The strip is too short for a scrollbar; the fade is the cue. */
+.metaTags {
+  --fade: 24px;
+  display: flex;
+  flex: 0 1 auto;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.metaTags::-webkit-scrollbar {
+  display: none;
+}
+
+.metaTags[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.metaTags > * {
+  flex-shrink: 0;
+}
+
+.metaTags[data-fade='end'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
+}
+
+.metaTags[data-fade='start'] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade));
+}
+
+.metaTags[data-fade='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
+.metaTags + .metaEnd {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
 }
 
 .briefingCard {
@@ -1869,6 +2007,44 @@
 
 .toggle[aria-checked='true'] .toggleKnob {
   transform: translateX(16px);
+}
+
+/* Tablet: two card columns instead of one oversized card per row. */
+@media (max-width: 1024px) {
+  .assetGrid,
+  .storyGrid {
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  }
+
+  .roomGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones: the title bar and toolbar wrap, search takes the remaining width and cards go single column. */
+@media (max-width: 640px) {
+  .titleBar,
+  .toolbar {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .titleBar > .controls {
+    flex: 1 1 100%;
+  }
+
+  .controls .search {
+    flex: 1 1 auto;
+    width: auto;
+  }
+
+  .toolbar > .toolGroup:first-child {
+    flex-wrap: wrap;
+  }
+
+  .briefingGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

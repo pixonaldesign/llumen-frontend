@@ -22,6 +22,7 @@ import {
   overlayTipAt,
   resolveTowers,
   sceneLabels,
+  setWaterTime,
   towerAt,
   type EstateMapScene,
 } from './estateMapLayers'
@@ -38,7 +39,12 @@ const FOCUS_MS = 1400
 const FOCUS_ZOOM = 16.4
 const MAX_PITCH = 85
 
-export type EstateMapHandle = { view: () => StoryMapView | undefined; capture: () => Promise<StoryMapCapture | null> }
+export type EstateMapHandle = {
+  view: () => StoryMapView | undefined
+  capture: () => Promise<StoryMapCapture | null>
+  /** Hours after the scene's first water frame, between frames included; null rests on the last. */
+  setWaterTime: (hours: number | null) => void
+}
 
 /** A tower to frame beside an open panel, with the padding that keeps it clear of the panel. */
 /**
@@ -108,6 +114,7 @@ export function EstateMap({
   const styleRef = useRef(styleUrl)
   const onReadyRef = useRef(onReady)
   const onClickRef = useRef(onTowerClick)
+  const waterTimeRef = useRef<number | null>(null)
 
   useEffect(() => {
     onReadyRef.current = onReady
@@ -136,6 +143,10 @@ export function EstateMap({
         map.once('render', () => resolve(captureMapView(map)))
         map.triggerRepaint()
       }),
+    setWaterTime: (hours) => {
+      waterTimeRef.current = hours
+      if (mapRef.current) setWaterTime(mapRef.current, hours)
+    },
   }))
 
   const paint = (map: mapboxgl.Map) => {
@@ -174,6 +185,7 @@ export function EstateMap({
     })
     map.setPadding(start.padding)
     mapRef.current = map
+    setWaterTime(map, waterTimeRef.current)
     const observer = new ResizeObserver(() => map.resize())
     observer.observe(el)
     const labels = new TowerLabels(map, PREFIX, onClickRef.current ? (id) => onClickRef.current?.(id) : undefined)

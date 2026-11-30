@@ -40,6 +40,7 @@ import {
   Layout,
   List,
   MapPin,
+  MapPinPlus,
   MapTrifold,
   Pause,
   PencilSimple,
@@ -76,6 +77,17 @@ import type { WorkflowProposal } from '../assistantReplyTypes'
 import { SplitIcon } from './StorySplitIcon'
 import { DEFAULT_CHART_KPI, resolveKpi, type ChartCardId, type ChartKpiConfig } from './storyKpi'
 import { StorySummaryConfigModal } from './StorySummaryConfigModal'
+import { StoryStopwatchCard } from './StoryStopwatchCard'
+import { StoryTimerCard } from './StoryTimerCard'
+import {
+  clockPatch,
+  clockTiming,
+  newStoryStopwatch,
+  newStoryTimer,
+  timerFootprint,
+  type StoryClockAsset,
+  type StoryTimerSize,
+} from './storyTimer'
 import {
   SUMMARY_REGENERATE_MS,
   defaultSummaryConfig,
@@ -138,8 +150,10 @@ import { StoryAnnotationsPanel, type AnnotationDrawingState, type AnnotationPatc
 import {
   annotationValidity,
   createAnnotation,
+  mirrorClocks,
   reshapeAnnotation,
   type AnnotationData,
+  type ClockPinSource,
   type DrawnShape,
   type MapAnnotationItem,
 } from './storyMapAnnotations'
@@ -345,6 +359,9 @@ const INSIGHT_CARD_IDS = ['summary', 'emissions', 'groundwater', 'biodiversity',
 
 /** Cards one cell wide; they keep that cell when the grid gains columns instead of stretching. */
 const ONE_CELL_CARDS: ReadonlySet<InsightCardId> = new Set<InsightCardId>(['deviation'])
+
+/** The arrival choreography in StoryView.module.css: the last piece lands about 1.9s in. */
+const ENTRANCE_MS = 2000
 
 /** Edit-mode grid: a row per full-width card, rows of one-cell cards, then 3 empty rows. */
 const EMPTY_GRID_ROWS = 3
@@ -610,6 +627,34 @@ export function StoryView({
   const [cardPrefsBySlide, setCardPrefsBySlide] = useState<
     Record<string, Partial<Record<InsightCardId, InsightCardPrefs>>>
   >({})
+  /** Timers and stopwatches placed from the Tools menu, in placement order. */
+  const [clocksBySlide, setClocksBySlide] = useState<Record<string, StoryClockAsset[]>>({})
+  /** A slide clock being pinned to the map: the next pin of its kind copies its title and timing. */
+  const [pendingClockPin, setPendingClockPin] = useState<ClockPinSource | null>(null)
+  const clockById = useMemo(
+    () => Object.fromEntries(Object.values(clocksBySlide).flatMap((clocks) => clocks.map((clock) => [clock.id, clock]))),
+    [clocksBySlide],
+  ) as Record<string, StoryClockAsset | undefined>
+  /** Slide clocks live on one slide, but their pins can be driven from any slide. */
+  const updateClock = (id: string, patch: Partial<StoryClockAsset>) =>
+    setClocksBySlide((current) =>
+      Object.fromEntries(
+        Object.entries(current).map(([slideId, clocks]) => [
+          slideId,
+          clocks.map((clock) => (clock.id === id ? ({ ...clock, ...patch } as StoryClockAsset) : clock)),
+        ]),
+      ),
+    )
+  /* `entrance` stays 'play' after the cards land; once they have, cards placed later skip the entrance. */
+  const [entranceSettled, setEntranceSettled] = useState(false)
+  useEffect(() => {
+    if (entrance !== 'play') return
+    const id = window.setTimeout(() => setEntranceSettled(true), ENTRANCE_MS)
+    return () => {
+      window.clearTimeout(id)
+      setEntranceSettled(false)
+    }
+  }, [entrance])
   const [cardMenu, setCardMenu] = useState<{
     slideId: string
     cardId: InsightCardId
@@ -821,22 +866,31 @@ export function StoryView({
     const items = annotationPane === 'lower' ? lowerAnnotations : mapAnnotations
     return items.find((item) => item.id === editingAnnotationId) ?? null
   }, [annotationPane, editingAnnotationId, lowerAnnotations, mapAnnotations])
+  /** Pins made with "Add as annotation" show their slide clock's live timing. */
+  const shownUpperAnnotations = useMemo(() => mirrorClocks(mapAnnotations, clockById), [clockById, mapAnnotations])
+  const shownLowerAnnotations = useMemo(() => mirrorClocks(lowerAnnotations, clockById), [clockById, lowerAnnotations])
+  const shownAnnotationsOf = (pane: MapPane) => (pane === 'lower' ? shownLowerAnnotations : shownUpperAnnotations)
   // The edited annotation is drawn by the editing session (with its handles) instead of the regular layers.
   const mapAnnotationItems = useMemo(
     () =>
       editingAnnotationId && annotationPane === 'upper'
-        ? mapAnnotations.filter((item) => item.id !== editingAnnotationId)
-        : mapAnnotations,
-    [annotationPane, editingAnnotationId, mapAnnotations],
+        ? shownUpperAnnotations.filter((item) => item.id !== editingAnnotationId)
+        : shownUpperAnnotations,
+    [annotationPane, editingAnnotationId, shownUpperAnnotations],
   )
   const lowerAnnotationItems = useMemo(
     () =>
       editingAnnotationId && annotationPane === 'lower'
-        ? lowerAnnotations.filter((item) => item.id !== editingAnnotationId)
-        : lowerAnnotations,
-    [annotationPane, editingAnnotationId, lowerAnnotations],
+        ? shownLowerAnnotations.filter((item) => item.id !== editingAnnotationId)
+        : shownLowerAnnotations,
+    [annotationPane, editingAnnotationId, shownLowerAnnotations],
   )
-  const startAnnotationDrawing = (tool: AnnotationDrawingState['tool'], pane: MapPane = 'upper') => {
+  const startAnnotationDrawing = (
+    tool: AnnotationDrawingState['tool'],
+    pane: MapPane = 'upper',
+    clockPin: ClockPinSource | null = null,
+  ) => {
+    setPendingClockPin(clockPin)
     setAnnotationPane(pane)
     setAnnotationEditing(null)
     setEditSection(null)
@@ -853,19 +907,30 @@ export function StoryView({
   }
   const onAnnotationDrawn = (shape: DrawnShape, pane: MapPane = 'upper') => {
     setAnnotationDrawing(null)
+    const from = pendingClockPin?.clock.kind === shape.tool ? pendingClockPin : undefined
+    setPendingClockPin(null)
     const item =
       pane === 'lower'
-        ? createAnnotation(shape, lowerAnnotations, lowerAnnotationData, lowerAnnotationDataLabel)
-        : createAnnotation(shape, mapAnnotations, annotationData, annotationDataLabel)
+        ? createAnnotation(shape, lowerAnnotations, lowerAnnotationData, lowerAnnotationDataLabel, undefined, from)
+        : createAnnotation(shape, mapAnnotations, annotationData, annotationDataLabel, undefined, from)
     setAnnotationsOf(pane)((items) => [item, ...items])
     setSelectedAnnotationId(item.id)
   }
-  const updateAnnotation = (id: string, patch: AnnotationPatch, pane: MapPane = 'upper') =>
+  const updateAnnotation = (id: string, change: AnnotationPatch, pane: MapPane = 'upper') => {
+    const source = annotationsOf(pane).find((item) => item.id === id)?.linkedClockId
+    let patch = change
+    // A mirrored pin's controls drive its slide clock; the pin follows from there.
+    if (change.clock && source && clockById[source]) {
+      updateClock(source, clockPatch(change.clock))
+      patch = { ...change }
+      delete patch.clock
+    }
     setAnnotationsOf(pane)((items) =>
       items.map((item) =>
         item.id === id ? { ...item, ...patch, style: patch.style ? { ...item.style, ...patch.style } : item.style } : item,
       ),
     )
+  }
   const editAnnotationShape = (id: string, pane: MapPane = 'upper') => {
     const original = annotationsOf(pane).find((item) => item.id === id)
     if (!original) return
@@ -1196,13 +1261,21 @@ export function StoryView({
   const placedIds = INSIGHT_CARD_IDS.filter((id) => !cardPrefs[id]?.deleted)
   const placedOneCell = placedIds.filter((id) => ONE_CELL_CARDS.has(id)).length
   const placedFull = placedIds.length - placedOneCell
+  const clocks = clocksBySlide[slide.id] ?? []
+  const timerCells = clocks.reduce((sum, clock) => sum + timerFootprint(clock.size), 0)
   const sidebarColumns =
     viewLayout === 'sidebar'
       ? (sidebarColumnsBySlide[slide.id] ?? DEFAULT_SIDEBAR_COLUMNS)
       : DEFAULT_SIDEBAR_COLUMNS
-  const sidebarRows =
-    INSIGHT_CARD_IDS.length - ONE_CELL_CARDS.size + Math.ceil(ONE_CELL_CARDS.size / sidebarColumns) + EMPTY_GRID_ROWS
-  const emptyGridCells = sidebarRows * sidebarColumns - placedFull * sidebarColumns - placedOneCell
+  /* Placed assets fill the empty rows first; the grid only grows, by a spare row, once they run out. */
+  const sidebarRows = Math.max(
+    INSIGHT_CARD_IDS.length - ONE_CELL_CARDS.size + Math.ceil(ONE_CELL_CARDS.size / sidebarColumns) + EMPTY_GRID_ROWS,
+    placedFull + Math.ceil((placedOneCell + timerCells) / sidebarColumns) + 1,
+  )
+  const emptyGridCells = Math.max(
+    0,
+    sidebarRows * sidebarColumns - placedFull * sidebarColumns - placedOneCell - timerCells,
+  )
 
   const bodyRef = useRef<HTMLDivElement>(null)
   const [bodySize, setBodySize] = useState({ width: 0, height: 0 })
@@ -1210,7 +1283,7 @@ export function StoryView({
   const gridWidth = bodySize.width - 2 * GRID_INSET_X
   const gridCell =
     gridWidth > 0 ? (gridWidth - (gridColumns - 1) * GRID_CELL_GAP) / gridColumns : GRID_CELL_SIZE
-  const gridCellsUsed = placedFull * GRID_CARD_SPAN + placedOneCell
+  const gridCellsUsed = placedFull * GRID_CARD_SPAN + placedOneCell + timerCells
   const gridRows = Math.max(
     1,
     Math.ceil(gridCellsUsed / gridColumns),
@@ -2158,7 +2231,7 @@ export function StoryView({
   ) => {
     const upper = pane === 'upper'
     const open = comparisonLegendOpen[pane] || storyMode === 'edit'
-    const items = annotationsOf(pane)
+    const items = shownAnnotationsOf(pane)
     const tab = upper ? mapDataTab : lowerMapDataTab
     const setTab = upper ? setMapDataTab : setLowerMapDataTab
     const showTabs = editingAnnotations || items.length > 0
@@ -2237,6 +2310,94 @@ export function StoryView({
       </div>
     )
   }
+
+  const removeClock = (id: string) => {
+    // Pins that mirrored it keep its timing as their own from here on.
+    const source = clockById[id]
+    const unlink = (items: MapAnnotationItem[]) =>
+      items.map((item) =>
+        item.linkedClockId === id ? { ...item, clock: source ? clockTiming(source) : item.clock, linkedClockId: undefined } : item,
+      )
+    setMapAnnotations(unlink)
+    setLowerAnnotations(unlink)
+    setClocksBySlide((current) => ({
+      ...current,
+      [slide.id]: (current[slide.id] ?? []).filter((clock) => clock.id !== id),
+    }))
+  }
+  const addTool = (toolId: string) => {
+    const id = `${toolId}-${Date.now()}`
+    const clock = toolId === 'timer' ? newStoryTimer(id) : toolId === 'stopwatch' ? newStoryStopwatch(id) : null
+    if (!clock) return
+    setClocksBySlide((current) => ({ ...current, [slide.id]: [...(current[slide.id] ?? []), clock] }))
+  }
+  /** Pins a copy of a slide clock to the map; it shares the clock's timing, so the two read the same. */
+  const pinClock = (clock: StoryClockAsset) =>
+    startAnnotationDrawing(clock.kind, 'upper', { clock: clockTiming(clock), text: clock.title, linkedClockId: clock.id })
+  const timerSizeClass: Record<StoryTimerSize, string> = {
+    '1x1': '',
+    '2x1': styles.timerWide,
+    '2x2': styles.timerLarge,
+  }
+  const clockCardClass = (size: StoryTimerSize) =>
+    [styles.timerCard, timerSizeClass[size], styles.insightCard].filter(Boolean).join(' ')
+  const clockToolbar = (clock: StoryClockAsset, actions: ReactNode) => (
+    <div className={styles.cardActions} role="toolbar" aria-label={`${clock.title} actions`}>
+      {actions}
+      {storyMode === 'edit' && background.kind === 'basemap' ? (
+        <CardActionButton label="Add as annotation" ariaLabel={`Add ${clock.title} as a map annotation`} onClick={() => pinClock(clock)}>
+          <MapPinPlus size={16} aria-hidden />
+        </CardActionButton>
+      ) : null}
+      <CardActionButton label="Remove" ariaLabel={`Remove ${clock.title}`} onClick={() => removeClock(clock.id)}>
+        <Trash size={16} aria-hidden />
+      </CardActionButton>
+    </div>
+  )
+  const timerCards = aiFocus
+    ? null
+    : clocks.map((clock) =>
+        clock.kind === 'timer' ? (
+          <StoryTimerCard
+            key={clock.id}
+            timer={clock}
+            editing={storyMode === 'edit'}
+            className={clockCardClass(clock.size)}
+            onChange={(patch) => updateClock(clock.id, patch)}
+            onCancelConfigure={() =>
+              clock.startedAt === null ? removeClock(clock.id) : updateClock(clock.id, { configuring: false })
+            }
+            toolbar={clockToolbar(
+              clock,
+              <>
+                <CardActionButton
+                  label="Configure"
+                  ariaLabel={`Configure ${clock.title}`}
+                  onClick={() => updateClock(clock.id, { configuring: true })}
+                >
+                  <GearSix size={16} aria-hidden />
+                </CardActionButton>
+                <CardActionButton
+                  label="Restart"
+                  ariaLabel={`Restart ${clock.title}`}
+                  onClick={() => updateClock(clock.id, { startedAt: Date.now() })}
+                >
+                  <ArrowsClockwise size={16} aria-hidden />
+                </CardActionButton>
+              </>,
+            )}
+          />
+        ) : (
+          <StoryStopwatchCard
+            key={clock.id}
+            stopwatch={clock}
+            editing={storyMode === 'edit'}
+            className={clockCardClass(clock.size)}
+            onChange={(patch) => updateClock(clock.id, patch)}
+            toolbar={clockToolbar(clock, null)}
+          />
+        ),
+      )
 
   const insightCards = (
     <>
@@ -2364,6 +2525,7 @@ export function StoryView({
           <p className={styles.kpiCellNote}>average non-compliant facility is going 14% over their legal limit</p>
         </>,
       )}
+      {timerCards}
     </>
   )
 
@@ -2466,6 +2628,7 @@ export function StoryView({
       data-comparison={viewLayout === 'comparison' ? comparisonDirection : undefined}
       aria-label={`${story.storyTitle} story`}
       data-entrance={entrance}
+      data-entrance-settled={entranceSettled || undefined}
       data-map-hidden={mapHidden || undefined}
       inert={entrance === 'leave' || entrance === 'gone'}
     >
@@ -2508,6 +2671,9 @@ export function StoryView({
             onDrawCancel: () => setAnnotationDrawing(null),
             editing: annotationPane === 'upper' ? editingAnnotation : null,
             onEdited: (shape) => onAnnotationEdited(shape, 'upper'),
+            onClockChange: (id, { clock, text }) =>
+              updateAnnotation(id, { clock, style: text === undefined ? undefined : { text } }, 'upper'),
+            onClockDiscard: (id) => deleteAnnotation(id, 'upper'),
           }}
           onHandle={onMapHandle}
           onReady={onMapReady}
@@ -2548,6 +2714,9 @@ export function StoryView({
               onDrawCancel: () => setAnnotationDrawing(null),
               editing: annotationPane === 'lower' ? editingAnnotation : null,
               onEdited: (shape) => onAnnotationEdited(shape, 'lower'),
+              onClockChange: (id, { clock, text }) =>
+                updateAnnotation(id, { clock, style: text === undefined ? undefined : { text } }, 'lower'),
+              onClockDiscard: (id) => deleteAnnotation(id, 'lower'),
             }}
             onHandle={onLowerMapHandle}
           />
@@ -2942,6 +3111,7 @@ export function StoryView({
               })
             }}
             onAddMapLayer={addLowerMapLayer}
+            onAddTool={addTool}
           />
         ) : null}
 
@@ -3043,7 +3213,7 @@ export function StoryView({
                 ) : null}
                 {showAnnotationsTab && mapDataTab === 'annotations' ? (
                   <StoryAnnotationsPanel
-                    items={mapAnnotations}
+                    items={shownUpperAnnotations}
                     selectedId={selectedAnnotationId}
                     editable={editingAnnotations}
                     drawing={annotationDrawing}

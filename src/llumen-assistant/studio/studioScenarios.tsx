@@ -4,6 +4,7 @@ import {
   CaretDown,
   CaretRight,
   GearSix,
+  Graph,
   House,
   Kanban,
   MagnifyingGlass,
@@ -19,6 +20,7 @@ import { CanvasAssets, CommandPalette, type CanvasHandle } from './studioCanvas'
 import { BentoAssets, BoardAssets, GalleryAssets, HomeHub, InspectorAssets } from './studioExperiences'
 import { RichHome } from './studioHome'
 import { useDismiss } from './studioHooks'
+import { PAGE_PARAM, parseStudioPage, useHistoryParam } from './studioLocation'
 import { PageBody } from './studioNav'
 import { NAV, groupOf, isGroup, pageLabel, type NavEntry, type NavGroup } from './studioNavItems'
 import { OverviewHome } from './studioOverview'
@@ -28,6 +30,8 @@ import view from './StudioView.module.css'
 import s from './StudioScenarios.module.css'
 
 type ShellPage = StudioPage | 'home'
+
+const parseShellPage = (value: string | null): ShellPage | null => (value === 'home' ? 'home' : parseStudioPage(value))
 
 type ShellProps = {
   scenario: Exclude<StudioStyle, 1>
@@ -54,7 +58,11 @@ export function ScenarioShell({
   onAskBarChange,
 }: ShellProps) {
   const overview = scenario === 9 || scenario === 10
-  const [page, setPage] = useState<ShellPage>(scenario === 2 || scenario === 7 || overview ? 'home' : 'assets')
+  const [page, setPage] = useHistoryParam<ShellPage>(
+    PAGE_PARAM,
+    scenario === 2 || scenario === 7 || overview ? 'home' : 'assets',
+    parseShellPage,
+  )
   const askBar: StudioAskBar | null =
     overview && page === 'home' ? (scenario === 9 ? 'beside-sidebar' : 'full-width') : null
 
@@ -125,11 +133,16 @@ export function ScenarioShell({
     ) : page === 'assets' && assets ? (
       assets
     ) : (
-      <PageBody page={page} onCreateAsset={onCreateAsset} workflowNoun={overview ? 'Flow' : undefined} />
+      <PageBody
+        page={page}
+        onCreateAsset={onCreateAsset}
+        workflowNoun={overview ? 'Flow' : undefined}
+        onNavigate={go}
+      />
     )
 
-  /** The inspector and board fill the height and scroll inside; everything else scrolls the page. */
-  const fills = page === 'assets' && (scenario === 3 || scenario === 5)
+  /** The inspector, board and context graph fill the height and scroll inside; everything else scrolls the page. */
+  const fills = (page === 'assets' && (scenario === 3 || scenario === 5)) || page === 'context'
   const main = (
     <main key={page} className={`${view.main}${fills ? ` ${s.mainFill}` : ''}`}>
       {body}
@@ -872,6 +885,7 @@ function OverviewNav({
           <LibraryLinks nav={nav} entries={OVERVIEW_LIBRARY} />
           {link('apps', 'Apps', <AppWindow size={20} aria-hidden />)}
           {link('workflows', 'Flows', <Sparkle size={20} aria-hidden />)}
+          {link('context', 'Context', <Graph size={20} aria-hidden />)}
         </div>
       </div>
       <div className={s.viewsFoot}>
@@ -898,6 +912,15 @@ function OverviewRibbon({
   onWorkspaceChange: (workspace: string) => void
   onSettings: () => void
 }) {
+  const pillsRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const pills = pillsRef.current
+    const active = pills?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!pills || !active) return
+    const start = active.offsetLeft - pills.scrollLeft
+    if (start >= 0 && start + active.offsetWidth <= pills.clientWidth) return
+    pills.scrollTo({ left: active.offsetLeft - (pills.clientWidth - active.offsetWidth) / 2 })
+  }, [nav.page])
   const pill = (page: ShellPage, label: string) => (
     <button
       key={page}
@@ -912,7 +935,7 @@ function OverviewRibbon({
   return (
     <div className={s.pillBar}>
       <span aria-hidden />
-      <nav className={s.pills} aria-label="Studio">
+      <nav ref={pillsRef} className={s.pills} aria-label="Studio">
         <WorkspaceMenu workspace={workspace} onWorkspaceChange={onWorkspaceChange} side="below" look="pill" mark={false} />
         <span className={s.pillRule} aria-hidden />
         {pill('home', 'Overview')}
@@ -936,6 +959,7 @@ function OverviewRibbon({
         )}
         {pill('apps', 'Apps')}
         {pill('workflows', 'Flows')}
+        {pill('context', 'Context')}
         <span className={s.pillRule} aria-hidden />
         <button type="button" className={`${s.pill} ${s.pillIcon}`} aria-label="Settings" onClick={onSettings}>
           <GearSix size={18} aria-hidden />

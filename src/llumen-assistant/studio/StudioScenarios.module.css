@@ -1951,11 +1951,68 @@
   color: var(--st-text) !important;
 }
 
+/*
+ * Narrow windows: the ribbon scrolls sideways inside its capsule. The blur pseudo-element only spans the visible
+ * width and scrolls away with the content, which left a second surface past it, so the capsule carries the tint and
+ * blur itself. An open workspace menu lifts the clip so it isn't cut off, and hands the blur back to the
+ * pseudo-element so the menu can blur the page too.
+ */
+@media (max-width: 1024px) {
+  .pillBar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 16px;
+  }
+
+  .pillBar > span[aria-hidden] {
+    display: none;
+  }
+
+  .pillBar > .pills {
+    justify-self: center;
+    max-width: 100%;
+    overflow-x: auto;
+    background: rgba(14, 18, 26, 0.72);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .pillBar > .pills::before {
+    display: none;
+  }
+
+  .pillBar > .pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pillBar > .pills:has([aria-expanded='true']) {
+    overflow: visible;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .pillBar > .pills:has([aria-expanded='true'])::before {
+    display: block;
+  }
+
+  .pill {
+    flex: none;
+  }
+}
+
 /* ── 10 · Overview ribbon ── */
 
 /* Pages keep the overview's 40px inset (--inset in StudioOverview.module.css); StudioView's rows read --st-gutter. */
 .ribbonShell {
   --st-gutter: 40px;
+}
+
+@media (max-width: 640px) {
+  .ribbonShell {
+    --st-gutter: 16px;
+  }
 }
 
 /* The page's head (.head in StudioView.module.css) sits here, bare, above the page's scroller. */
@@ -2019,8 +2076,8 @@
 }
 
 .subNavTab:focus-visible {
-  outline: 2px solid var(--st-brand);
-  outline-offset: 2px;
+  outline: var(--lc-focus-ring);
+  outline-offset: var(--lc-focus-offset);
 }
 
 .workspacePill {
