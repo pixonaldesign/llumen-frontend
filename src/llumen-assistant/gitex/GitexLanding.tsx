@@ -35,7 +35,7 @@ const RETURN_MS = 1400
 const CELL_RADIUS = 20
 /** Room the camera keeps inside the cell: its title above, its legend below. */
 const CELL_PAD = { top: 56, right: 20, bottom: 56, left: 20 }
-/** The cell the page camera was framed in (1440×900); other sizes zoom the same view to fit. */
+/** The cell the page camera was framed in (1440×900); smaller cells zoom out to keep the same view. */
 const REFERENCE_CELL = { width: 684, height: 556 }
 const NO_GROUPS: ReadonlySet<string> = new Set()
 
@@ -140,7 +140,7 @@ export function GitexLanding({
     const across = (cell.width - CELL_PAD.left - CELL_PAD.right) / (REFERENCE_CELL.width - CELL_PAD.left - CELL_PAD.right)
     const down = (cell.height - CELL_PAD.top - CELL_PAD.bottom) / (REFERENCE_CELL.height - CELL_PAD.top - CELL_PAD.bottom)
     const offset = Math.log2(Math.max(0.1, Math.min(across, down)))
-    return Math.round(Math.min(1, Math.max(-2, offset)) * 100) / 100
+    return Math.round(Math.min(0, Math.max(-2, offset)) * 100) / 100
   }, [mapOpen, cell])
 
   const enterStory = useCallback(
@@ -157,8 +157,10 @@ export function GitexLanding({
     [flight, onOpenStory, onStoryFlight, setMenuFor],
   )
 
+  /* However the cell's map was panned or zoomed, it opens out onto the story's own camera. */
   useEffect(() => {
     if (!flight) return
+    mapRef.current?.returnFrom(undefined, OPEN_MS)
     const timer = window.setTimeout(() => onStoryArrive?.(), OPEN_MS)
     return () => window.clearTimeout(timer)
   }, [flight, onStoryArrive])
@@ -193,7 +195,6 @@ export function GitexLanding({
           padding={padding}
           zoomOffset={zoomOffset}
           paddingMs={storyState ? undefined : 0}
-          interactive={false}
           controls={false}
           handleRef={mapRef}
         />
