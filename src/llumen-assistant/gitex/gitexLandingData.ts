@@ -143,7 +143,7 @@ export const GITEX_APPS: AppHighlight[] = [
     storyId: GITEX_STORY_ID,
     title: GITEX_STORY.title,
     description: GITEX_STORY.description,
-    image: `${APPS_BASE}/insight-saudi-arabia.jpg`,
+    image: `${APPS_BASE}/gitex-urban-map.webp`,
     focus: 'center',
   },
   {
