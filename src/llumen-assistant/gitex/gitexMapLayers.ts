@@ -27,7 +27,10 @@ const MASK_LAYER = 'gitex-mask'
 /** The basemap's land colour, which the mask matches. */
 const LAND_LAYER = 'land'
 const LAND_FALLBACK = '#31363a'
-/** Community fills sit over the satellite and sea-depth layers, under the roads; outlines go over the roads. */
+/**
+ * Community fills sit under the land use where it is drawn, so it reads through them at every zoom;
+ * without it, over the satellite and sea-depth layers, under the roads. Outlines go over the roads.
+ */
 const FILL_BEFORE = 'tunnel-path-trail'
 const LINE_BEFORE = 'building-extrusion'
 const WORLD: GeoJSON.Position[] = [
@@ -62,8 +65,14 @@ export const AUTHORITY_COLORS: Record<AuthorityId, string> = {
 }
 const AUTHORITY_ORDER: AuthorityId[] = ['dda', 'dm', 'dsoa', 'dubaiSouth', 'trakhees']
 
-export const DENSITY_RAMP = [PALETTE.purple[0], PALETTE.purple[2], PALETTE.purple[4], PALETTE.purple[6]]
-export const BUILDOUT_RAMP = [PALETTE.blue[0], PALETTE.blue[2], PALETTE.blue[4], PALETTE.blue[6]]
+const withAlpha = (hex: string, alpha: number) => {
+  const value = parseInt(hex.slice(1, 7), 16)
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
+}
+
+/** Ramps carry their own opacity, so the map and its legends read alike. Density: greyish white, fading as it thins. */
+export const DENSITY_RAMP = [0.1, 0.36, 0.63, 0.9].map((alpha) => withAlpha('#E2E5EA', alpha))
+export const BUILDOUT_RAMP = [PALETTE.blue[0], PALETTE.blue[2], PALETTE.blue[4], PALETTE.blue[6]].map((color) => withAlpha(color, 0.7))
 
 /** The basemap's land-use classes (Mapbox Streets v8) as DM's; classes left out aren't drawn. */
 const LANDUSE_CLASS: Record<string, LandUseId> = {
@@ -207,7 +216,6 @@ function mountLandUse(map: MapboxMap, data: GitexMapData, overLand: string | und
       type: 'fill',
       source: 'composite',
       'source-layer': 'landuse',
-      minzoom: 9,
       layout: { visibility: 'none' },
       filter: ['boolean', false],
       paint: { 'fill-color': landUseColor(landuseUse), 'fill-opacity': 0, 'fill-antialias': false },
@@ -220,7 +228,6 @@ function mountLandUse(map: MapboxMap, data: GitexMapData, overLand: string | und
       type: 'fill',
       source: 'composite',
       'source-layer': 'building',
-      minzoom: 13,
       layout: { visibility: 'none' },
       filter: ['boolean', false],
       paint: { 'fill-color': landUseColor(buildingUse), 'fill-opacity': 0, 'fill-outline-color': 'rgba(10, 14, 20, 0.6)' },
@@ -250,6 +257,7 @@ const lineWidth = (rest: number): ExpressionSpecification => [
 ]
 
 function addCommunityLayers(map: MapboxMap, before: (id: string) => string | undefined) {
+  const fillBefore = before(LANDUSE_LAYER) ?? before(FILL_BEFORE)
   map.addLayer(
     {
       id: CHORO_LAYER,
@@ -257,7 +265,7 @@ function addCommunityLayers(map: MapboxMap, before: (id: string) => string | und
       source: SOURCE,
       paint: { 'fill-color': rampColor(DENSITY_RAMP), 'fill-opacity': 0 },
     },
-    before(FILL_BEFORE),
+    fillBefore,
   )
   map.addLayer(
     {
@@ -275,7 +283,7 @@ function addCommunityLayers(map: MapboxMap, before: (id: string) => string | und
         'fill-opacity': 0,
       },
     },
-    before(FILL_BEFORE),
+    fillBefore,
   )
   map.addLayer(
     {
@@ -373,7 +381,7 @@ export function drawGitexScene(
 
 /**
  * Fades every layer by `fade` (0–1), for the swap between pages; only paint opacities change, so it is
- * cheap per frame. Community tints thin out as the map closes in, so the land use under them reads.
+ * cheap per frame. Metric tints take their opacity from the ramp.
  */
 export function fadeGitexScene(
   map: MapboxMap,
@@ -384,13 +392,11 @@ export function fadeGitexScene(
   const of = (group: string | undefined) => fade * (group ? (opacities[group] ?? 1) : 1)
   const visible = (base: number): ExpressionSpecification =>
     ['case', ['boolean', ['feature-state', 'on'], false], base, 0] as ExpressionSpecification
-  const thinning = (base: number): ExpressionSpecification =>
-    ['interpolate', ['linear'], ['zoom'], 11.5, visible(base), 14, visible(base * 0.4)] as ExpressionSpecification
-  map.setPaintProperty(CHORO_LAYER, 'fill-opacity', thinning(0.7 * of(scene.metric.group)))
-  map.setPaintProperty(PROJECTS_LAYER, 'fill-opacity', thinning(0.72 * of(scene.projects?.group)))
+  map.setPaintProperty(CHORO_LAYER, 'fill-opacity', visible(of(scene.metric.group)))
+  map.setPaintProperty(PROJECTS_LAYER, 'fill-opacity', visible(0.72 * of(scene.projects?.group)))
   map.setPaintProperty(LINE_LAYER, 'line-opacity', visible(fade))
   if (!map.getLayer(LANDUSE_LAYER)) return
-  map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', 0.7 * of(scene.landUse?.group))
+  map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', 0.5 * of(scene.landUse?.group))
   map.setPaintProperty(BUILDINGS_LAYER, 'fill-opacity', 0.92 * of(scene.landUse?.group))
 }
 
