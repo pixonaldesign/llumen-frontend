@@ -97,6 +97,8 @@ export type LandingTopBarProps = {
   briefingTab?: boolean
   /** With briefingTab: a My Assets option between Briefing and Studio. */
   myAssetsTab?: boolean
+  /** Studio bar without briefingTab: false drops the Studio button. */
+  studioButton?: boolean
   /** Selected toggle option. Omit to keep the selection inside the studio bar. */
   view?: TopBarView
   onViewChange?: (view: TopBarView) => void
@@ -118,6 +120,7 @@ export function LandingTopBar({
   showWorkspace = true,
   briefingTab = false,
   myAssetsTab = false,
+  studioButton = true,
   view,
   onViewChange,
   partnerLogo,
@@ -135,6 +138,7 @@ export function LandingTopBar({
         showWorkspace={showWorkspace}
         briefingTab={briefingTab}
         myAssetsTab={myAssetsTab}
+        studioButton={studioButton}
         view={view}
         onViewChange={onViewChange}
         partnerLogo={partnerLogo}
@@ -255,6 +259,7 @@ function StudioBar({
   showWorkspace,
   briefingTab,
   myAssetsTab,
+  studioButton,
   view,
   onViewChange,
   partnerLogo,
@@ -269,6 +274,7 @@ function StudioBar({
   showWorkspace: boolean
   briefingTab: boolean
   myAssetsTab: boolean
+  studioButton: boolean
   view?: TopBarView
   onViewChange?: (view: TopBarView) => void
   partnerLogo?: { src: string; alt: string }
@@ -492,12 +498,12 @@ function StudioBar({
               </button>
             ))}
           </div>
-        ) : (
+        ) : studioButton ? (
           <button type="button" className={styles.ghost}>
             <ChartDonut size={20} weight="regular" aria-hidden />
             Studio
           </button>
-        )}
+        ) : null}
       </div>
       <div className={styles.actions}>
         <CreateMenu triggerClassName={styles.create} />

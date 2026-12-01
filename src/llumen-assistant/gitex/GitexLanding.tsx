@@ -127,7 +127,13 @@ export function GitexLanding({ topBar, onOpenStory }: GitexLandingProps) {
         />
       </MapClip>
       <header className={`${home.nav} ${styles.bar}`}>
-        <LandingTopBar variant={topBar} workspaceInLogo showWorkspace={false} partnerLogo={PARTNER_LOGO} />
+        <LandingTopBar
+          variant={topBar}
+          workspaceInLogo
+          showWorkspace={false}
+          studioButton={false}
+          partnerLogo={PARTNER_LOGO}
+        />
       </header>
       <div ref={mainRef} className={styles.main}>
         <h1 className={`${home.greeting} ${styles.greeting}`}>Good morning, Your Excellency</h1>
