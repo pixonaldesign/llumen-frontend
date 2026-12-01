@@ -150,6 +150,7 @@ import { StoryLocationModal } from './story/StoryLocationModal'
 import { getLandingStory, type LandingStory } from './story/storyDemoData'
 import {
   MESH_COLORS_DEMO_PAGE,
+  MESH_COLORS_GITEX_PAGE,
   MESH_FRAME_DEMO_PAGE,
   MESH_MAX_PIXEL_COUNT_DEMO_PAGE,
 } from './paperMeshConstants'
@@ -213,6 +214,7 @@ const GitexLanding = lazy(() => import('./gitex/GitexLanding').then((module) => 
 const STORY_PREFETCH_MS = 2500
 /** The GITEX space's Briefing is its dashboard, which opens the GITEX story. */
 const GITEX_HOME = bySpace({ llumen: false, dm: false, gitex: true })
+const PAGE_MESH_COLORS = [...bySpace<readonly string[]>({ llumen: MESH_COLORS_DEMO_PAGE, dm: MESH_COLORS_DEMO_PAGE, gitex: MESH_COLORS_GITEX_PAGE })]
 
 const parseTopBarView = (value: string | null): TopBarView | null =>
   value === 'briefing' || value === 'assets' || value === 'studio' ? value : null
@@ -3218,7 +3220,7 @@ export function CompactAssistantDemo() {
             distortion={0.09}
             swirl={0}
             frame={MESH_FRAME_DEMO_PAGE}
-            colors={[...MESH_COLORS_DEMO_PAGE]}
+            colors={PAGE_MESH_COLORS}
             maxPixelCount={MESH_MAX_PIXEL_COUNT_DEMO_PAGE}
             className={styles.demoPageShaderCanvas}
           />

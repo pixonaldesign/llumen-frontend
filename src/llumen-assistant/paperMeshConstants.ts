@@ -24,3 +24,14 @@ export const MESH_COLORS_DEMO_PAGE = [
   '#74A3EA',
   '#74A3EA',
 ] as const
+
+/** The GITEX space's page: dark grey with some light grey and a little white, in the demo page's layout. */
+export const MESH_COLORS_GITEX_PAGE = [
+  '#8C8F95',
+  '#2A2C30',
+  '#1F2124',
+  '#26282C',
+  '#E9EBEE',
+  '#3A3D42',
+  '#1C1E21',
+] as const
