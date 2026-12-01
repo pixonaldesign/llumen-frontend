@@ -226,7 +226,58 @@ const TRAKHEES = /Jabal Ali|Al Wajeha|Hessyan|Saih Shuaib|Investment Park|Melahe
 const DDA =
   /Burj Khalifa|Business Bay|Marsa Dubai|Al Barsha South (Third|Fourth|Fifth)|Al Hebiah|Me'aisem|Wadi Al Safa|Al Thanyah|Al Safouh Second|Al Merkadh|Hadaeq|Al Jadaf|Al Kheeran|^Ras Al Khor$|Jumeira Bay|Trade Center|Zaa'beel Second|Umm Hurair Second|Al Sufouh|Madinat Hind (1|2)/
 
+/** Emirati communities by developing authority as DM's map shows them; the rest are DDA's. */
+const EMIRATI_AUTHORITY: Partial<Record<string, AuthorityId>> = {
+  'Madinat Latifa': 'dubaiSouth',
+  'Nadd Hessa': 'dsoa',
+  ...Object.fromEntries(
+    ['Saih Shuaib 1', 'Al Yalayis 5', 'Al Safouh First', 'Al Barsha South First', 'Al Barsha South Second', 'Al Lesaily'].map(
+      (name) => [name, 'trakhees'],
+    ),
+  ),
+  ...Object.fromEntries(
+    [
+      'Jumeira First',
+      'Jumeira Second',
+      'Jumeira Third',
+      'Al Wasl',
+      "Al Bada'",
+      'Al Jafiliya',
+      'Mankhool',
+      'Al Baraha',
+      'Abu Hail',
+      'Al Wuheida',
+      'Hor Al Anz East',
+      'Al Mamzar',
+      'Al Twar First',
+      'Al Twar Second',
+      'Al Twar Third',
+      'Al Twar Fourth',
+      'Al Twar Fifth',
+      'Al Rashidiya',
+      'Nadd Shamma',
+      'Muhaisanah Third',
+      'Muhaisnah First',
+      'Oud Al Muteena',
+      'Umm Suqeim First',
+      'Umm Suqeim Second',
+      'Umm Suqeim Third',
+      'Al Safa First',
+      'Al Safa Second',
+      'Al Manara',
+      'Umm Al Sheif',
+      'Al Qouz First',
+      'Al Qouz Fourth',
+      'Hatta',
+    ].map((name) => [name, 'dm']),
+  ),
+}
+
+/** Development projects in Emirati communities by authority, as DM's map counts them. */
+const EMIRATI_PROJECTS: Record<AuthorityId, number> = { dda: 169, dm: 77, dsoa: 1, dubaiSouth: 1, trakhees: 36 }
+
 function authorityOf(community: Community): AuthorityId {
+  if (community.type === 'Emirati') return EMIRATI_AUTHORITY[community.name] ?? 'dda'
   if (community.name === 'Nadd Hessa') return 'dsoa'
   if (community.name === 'Madinat Al Mataar') return 'dubaiSouth'
   if (TRAKHEES.test(community.name)) return 'trakhees'
@@ -337,6 +388,16 @@ function build(): Map<number, CommunityStats> {
         share(totals.landUse[id as LandUseId], group.map((p) => p.people * LAND_USE_LEAN[id as LandUseId](p)), []),
       ]),
     ) as Record<LandUseId, number[]>
+    const authority = group.map((p) => authorityOf(p.community))
+    /* Emirati projects add up to DM's counts per authority, shared out by community size. */
+    const emiratiProjects = new Map<number, number>()
+    if (type === 'Emirati') {
+      for (const { id } of AUTHORITIES) {
+        const members = group.filter((_, i) => authority[i] === id)
+        const shares = shareOut(EMIRATI_PROJECTS[id], members.map((p) => p.community.areaKm2 ** 0.45))
+        members.forEach((p, i) => emiratiProjects.set(p.community.id, shares[i]))
+      }
+    }
 
     group.forEach((p, i) => {
       const { community, random } = p
@@ -383,8 +444,8 @@ function build(): Map<number, CommunityStats> {
           LandUseId,
           number
         >,
-        authority: authorityOf(community),
-        projects: 1 + Math.floor(random() * (2 + community.areaKm2 ** 0.45)),
+        authority: authority[i],
+        projects: emiratiProjects.get(community.id) ?? 1 + Math.floor(random() * (2 + community.areaKm2 ** 0.45)),
       })
     })
   }

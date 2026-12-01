@@ -289,10 +289,8 @@ function pipelineView(filters: GitexFilters): GitexPageView {
         title: 'Development Projects',
         by: Object.fromEntries(ids.map((id) => [id, authorityOfCommunity(id)])),
       },
-      landUse: { group: LAYER_GROUP.landUse, categories: [], statuses: [], uses: totals.landUse.map((use) => use.id) },
     },
     layers: [
-      landUseLayer(totals),
       { group: LAYER_GROUP.buildout, title: 'Community Build-out Rate', mark: 'area', color: { ramp: BUILDOUT_RAMP, low: 'Low', high: 'High' } },
       {
         group: LAYER_GROUP.projects,
@@ -332,7 +330,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How much housing is still to come: residential units under construction and not yet started, each community’s build-out rate, and the authorities developing them.',
     camera: PIPELINE_CAMERA,
     pickers: ['location', 'types'],
-    hidden: [LAYER_GROUP.projects],
     view: pipelineView,
   },
 ]

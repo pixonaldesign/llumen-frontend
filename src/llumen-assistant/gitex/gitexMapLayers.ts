@@ -56,12 +56,13 @@ export const LAND_USE_COLORS: Record<LandUseId, string> = {
   lakes: PALETTE.blue[4],
 }
 
+/** DM's own colours for the authorities. */
 export const AUTHORITY_COLORS: Record<AuthorityId, string> = {
-  dda: PALETTE.categorical[0],
-  dm: PALETTE.categorical[1],
-  dsoa: PALETTE.categorical[2],
-  dubaiSouth: PALETTE.categorical[3],
-  trakhees: PALETTE.categorical[5],
+  dda: '#055DE1',
+  dm: '#B60438',
+  dsoa: '#E19D0B',
+  dubaiSouth: '#3FA70D',
+  trakhees: '#E4EA09',
 }
 const AUTHORITY_ORDER: AuthorityId[] = ['dda', 'dm', 'dsoa', 'dubaiSouth', 'trakhees']
 
