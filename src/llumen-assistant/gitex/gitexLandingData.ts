@@ -151,7 +151,7 @@ export const GITEX_APPS: AppHighlight[] = [
     title: 'Rainfall Event Triggering Service Disruption — Northern Districts',
     description:
       'Northern Districts flooding has disrupted waste and sewage services, requiring urgent municipal intervention.',
-    image: `${APPS_BASE}/insight-2.jpg`,
+    image: `${APPS_BASE}/gitex-rainfall-towers.webp`,
   },
   {
     id: 'gitex-tourism-app',
