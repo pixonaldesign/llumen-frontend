@@ -215,6 +215,7 @@ const STORY_PREFETCH_MS = 2500
 /** The GITEX space's Briefing is its dashboard, which opens the GITEX story. */
 const GITEX_HOME = bySpace({ llumen: false, dm: false, gitex: true })
 const PAGE_MESH_COLORS = [...bySpace<readonly string[]>({ llumen: MESH_COLORS_DEMO_PAGE, dm: MESH_COLORS_DEMO_PAGE, gitex: MESH_COLORS_GITEX_PAGE })]
+const PAGE_MESH_SPEED = bySpace({ llumen: 0.4, dm: 0.4, gitex: 0.15 })
 
 const parseTopBarView = (value: string | null): TopBarView | null =>
   value === 'briefing' || value === 'assets' || value === 'studio' ? value : null
@@ -3215,7 +3216,7 @@ export function CompactAssistantDemo() {
       >
         <div className={styles.demoPageShader} aria-hidden>
           <MeshGradient
-            speed={open || storyActive || inStudio || pageCovered || briefingMapFills ? 0 : 0.4}
+            speed={open || storyActive || inStudio || pageCovered || briefingMapFills ? 0 : PAGE_MESH_SPEED}
             scale={1}
             distortion={0.09}
             swirl={0}
