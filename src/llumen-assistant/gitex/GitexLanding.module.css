@@ -1,0 +1,234 @@
+/*
+ * The GITEX dashboard: a quarter of the width for assets on the left, half for the map with two assets
+ * under it, and a quarter for the apps, over four rows that fill the page under the greeting.
+ */
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  color: #fff;
+}
+
+/* The map is a full-page layer shown through the cell (MapClip), so it can open out without resizing. */
+.mapClip {
+  z-index: 0;
+  background: #0b0d12;
+}
+
+.bar {
+  position: relative;
+  z-index: 20;
+}
+
+/* The page scrolls only when the window is too short for the rows; its thumb runs down the right edge. */
+.main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 20px 0 24px 24px;
+  overflow-y: auto;
+  overflow-y: overlay;
+  scrollbar-width: none;
+}
+
+.main > * {
+  margin-inline-end: 24px;
+}
+
+.greeting {
+  flex-shrink: 0;
+  font-size: 28px;
+}
+
+.dashboard {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: repeat(4, minmax(150px, 1fr));
+  gap: 12px;
+  min-height: 0;
+}
+
+.side {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  grid-template-rows: subgrid;
+}
+
+.corner {
+  display: grid;
+  grid-column: 1;
+  grid-row: 4;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mapCell {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.under {
+  display: grid;
+  grid-column: 2;
+  grid-row: 4;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.apps {
+  display: grid;
+  grid-column: 3;
+  grid-row: 1 / span 4;
+  grid-template-rows: subgrid;
+}
+
+/* Cards are exactly their cells: size containers, so their contents can scale to the height as well. */
+.cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cell > article {
+  height: 100%;
+  container-type: size;
+}
+
+/* The cell's title over the map, top left, and its legend, bottom right. */
+.mapHead {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: calc(100% - 36px);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+}
+
+.mapHead > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(220px, calc(100% - 28px));
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  background: rgba(26, 26, 26, 0.5);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+}
+
+.legendTitle {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ramp {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.rampLabels {
+  display: flex;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+}
+
+/*
+ * The first app's View opens the map out to the whole page (data-story): everything else steps aside.
+ * The story then mounts over the page with its own map hidden (cover), and its map fades in over this
+ * one once loaded (fade).
+ */
+.root[data-story] {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.root[data-story] .bar,
+.root[data-story] .greeting,
+.root[data-story] .side,
+.root[data-story] .corner,
+.root[data-story] .under,
+.root[data-story] .apps,
+.root[data-story] .mapHead,
+.root[data-story] .legend {
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+.root[data-story] .mapCell {
+  border-color: transparent;
+  box-shadow: none;
+  transition:
+    border-color 420ms ease,
+    box-shadow 420ms ease;
+}
+
+/* Under the story: arriving (cover, fade), or back from it while it leaves. */
+.root[data-story='cover'],
+.root[data-story='fade'],
+.root[data-story='back'] {
+  z-index: 0;
+}
+
+/* Hidden under the story, the glass needn't keep blurring what's behind it. */
+.root[data-story='cover'] :is(.bar, .legend, .cell > article),
+.root[data-story='fade'] :is(.bar, .legend, .cell > article) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.root[data-story='back'] .bar,
+.root[data-story='back'] .greeting,
+.root[data-story='back'] .side,
+.root[data-story='back'] .corner,
+.root[data-story='back'] .under,
+.root[data-story='back'] .apps,
+.root[data-story='back'] .mapHead,
+.root[data-story='back'] .legend {
+  opacity: 1;
+  transition: opacity 480ms ease 360ms;
+}
+
+.root[data-story='back'] .mapCell {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    border-color 480ms ease 360ms,
+    box-shadow 480ms ease 360ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root[data-story] *,
+  .root[data-story='back'] * {
+    transition: none;
+  }
+}

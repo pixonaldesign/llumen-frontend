@@ -84,7 +84,7 @@
 }
 
 /* Dashboard app: the thumbnail fills the card's left side (wide) or its top (tall), edge to edge. */
-.board .app {
+.app[data-layout] {
   display: grid;
   gap: 0;
   padding: 0;

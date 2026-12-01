@@ -290,7 +290,7 @@ export function CommandPalette({
           onDualStateAurora()
         },
       },
-      ...(DEMO_SPACE === 'dm'
+      ...(DEMO_SPACE !== 'llumen'
         ? [
             {
               id: 'flood-alert',

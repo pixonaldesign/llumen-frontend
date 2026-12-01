@@ -76,6 +76,12 @@ aside.grid > .section {
 
 .cell {
   grid-column: span 1;
+  container-type: inline-size;
+}
+
+/* The story's 32px value, smaller only when it would overrun the cell (IBM Plex Mono advances 0.6em). */
+.cell .cellValue {
+  font-size: min(32px, calc(100cqi / (var(--value-chars) * 0.6)));
 }
 
 /* Two cells wide at any column count; with `.tall`, a 2×2 block. */

@@ -487,7 +487,12 @@ export function EstateCardBody({
       return (
         <>
           <p className={styles.kpiCellLabel}>{card.title}</p>
-          <p className={styles.kpiCellValue}>{card.value}</p>
+          <p
+            className={`${styles.kpiCellValue} ${css.cellValue}`}
+            style={{ '--value-chars': card.value.length } as CSSProperties}
+          >
+            {card.value}
+          </p>
           <p className={styles.kpiCellNote}>{card.note}</p>
           {card.spark ? (
             <Sparkline points={card.spark} color={card.color ?? statusColor(card.status, TONE_ACCENT[toneOf(card)])} />

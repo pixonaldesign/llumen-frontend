@@ -120,6 +120,7 @@ import {
 } from './interactionModel'
 import type { EstateAskContext } from './realEstate/EstateStoryView'
 import { ESTATE_STORIES, isEstateStory } from './realEstate/estateScenario'
+import { GITEX_STORY_TITLE, isGitexStory } from './gitex/gitexStoryId'
 import type { StoryMapView } from './story/StoryMap'
 import type { StoryAiSnapshot, StoryMapCapture } from './story/storyAiScenarios'
 import { StoryMapStatesContext, type StoryMapStates } from './story/storyMapStates'
@@ -203,10 +204,15 @@ import { useStickToBottomScroll } from './useStickToBottomScroll'
 
 const loadStoryView = () => import('./story/StoryView')
 const loadEstateStoryView = () => import('./realEstate/EstateStoryView')
+const loadGitexStoryView = () => import('./gitex/GitexStoryView')
 const StoryView = lazy(() => loadStoryView().then((module) => ({ default: module.StoryView })))
 const EstateStoryView = lazy(() => loadEstateStoryView().then((module) => ({ default: module.EstateStoryView })))
+const GitexStoryView = lazy(() => loadGitexStoryView().then((module) => ({ default: module.GitexStoryView })))
+const GitexLanding = lazy(() => import('./gitex/GitexLanding').then((module) => ({ default: module.GitexLanding })))
 /** How long after mount the story views are fetched, so they don't compete with the landing's first map tiles. */
 const STORY_PREFETCH_MS = 2500
+/** The GITEX space's Briefing is its dashboard, which opens the GITEX story. */
+const GITEX_HOME = bySpace({ llumen: false, dm: false, gitex: true })
 
 const parseTopBarView = (value: string | null): TopBarView | null =>
   value === 'briefing' || value === 'assets' || value === 'studio' ? value : null
@@ -1558,9 +1564,11 @@ export function CompactAssistantDemo() {
       }
       setStoryChatComponents((prev) => (prev.some((item) => item.id === component.id) ? prev : [...prev, component]))
       if (isHub && activeStoryId != null) {
-        const chip: LandingContextChip = isEstateStory(activeStoryId)
-          ? { id: `story-${activeStoryId}`, label: ESTATE_STORIES[activeStoryId].title, categoryId: 'slides' }
-          : storyContextChip(getLandingStory(activeStoryId))
+        const chip: LandingContextChip = isGitexStory(activeStoryId)
+          ? { id: `story-${activeStoryId}`, label: GITEX_STORY_TITLE, categoryId: 'slides' }
+          : isEstateStory(activeStoryId)
+            ? { id: `story-${activeStoryId}`, label: ESTATE_STORIES[activeStoryId].title, categoryId: 'slides' }
+            : storyContextChip(getLandingStory(activeStoryId))
         setLandingChips((prev) => (prev.some((item) => item.id === chip.id) ? prev : [...prev, chip]))
       }
       if (open || !hubStoryOpen) setHubMorphFrom(sourceRect)
@@ -2189,12 +2197,16 @@ export function CompactAssistantDemo() {
   const startStoryFlight = useCallback((storyId: string) => {
     storyGateRef.current = { landed: false, loaded: false, painted: false }
     window.clearTimeout(storyGraceRef.current)
-    void (isEstateStory(storyId) ? loadEstateStoryView() : loadStoryView())
+    void (isGitexStory(storyId) ? loadGitexStoryView() : isEstateStory(storyId) ? loadEstateStoryView() : loadStoryView())
     setStoryFlightId(storyId)
     setStoryHandoff('flight')
   }, [])
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (GITEX_HOME) {
+        void loadGitexStoryView()
+        return
+      }
       void loadStoryView()
       void loadEstateStoryView()
     }, STORY_PREFETCH_MS)
@@ -3125,7 +3137,20 @@ export function CompactAssistantDemo() {
   const pageCovered = (Boolean(landingAsk) && !landingAskShrunk && !landingAskLeaving) || (open && expanded)
 
   const landingHome =
-    landingVariant === 'briefing' ? (
+    landingVariant === 'briefing' && GITEX_HOME ? (
+      <Suspense fallback={null}>
+        <GitexLanding
+          key={landingEpoch}
+          topBar={topBar}
+          onOpenStory={openStoryFromHome}
+          onStoryFlight={startStoryFlight}
+          onStoryArrive={landStoryFlight}
+          storyHandoff={storyHandoff === 'cover' || storyHandoff === 'fade' ? storyHandoff : undefined}
+          storyRelease={storyRelease}
+          onMapFillsView={setBriefingMapFills}
+        />
+      </Suspense>
+    ) : landingVariant === 'briefing' ? (
       <BriefingLanding
         key={landingEpoch}
         topBar={topBar}
@@ -3205,7 +3230,21 @@ export function CompactAssistantDemo() {
         >
           {!storyActive || storyHandoff || storyRelease ? landingHome : null}
           <Suspense fallback={null}>
-          {storyActive && isEstateStory(activeStoryId) ? (
+          {storyActive && isGitexStory(activeStoryId) ? (
+            <GitexStoryView
+              key={activeStoryId}
+              entrance={storyEntrance}
+              mapHidden={storyHandoff === 'cover' || storyRelease !== null}
+              onMapReady={passStoryGate}
+              onBack={leaveStory}
+              onAsk={openEstateAsk}
+              agentOpen={open || hubStoryOpen}
+              onCloseAsk={hubStoryOpen ? () => setCompactRestoreToken((n) => n + 1) : undefined}
+              onSlideIndexChange={setStorySlideIndex}
+              onAddToChat={isHub ? addStoryComponentToChat : undefined}
+              onMonitorConfirm={isHub ? showStoryWorkflow : undefined}
+            />
+          ) : storyActive && isEstateStory(activeStoryId) ? (
             <EstateStoryView
               key={activeStoryId}
               storyId={activeStoryId}
