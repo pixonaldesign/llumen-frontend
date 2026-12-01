@@ -396,7 +396,9 @@ export function fadeGitexScene(
   map.setPaintProperty(PROJECTS_LAYER, 'fill-opacity', visible(0.72 * of(scene.projects?.group)))
   map.setPaintProperty(LINE_LAYER, 'line-opacity', visible(fade))
   if (!map.getLayer(LANDUSE_LAYER)) return
-  map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', 0.5 * of(scene.landUse?.group))
+  /* Residential areas cover most communities; kept faint, the density tint under them still reads. */
+  const landUse = of(scene.landUse?.group)
+  map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', ['match', ['get', 'class'], 'residential', 0.1 * landUse, 0.5 * landUse])
   map.setPaintProperty(BUILDINGS_LAYER, 'fill-opacity', 0.92 * of(scene.landUse?.group))
 }
 
