@@ -52,8 +52,8 @@ type Popover = { id: number; name: string; lngLat: [number, number]; title: stri
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function cameraOptions(camera: GitexCamera, flat = false) {
-  return { center: camera.center, zoom: camera.zoom, pitch: flat ? 0 : camera.pitch, bearing: camera.bearing }
+function cameraOptions(camera: GitexCamera, flat = false, zoomOffset = 0) {
+  return { center: camera.center, zoom: camera.zoom + zoomOffset, pitch: flat ? 0 : camera.pitch, bearing: camera.bearing }
 }
 
 const samePadding = (a: mapboxgl.PaddingOptions, b: mapboxgl.PaddingOptions) =>
@@ -67,6 +67,8 @@ export function GitexMap({
   hidden,
   opacities = NO_OPACITIES,
   padding,
+  zoomOffset = 0,
+  paddingMs = PADDING_MS,
   flat = false,
   styleUrl = GITEX_MAP_STYLE,
   controls = true,
@@ -86,6 +88,10 @@ export function GitexMap({
   /** Each Map Data group's opacity, 0–1; 1 when unset. */
   opacities?: Readonly<Record<string, number>>
   padding: mapboxgl.PaddingOptions
+  /** Added to the camera's zoom, so the same view fits a smaller or larger window onto the map. */
+  zoomOffset?: number
+  /** How long a new padding or zoom offset eases for; 0 moves straight there. */
+  paddingMs?: number
   /** The 2D projection: no tilt. */
   flat?: boolean
   styleUrl?: string
@@ -103,7 +109,7 @@ export function GitexMap({
   const dataRef = useRef<GitexMapData | null>(null)
   const readyRef = useRef(false)
   const drawnRef = useRef<{ scene: GitexScene; fade: number; state: DrawnState | null }>({ scene, fade: 0, state: null })
-  const latestRef = useRef({ camera, fit, scene, hidden, opacities, padding, flat })
+  const latestRef = useRef({ camera, fit, scene, hidden, opacities, padding, zoomOffset, flat })
   const tweenRef = useRef(0)
   const framingRef = useRef(false)
   const styleRef = useRef(styleUrl)
@@ -134,8 +140,8 @@ export function GitexMap({
       const map = mapRef.current
       if (!map) return
       if (from) map.jumpTo({ ...from.camera, padding: from.padding })
-      const { camera: target, padding: inset, flat: flatNow } = latestRef.current
-      const next = { ...cameraOptions(target, flatNow), padding: inset }
+      const { camera: target, padding: inset, zoomOffset: offset, flat: flatNow } = latestRef.current
+      const next = { ...cameraOptions(target, flatNow, offset), padding: inset }
       if (reducedMotion()) map.jumpTo(next)
       else map.flyTo({ ...next, duration, curve: 1.5, essential: true })
     },
@@ -178,8 +184,8 @@ export function GitexMap({
   }
 
   const frame = (map: mapboxgl.Map, animate: boolean) => {
-    const { camera: target, fit: bounds, padding: inset, flat: flatNow } = latestRef.current
-    const options = cameraOptions(target, flatNow)
+    const { camera: target, fit: bounds, padding: inset, zoomOffset: offset, flat: flatNow } = latestRef.current
+    const options = cameraOptions(target, flatNow, offset)
     let next: mapboxgl.CameraOptions = { ...options, padding: inset }
     if (bounds) {
       map.setPadding(inset)
@@ -208,7 +214,7 @@ export function GitexMap({
     const map = new mapboxgl.Map({
       container: el,
       style: styleRef.current,
-      ...cameraOptions(start.camera, start.flat),
+      ...cameraOptions(start.camera, start.flat, start.zoomOffset),
       maxPitch: start.flat ? 0 : MAX_PITCH,
       interactive,
       antialias: true,
@@ -371,26 +377,27 @@ export function GitexMap({
   /* A new page or new figures: redraw, and fly when the camera or the framed community changed. */
   useEffect(() => {
     const previous = latestRef.current
-    latestRef.current = { ...latestRef.current, camera, fit, scene, hidden, opacities, padding }
+    latestRef.current = { ...latestRef.current, camera, fit, scene, hidden, opacities, padding, zoomOffset }
     const map = mapRef.current
+    const zoom = previous.zoomOffset !== zoomOffset && !fit ? { zoom: camera.zoom + zoomOffset } : null
     if (!map || !readyRef.current) {
-      map?.setPadding(padding)
+      map?.jumpTo({ padding, ...zoom })
       return
     }
     const fitChanged = previous.fit?.join() !== fit?.join()
     if (previous.camera !== camera || fitChanged) frame(map, true)
-    else if (!samePadding(previous.padding, padding)) {
-      /* A new layout: the same view eases over into the room it leaves the map. `setPadding` would
-         stop a flight to a new page, so that flight is re-aimed instead. */
+    else if (!samePadding(previous.padding, padding) || zoom) {
+      /* A new layout: the same view eases over into the room it leaves the map. Moving the camera
+         would stop a flight to a new page, so that flight is re-aimed instead. */
       if (framingRef.current) frame(map, true)
-      else if (map.isMoving() || reducedMotion()) map.setPadding(padding)
-      else map.easeTo({ padding, duration: PADDING_MS, essential: true })
+      else if (map.isMoving() || reducedMotion() || !paddingMs) map.jumpTo({ padding, ...zoom })
+      else map.easeTo({ padding, ...zoom, duration: paddingMs, essential: true })
     }
     if (previous.scene.id !== scene.id) closePopover()
     if (drawnRef.current.scene !== scene) fadeTo(map, scene)
     else paint(map)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, fit, scene, hidden, opacities, padding])
+  }, [camera, fit, scene, hidden, opacities, padding, zoomOffset])
 
   /* 2D ↔ 3D: tilt to or from flat. */
   useEffect(() => {

@@ -35,6 +35,8 @@ const RETURN_MS = 1400
 const CELL_RADIUS = 20
 /** Room the camera keeps inside the cell: its title above, its legend below. */
 const CELL_PAD = { top: 56, right: 20, bottom: 56, left: 20 }
+/** The cell the page camera was framed in (1440×900); other sizes zoom the same view to fit. */
+const REFERENCE_CELL = { width: 684, height: 556 }
 const NO_GROUPS: ReadonlySet<string> = new Set()
 
 const PAGE = GITEX_STORY.pages[0]
@@ -133,6 +135,14 @@ export function GitexLanding({
     }
   }, [mapOpen, cell, size])
 
+  const zoomOffset = useMemo(() => {
+    if (mapOpen || !cell) return 0
+    const across = (cell.width - CELL_PAD.left - CELL_PAD.right) / (REFERENCE_CELL.width - CELL_PAD.left - CELL_PAD.right)
+    const down = (cell.height - CELL_PAD.top - CELL_PAD.bottom) / (REFERENCE_CELL.height - CELL_PAD.top - CELL_PAD.bottom)
+    const offset = Math.log2(Math.max(0.1, Math.min(across, down)))
+    return Math.round(Math.min(1, Math.max(-2, offset)) * 100) / 100
+  }, [mapOpen, cell])
+
   const enterStory = useCallback(
     (storyId: string) => {
       if (flight) return
@@ -181,6 +191,8 @@ export function GitexLanding({
           scene={view.scene}
           hidden={NO_GROUPS}
           padding={padding}
+          zoomOffset={zoomOffset}
+          paddingMs={storyState ? undefined : 0}
           interactive={false}
           controls={false}
           handleRef={mapRef}
