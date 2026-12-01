@@ -205,10 +205,16 @@ import { useStickToBottomScroll } from './useStickToBottomScroll'
 
 const loadStoryView = () => import('./story/StoryView')
 const loadEstateStoryView = () => import('./realEstate/EstateStoryView')
-const loadGitexStoryView = () => import('./gitex/GitexStoryView')
+/** Once fetched, the GITEX story renders without suspending, so opening it never shows an empty frame. */
+let gitexStoryModule: typeof import('./gitex/GitexStoryView') | null = null
+const loadGitexStoryView = () =>
+  import('./gitex/GitexStoryView').then((module) => {
+    gitexStoryModule = module
+    return module
+  })
 const StoryView = lazy(() => loadStoryView().then((module) => ({ default: module.StoryView })))
 const EstateStoryView = lazy(() => loadEstateStoryView().then((module) => ({ default: module.EstateStoryView })))
-const GitexStoryView = lazy(() => loadGitexStoryView().then((module) => ({ default: module.GitexStoryView })))
+const GitexStoryViewLazy = lazy(() => loadGitexStoryView().then((module) => ({ default: module.GitexStoryView })))
 const GitexLanding = lazy(() => import('./gitex/GitexLanding').then((module) => ({ default: module.GitexLanding })))
 /** How long after mount the story views are fetched, so they don't compete with the landing's first map tiles. */
 const STORY_PREFETCH_MS = 2500
@@ -2197,6 +2203,20 @@ export function CompactAssistantDemo() {
     setStoryEntrance(undefined)
   }, [])
 
+  /**
+   * The GITEX landing opens its story in place, with only the story's chrome and assets entering. The
+   * landing stays up until the story's chunk is in (usually prefetched), so they swap in one frame.
+   */
+  const openGitexStory = useCallback(
+    (storyId: string) => {
+      void loadGitexStoryView().then(() => {
+        openStoryFromHome(storyId)
+        setStoryEntrance('play')
+      })
+    },
+    [openStoryFromHome],
+  )
+
   const startStoryFlight = useCallback((storyId: string) => {
     storyGateRef.current = { landed: false, loaded: false, painted: false }
     window.clearTimeout(storyGraceRef.current)
@@ -2297,7 +2317,7 @@ export function CompactAssistantDemo() {
     (from?: StoryMapView) => {
       if (storyRelease) return
       const opening = storyHandoff === 'flight' || (storyHandoff === 'cover' && storyEntrance !== 'play')
-      if (opening || landingVariant !== 'briefing' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (opening || landingVariant !== 'briefing' || GITEX_HOME || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setLandingEpoch((epoch) => epoch + 1)
         closeStory()
         return
@@ -3142,16 +3162,7 @@ export function CompactAssistantDemo() {
   const landingHome =
     landingVariant === 'briefing' && GITEX_HOME ? (
       <Suspense fallback={null}>
-        <GitexLanding
-          key={landingEpoch}
-          topBar={topBar}
-          onOpenStory={openStoryFromHome}
-          onStoryFlight={startStoryFlight}
-          onStoryArrive={landStoryFlight}
-          storyHandoff={storyHandoff === 'cover' || storyHandoff === 'fade' ? storyHandoff : undefined}
-          storyRelease={storyRelease}
-          onMapFillsView={setBriefingMapFills}
-        />
+        <GitexLanding key={landingEpoch} topBar={topBar} onOpenStory={openGitexStory} />
       </Suspense>
     ) : landingVariant === 'briefing' ? (
       <BriefingLanding
@@ -3203,6 +3214,8 @@ export function CompactAssistantDemo() {
         reserveComposer={isHub}
       />
     )
+
+  const GitexStoryView = gitexStoryModule?.GitexStoryView ?? GitexStoryViewLazy
 
   /** The shrunk stage docks as a rail and pushes the landing over, like the story chat's rail. */
   const landingAskRail = Boolean(landingAsk) && landingAskShrunk && !landingAskLeaving
