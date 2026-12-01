@@ -22,7 +22,9 @@ export const CHORO_LAYER = 'gitex-choro'
 export const PROJECTS_LAYER = 'gitex-projects'
 const LINE_LAYER = 'gitex-line'
 const LANDUSE_LAYER = 'gitex-landuse'
+const RESIDENTIAL_LAYER = 'gitex-residential'
 const BUILDINGS_LAYER = 'gitex-buildings'
+const PARCELS_IMAGE = 'gitex-parcels'
 const MASK_LAYER = 'gitex-mask'
 /** The basemap's land colour, which the mask matches. */
 const LAND_LAYER = 'land'
@@ -195,6 +197,39 @@ const landuseUse: ExpressionSpecification = [
   '',
 ] as ExpressionSpecification
 
+/**
+ * Residential areas as a collection of parcels: blocks of uneven size with a few empty plots, in device
+ * pixels at 2×. The gaps let the density tint under them read.
+ */
+function parcelPattern(color: string) {
+  const cell = 8
+  const cells = 6
+  const size = cell * cells
+  const data = new Uint8Array(size * size * 4)
+  const value = parseInt(color.slice(1, 7), 16)
+  let seed = 7
+  const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  for (let row = 0; row < cells; row++) {
+    for (let col = 0; col < cells; col++) {
+      if (random() < 0.14) continue
+      const w = 4 + Math.round(random() * 2)
+      const h = 4 + Math.round(random() * 2)
+      const x0 = col * cell + Math.floor(random() * (cell - w))
+      const y0 = row * cell + Math.floor(random() * (cell - h))
+      for (let y = y0; y < y0 + h; y++) {
+        for (let x = x0; x < x0 + w; x++) {
+          const i = (y * size + x) * 4
+          data[i] = (value >> 16) & 255
+          data[i + 1] = (value >> 8) & 255
+          data[i + 2] = value & 255
+          data[i + 3] = 255
+        }
+      }
+    }
+  }
+  return { width: size, height: size, data }
+}
+
 /** Puts the layers on a freshly loaded style; their content comes with `drawGitexScene`. */
 export function mountGitexLayers(map: MapboxMap, data: GitexMapData) {
   if (map.getSource(SOURCE)) return
@@ -219,6 +254,19 @@ function mountLandUse(map: MapboxMap, data: GitexMapData, overLand: string | und
       layout: { visibility: 'none' },
       filter: ['boolean', false],
       paint: { 'fill-color': landUseColor(landuseUse), 'fill-opacity': 0, 'fill-antialias': false },
+    },
+    overLand,
+  )
+  if (!map.hasImage(PARCELS_IMAGE)) map.addImage(PARCELS_IMAGE, parcelPattern(LAND_USE_COLORS.residential), { pixelRatio: 2 })
+  map.addLayer(
+    {
+      id: RESIDENTIAL_LAYER,
+      type: 'fill',
+      source: 'composite',
+      'source-layer': 'landuse',
+      layout: { visibility: 'none' },
+      filter: ['boolean', false],
+      paint: { 'fill-pattern': PARCELS_IMAGE, 'fill-opacity': 0, 'fill-antialias': false },
     },
     overLand,
   )
@@ -355,6 +403,7 @@ export function drawGitexScene(
   const hasLandUse = Boolean(map.getLayer(LANDUSE_LAYER))
   if (!hasLandUse) return { communities: '', landUse: '' }
   show(LANDUSE_LAYER, landUseOn)
+  show(RESIDENTIAL_LAYER, landUseOn)
   show(BUILDINGS_LAYER, landUseOn)
   show(MASK_LAYER, landUseOn)
 
@@ -366,7 +415,9 @@ export function drawGitexScene(
   if (scene.landUse && landUseKey !== previous?.landUse) {
     const uses = ['literal', scene.landUse.uses] as ExpressionSpecification
     const statuses = scene.landUse.statuses
-    map.setFilter(LANDUSE_LAYER, ['in', landuseUse, uses] as FilterSpecification)
+    const residential: ExpressionSpecification = ['==', ['get', 'class'], 'residential']
+    map.setFilter(LANDUSE_LAYER, ['all', ['in', landuseUse, uses], ['!', residential]] as FilterSpecification)
+    map.setFilter(RESIDENTIAL_LAYER, scene.landUse.uses.includes('residential') ? residential : ['boolean', false])
     map.setFilter(BUILDINGS_LAYER, [
       'all',
       ['in', buildingUse, uses],
@@ -396,10 +447,19 @@ export function fadeGitexScene(
   map.setPaintProperty(PROJECTS_LAYER, 'fill-opacity', visible(0.72 * of(scene.projects?.group)))
   map.setPaintProperty(LINE_LAYER, 'line-opacity', visible(fade))
   if (!map.getLayer(LANDUSE_LAYER)) return
-  /* Residential areas cover most communities; kept faint, the density tint under them still reads. */
   const landUse = of(scene.landUse?.group)
-  map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', ['match', ['get', 'class'], 'residential', 0.1 * landUse, 0.5 * landUse])
-  map.setPaintProperty(BUILDINGS_LAYER, 'fill-opacity', 0.92 * of(scene.landUse?.group))
+  map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', 0.5 * landUse)
+  /* The parcels give way to the real footprints as those come in. */
+  map.setPaintProperty(RESIDENTIAL_LAYER, 'fill-opacity', [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    13,
+    0.85 * landUse,
+    14.5,
+    0.2 * landUse,
+  ] as ExpressionSpecification)
+  map.setPaintProperty(BUILDINGS_LAYER, 'fill-opacity', 0.92 * landUse)
 }
 
 /** The drawn community under a point, from the topmost shown fill. */
