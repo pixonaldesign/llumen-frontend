@@ -58,6 +58,38 @@
   pointer-events: auto;
 }
 
+/* The executive summary floats over the map as plain text, without a card around it. */
+.floatingSummary {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+aside > .floatingSummary.floatingSummary {
+  height: auto;
+}
+
+.floatingSummaryText {
+  margin: 0;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+  text-wrap: pretty;
+}
+
+/* The typing gradient is clipped to the glyphs, which a shadow would show through. */
+.floatingSummaryText[aria-busy] {
+  text-shadow: none;
+}
+
+.floatingSummaryEmphasis {
+  color: inherit;
+  font-style: normal;
+}
+
 /* Edit mode: the picker's own button inside the editing pill, beside its options button. */
 .pickerEditing {
   pointer-events: auto;

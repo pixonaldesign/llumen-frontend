@@ -56,6 +56,7 @@ import { MapControls } from '../InteractiveMap'
 import { useAnchoredTooltip } from '../landing/useAnchoredTooltip'
 import { StoryBackgroundLayer } from '../story/StoryBackgroundLayer'
 import { BackgroundSettings } from '../story/StoryBackgroundSettings'
+import { formatCount } from '../story/StoryCharts'
 import {
   StoryEditPanel,
   type StoryEditChart,
@@ -66,12 +67,12 @@ import { StoryLayerConfigModal } from '../story/StoryLayerConfigModal'
 import type { StoryMapView } from '../story/StoryMap'
 import { StoryMonitorModal } from '../story/StoryMonitorModal'
 import { StorySummaryConfigModal } from '../story/StorySummaryConfigModal'
+import { StorySummaryText } from '../story/StorySummaryText'
 import { BASEMAP_DIMENSIONS, type BackgroundBasemap, type StoryBackground } from '../story/storyBackground'
 import type { ChatComponent } from '../story/storyChartPeriod'
 import type { StoryFilter, StorySlide } from '../story/storyDemoData'
 import { defaultMonitorConfig, monitorPrompt, monitorWorkflowProposal, type MonitorConfig } from '../story/storyMonitor'
-import { SUMMARY_REGENERATE_MS, defaultSummaryConfig, gradientVars, type SummaryConfig } from '../story/storySummary'
-import gradientStyles from '../story/storyGradientBorder.module.css'
+import { SUMMARY_REGENERATE_MS, defaultSummaryConfig, type SummaryConfig } from '../story/storySummary'
 import editStyles from '../story/StoryEditPanel.module.css'
 import styles from '../story/StoryView.module.css'
 import { EstateCardBody } from '../realEstate/EstateCharts'
@@ -165,8 +166,6 @@ const CARD_MENU_HEIGHT = 92
 const SMALL_MENU_HEIGHT = 88
 /** Matches `.infoPopover`'s width. */
 const INFO_POPOVER_W = 340
-const SUMMARY_SEEDED_AGO_MS = 12 * 60_000
-const SUMMARY_TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 const MAP_CELL_INSET = 24
 
 /** Width of a card's hover toolbar with `buttons` icons; the summary pill slides left by it. */
@@ -528,8 +527,6 @@ export function GitexStoryView({
   const [layerOpacity, setLayerOpacity] = useState<Record<string, number>>({})
   const [draggingLayer, setDraggingLayer] = useState<string | null>(null)
   const [summaryConfigs, setSummaryConfigs] = useState<Record<string, SummaryConfig>>({})
-  const [summaryUpdatedAt, setSummaryUpdatedAt] = useState<Record<string, number>>({})
-  const [storyOpenedAt] = useState(() => Date.now() - SUMMARY_SEEDED_AGO_MS)
   const [regeneratingSlideId, setRegeneratingSlideId] = useState<string | null>(null)
   const [monitorCard, setMonitorCard] = useState<{ key: string; title: string } | null>(null)
   const [monitors, setMonitors] = useState<Record<string, MonitorConfig>>({})
@@ -715,7 +712,6 @@ export function GitexStoryView({
   useEffect(() => {
     if (!regeneratingSlideId) return
     const timer = window.setTimeout(() => {
-      setSummaryUpdatedAt((current) => ({ ...current, [regeneratingSlideId]: Date.now() }))
       setRegeneratingSlideId(null)
     }, SUMMARY_REGENERATE_MS)
     return () => window.clearTimeout(timer)
@@ -868,30 +864,33 @@ export function GitexStoryView({
   /* —— Cards —— */
 
   const summaryStatusStyle = { '--actions-w': `${cardActionsWidth(canAddToChat ? 2 : 1)}px` } as CSSProperties
-  const summaryUpdated = (
-    <span className={styles.summaryUpdated} data-busy={summaryRegenerating || undefined} role="status">
-      {summaryRegenerating ? <ArrowsClockwise size={12} className={styles.summaryStatusIcon} aria-hidden /> : null}
-      {summaryRegenerating
-        ? 'Updating…'
-        : `Last updated ${SUMMARY_TIME.format(summaryUpdatedAt[slide.id] ?? storyOpenedAt)}`}
-    </span>
-  )
-
   const insightCard = (card: EstateCard) => {
     const summary = card.kind === 'summary'
     const menuOpen = cardMenu?.card.id === card.id
     const span = grid ? gridSpan(card, gridColumns) : null
-    const style = {
-      ...(summary ? { ...gradientVars(summaryConfig.gradient), '--summary-accent': summaryConfig.accent } : null),
-      ...(span ? { gridColumn: `span ${span.cols}`, gridRow: `span ${span.rows}` } : null),
-    } as CSSProperties
+    const style = (span ? { gridColumn: `span ${span.cols}`, gridRow: `span ${span.rows}` } : undefined) as
+      | CSSProperties
+      | undefined
     return (
       <section
         key={card.id}
-        className={[cardClass(card), summary ? gradientStyles.gradientBorder : '', styles.insightCard].filter(Boolean).join(' ')}
+        className={[summary ? `${css.floatingSummary} ${cardCss.full}` : cardClass(card), styles.insightCard].join(' ')}
         style={style}
+        aria-label={summary ? card.title : undefined}
       >
-        <EstateCardBody card={card} summaryStatus={summary ? summaryUpdated : undefined} summaryTyping={summary && summaryRegenerating} />
+        {summary ? (
+          <StorySummaryText
+            parts={card.parts}
+            typing={summaryRegenerating}
+            durationMs={SUMMARY_REGENERATE_MS}
+            format={formatCount}
+            className={css.floatingSummaryText}
+            emphasisClassName={css.floatingSummaryEmphasis}
+            typingClassName={styles.summaryTyping}
+          />
+        ) : (
+          <EstateCardBody card={card} />
+        )}
         {summary && editing ? (
           <button
             type="button"
