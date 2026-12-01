@@ -158,7 +158,7 @@ export const GITEX_APPS: AppHighlight[] = [
     title: 'Tourism Peak Increasing Load on Public Facilities — Coastal Areas',
     description:
       'Surging tourism and park footfall have strained maintenance and waste services in high-traffic zones.',
-    image: `${APPS_BASE}/insight-coastal-areas.jpg`,
+    image: `${APPS_BASE}/gitex-tourism-columns.webp`,
     focus: 'center',
   },
   {
