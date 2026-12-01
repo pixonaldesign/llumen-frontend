@@ -330,6 +330,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How much housing is still to come: residential units under construction and not yet started, each community’s build-out rate, and the authorities developing them.',
     camera: PIPELINE_CAMERA,
     pickers: ['location', 'types'],
+    hidden: [LAYER_GROUP.projects],
     view: pipelineView,
   },
 ]
