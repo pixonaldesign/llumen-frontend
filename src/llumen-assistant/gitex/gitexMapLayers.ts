@@ -70,9 +70,10 @@ const withAlpha = (hex: string, alpha: number) => {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`
 }
 
-/** Ramps carry their own opacity, so the map and its legends read alike. Density: greyish white, fading as it thins. */
-export const DENSITY_RAMP = [0.1, 0.36, 0.63, 0.9].map((alpha) => withAlpha('#E2E5EA', alpha))
-export const BUILDOUT_RAMP = [PALETTE.blue[0], PALETTE.blue[2], PALETTE.blue[4], PALETTE.blue[6]].map((color) => withAlpha(color, 0.7))
+/** Ramps carry their own opacity, so the map and its legends read alike: 90% at the high end, fading below. */
+const HEAT_ALPHAS = [0.1, 0.36, 0.63, 0.9]
+export const DENSITY_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#E2E5EA', alpha))
+export const BUILDOUT_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha(PALETTE.blue[4], alpha))
 
 /** The basemap's land-use classes (Mapbox Streets v8) as DM's; classes left out aren't drawn. */
 const LANDUSE_CLASS: Record<string, LandUseId> = {

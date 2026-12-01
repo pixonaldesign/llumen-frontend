@@ -191,21 +191,25 @@ function urbanView(filters: GitexFilters): GitexPageView {
       landUse: { group: LAYER_GROUP.landUse, categories: filters.categories, statuses: filters.statuses, uses: uses.map((use) => use.id) },
     },
     layers: [
-      {
-        group: LAYER_GROUP.landUse,
-        title: 'Actual Land Use & Composition',
-        mark: 'area',
-        color: {
-          items: totals.landUse.map((use) => ({
-            label: use.label,
-            color: LAND_USE_COLORS[use.id],
-            count: use.value ? fmt(use.value) : undefined,
-          })),
-        },
-      },
+      landUseLayer(totals),
       { group: LAYER_GROUP.density, title: 'Population & Density', mark: 'area', color: { ramp: DENSITY_RAMP, low: 'Low', high: 'High' } },
     ],
     fit: fitFor(filters),
+  }
+}
+
+function landUseLayer(totals: GitexAggregate): MapDataLayer {
+  return {
+    group: LAYER_GROUP.landUse,
+    title: 'Actual Land Use & Composition',
+    mark: 'area',
+    color: {
+      items: totals.landUse.map((use) => ({
+        label: use.label,
+        color: LAND_USE_COLORS[use.id],
+        count: use.value ? fmt(use.value) : undefined,
+      })),
+    },
   }
 }
 
@@ -285,8 +289,10 @@ function pipelineView(filters: GitexFilters): GitexPageView {
         title: 'Development Projects',
         by: Object.fromEntries(ids.map((id) => [id, authorityOfCommunity(id)])),
       },
+      landUse: { group: LAYER_GROUP.landUse, categories: [], statuses: [], uses: totals.landUse.map((use) => use.id) },
     },
     layers: [
+      landUseLayer(totals),
       { group: LAYER_GROUP.buildout, title: 'Community Build-out Rate', mark: 'area', color: { ramp: BUILDOUT_RAMP, low: 'Low', high: 'High' } },
       {
         group: LAYER_GROUP.projects,
