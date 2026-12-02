@@ -209,7 +209,7 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
   if (id === 'categories')
     return many(LAND_CATEGORIES.filter((category) => filters.categories.includes(category.id)).map((category) => category.label), 'Categories')
   if (id === 'assetCategories')
-    return filters.assetCategories.length ? `${PICKER_NAME[id]}: ${filters.assetCategories.length} selected` : PICKER_NAME[id]
+    return `${PICKER_NAME[id]}: ${filters.assetCategories.length ? `${filters.assetCategories.length} selected` : 'All'}`
   if (id === 'maintenance')
     return many(MAINTENANCE_STATUSES.filter((status) => filters.maintenance.includes(status.id)).map((status) => status.label), 'Statuses')
   return filters.community === null ? 'Dubai' : (COMMUNITY_BY_ID.get(filters.community)?.name ?? 'Dubai')
@@ -336,49 +336,63 @@ function useDismiss(open: boolean, keep: string, close: () => void) {
 /** Toggles `value` in a pick list. */
 const toggled = <T,>(list: readonly T[], value: T) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value])
 
-/** A pick list's options with a box each, and Clear, which keeps everything again. */
+/**
+ * A pick list's options with a box each, and Clear, which keeps everything again. With `all`, an All box
+ * heads the list instead of Clear: it is ticked while nothing narrows the list, and every option ticked
+ * comes back to it.
+ */
 function CheckMenu<T extends string>({
   label,
   options,
   picked,
+  all = false,
   onChange,
 }: {
   label: string
   options: readonly { id: T; label: string }[]
   picked: readonly T[]
+  all?: boolean
   onChange: (next: T[]) => void
 }) {
+  const box = (key: string, text: string, checked: boolean, onClick: () => void) => (
+    <button
+      key={key}
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      className={checked ? styles.storyMenuSelected : undefined}
+      onClick={onClick}
+    >
+      <span className={css.checkBox} data-checked={checked || undefined} aria-hidden>
+        {checked ? <Check size={11} weight="bold" /> : null}
+      </span>
+      {text}
+    </button>
+  )
   return (
     <>
-      {options.map((option) => {
-        const checked = picked.includes(option.id)
-        return (
+      {all ? box('all', 'All', picked.length === 0, () => onChange([])) : null}
+      {options.map((option) =>
+        box(option.id, option.label, picked.includes(option.id), () => {
+          const next = toggled(picked, option.id)
+          onChange(all && next.length === options.length ? [] : next)
+        }),
+      )}
+      {all ? null : (
+        <>
+          <span className={css.menuRule} aria-hidden />
           <button
-            key={option.id}
             type="button"
-            role="menuitemcheckbox"
-            aria-checked={checked}
-            className={checked ? styles.storyMenuSelected : undefined}
-            onClick={() => onChange(toggled(picked, option.id))}
+            role="menuitem"
+            className={css.menuClear}
+            disabled={picked.length === 0}
+            aria-label={`Clear ${label}`}
+            onClick={() => onChange([])}
           >
-            <span className={css.checkBox} data-checked={checked || undefined} aria-hidden>
-              {checked ? <Check size={11} weight="bold" /> : null}
-            </span>
-            {option.label}
+            Clear
           </button>
-        )
-      })}
-      <span className={css.menuRule} aria-hidden />
-      <button
-        type="button"
-        role="menuitem"
-        className={css.menuClear}
-        disabled={picked.length === 0}
-        aria-label={`Clear ${label}`}
-        onClick={() => onChange([])}
-      >
-        Clear
-      </button>
+        </>
+      )}
     </>
   )
 }
@@ -1976,6 +1990,7 @@ export function GitexStoryView({
                   label="asset categories"
                   options={ASSET_CATEGORIES}
                   picked={picks.assetCategories}
+                  all
                   onChange={(assetCategories) => updatePicks({ assetCategories })}
                 />
               ) : pickerMenu.picker === 'maintenance' ? (

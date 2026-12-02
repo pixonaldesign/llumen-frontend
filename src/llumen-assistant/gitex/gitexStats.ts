@@ -513,7 +513,7 @@ export const DEFAULT_FILTERS: GitexFilters = {
   statuses: [],
   categories: [],
   community: null,
-  assetCategories: ASSET_CATEGORIES.map((category) => category.id),
+  assetCategories: [],
   maintenance: [],
 }
 
