@@ -107,6 +107,7 @@ import {
   type SidebarColumns,
 } from './gitexStoryLayout'
 import { MapClip, type ClipRect } from './MapClip'
+import { packGrid } from './gridPack'
 import css from './GitexStory.module.css'
 
 type Props = {
@@ -175,6 +176,8 @@ const SMALL_MENU_HEIGHT = 88
 /** Matches `.infoPopover`'s width. */
 const INFO_POPOVER_W = 340
 const MAP_CELL_INSET = 24
+/** `.floatingSummary`'s vertical padding. */
+const SUMMARY_PAD_Y = 8
 
 /** Width of a card's hover toolbar with `buttons` icons; the summary pill slides left by it. */
 const cardActionsWidth = (buttons: number) => buttons * 26 + (buttons - 1) * 2 + 6
@@ -220,10 +223,10 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
   return filters.community === null ? 'Dubai' : (COMMUNITY_BY_ID.get(filters.community)?.name ?? 'Dubai')
 }
 
-/** Cells a card covers on the Grid layout: KPI cells one, the rest two wide; the summary two rows tall. */
-function gridSpan(card: EstateCard, columns: number) {
+/** Cells a card covers on the Grid layout: KPI cells one, the rest two wide; the summary as tall as its text. */
+function gridSpan(card: EstateCard, columns: number, summaryRows = 2) {
   const cols = Math.min(card.gridCols ?? (card.span === 'cell' || (card.kind === 'cell' && !card.span) ? 1 : 2), columns)
-  const rows = card.kind === 'summary' || card.height === 2 ? 2 : 1
+  const rows = card.kind === 'summary' ? summaryRows : card.height === 2 ? 2 : 1
   return { cols, rows }
 }
 
@@ -615,6 +618,8 @@ export function GitexStoryView({
   const [rootSize, setRootSize] = useState({ width: 0, height: 0 })
   const [gridSize, setGridSize] = useState({ width: 0, height: 0 })
   const [clip, setClip] = useState<ClipRect | null>(null)
+  /** Rows the summary's text needs on the Grid layout. */
+  const [summaryRows, setSummaryRows] = useState(2)
 
   const activeSlideIndex = Math.min(slideIndex, slides.length - 1)
   const slide = slides[activeSlideIndex]
@@ -699,12 +704,29 @@ export function GitexStoryView({
     Math.floor((gridSize.height - GRID_INSET_BOTTOM + GRID_CELL_GAP) / (gridCell + GRID_CELL_GAP)),
   )
   const mapColumns = gridColumns >= 8 ? gridColumns / 2 : 2
-  const mapColumnStart = Math.floor((gridColumns - mapColumns) / 2) + 1
-  const gridCellsUsed = cards.reduce((sum, card) => {
-    const span = gridSpan(card, gridColumns)
-    return sum + span.cols * span.rows
-  }, board ? 0 : mapColumns * gridRowsFit)
-  const gridRows = Math.max(gridRowsFit, Math.ceil(gridCellsUsed / gridColumns) + (editing ? 1 : 0))
+  /** The map's cell and the cards around it, packed to leave as few rows and holes as they can. */
+  const gridPack = useMemo(
+    () =>
+      grid && !board
+        ? packGrid({
+            items: cards.map((card) => ({ id: card.id, ...gridSpan(card, gridColumns, summaryRows), fixed: card.kind === 'summary' })),
+            columns: gridColumns,
+            fitRows: gridRowsFit,
+            map: { col: Math.floor((gridColumns - mapColumns) / 2), cols: mapColumns, minRows: Math.max(2, gridRowsFit - 1) },
+          })
+        : null,
+    [grid, board, cards, gridColumns, gridRowsFit, mapColumns, summaryRows],
+  )
+  const mapPlace = gridPack?.map
+  const gridCellsUsed = gridPack
+    ? gridColumns * gridPack.rows - gridPack.holes
+    : cards.reduce((sum, card) => {
+        const span = gridSpan(card, gridColumns)
+        return sum + span.cols * span.rows
+      }, 0)
+  const gridRows = gridPack
+    ? gridPack.rows + (editing ? 1 : 0)
+    : Math.max(gridRowsFit, Math.ceil(gridCellsUsed / gridColumns) + (editing ? 1 : 0))
   const gridEmptyCells = editing ? Math.max(0, gridColumns * gridRows - gridCellsUsed) : 0
 
   useLayoutEffect(() => {
@@ -731,6 +753,17 @@ export function GitexStoryView({
     return () => observer.disconnect()
   }, [grid, editing])
 
+  /* The summary takes one row when its text fits in it. */
+  useLayoutEffect(() => {
+    const text = gridRef.current?.querySelector<HTMLElement>(`.${css.floatingSummaryText}`)
+    if (!grid || board || !text) return
+    const measure = () => setSummaryRows(text.offsetHeight + SUMMARY_PAD_Y <= gridCell ? 1 : 2)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(text)
+    return () => observer.disconnect()
+  }, [grid, board, gridCell, slide.id, editing])
+
   /* The map shows through its cell; scrolling the grid carries the window along without easing. */
   useLayoutEffect(() => {
     const cell = mapCellRef.current
@@ -749,7 +782,7 @@ export function GitexStoryView({
     const onScroll = () => read(true)
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => el.removeEventListener('scroll', onScroll)
-  }, [grid, gridCell, gridRowsFit, mapColumns, mapColumnStart, rootSize, editing, slide.id])
+  }, [grid, gridCell, mapPlace?.col, mapPlace?.cols, mapPlace?.rows, rootSize, editing, slide.id])
 
   const clipX = clip ? Math.round(clip.x) : 0
   const clipY = clip ? Math.round(clip.y) : 0
@@ -938,10 +971,15 @@ export function GitexStoryView({
   const insightCard = (card: EstateCard) => {
     const summary = card.kind === 'summary'
     const menuOpen = cardMenu?.card.id === card.id
+    const place = gridPack?.places.get(card.id)
     const span = grid ? gridSpan(card, gridColumns) : null
-    const style = (span ? { gridColumn: `span ${span.cols}`, gridRow: `span ${span.rows}` } : undefined) as
-      | CSSProperties
-      | undefined
+    const style = (
+      place
+        ? { gridColumn: `${place.col + 1} / span ${place.cols}`, gridRow: `${place.row + 1} / span ${place.rows}` }
+        : span
+          ? { gridColumn: `span ${span.cols}`, gridRow: `span ${span.rows}` }
+          : undefined
+    ) as CSSProperties | undefined
     return (
       <section
         key={card.id}
@@ -1485,7 +1523,7 @@ export function GitexStoryView({
     >
       {grid && !board ? <div className={css.gridBackdrop} aria-hidden /> : null}
       <div className={styles.mapPane}>
-        <MapClip rect={clip}>
+        <MapClip rect={clip} duration={0}>
           <GitexMap
             camera={page.camera}
             fit={pageView.fit}
@@ -1493,6 +1531,7 @@ export function GitexStoryView({
             hidden={mapHiddenGroups}
             opacities={layerOpacity}
             padding={padding}
+            paddingMs={grid ? 0 : undefined}
             flat={flat}
             styleUrl={mapStyle.url}
             controls={!grid}
@@ -1677,16 +1716,19 @@ export function GitexStoryView({
               }
               aria-label="Story insight"
             >
-              {board ? null : (
+              {mapPlace ? (
                 <div
                   ref={mapCellRef}
                   className={css.mapCell}
-                  style={{ gridColumn: `${mapColumnStart} / span ${mapColumns}`, gridRow: `1 / span ${gridRowsFit}` }}
+                  style={{
+                    gridColumn: `${mapPlace.col + 1} / span ${mapPlace.cols}`,
+                    gridRow: `${mapPlace.row + 1} / span ${mapPlace.rows}`,
+                  }}
                 >
                   {basemap ? gridMapControls : null}
                   <div className={css.cellMapData}>{mapData}</div>
                 </div>
-              )}
+              ) : null}
               {cards.map(insightCard)}
               {Array.from({ length: gridEmptyCells }, (_, index) => (
                 <div key={`cell-${index}`} className={styles.gridCell} aria-hidden />

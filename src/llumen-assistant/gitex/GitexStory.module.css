@@ -46,6 +46,11 @@
   pointer-events: none;
 }
 
+/* The map's window is read from this cell, so it stays put while the cards around it slide in. */
+.root[data-entrance] .dashboard > .mapCell.mapCell {
+  animation: none;
+}
+
 .cellControls {
   position: absolute;
   top: 12px;
