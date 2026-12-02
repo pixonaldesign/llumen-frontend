@@ -7,6 +7,8 @@ export const landingAssets = {
   dmLogo: `${b}/dm-logo.png`,
   /** The DM Mind event mark, teal and orange on transparent, for the introduction. */
   dmMindLogo: `${b}/dm-mind-logo.png`,
+  /** DM Mind's logo in white, for the top bar beside Dubai Municipality's. */
+  dmMindLogoWhite: `${b}/dm-mind-logo-white.webp`,
   wordmark: `${b}/llumen-wordmark.svg`,
   userBtn: `${b}/user-btn.png`,
   slideMap: `${b}/slide-map.png`,

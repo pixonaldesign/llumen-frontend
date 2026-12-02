@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   Bell,
   CaretDown,
@@ -102,12 +102,30 @@ export type LandingTopBarProps = {
   /** Selected toggle option. Omit to keep the selection inside the studio bar. */
   view?: TopBarView
   onViewChange?: (view: TopBarView) => void
-  /** Studio bar with workspaceInLogo: a client's logo after the Llumen mark, past a thin rule. */
-  partnerLogo?: { src: string; alt: string }
+  /** Studio bar with workspaceInLogo: a client's logos after the Llumen mark, each past a thin rule. */
+  partnerLogos?: readonly PartnerLogo[]
   /** Studio bar: only the logo, centred, without the view toggle, Create, Search, Notifications or Account. */
   logoOnly?: boolean
   /** With logoOnly: the logo is a button, as to return to the introduction. */
   onLogoClick?: () => void
+}
+
+/** A client's logo in the studio bar; `height` in px overrides the bar's own. */
+export type PartnerLogo = { src: string; alt: string; height?: number }
+
+/** The partner logos, each past a thin rule; `named` keeps their alt text, as a button's label already names them. */
+function partnerMarks(logos: readonly PartnerLogo[] | undefined, named: boolean) {
+  return logos?.map((logo) => (
+    <Fragment key={logo.src}>
+      <span className={styles.logoRule} aria-hidden />
+      <img
+        className={styles.partnerLogo}
+        src={logo.src}
+        alt={named ? logo.alt : ''}
+        style={logo.height ? { height: logo.height } : undefined}
+      />
+    </Fragment>
+  ))
 }
 
 export function LandingTopBar({
@@ -123,7 +141,7 @@ export function LandingTopBar({
   studioButton = true,
   view,
   onViewChange,
-  partnerLogo,
+  partnerLogos,
   logoOnly = false,
   onLogoClick,
 }: LandingTopBarProps) {
@@ -141,7 +159,7 @@ export function LandingTopBar({
         studioButton={studioButton}
         view={view}
         onViewChange={onViewChange}
-        partnerLogo={partnerLogo}
+        partnerLogos={partnerLogos}
         logoOnly={logoOnly}
         onLogoClick={onLogoClick}
       />
@@ -262,7 +280,7 @@ function StudioBar({
   studioButton,
   view,
   onViewChange,
-  partnerLogo,
+  partnerLogos,
   logoOnly,
   onLogoClick,
 }: {
@@ -277,7 +295,7 @@ function StudioBar({
   studioButton: boolean
   view?: TopBarView
   onViewChange?: (view: TopBarView) => void
-  partnerLogo?: { src: string; alt: string }
+  partnerLogos?: readonly PartnerLogo[]
   logoOnly: boolean
   onLogoClick?: () => void
 }) {
@@ -427,12 +445,7 @@ function StudioBar({
       <a className={styles.logo} href="#top" aria-label="Llumen home">
         <img className={home.logoMark} src={a.logoMark} alt="" />
       </a>
-      {partnerLogo ? (
-        <>
-          <span className={styles.logoRule} aria-hidden />
-          <img className={styles.partnerLogo} src={partnerLogo.src} alt={partnerLogo.alt} />
-        </>
-      ) : null}
+      {partnerMarks(partnerLogos, true)}
       {showWorkspace && !logoOnly ? workspaceSelector : null}
     </div>
   )
@@ -447,12 +460,7 @@ function StudioBar({
           onClick={onLogoClick}
         >
           <img className={home.logoMark} src={a.logoMark} alt="" />
-          {partnerLogo ? (
-            <>
-              <span className={styles.logoRule} aria-hidden />
-              <img className={styles.partnerLogo} src={partnerLogo.src} alt="" />
-            </>
-          ) : null}
+          {partnerMarks(partnerLogos, false)}
         </button>
       </div>
     )

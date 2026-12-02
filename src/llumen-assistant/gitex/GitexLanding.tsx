@@ -22,7 +22,10 @@ import { sidebarMapPadding } from './gitexStoryLayout'
 import { MapClip, type ClipRect } from './MapClip'
 import styles from './GitexLanding.module.css'
 
-const PARTNER_LOGO = { src: landingAssets.dmLogo, alt: 'Dubai Municipality' }
+const PARTNER_LOGOS = [
+  { src: landingAssets.dmLogo, alt: 'Dubai Municipality' },
+  { src: landingAssets.dmMindLogoWhite, alt: 'DM Mind', height: 24 },
+]
 const CARD_STAGGER_MS = 70
 /** Matches the asset cards' corners. */
 const CELL_RADIUS = 20
@@ -132,7 +135,7 @@ export function GitexLanding({ topBar, onOpenStory }: GitexLandingProps) {
           workspaceInLogo
           showWorkspace={false}
           studioButton={false}
-          partnerLogo={PARTNER_LOGO}
+          partnerLogos={PARTNER_LOGOS}
         />
       </header>
       <div ref={mainRef} className={styles.main}>
