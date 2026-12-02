@@ -106,7 +106,12 @@ export type EstateCard = CardBase &
       }
     /** `dim` sets a bar back, as outside the page's filter, while it stays in for comparison. */
     | { kind: 'vbars'; bars: { label: string; value: number; display?: string; color?: string; dim?: boolean }[] }
-    | { kind: 'hbars'; bars: { label: string; value: number; display: string; color?: string; dim?: boolean }[] }
+    | {
+        kind: 'hbars'
+        bars: { label: string; value: number; display: string; color?: string; dim?: boolean }[]
+        /** Each label on its own line above its bar, for names too long to share the row. */
+        stacked?: boolean
+      }
     | { kind: 'split'; total: string; unit: string; parts: { name: string; value: number; display: string }[] }
     | {
         kind: 'grouped'

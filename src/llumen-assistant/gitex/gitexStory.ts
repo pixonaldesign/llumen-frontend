@@ -1,7 +1,7 @@
 /**
  * The GITEX story: Dubai Municipality's community profile over its own basemap. Every page reads the
  * same filters (community type, building status, land category and location), so its cards, its map
- * and its Map Data legends all answer the picks together. Only the first three of its eight slides exist
+ * and its Map Data legends all answer the picks together. Only the first four of its eight slides exist
  * so far; the rest are still to come from DM.
  */
 import { toned } from '../municipality/dmShared'
@@ -15,6 +15,7 @@ import {
   poorShareOf,
   type AssetAggregate,
 } from './gitexAssets'
+import { COMMUNITY_FACILITIES, STANDARDS, facilityAggregate, fulfilmentOf, type FacilityAggregate } from './gitexFacilities'
 import type { GitexCamera } from './GitexMap'
 import {
   AGE_COLORS,
@@ -72,6 +73,8 @@ export const LAYER_GROUP = {
   projects: 'projects',
   priority: 'priority',
   assets: 'assets',
+  coverage: 'coverage',
+  facilities: 'facilities',
 } as const
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
@@ -411,6 +414,134 @@ function assetView(filters: GitexFilters): GitexPageView {
   }
 }
 
+/* —— Public Facilities & Green Spaces —— */
+
+const FACILITIES_CAMERA: GitexCamera = { center: [55.4, 25.2], zoom: 10.9, pitch: 48, bearing: -20 }
+const TOP_SERVED = 7
+const FULFILMENT_BARS = 'linear-gradient(90deg, #FFF4DA, #FFC768)'
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
+
+/** A fulfilment figure without a trailing `.0`. */
+const fulfilment = (value: number) => `${Number(value.toFixed(1))}`
+const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0])
+
+function facilityCards(filters: GitexFilters, totals: FacilityAggregate): EstateCard[] {
+  const average = totals.average.toFixed(1)
+  const full = totals.ranked.filter((row) => row.fulfilment >= 100)
+  const best = totals.ranked[0]
+  const lead =
+    full.length > 1
+      ? [
+          ', while ',
+          { em: [`${WORDS[full.length] ?? fmt(full.length)} communities`] },
+          `, including ${list(full.slice(0, 3).map((row) => row.community.name))}, achieve `,
+          { em: ['100% fulfilment'] },
+          '.',
+        ]
+      : best
+        ? [`, with ${best.community.name} the best served at `, { em: [`${fulfilment(best.fulfilment)}%`] }, '.']
+        : ['.']
+  const summary: EstateCard = {
+    id: 'summary',
+    kind: 'summary',
+    title: 'Executive summary',
+    parts:
+      filters.community !== null && best
+        ? [
+            `${best.community.name} meets `,
+            { em: [`${fulfilment(best.fulfilment)}%`] },
+            ' of its planning standards for public facilities, ',
+            best.fulfilment >= 100
+              ? 'with every standard facility in place.'
+              : 'showing where public facility investment would close its service gaps.',
+          ]
+        : [
+            'Average facility fulfilment against planning standards stands at ',
+            { em: [`${average}%`] },
+            ...lead,
+            ' This disparity highlights where public facility investments should be prioritized to address service gaps across underserved communities.',
+          ],
+  }
+  const top = totals.ranked.slice(0, TOP_SERVED)
+  const types = [...totals.types].sort((a, b) => b.value - a.value)
+  return toned([
+    summary,
+    top.length
+      ? {
+          id: 'top-served',
+          kind: 'hbars',
+          title: 'Top Communities by Service Fulfilment (%)',
+          height: 2,
+          stacked: true,
+          bars: top.map((row) => ({
+            label: row.community.name,
+            value: row.fulfilment,
+            display: fulfilment(row.fulfilment),
+            color: FULFILMENT_BARS,
+          })),
+        }
+      : note('top-served', 'Top Communities by Service Fulfilment (%)', 'No communities in the picked filters.'),
+    {
+      id: 'average',
+      kind: 'cell',
+      title: 'Average Facility Fulfilment against Planning Standards (%)',
+      value: `${average}%`,
+      note: communitiesNote(totals.communities.length),
+    },
+    {
+      id: 'below',
+      kind: 'cell',
+      title: 'Communities Below Average Facility Fulfilment',
+      value: fmt(totals.belowAverage),
+      note: `of ${communitiesNote(totals.communities.length)}`,
+    },
+    { id: 'full', kind: 'cell', title: 'Fully Served Communities', value: fmt(full.length), note: '100% fulfilment' },
+    types.some((type) => type.value)
+      ? {
+          id: 'facility-types',
+          kind: 'hbars',
+          title: 'Top Facility Types by Number in Place',
+          height: 2,
+          stacked: true,
+          bars: types.map((type) => ({ label: type.label, value: type.value, display: fmt(type.value) })),
+        }
+      : note('facility-types', 'Top Facility Types by Number in Place', 'No facilities in the picked communities.'),
+  ])
+}
+
+function facilityView(filters: GitexFilters): GitexPageView {
+  const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
+  const totals = facilityAggregate(scoped)
+  const ids = totals.communities.map((community) => community.id)
+  return {
+    cards: facilityCards(scoped, totals),
+    scene: {
+      id: 'facilities',
+      communities: ids,
+      values: ranks(ids, fulfilmentOf),
+      readouts: Object.fromEntries(ids.map((id) => [id, `${fulfilment(fulfilmentOf(id))}% fulfilment`])),
+      ramp: DENSITY_RAMP,
+      metric: { group: LAYER_GROUP.coverage, title: 'Service coverage and underserved areas' },
+      facilities: { group: LAYER_GROUP.facilities },
+    },
+    layers: [
+      {
+        group: LAYER_GROUP.coverage,
+        title: 'Service coverage and underserved areas',
+        mark: 'area',
+        color: { ramp: DENSITY_RAMP, low: 'Low', high: 'High' },
+      },
+      {
+        group: LAYER_GROUP.facilities,
+        title: 'Public Facilities By Category',
+        mark: 'area',
+        color: { items: totals.categories.map((category) => ({ label: category.label, color: category.color, count: fmt(category.value) })) },
+      },
+    ],
+    fit: fitFor(filters),
+  }
+}
+
 function fitFor(filters: GitexFilters) {
   return filters.community === null ? null : (COMMUNITY_BY_ID.get(filters.community)?.bounds ?? null)
 }
@@ -445,13 +576,22 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
     hidden: [LAYER_GROUP.assets],
     view: assetView,
   },
+  {
+    id: 'gitex-public-facilities',
+    title: 'Public Facilities & Green Spaces',
+    finding:
+      'How well Dubai’s communities are served: each one’s fulfilment of the planning standards for mosques, nurseries, clinics, shops and open space, where service falls short, and the public facilities in place by type and category.',
+    camera: FACILITIES_CAMERA,
+    pickers: ['location', 'types'],
+    view: facilityView,
+  },
 ]
 
 export const GITEX_STORY = {
   id: GITEX_STORY_ID,
   title: GITEX_STORY_TITLE,
   description:
-    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, and the age and condition of their public assets.',
+    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, and how well their public facilities meet planning standards.',
   pages: GITEX_PAGES,
 }
 
@@ -460,6 +600,25 @@ export function communityDetails(id: number, group: string): { title: string; ca
   const figures = communityFigures(id)
   if (!figures) return null
   const { community } = figures
+  if (group === LAYER_GROUP.coverage) {
+    const facilities = COMMUNITY_FACILITIES.get(id)
+    return {
+      title: 'Service coverage and underserved areas',
+      card: {
+        id: `coverage-${id}`,
+        kind: 'kpis',
+        title: 'Public Facilities Fulfillment',
+        tiles: [
+          ...STANDARDS.map((standard, index) => ({
+            label: standard.label,
+            value: fulfilment(standard.weight * (facilities?.met[index] ?? 0)),
+            unit: '%',
+          })),
+          { label: 'Overall Fulfillment', value: fulfilment(facilities?.fulfilment ?? 0), unit: '%' },
+        ],
+      },
+    }
+  }
   if (group === LAYER_GROUP.priority) {
     const assets = communityAssetFigures(id)
     return {

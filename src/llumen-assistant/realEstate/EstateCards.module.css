@@ -265,6 +265,22 @@ aside.grid > .section {
   opacity: 0.3;
 }
 
+.rowsStacked {
+  gap: 5px;
+}
+
+.hbarStacked {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+
+.hbarStacked > .hbarLabel {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
 .hbarLabel {
   overflow: hidden;
   color: rgba(255, 255, 255, 0.72);

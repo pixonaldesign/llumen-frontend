@@ -2,7 +2,7 @@
  * The GITEX map's layers over Dubai Municipality's classic basemap: the communities (Dubai Municipality's
  * own outlines, from communities.xlsx) tinted by a page metric or by the authority that develops them,
  * and actual land use, drawn from the basemap's land-use and building footprints inside the communities
- * the filters keep, and public assets as 3D pins coloured by age. Each community's tint, visibility and
+ * the filters keep, public assets as 3D pins coloured by age, and public facilities by category. Each community's tint, visibility and
  * hover are feature-states on one GeoJSON source.
  *
  * Mapbox can't filter polygons by area (`within` only tests points and lines), so land use is drawn
@@ -13,6 +13,7 @@
 import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map as MapboxMap, PointLike } from 'mapbox-gl'
 import { PALETTE } from '../realEstate/estateTypes'
 import { PIN_TIERS, assetPins } from './gitexAssets'
+import { FACILITY_CATEGORIES, facilityFootprints } from './gitexFacilities'
 import type { AuthorityId, BuildingStatus, LandCategory, LandUseId } from './gitexStats'
 
 export const GITEX_MAP_STYLE = 'mapbox://styles/pixonal/cmtjtv10c00dx01qt2z2g3zs4'
@@ -28,6 +29,8 @@ const BUILDINGS_LAYER = 'gitex-buildings'
 const MASK_LAYER = 'gitex-mask'
 const PINS_SOURCE = 'gitex-pins'
 const PIN_LAYERS = PIN_TIERS.map((_, tier) => `gitex-pins-${tier}`)
+const FACILITIES_SOURCE = 'gitex-facilities'
+const FACILITIES_LAYER = 'gitex-facilities'
 /** The basemap's land colour, which the mask matches. */
 const LAND_LAYER = 'land'
 const LAND_FALLBACK = '#31363a'
@@ -143,6 +146,8 @@ export type GitexScene = {
   landUse?: { group: string; categories: readonly LandCategory[]; statuses: readonly BuildingStatus[]; uses: LandUseId[] }
   /** Public assets as 3D pins coloured by age, in the drawn communities; empty pick lists keep every pin. */
   assets?: { group: string; categories: number[]; statuses: number[] }
+  /** Public facilities' footprints coloured by category, in the drawn communities. */
+  facilities?: { group: string }
 }
 
 export type CommunityFeature = GeoJSON.Feature<GeoJSON.Polygon, { id: number; name: string; type: string }>
@@ -350,6 +355,26 @@ function mountPins(map: MapboxMap, data: GitexMapData) {
   })
 }
 
+/** The facility footprints, put on the first scene that draws them, over the community tints. */
+function mountFacilities(map: MapboxMap, data: GitexMapData) {
+  map.addSource(FACILITIES_SOURCE, { type: 'geojson', data: facilityFootprints(data.communities) })
+  const before = [LANDUSE_LAYER, FILL_BEFORE].find((id) => map.getLayer(id))
+  map.addLayer(
+    {
+      id: FACILITIES_LAYER,
+      type: 'fill',
+      source: FACILITIES_SOURCE,
+      layout: { visibility: 'none' },
+      filter: ['boolean', false],
+      paint: {
+        'fill-color': ['match', ['get', 'k'], ...FACILITY_CATEGORIES.flatMap(({ color }, k) => [k, color]), FACILITY_CATEGORIES[0].color] as ExpressionSpecification,
+        'fill-opacity': 0,
+      },
+    },
+    before,
+  )
+}
+
 /** Everything but the kept communities: the world with Dubai cut out, and the communities left out. */
 function maskShape(data: GitexMapData, kept: ReadonlySet<number>): GeoJSON.FeatureCollection {
   const outside: GeoJSON.Feature = {
@@ -370,7 +395,7 @@ function maskShape(data: GitexMapData, kept: ReadonlySet<number>): GeoJSON.Featu
   return { type: 'FeatureCollection', features: [outside, dropped] }
 }
 
-export type DrawnState = { communities: string; landUse: string; assets: string }
+export type DrawnState = { communities: string; landUse: string; assets: string; facilities: string }
 
 /** Applies a scene: each community's tint and visibility, the ramp, the land-use filter, and which groups show. */
 export function drawGitexScene(
@@ -394,9 +419,10 @@ export function drawGitexScene(
   show(CHORO_LAYER, !hidden.has(scene.metric.group))
   show(PROJECTS_LAYER, Boolean(scene.projects) && !hidden.has(scene.projects!.group))
   const assets = drawPins(map, data, scene, hidden, previous?.assets ?? '')
+  const facilities = drawFacilities(map, data, scene, hidden, previous?.facilities ?? '')
   const landUseOn = Boolean(scene.landUse) && !hidden.has(scene.landUse!.group)
   const hasLandUse = Boolean(map.getLayer(LANDUSE_LAYER))
-  if (!hasLandUse) return { communities: '', landUse: '', assets }
+  if (!hasLandUse) return { communities: '', landUse: '', assets, facilities }
   show(LANDUSE_LAYER, landUseOn)
   show(BUILDINGS_LAYER, landUseOn)
   show(MASK_LAYER, landUseOn)
@@ -425,6 +451,7 @@ export function drawGitexScene(
     communities: landUseOn ? communitiesKey : (previous?.communities ?? ''),
     landUse: scene.landUse ? landUseKey : (previous?.landUse ?? ''),
     assets,
+    facilities,
   }
 }
 
@@ -448,6 +475,18 @@ function drawPins(map: MapboxMap, data: GitexMapData, scene: GitexScene, hidden:
   return key
 }
 
+/** Shows the facilities in the drawn communities; the filter only changes with them. Returns its key. */
+function drawFacilities(map: MapboxMap, data: GitexMapData, scene: GitexScene, hidden: ReadonlySet<string>, previous: string) {
+  const on = Boolean(scene.facilities) && !hidden.has(scene.facilities!.group)
+  if (on && !map.getSource(FACILITIES_SOURCE)) mountFacilities(map, data)
+  if (!map.getSource(FACILITIES_SOURCE)) return ''
+  map.setLayoutProperty(FACILITIES_LAYER, 'visibility', on ? 'visible' : 'none')
+  if (!scene.facilities) return previous
+  const key = scene.communities.join(',')
+  if (key !== previous) map.setFilter(FACILITIES_LAYER, ['in', ['get', 'c'], ['literal', scene.communities]] as FilterSpecification)
+  return key
+}
+
 /**
  * Fades every layer by `fade` (0–1), for the swap between pages; only paint opacities change, so it is
  * cheap per frame. Metric tints take their opacity from the ramp.
@@ -467,6 +506,9 @@ export function fadeGitexScene(
   if (map.getSource(PINS_SOURCE)) {
     const pins = scene.assets ? of(scene.assets.group) : 0
     for (const layer of PIN_LAYERS) map.setPaintProperty(layer, 'fill-extrusion-opacity', pins)
+  }
+  if (map.getSource(FACILITIES_SOURCE)) {
+    map.setPaintProperty(FACILITIES_LAYER, 'fill-opacity', scene.facilities ? 0.9 * of(scene.facilities.group) : 0)
   }
   if (!map.getLayer(LANDUSE_LAYER)) return
   map.setPaintProperty(LANDUSE_LAYER, 'fill-opacity', 0.5 * of(scene.landUse?.group))

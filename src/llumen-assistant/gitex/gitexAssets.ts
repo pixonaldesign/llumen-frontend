@@ -5,6 +5,7 @@
  * seeded from its id, so its figures hold from load to load.
  */
 import { COMMUNITIES, type Community, type CommunityType } from './gitexCommunities'
+import { pointsIn, rectangle } from './gitexGeo'
 import type { CommunityCollection } from './gitexMapLayers'
 import {
   ASSET_CATEGORIES,
@@ -262,18 +263,6 @@ export const PIN_TIERS = [
 /** A pin part: its community, category, status (-1 out of service), age band, tier and extrusion. */
 export type PinProps = { c: number; k: number; s: number; a: number; t: number; base: number; top: number }
 
-const METRES_PER_DEGREE = 111_320
-
-function inside(ring: GeoJSON.Position[], x: number, y: number) {
-  let hit = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i]
-    const [xj, yj] = ring[j]
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit
-  }
-  return hit
-}
-
 const pick = (shares: readonly number[], roll: number) => {
   let at = 0
   for (let index = 0; index < shares.length; index++) {
@@ -281,23 +270,6 @@ const pick = (shares: readonly number[], roll: number) => {
     if (roll < at) return index
   }
   return shares.length - 1
-}
-
-function square(lng: number, lat: number, half: number): GeoJSON.Polygon {
-  const dLat = half / METRES_PER_DEGREE
-  const dLng = half / (METRES_PER_DEGREE * Math.cos((lat * Math.PI) / 180))
-  return {
-    type: 'Polygon',
-    coordinates: [
-      [
-        [lng - dLng, lat - dLat],
-        [lng + dLng, lat - dLat],
-        [lng + dLng, lat + dLat],
-        [lng - dLng, lat + dLat],
-        [lng - dLng, lat - dLat],
-      ],
-    ],
-  }
 }
 
 let pinCache: { from: CommunityCollection; pins: GeoJSON.FeatureCollection<GeoJSON.Polygon, PinProps> } | null = null
@@ -315,19 +287,11 @@ export function assetPins(collection: CommunityCollection) {
     const ring = feature.geometry.coordinates[0]
     if (!assets?.total || !ring?.length) continue
     const random = seeded(id * 104_729 + 7)
-    const xs = ring.map((point) => point[0])
-    const ys = ring.map((point) => point[1])
-    const [west, east, south, north] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const point = pointsIn(ring, random)
     const count = Math.max(1, Math.round(assets.total / ASSETS_PER_PIN))
     const serviceRate = assets.inService / assets.total
     for (let n = 0; n < count; n++) {
-      let lng = 0
-      let lat = 0
-      for (let tries = 0; tries < 40; tries++) {
-        lng = between(random, west, east)
-        lat = between(random, south, north)
-        if (inside(ring, lng, lat)) break
-      }
+      const [lng, lat] = point()
       const props = {
         c: id,
         k: pick(assets.category, random()),
@@ -337,8 +301,8 @@ export function assetPins(collection: CommunityCollection) {
       PIN_TIERS.forEach(({ half }, t) => {
         const stemTop = half * 1.8
         features.push(
-          { type: 'Feature', properties: { ...props, t, base: 0, top: stemTop }, geometry: square(lng, lat, half * 0.28) },
-          { type: 'Feature', properties: { ...props, t, base: stemTop, top: stemTop + half * 2 }, geometry: square(lng, lat, half) },
+          { type: 'Feature', properties: { ...props, t, base: 0, top: stemTop }, geometry: rectangle(lng, lat, half * 0.28, half * 0.28) },
+          { type: 'Feature', properties: { ...props, t, base: stemTop, top: stemTop + half * 2 }, geometry: rectangle(lng, lat, half, half) },
         )
       })
     }

@@ -247,9 +247,9 @@ function HBars({ card }: { card: CardOf<'hbars'> }) {
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
-      <div className={css.rows}>
+      <div className={card.stacked ? `${css.rows} ${css.rowsStacked}` : css.rows}>
         {card.bars.map((bar) => (
-          <div key={bar.label} className={`${css.hbar}${bar.dim ? ` ${css.dimmed}` : ''}`}>
+          <div key={bar.label} className={[css.hbar, card.stacked && css.hbarStacked, bar.dim && css.dimmed].filter(Boolean).join(' ')}>
             <span className={css.hbarLabel}>{bar.label}</span>
             <span className={css.track}>
               <span className={css.fill} style={{ width: `${(bar.value / max) * 100}%`, background: bar.color ?? accent }} />
