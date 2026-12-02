@@ -343,7 +343,7 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
             />
           ))}
         </svg>
-        <div className={css.donutCenter}>
+        <div className={css.donutCenter} style={{ '--total-chars': card.total.length } as CSSProperties}>
           <strong>{card.total}</strong>
           <span>{card.totalLabel}</span>
         </div>
@@ -355,7 +355,7 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               <i className={styles.swatchTerrestrial} style={{ background: colorAt(i) }} />
               {slice.name}
             </span>
-            <b>{(Math.round((slice.value / total) * 1000) / 10).toFixed(1)}%</b>
+            <b>{((slice.value / total) * 100).toFixed(card.digits ?? 1)}%</b>
           </div>
         ))}
       </div>
@@ -493,6 +493,11 @@ export function EstateCardBody({
           >
             {card.value}
           </p>
+          {card.badge ? (
+            <span className={css.cellBadge} style={{ '--badge': card.badge.color } as CSSProperties}>
+              {card.badge.label}
+            </span>
+          ) : null}
           <p className={styles.kpiCellNote}>{card.note}</p>
           {card.spark ? (
             <Sparkline points={card.spark} color={card.color ?? statusColor(card.status, TONE_ACCENT[toneOf(card)])} />

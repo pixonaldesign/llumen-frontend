@@ -84,6 +84,19 @@ aside.grid > .section {
   font-size: min(32px, calc(100cqi / (var(--value-chars) * 0.6)));
 }
 
+.cellBadge {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--badge);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--badge) 16%, transparent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
 /* Two cells wide at any column count; with `.tall`, a 2×2 block. */
 .block {
   grid-column: span 2;
@@ -321,10 +334,11 @@ aside.grid > .section {
   justify-content: center;
 }
 
+/* 20px, smaller only when the total would overrun the ring's 76px hole (IBM Plex Mono advances 0.6em). */
 .donutCenter strong {
   color: #fff;
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 20px;
+  font-size: min(20px, calc(76px / (var(--total-chars, 6) * 0.6)));
   font-weight: 500;
   line-height: 24px;
 }

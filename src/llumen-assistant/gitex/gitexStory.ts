@@ -1,17 +1,28 @@
 /**
  * The GITEX story: Dubai Municipality's community profile over its own basemap. Every page reads the
  * same filters (community type, building status, land category and location), so its cards, its map
- * and its Map Data legends all answer the picks together. Only the first two of its eight slides exist
+ * and its Map Data legends all answer the picks together. Only the first three of its eight slides exist
  * so far; the rest are still to come from DM.
  */
 import { toned } from '../municipality/dmShared'
-import type { EstateCard, MapDataLayer } from '../realEstate/estateTypes'
+import { PALETTE, type EstateCard, type MapDataLayer } from '../realEstate/estateTypes'
+import {
+  AGE_BANDS,
+  assetAggregate,
+  assetCategoryIndexes,
+  communityAssetFigures,
+  maintenanceIndexes,
+  poorShareOf,
+  type AssetAggregate,
+} from './gitexAssets'
 import type { GitexCamera } from './GitexMap'
 import {
+  AGE_COLORS,
   AUTHORITY_COLORS,
   BUILDOUT_RAMP,
   DENSITY_RAMP,
   LAND_USE_COLORS,
+  PRIORITY_RAMP,
   type GitexScene,
 } from './gitexMapLayers'
 import {
@@ -33,7 +44,7 @@ import { GITEX_STORY_ID, GITEX_STORY_TITLE } from './gitexStoryId'
 export { GITEX_STORY_ID }
 
 /** The filters a page shows, in the header's order. */
-export type GitexPickerId = 'types' | 'statuses' | 'categories' | 'location'
+export type GitexPickerId = 'types' | 'statuses' | 'categories' | 'location' | 'assetCategories' | 'maintenance'
 
 export type GitexPageView = {
   cards: EstateCard[]
@@ -59,12 +70,15 @@ export const LAYER_GROUP = {
   density: 'density',
   buildout: 'buildout',
   projects: 'projects',
+  priority: 'priority',
+  assets: 'assets',
 } as const
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
 const pct = (part: number, whole: number, digits = 1) => (whole ? ((part / whole) * 100).toFixed(digits) : '0')
 const approx = (value: number) => (value >= 1000 ? fmt(Math.round(value / 1000) * 1000) : fmt(value))
 const millions = (value: number) => `${(Math.floor(value / 10_000) / 100).toFixed(2)} million`
+const communitiesNote = (count: number) => (count === 1 ? '1 community' : `${fmt(count)} communities`)
 
 /** Whose communities the cards speak for: the picked one, one type, or Dubai's. */
 function subject(filters: GitexFilters) {
@@ -121,7 +135,7 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
   const density = totals.areaKm2 ? totals.population / totals.areaKm2 : 0
   return toned([
     summary,
-    { id: 'population', kind: 'cell', title: 'Population', value: fmt(totals.population), note: `${fmt(totals.communities.length)} communities` },
+    { id: 'population', kind: 'cell', title: 'Population', value: fmt(totals.population), note: communitiesNote(totals.communities.length) },
     { id: 'units', kind: 'cell', title: 'Total Units', value: fmt(totals.totalUnits), note: `${fmt(residentialUnits)} residential` },
     { id: 'density', kind: 'cell', title: 'Population Density', value: fmt(density), note: `per km², over ${fmt(totals.areaKm2)} km²` },
     totals.labor
@@ -309,6 +323,92 @@ function pipelineView(filters: GitexFilters): GitexPageView {
   }
 }
 
+/* —— Asset Age & Maintenance —— */
+
+const ASSETS_CAMERA: GitexCamera = { center: [55.36, 25.19], zoom: 10.8, pitch: 52, bearing: -24 }
+const RUL_COLORS = ['#ffffff', PALETTE.teal[4], PALETTE.teal[3], PALETTE.teal[2], PALETTE.teal[0]]
+const POOR_BADGE = '#E8547A'
+
+/** A share as a percentage, without a trailing `.0`. */
+const share = (part: number, whole: number) => (whole ? `${Number(((part / whole) * 100).toFixed(1))}%` : '0%')
+
+function assetCards(filters: GitexFilters, totals: AssetAggregate): EstateCard[] {
+  const who = subject(filters)
+  const [overdue, under1, y1to5] = totals.rul.map((band) => band.value)
+  const summary: EstateCard = {
+    id: 'summary',
+    kind: 'summary',
+    title: 'Executive summary',
+    parts: totals.total
+      ? [
+          filters.community === null ? `Across ${who}, ` : `In ${who}, `,
+          { em: [`${pct(overdue, totals.total)}%`] },
+          ' of assessed assets have exceeded their expected useful life, with a further ',
+          { em: [`${pct(under1 + y1to5, totals.total)}%`] },
+          ' expected to reach it within five years, highlighting the need to prioritize asset rehabilitation and renewal.',
+        ]
+      : [`No public assets in ${who.charAt(0).toLowerCase()}${who.slice(1)} match the picked categories and statuses.`],
+  }
+  return toned([
+    summary,
+    {
+      id: 'poor',
+      kind: 'cell',
+      span: 'block',
+      title: 'Percentage Of Assets In Poor Condition',
+      value: share(totals.poor, totals.inService),
+      badge: { label: 'Of All Assets In Service', color: POOR_BADGE },
+      note: `${fmt(totals.poor)} Assets in poor condition`,
+    },
+    { id: 'assets', kind: 'cell', title: 'Total Assets', value: fmt(totals.total), note: communitiesNote(totals.communities.length) },
+    totals.total
+      ? {
+          id: 'rul',
+          kind: 'donut',
+          title: 'Remaining Useful Life',
+          total: fmt(totals.total),
+          totalLabel: 'Total',
+          digits: 2,
+          slices: totals.rul.map((band, index) => ({ name: band.label, value: band.value, color: RUL_COLORS[index] })),
+        }
+      : note('rul', 'Remaining Useful Life', 'No assets in the picked categories and statuses.'),
+  ])
+}
+
+function assetView(filters: GitexFilters): GitexPageView {
+  const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
+  const totals = assetAggregate(scoped)
+  const ids = totals.communities.map((community) => community.id)
+  return {
+    cards: assetCards(scoped, totals),
+    scene: {
+      id: 'assets',
+      communities: ids,
+      values: ranks(ids, poorShareOf),
+      readouts: Object.fromEntries(ids.map((id) => [id, `${(poorShareOf(id) * 100).toFixed(1)}% poor assets`])),
+      ramp: PRIORITY_RAMP,
+      metric: { group: LAYER_GROUP.priority, title: 'Maintenance Priority Map' },
+      assets: {
+        group: LAYER_GROUP.assets,
+        categories: assetCategoryIndexes(filters.assetCategories),
+        statuses: maintenanceIndexes(filters.maintenance),
+      },
+    },
+    layers: [
+      { group: LAYER_GROUP.priority, title: 'Maintenance Priority Map', mark: 'area', color: { ramp: PRIORITY_RAMP, low: 'Low', high: 'High' } },
+      {
+        group: LAYER_GROUP.assets,
+        title: 'Public Assets By Age',
+        mark: 'point',
+        color: {
+          items: totals.age.map((band, index) => ({ label: AGE_BANDS[index].label, color: AGE_COLORS[index], count: fmt(band.value) })),
+        },
+      },
+    ],
+    fit: fitFor(filters),
+  }
+}
+
 function fitFor(filters: GitexFilters) {
   return filters.community === null ? null : (COMMUNITY_BY_ID.get(filters.community)?.bounds ?? null)
 }
@@ -333,13 +433,23 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
     hidden: [LAYER_GROUP.projects],
     view: pipelineView,
   },
+  {
+    id: 'gitex-asset-age',
+    title: 'Asset Age & Maintenance',
+    finding:
+      'How Dubai’s public assets are holding up: the share in poor condition, how much useful life they have left, where maintenance is most needed, and how old they are, narrowed by asset category, community type, maintenance status and location.',
+    camera: ASSETS_CAMERA,
+    pickers: ['location', 'assetCategories', 'types', 'maintenance'],
+    hidden: [LAYER_GROUP.assets],
+    view: assetView,
+  },
 ]
 
 export const GITEX_STORY = {
   id: GITEX_STORY_ID,
   title: GITEX_STORY_TITLE,
   description:
-    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, and the residential pipeline still to be delivered.',
+    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, and the age and condition of their public assets.',
   pages: GITEX_PAGES,
 }
 
@@ -348,6 +458,22 @@ export function communityDetails(id: number, group: string): { title: string; ca
   const figures = communityFigures(id)
   if (!figures) return null
   const { community } = figures
+  if (group === LAYER_GROUP.priority) {
+    const assets = communityAssetFigures(id)
+    return {
+      title: 'Maintenance Priority Map',
+      card: {
+        id: `priority-${id}`,
+        kind: 'kpis',
+        title: 'Poor Assets Summary',
+        tiles: [
+          { label: 'Poor Assets', value: fmt(assets?.poor ?? 0), unit: 'assets' },
+          { label: 'Total Assets', value: fmt(assets?.total ?? 0), unit: 'assets' },
+          { label: 'Poor Assets Share', value: (assets?.share ?? 0).toFixed(1), unit: '%' },
+        ],
+      },
+    }
+  }
   if (group === LAYER_GROUP.buildout) {
     return {
       title: 'Community Build-out Rate',

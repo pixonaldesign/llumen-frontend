@@ -124,6 +124,36 @@ aside > .floatingSummary.floatingSummary {
   min-width: 220px;
 }
 
+/* A long pick list scrolls with its thumb on the menu's edge: the inset sits on the options. */
+.checkMenuLong {
+  flex-wrap: nowrap;
+  max-height: min(340px, calc(100vh - 16px));
+  padding-inline-end: 0;
+  overflow-y: auto;
+  overflow-y: overlay;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.checkMenuLong > * {
+  flex-shrink: 0;
+  margin-inline-end: 4px;
+}
+
+.checkMenuLong::-webkit-scrollbar {
+  width: var(--lc-scrollbar-size, 4px);
+}
+
+.checkMenuLong::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.checkMenuLong::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
 .checkBox {
   display: grid;
   flex-shrink: 0;

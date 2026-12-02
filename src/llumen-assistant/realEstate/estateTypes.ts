@@ -92,6 +92,8 @@ export type EstateCard = CardBase &
         spark?: number[]
         status?: Status
         color?: string
+        /** A pill under the value, outlined in its colour. */
+        badge?: { label: string; color: string }
       }
     | { kind: 'progress'; rows: { label: string; value: string; target: string; pct: number; color?: string }[] }
     | {
@@ -113,7 +115,14 @@ export type EstateCard = CardBase &
         colors?: string[]
         groups: { label: string; values: number[]; dim?: boolean }[]
       }
-    | { kind: 'donut'; total: string; totalLabel: string; slices: { name: string; value: number; color?: string }[] }
+    | {
+        kind: 'donut'
+        total: string
+        totalLabel: string
+        slices: { name: string; value: number; color?: string }[]
+        /** Decimals on the legend's shares; 1 when unset. */
+        digits?: number
+      }
     | {
         kind: 'table'
         columns: string[]

@@ -67,6 +67,48 @@ export const LAND_USES: readonly { id: LandUseId; label: string; categories: rea
   { id: 'utilities', label: 'Utilities', categories: [] },
 ]
 
+export type AssetCategoryId =
+  | 'drainage'
+  | 'general'
+  | 'heritage'
+  | 'market'
+  | 'nursery'
+  | 'park'
+  | 'publicHealth'
+  | 'recreational'
+  | 'roads'
+  | 'sewerage'
+  | 'sports'
+  | 'streetLighting'
+  | 'waste'
+
+/** DM's public asset categories, in its picker's order. */
+export const ASSET_CATEGORIES: readonly { id: AssetCategoryId; label: string }[] = [
+  { id: 'drainage', label: 'Drainage System' },
+  { id: 'general', label: 'General' },
+  { id: 'heritage', label: 'Heritage' },
+  { id: 'market', label: 'Market' },
+  { id: 'nursery', label: 'Nursery' },
+  { id: 'park', label: 'Park' },
+  { id: 'publicHealth', label: 'Public Health Services' },
+  { id: 'recreational', label: 'Recreational Facilities' },
+  { id: 'roads', label: 'Roads and Bridges' },
+  { id: 'sewerage', label: 'Sewerage Network' },
+  { id: 'sports', label: 'Sports Facilities' },
+  { id: 'streetLighting', label: 'Street Lighting' },
+  { id: 'waste', label: 'Waste Management' },
+]
+
+export type MaintenanceId = 'average' | 'excellent' | 'good' | 'poor'
+
+/** An in-service asset's condition, and the maintenance it calls for. */
+export const MAINTENANCE_STATUSES: readonly { id: MaintenanceId; label: string }[] = [
+  { id: 'average', label: 'Average (Maintenance: Medium)' },
+  { id: 'excellent', label: 'Excellent (Maintenance: Routine)' },
+  { id: 'good', label: 'Good (Maintenance: Low)' },
+  { id: 'poor', label: 'Poor (Maintenance: High)' },
+]
+
 export type AuthorityId = 'dda' | 'dm' | 'dsoa' | 'dubaiSouth' | 'trakhees'
 
 export const AUTHORITIES: readonly { id: AuthorityId; label: string }[] = [
@@ -192,7 +234,7 @@ const BUILT_PCT: Record<number, number> = {
 /** Every other Emirati community stays under the last of DM's list. */
 const EMIRATI_BUILT_CAP = 0.91
 
-function seeded(id: number) {
+export function seeded(id: number) {
   let state = (id * 2654435761) >>> 0
   return () => {
     state = (state + 0x6d2b79f5) >>> 0
@@ -203,10 +245,10 @@ function seeded(id: number) {
   }
 }
 
-const between = (random: () => number, low: number, high: number) => low + random() * (high - low)
+export const between = (random: () => number, low: number, high: number) => low + random() * (high - low)
 
 /** Shares `total` out by `weights` in whole numbers that add up to it exactly (largest remainder). */
-function shareOut(total: number, weights: number[]): number[] {
+export function shareOut(total: number, weights: number[]): number[] {
   const sum = weights.reduce((acc, weight) => acc + weight, 0)
   if (total <= 0 || sum <= 0) return weights.map(() => 0)
   const exact = weights.map((weight) => (weight / sum) * total)
@@ -462,9 +504,18 @@ export type GitexFilters = {
   statuses: readonly BuildingStatus[]
   categories: readonly LandCategory[]
   community: number | null
+  assetCategories: readonly AssetCategoryId[]
+  maintenance: readonly MaintenanceId[]
 }
 
-export const DEFAULT_FILTERS: GitexFilters = { types: ['Emirati'], statuses: [], categories: [], community: null }
+export const DEFAULT_FILTERS: GitexFilters = {
+  types: ['Emirati'],
+  statuses: [],
+  categories: [],
+  community: null,
+  assetCategories: ASSET_CATEGORIES.map((category) => category.id),
+  maintenance: [],
+}
 
 /** The communities the filters keep: the picked one, or every one of the picked types. */
 export function communitiesFor(filters: GitexFilters): Community[] {

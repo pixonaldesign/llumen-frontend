@@ -85,11 +85,13 @@ import { GitexMap, type GitexMapHandle } from './GitexMap'
 import { GITEX_MAP_STYLE } from './gitexMapLayers'
 import { COMMUNITIES } from './gitexCommunities'
 import {
+  ASSET_CATEGORIES,
   BUILDING_STATUSES,
   COMMUNITY_BY_ID,
   COMMUNITY_TYPES,
   DEFAULT_FILTERS,
   LAND_CATEGORIES,
+  MAINTENANCE_STATUSES,
   type GitexFilters,
 } from './gitexStats'
 import { GITEX_STORY, communityDetails, type GitexPage, type GitexPickerId } from './gitexStory'
@@ -152,6 +154,8 @@ const PICKER_NAME: Record<GitexPickerId, string> = {
   statuses: 'Status',
   categories: 'Category',
   location: 'Location',
+  assetCategories: 'Asset Category',
+  maintenance: 'Maintenance Status',
 }
 const GRID_COLUMN_OPTIONS = [4, 6, 8, 12] as const
 type GridColumns = (typeof GRID_COLUMN_OPTIONS)[number]
@@ -204,6 +208,10 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
     return many(BUILDING_STATUSES.filter((status) => filters.statuses.includes(status.id)).map((status) => status.label), 'Statuses')
   if (id === 'categories')
     return many(LAND_CATEGORIES.filter((category) => filters.categories.includes(category.id)).map((category) => category.label), 'Categories')
+  if (id === 'assetCategories')
+    return filters.assetCategories.length ? `${PICKER_NAME[id]}: ${filters.assetCategories.length} selected` : PICKER_NAME[id]
+  if (id === 'maintenance')
+    return many(MAINTENANCE_STATUSES.filter((status) => filters.maintenance.includes(status.id)).map((status) => status.label), 'Statuses')
   return filters.community === null ? 'Dubai' : (COMMUNITY_BY_ID.get(filters.community)?.name ?? 'Dubai')
 }
 
@@ -1071,8 +1079,8 @@ export function GitexStoryView({
         onClick={(event) => {
           if (open) return setPickerMenu(null)
           closeMenus()
-          const height = location ? 380 : id === 'statuses' ? 260 : 150
-          const width = location ? LOCATION_MENU_WIDTH : 220
+          const height = location ? 380 : id === 'assetCategories' ? 340 : id === 'statuses' || id === 'maintenance' ? 260 : 150
+          const width = location ? LOCATION_MENU_WIDTH : id === 'maintenance' ? 280 : 220
           setPickerMenu({ picker: id, ...menuAt(event.currentTarget, height, false, width) })
         }}
       >
@@ -1939,7 +1947,9 @@ export function GitexStoryView({
             <div
               id="gitex-picker-menu"
               className={`${styles.storyMenu} ${styles.layoutMenu} ${estateCss.pickerMenu} ${
-                pickerMenu.picker === 'location' ? css.locationMenu : css.checkMenu
+                pickerMenu.picker === 'location'
+                  ? css.locationMenu
+                  : `${css.checkMenu}${pickerMenu.picker === 'assetCategories' ? ` ${css.checkMenuLong}` : ''}`
               }`}
               role={pickerMenu.picker === 'location' ? 'dialog' : 'menu'}
               aria-label={PICKER_NAME[pickerMenu.picker]}
@@ -1960,6 +1970,20 @@ export function GitexStoryView({
                   options={LAND_CATEGORIES}
                   picked={picks.categories}
                   onChange={(categories) => updatePicks({ categories })}
+                />
+              ) : pickerMenu.picker === 'assetCategories' ? (
+                <CheckMenu
+                  label="asset categories"
+                  options={ASSET_CATEGORIES}
+                  picked={picks.assetCategories}
+                  onChange={(assetCategories) => updatePicks({ assetCategories })}
+                />
+              ) : pickerMenu.picker === 'maintenance' ? (
+                <CheckMenu
+                  label="maintenance statuses"
+                  options={MAINTENANCE_STATUSES}
+                  picked={picks.maintenance}
+                  onChange={(maintenance) => updatePicks({ maintenance })}
                 />
               ) : (
                 <LocationMenu
