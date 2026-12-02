@@ -624,14 +624,18 @@ export function GitexStoryView({
   const activeSlideIndex = Math.min(slideIndex, slides.length - 1)
   const slide = slides[activeSlideIndex]
   const page = pageOf[slide.id]
-  /* Each page opens on its own community types (and community, where DM's slide sets one); the other picks carry over. */
+  /*
+   * Each page opens on its own community types (and community, where DM's slide sets one); the other picks
+   * carry over, except a community the last page set for itself, which goes back to the default.
+   */
   const [openedPage, setOpenedPage] = useState(page.id)
   if (openedPage !== page.id) {
+    const leftPinned = pageOf[openedPage]?.community !== undefined
     setOpenedPage(page.id)
     setPicks((current) => ({
       ...current,
       types: page.types,
-      community: page.community === undefined ? current.community : page.community,
+      community: page.community !== undefined ? page.community : leftPinned ? DEFAULT_FILTERS.community : current.community,
       year: current.year === null || (page.years ?? PRICE_YEARS).includes(current.year) ? current.year : null,
     }))
   }
