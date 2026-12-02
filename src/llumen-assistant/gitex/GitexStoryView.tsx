@@ -222,7 +222,7 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
 
 /** Cells a card covers on the Grid layout: KPI cells one, the rest two wide; the summary two rows tall. */
 function gridSpan(card: EstateCard, columns: number) {
-  const cols = card.span === 'cell' || (card.kind === 'cell' && card.span !== 'block') ? 1 : Math.min(2, columns)
+  const cols = card.span === 'cell' || (card.kind === 'cell' && !card.span) ? 1 : Math.min(2, columns)
   const rows = card.kind === 'summary' || card.height === 2 ? 2 : 1
   return { cols, rows }
 }

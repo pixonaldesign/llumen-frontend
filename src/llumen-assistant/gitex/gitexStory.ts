@@ -705,7 +705,7 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
     {
       id: 'median-sale',
       kind: 'cell',
-      span: 'block',
+      span: 'full',
       title: 'Median Sale Price per SqFt (AED)',
       value: `${aed(totals.sale)} AED`,
       note: `${subject(filters)}, ${period}`,

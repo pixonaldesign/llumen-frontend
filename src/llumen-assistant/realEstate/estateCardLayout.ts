@@ -3,7 +3,7 @@ import type { EstateCard } from './estateTypes'
 import css from './EstateCards.module.css'
 
 const isBlock = (card: EstateCard) => card.span === 'block'
-const isCell = (card: EstateCard) => card.span === 'cell' || (card.kind === 'cell' && !isBlock(card))
+const isCell = (card: EstateCard) => card.span === 'cell' || (card.kind === 'cell' && !card.span)
 
 /** Cells a card covers in a `columns`-wide sidebar: one cell, two, or the full row, one or two rows tall. */
 export function cardFootprint(card: EstateCard, columns: number) {
