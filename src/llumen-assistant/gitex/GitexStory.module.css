@@ -330,9 +330,9 @@ aside > .floatingSummary.floatingSummary {
   text-align: center;
 }
 
-/* A community's figures. */
-.detailsModal {
-  width: min(560px, calc(100vw - 48px));
+/* A community's figures, wider than the shared config modal it builds on so tile labels keep to a line. */
+.detailsModal.detailsModal.detailsModal.detailsModal {
+  width: min(640px, calc(100vw - 48px));
 }
 
 /*

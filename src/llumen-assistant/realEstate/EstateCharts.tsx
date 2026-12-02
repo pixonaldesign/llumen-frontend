@@ -48,6 +48,22 @@ function Legend({ items }: { items: { name: string; color: string; dashed?: bool
 }
 
 function Kpis({ card }: { card: CardOf<'kpis'> }) {
+  if (card.boxed) {
+    return (
+      <div className={css.kpisBoxed}>
+        {card.tiles.map((tile) => (
+          <div key={tile.label} className={css.kpiBox}>
+            <p className={css.kpiBoxLabel}>{tile.label}</p>
+            <p className={css.kpiBoxValue}>
+              {tile.value}
+              {tile.unit === '%' ? '%' : tile.unit ? <span> {tile.unit}</span> : null}
+            </p>
+            {tile.note ? <p className={css.kpiNote}>{tile.note}</p> : null}
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div
       className={css.kpis}

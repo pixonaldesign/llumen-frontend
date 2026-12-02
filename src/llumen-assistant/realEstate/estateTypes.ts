@@ -83,7 +83,12 @@ export type EstateCard = CardBase &
     | { kind: 'summary'; parts: SummaryPart[] }
     /** A separator across the row that heads the cards after it: the title centred on a rule. */
     | { kind: 'section' }
-    | { kind: 'kpis'; tiles: { label: string; value: string; unit?: string; note?: string }[] }
+    | {
+        kind: 'kpis'
+        tiles: { label: string; value: string; unit?: string; note?: string }[]
+        /** Tiles as boxes, three to a row, each with its label over its figure. */
+        boxed?: boolean
+      }
     | {
         kind: 'cell'
         value: string

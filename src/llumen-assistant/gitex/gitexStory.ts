@@ -607,6 +607,7 @@ export function communityDetails(id: number, group: string): { title: string; ca
       card: {
         id: `coverage-${id}`,
         kind: 'kpis',
+        boxed: true,
         title: 'Public Facilities Fulfillment',
         tiles: [
           ...STANDARDS.map((standard, index) => ({
@@ -626,6 +627,7 @@ export function communityDetails(id: number, group: string): { title: string; ca
       card: {
         id: `priority-${id}`,
         kind: 'kpis',
+        boxed: true,
         title: 'Poor Assets Summary',
         tiles: [
           { label: 'Poor Assets', value: fmt(assets?.poor ?? 0), unit: 'assets' },
@@ -641,14 +643,15 @@ export function communityDetails(id: number, group: string): { title: string; ca
       card: {
         id: `buildout-${id}`,
         kind: 'kpis',
+        boxed: true,
         title: `${community.name} Build-out KPIs 2025`,
         tiles: [
           { label: 'Built Parcels', value: fmt(figures.parcels.built) },
           { label: 'Under Construction Parcels', value: fmt(figures.parcels.underConstruction) },
           { label: 'Vacant Parcels', value: fmt(figures.parcels.vacant) },
-          { label: 'Built Parcels', value: figures.parcelPct.built.toFixed(1), unit: '%' },
-          { label: 'Under Construction Parcels', value: figures.parcelPct.underConstruction.toFixed(1), unit: '%' },
-          { label: 'Vacant Parcels', value: figures.parcelPct.vacant.toFixed(1), unit: '%' },
+          { label: 'Built %', value: figures.parcelPct.built.toFixed(2) },
+          { label: 'Under Construction %', value: figures.parcelPct.underConstruction.toFixed(2) },
+          { label: 'Vacant %', value: figures.parcelPct.vacant.toFixed(2) },
         ],
       },
     }
@@ -675,6 +678,7 @@ export function communityDetails(id: number, group: string): { title: string; ca
     card: {
       id: `density-${id}`,
       kind: 'kpis',
+      boxed: true,
       title: `${community.name} Population KPIs 2025`,
       tiles: [
         { label: 'Total Population', value: fmt(figures.population) },
