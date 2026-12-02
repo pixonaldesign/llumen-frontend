@@ -335,6 +335,9 @@ aside > .floatingSummary.floatingSummary {
   width: min(560px, calc(100vw - 48px));
 }
 
+/* The modal's scroller pads only its left, leaving the right edge to the thumb; the card insets itself. */
 .detailsCard {
+  width: auto;
   min-height: 220px;
+  margin-inline-end: 20px;
 }
