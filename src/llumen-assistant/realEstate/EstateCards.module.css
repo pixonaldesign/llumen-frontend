@@ -356,6 +356,70 @@ aside.grid > .section {
   min-width: 0;
 }
 
+/* Stacked: the ring fills the room over a legend of three columns. */
+.donutStacked {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.donutStacked .donutRing {
+  flex: 1 1 auto;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  align-self: center;
+}
+
+.donutStacked .donutCenter strong {
+  font-family: inherit;
+  font-size: min(28px, calc(132px / (var(--total-chars, 6) * 0.62)));
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.donutStacked .donutCenter span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+.donutStacked .donutLegend {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.donutLegendItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.donutLegendItem > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donutLegendItem > b {
+  color: #fff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
 /*
  * The table: a fixed row of column titles over a scrolling body, both on the table's columns. It runs to
  * the card's edge so the thumb sits there; its last 4px track and the gap inset the cells.

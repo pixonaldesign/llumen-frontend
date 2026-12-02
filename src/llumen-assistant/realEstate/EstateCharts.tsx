@@ -324,8 +324,9 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
   const lengths = card.slices.map((slice) => (slice.value / total) * c)
   const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, length) => sum + length, 0))
   const colorAt = (i: number) => card.slices[i].color ?? category(i, tone)
+  const share = (value: number) => `${((value / total) * 100).toFixed(card.digits ?? 1)}%`
   return (
-    <div className={css.donut}>
+    <div className={card.stacked ? `${css.donut} ${css.donutStacked}` : css.donut}>
       <div className={css.donutRing}>
         <svg viewBox="0 0 120 120" aria-hidden>
           {card.slices.map((slice, i) => (
@@ -336,7 +337,7 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               r={r}
               fill="none"
               stroke={colorAt(i)}
-              strokeWidth={12}
+              strokeWidth={card.stacked ? 9 : 12}
               strokeDasharray={`${Math.max(0, lengths[i] - 2)} ${c}`}
               strokeDashoffset={-offsets[i]}
               transform="rotate(-90 60 60)"
@@ -350,12 +351,12 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
       </div>
       <div className={css.donutLegend}>
         {card.slices.map((slice, i) => (
-          <div key={slice.name} className={styles.seriesRow}>
+          <div key={slice.name} className={card.stacked ? css.donutLegendItem : styles.seriesRow}>
             <span>
               <i className={styles.swatchTerrestrial} style={{ background: colorAt(i) }} />
               {slice.name}
             </span>
-            <b>{((slice.value / total) * 100).toFixed(card.digits ?? 1)}%</b>
+            <b>{share(slice.value)}</b>
           </div>
         ))}
       </div>

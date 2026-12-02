@@ -366,9 +366,11 @@ function assetCards(filters: GitexFilters, totals: AssetAggregate): EstateCard[]
           id: 'rul',
           kind: 'donut',
           title: 'Remaining Useful Life',
+          height: 2,
           total: fmt(totals.total),
           totalLabel: 'Total',
           digits: 2,
+          stacked: true,
           slices: totals.rul.map((band, index) => ({ name: band.label, value: band.value, color: RUL_COLORS[index] })),
         }
       : note('rul', 'Remaining Useful Life', 'No assets in the picked categories and statuses.'),

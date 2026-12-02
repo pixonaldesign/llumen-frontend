@@ -122,6 +122,8 @@ export type EstateCard = CardBase &
         slices: { name: string; value: number; color?: string }[]
         /** Decimals on the legend's shares; 1 when unset. */
         digits?: number
+        /** The ring centred over a legend in columns, each share under its name, for a tall card. */
+        stacked?: boolean
       }
     | {
         kind: 'table'
