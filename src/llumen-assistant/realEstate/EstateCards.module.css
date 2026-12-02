@@ -449,7 +449,7 @@ aside.grid > .section {
 
 /* A value axis wide enough for "12,000" in the 10px mono labels. */
 .axisBars {
-  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-columns: 38px minmax(0, 1fr);
 }
 
 .axisPlot {

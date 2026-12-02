@@ -147,6 +147,11 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
       <div className={styles.chart}>
         <div className={styles.chartMain}>
           <div className={styles.yAxis}>
+            {card.yLabels.map((label) => (
+              <i key={label} className={styles.yAxisSizer} aria-hidden>
+                {label}
+              </i>
+            ))}
             {card.yLabels.map((label, index) => (
               <span key={label} style={{ top: `${ticks[index]}%` }}>
                 {label}
