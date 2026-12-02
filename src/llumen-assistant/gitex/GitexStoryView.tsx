@@ -140,6 +140,7 @@ const CHART_CATEGORY: Record<EstateCard['kind'], string> = {
   vbars: 'Comparison',
   hbars: 'Comparison',
   grouped: 'Comparison',
+  stacked: 'Comparison',
   kpis: 'Distribution',
   cell: 'Distribution',
   split: 'Distribution',
@@ -583,6 +584,12 @@ export function GitexStoryView({
   const activeSlideIndex = Math.min(slideIndex, slides.length - 1)
   const slide = slides[activeSlideIndex]
   const page = pageOf[slide.id]
+  /* Each page opens on its own community types, as DM's slides do; the other picks carry over. */
+  const [openedPage, setOpenedPage] = useState(page.id)
+  if (openedPage !== page.id) {
+    setOpenedPage(page.id)
+    setPicks((current) => ({ ...current, types: page.types }))
+  }
   const filters = filtersBySlide[slide.id] ?? []
   const layout = layoutBySlide[slide.id] ?? 'sidebar'
   const grid = layout === 'grid'

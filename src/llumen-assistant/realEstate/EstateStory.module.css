@@ -72,6 +72,15 @@
   border-radius: 999px;
 }
 
+.diamondGlyph {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin: 1px;
+  border-radius: 1.5px;
+  transform: rotate(45deg);
+}
+
 .pointGlyph {
   display: block;
   box-sizing: border-box;

@@ -114,6 +114,7 @@ const CHART_CATEGORY: Record<EstateCard['kind'], string> = {
   vbars: 'Comparison',
   hbars: 'Comparison',
   grouped: 'Comparison',
+  stacked: 'Comparison',
   kpis: 'Distribution',
   cell: 'Distribution',
   split: 'Distribution',

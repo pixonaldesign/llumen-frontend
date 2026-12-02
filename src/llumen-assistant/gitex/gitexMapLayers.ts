@@ -2,7 +2,8 @@
  * The GITEX map's layers over Dubai Municipality's classic basemap: the communities (Dubai Municipality's
  * own outlines, from communities.xlsx) tinted by a page metric or by the authority that develops them,
  * and actual land use, drawn from the basemap's land-use and building footprints inside the communities
- * the filters keep, public assets as 3D pins coloured by age, and public facilities by category. Each community's tint, visibility and
+ * the filters keep, public assets as 3D pins coloured by age, public facilities by category, and essential
+ * services as 3D diamonds. Each community's tint, visibility and
  * hover are feature-states on one GeoJSON source.
  *
  * Mapbox can't filter polygons by area (`within` only tests points and lines), so land use is drawn
@@ -14,6 +15,7 @@ import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map a
 import { PALETTE } from '../realEstate/estateTypes'
 import { PIN_TIERS, assetPins } from './gitexAssets'
 import { FACILITY_CATEGORIES, facilityFootprints } from './gitexFacilities'
+import { serviceDiamonds } from './gitexAccess'
 import type { AuthorityId, BuildingStatus, LandCategory, LandUseId } from './gitexStats'
 
 export const GITEX_MAP_STYLE = 'mapbox://styles/pixonal/cmtjtv10c00dx01qt2z2g3zs4'
@@ -31,6 +33,8 @@ const PINS_SOURCE = 'gitex-pins'
 const PIN_LAYERS = PIN_TIERS.map((_, tier) => `gitex-pins-${tier}`)
 const FACILITIES_SOURCE = 'gitex-facilities'
 const FACILITIES_LAYER = 'gitex-facilities'
+const DIAMONDS_SOURCE = 'gitex-diamonds'
+const DIAMOND_LAYERS = PIN_TIERS.map((_, tier) => `gitex-diamonds-${tier}`)
 /** The basemap's land colour, which the mask matches. */
 const LAND_LAYER = 'land'
 const LAND_FALLBACK = '#31363a'
@@ -86,6 +90,10 @@ export const PRIORITY_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#FFC83D', alp
 
 /** DM's colours for public assets by age, youngest first. */
 export const AGE_COLORS = ['#3FB68B', '#F2BA0F', '#F4876B', '#F7A04B', '#E8423F']
+
+export const ACCESS_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#5CD6BA', alpha))
+/** DM's colours for the essential services, in `SERVICES` order. */
+export const SERVICE_COLORS = PALETTE.categorical.slice(0, 5)
 
 /** The basemap's land-use classes (Mapbox Streets v8) as DM's; classes left out aren't drawn. */
 const LANDUSE_CLASS: Record<string, LandUseId> = {
@@ -148,6 +156,8 @@ export type GitexScene = {
   assets?: { group: string; categories: number[]; statuses: number[] }
   /** Public facilities' footprints coloured by category, in the drawn communities. */
   facilities?: { group: string }
+  /** Essential services as 3D diamonds coloured by kind, in the drawn communities. */
+  services?: { group: string }
 }
 
 export type CommunityFeature = GeoJSON.Feature<GeoJSON.Polygon, { id: number; name: string; type: string }>
@@ -326,26 +336,25 @@ function addCommunityLayers(map: MapboxMap, before: (id: string) => string | und
 }
 
 /**
- * The asset pins, put on the first scene that draws them so pages without them never build the data.
- * One layer per size tier, under the labels; only the tier for the current zoom renders.
+ * 3D marks drawn once per size tier, under the labels; only the tier for the current zoom renders, so a
+ * mark keeps about the same size on screen as the map zooms. Each feature carries its tier as `t`.
  */
-function mountPins(map: MapboxMap, data: GitexMapData) {
-  map.addSource(PINS_SOURCE, { type: 'geojson', data: assetPins(data.communities) })
+function addTierLayers(map: MapboxMap, source: string, ids: string[], color: ExpressionSpecification, base: ExpressionSpecification | number) {
   const labels = map.getStyle()?.layers?.find((layer) => layer.type === 'symbol')?.id
   PIN_TIERS.forEach(({ minzoom }, tier) => {
     const next = PIN_TIERS[tier + 1]
     map.addLayer(
       {
-        id: PIN_LAYERS[tier],
+        id: ids[tier],
         type: 'fill-extrusion',
-        source: PINS_SOURCE,
+        source,
         minzoom,
         ...(next ? { maxzoom: next.minzoom } : null),
         layout: { visibility: 'none' },
         filter: ['boolean', false],
         paint: {
-          'fill-extrusion-color': ['match', ['get', 'a'], ...AGE_COLORS.flatMap((color, band) => [band, color]), AGE_COLORS[0]] as ExpressionSpecification,
-          'fill-extrusion-base': ['get', 'base'],
+          'fill-extrusion-color': color,
+          'fill-extrusion-base': base,
           'fill-extrusion-height': ['get', 'top'],
           'fill-extrusion-opacity': 0,
         },
@@ -353,6 +362,20 @@ function mountPins(map: MapboxMap, data: GitexMapData) {
       labels && map.getLayer(labels) ? labels : undefined,
     )
   })
+}
+
+/** The asset pins, put on the first scene that draws them so pages without them never build the data. */
+function mountPins(map: MapboxMap, data: GitexMapData) {
+  map.addSource(PINS_SOURCE, { type: 'geojson', data: assetPins(data.communities) })
+  const color = ['match', ['get', 'a'], ...AGE_COLORS.flatMap((value, band) => [band, value]), AGE_COLORS[0]] as ExpressionSpecification
+  addTierLayers(map, PINS_SOURCE, PIN_LAYERS, color, ['get', 'base'])
+}
+
+/** The service diamonds, likewise put on the first scene that draws them. */
+function mountDiamonds(map: MapboxMap, data: GitexMapData) {
+  map.addSource(DIAMONDS_SOURCE, { type: 'geojson', data: serviceDiamonds(data.communities) })
+  const color = ['match', ['get', 'k'], ...SERVICE_COLORS.flatMap((value, k) => [k, value]), SERVICE_COLORS[0]] as ExpressionSpecification
+  addTierLayers(map, DIAMONDS_SOURCE, DIAMOND_LAYERS, color, 0)
 }
 
 /** The facility footprints, put on the first scene that draws them, over the community tints. */
@@ -395,7 +418,7 @@ function maskShape(data: GitexMapData, kept: ReadonlySet<number>): GeoJSON.Featu
   return { type: 'FeatureCollection', features: [outside, dropped] }
 }
 
-export type DrawnState = { communities: string; landUse: string; assets: string; facilities: string }
+export type DrawnState = { communities: string; landUse: string; assets: string; facilities: string; services: string }
 
 /** Applies a scene: each community's tint and visibility, the ramp, the land-use filter, and which groups show. */
 export function drawGitexScene(
@@ -420,9 +443,10 @@ export function drawGitexScene(
   show(PROJECTS_LAYER, Boolean(scene.projects) && !hidden.has(scene.projects!.group))
   const assets = drawPins(map, data, scene, hidden, previous?.assets ?? '')
   const facilities = drawFacilities(map, data, scene, hidden, previous?.facilities ?? '')
+  const services = drawDiamonds(map, data, scene, hidden, previous?.services ?? '')
   const landUseOn = Boolean(scene.landUse) && !hidden.has(scene.landUse!.group)
   const hasLandUse = Boolean(map.getLayer(LANDUSE_LAYER))
-  if (!hasLandUse) return { communities: '', landUse: '', assets, facilities }
+  if (!hasLandUse) return { communities: '', landUse: '', assets, facilities, services }
   show(LANDUSE_LAYER, landUseOn)
   show(BUILDINGS_LAYER, landUseOn)
   show(MASK_LAYER, landUseOn)
@@ -452,6 +476,7 @@ export function drawGitexScene(
     landUse: scene.landUse ? landUseKey : (previous?.landUse ?? ''),
     assets,
     facilities,
+    services,
   }
 }
 
@@ -487,6 +512,20 @@ function drawFacilities(map: MapboxMap, data: GitexMapData, scene: GitexScene, h
   return key
 }
 
+/** Shows the service diamonds in the drawn communities; the filter only changes with them. Returns its key. */
+function drawDiamonds(map: MapboxMap, data: GitexMapData, scene: GitexScene, hidden: ReadonlySet<string>, previous: string) {
+  const on = Boolean(scene.services) && !hidden.has(scene.services!.group)
+  if (on && !map.getSource(DIAMONDS_SOURCE)) mountDiamonds(map, data)
+  if (!map.getSource(DIAMONDS_SOURCE)) return ''
+  for (const layer of DIAMOND_LAYERS) map.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none')
+  if (!scene.services) return previous
+  const key = scene.communities.join(',')
+  if (key === previous) return key
+  const kept = ['in', ['get', 'c'], ['literal', scene.communities]]
+  DIAMOND_LAYERS.forEach((layer, tier) => map.setFilter(layer, ['all', ['==', ['get', 't'], tier], kept] as FilterSpecification))
+  return key
+}
+
 /**
  * Fades every layer by `fade` (0–1), for the swap between pages; only paint opacities change, so it is
  * cheap per frame. Metric tints take their opacity from the ramp.
@@ -506,6 +545,10 @@ export function fadeGitexScene(
   if (map.getSource(PINS_SOURCE)) {
     const pins = scene.assets ? of(scene.assets.group) : 0
     for (const layer of PIN_LAYERS) map.setPaintProperty(layer, 'fill-extrusion-opacity', pins)
+  }
+  if (map.getSource(DIAMONDS_SOURCE)) {
+    const diamonds = scene.services ? of(scene.services.group) : 0
+    for (const layer of DIAMOND_LAYERS) map.setPaintProperty(layer, 'fill-extrusion-opacity', diamonds)
   }
   if (map.getSource(FACILITIES_SOURCE)) {
     map.setPaintProperty(FACILITIES_LAYER, 'fill-opacity', scene.facilities ? 0.9 * of(scene.facilities.group) : 0)

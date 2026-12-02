@@ -1,7 +1,7 @@
 /**
  * The GITEX story: Dubai Municipality's community profile over its own basemap. Every page reads the
  * same filters (community type, building status, land category and location), so its cards, its map
- * and its Map Data legends all answer the picks together. Only the first four of its eight slides exist
+ * and its Map Data legends all answer the picks together. Only the first five of its eight slides exist
  * so far; the rest are still to come from DM.
  */
 import { toned } from '../municipality/dmShared'
@@ -15,15 +15,25 @@ import {
   poorShareOf,
   type AssetAggregate,
 } from './gitexAssets'
+import {
+  ACCESS_BEARING,
+  DISTANCE_BANDS,
+  accessAggregate,
+  accessScoreOf,
+  communityAccessFigures,
+  type AccessAggregate,
+} from './gitexAccess'
 import { COMMUNITY_FACILITIES, STANDARDS, facilityAggregate, fulfilmentOf, type FacilityAggregate } from './gitexFacilities'
 import type { GitexCamera } from './GitexMap'
 import {
+  ACCESS_RAMP,
   AGE_COLORS,
   AUTHORITY_COLORS,
   BUILDOUT_RAMP,
   DENSITY_RAMP,
   LAND_USE_COLORS,
   PRIORITY_RAMP,
+  SERVICE_COLORS,
   type GitexScene,
 } from './gitexMapLayers'
 import {
@@ -39,6 +49,7 @@ import {
   type GitexAggregate,
   type GitexFilters,
 } from './gitexStats'
+import type { CommunityType } from './gitexCommunities'
 
 import { GITEX_STORY_ID, GITEX_STORY_TITLE } from './gitexStoryId'
 
@@ -61,6 +72,8 @@ export type GitexPage = {
   finding: string
   camera: GitexCamera
   pickers: GitexPickerId[]
+  /** The community types the page opens on, as DM's slide sets them; the other picks carry over. */
+  types: readonly CommunityType[]
   /** Map Data groups that open switched off. */
   hidden?: string[]
   view: (filters: GitexFilters) => GitexPageView
@@ -75,6 +88,8 @@ export const LAYER_GROUP = {
   assets: 'assets',
   coverage: 'coverage',
   facilities: 'facilities',
+  access: 'access',
+  services: 'services',
 } as const
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
@@ -542,6 +557,110 @@ function facilityView(filters: GitexFilters): GitexPageView {
   }
 }
 
+/* —— Accessibility —— */
+
+const ACCESS_CAMERA: GitexCamera = { center: [55.33, 25.225], zoom: 11.1, pitch: 54, bearing: ACCESS_BEARING }
+const TOP_ACCESS = 7
+const ACCESS_BARS = `linear-gradient(90deg, ${PALETTE.blue[0]}, ${PALETTE.blue[5]})`
+const BAND_COLORS = [PALETTE.blue[0], PALETTE.blue[3], PALETTE.blue[4]]
+
+function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard[] {
+  const essentials = totals.allEssentials.toFixed(1)
+  const minutes = totals.destinations.map((destination) => Math.round(destination.minutes))
+  const walk = `${Math.min(...minutes)} to ${Math.max(...minutes)} minutes`
+  const top = totals.ranked.slice(0, TOP_ACCESS)
+  const leaders = top.slice(0, 3)
+  const summary: EstateCard = {
+    id: 'summary',
+    kind: 'summary',
+    title: 'Executive summary',
+    parts:
+      filters.community !== null && leaders[0]
+        ? [
+            `${leaders[0].community.name} scores `,
+            { em: [leaders[0].score.toFixed(1)] },
+            ' for accessibility; ',
+            { em: [`${essentials}%`] },
+            ' of its homes can reach all essential services within 800 meters, with average walking times of ',
+            { em: [walk] },
+            '.',
+          ]
+        : [
+            `${list(leaders.map((row) => row.community.name))} rank highest in accessibility, with scores of `,
+            { em: [list(leaders.map((row) => row.score.toFixed(1)))] },
+            leaders.length > 1 ? ', respectively.' : '.',
+            ' However, access to all essential services within 800 meters stands at only ',
+            { em: [`${essentials}%`] },
+            ', with average walking times ranging from ',
+            { em: [walk] },
+            ', highlighting the need for better pedestrian connectivity and service distribution across underserved communities.',
+          ],
+  }
+  return toned([
+    summary,
+    {
+      id: 'distance-bands',
+      kind: 'stacked',
+      title: 'Accessibility by destination and distance band',
+      height: 2,
+      legend: [...DISTANCE_BANDS],
+      colors: BAND_COLORS,
+      groups: totals.destinations.map((destination) => ({ label: destination.label, values: [...destination.bands] })),
+    },
+    top.length
+      ? {
+          id: 'best-served',
+          kind: 'hbars',
+          title: 'Best-served communities',
+          height: 2,
+          stacked: true,
+          bars: top.map((row) => ({ label: row.community.name, value: row.score, display: row.score.toFixed(1), color: ACCESS_BARS })),
+        }
+      : note('best-served', 'Best-served communities', 'No communities in the picked filters.'),
+    {
+      id: 'all-essentials',
+      kind: 'cell',
+      span: 'block',
+      title: 'All Essentials Within 800 m',
+      value: `${essentials}%`,
+      note: `${essentials}% of homes can walk to a school, clinic, park and bus stop within 800 m`,
+    },
+  ])
+}
+
+function accessView(filters: GitexFilters): GitexPageView {
+  const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
+  const totals = accessAggregate(scoped)
+  const ids = totals.communities.map((community) => community.id)
+  return {
+    cards: accessCards(scoped, totals),
+    scene: {
+      id: 'access',
+      communities: ids,
+      values: ranks(ids, accessScoreOf),
+      readouts: Object.fromEntries(ids.map((id) => [id, `${accessScoreOf(id).toFixed(1)} accessibility score`])),
+      ramp: ACCESS_RAMP,
+      metric: { group: LAYER_GROUP.access, title: 'Community Center Facility Coverage' },
+      services: { group: LAYER_GROUP.services },
+    },
+    layers: [
+      {
+        group: LAYER_GROUP.access,
+        title: 'Community Center Facility Coverage',
+        mark: 'area',
+        color: { ramp: ACCESS_RAMP, low: 'Low', high: 'High' },
+      },
+      {
+        group: LAYER_GROUP.services,
+        title: 'Essential Services Map',
+        mark: 'diamond',
+        color: { items: totals.services.map((service, index) => ({ label: service.label, color: SERVICE_COLORS[index], count: fmt(service.value) })) },
+      },
+    ],
+    fit: fitFor(filters),
+  }
+}
+
 function fitFor(filters: GitexFilters) {
   return filters.community === null ? null : (COMMUNITY_BY_ID.get(filters.community)?.bounds ?? null)
 }
@@ -554,6 +673,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'Who lives in Dubai’s communities and what they live in: residents by nationality and gender, labor population, building units by type, and actual land use, narrowed by community type, building status, land category and location.',
     camera: URBAN_CAMERA,
     pickers: ['types', 'statuses', 'categories', 'location'],
+    types: ['Emirati'],
     view: urbanView,
   },
   {
@@ -563,6 +683,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How much housing is still to come: residential units under construction and not yet started, each community’s build-out rate, and the authorities developing them.',
     camera: PIPELINE_CAMERA,
     pickers: ['location', 'types'],
+    types: ['Emirati'],
     hidden: [LAYER_GROUP.projects],
     view: pipelineView,
   },
@@ -573,6 +694,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How Dubai’s public assets are holding up: the share in poor condition, how much useful life they have left, where maintenance is most needed, and how old they are, narrowed by asset category, community type, maintenance status and location.',
     camera: ASSETS_CAMERA,
     pickers: ['location', 'assetCategories', 'types', 'maintenance'],
+    types: ['Emirati'],
     hidden: [LAYER_GROUP.assets],
     view: assetView,
   },
@@ -583,7 +705,18 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How well Dubai’s communities are served: each one’s fulfilment of the planning standards for mosques, nurseries, clinics, shops and open space, where service falls short, and the public facilities in place by type and category.',
     camera: FACILITIES_CAMERA,
     pickers: ['location', 'types'],
+    types: ['Emirati'],
     view: facilityView,
+  },
+  {
+    id: 'gitex-accessibility',
+    title: 'Accessibility',
+    finding:
+      'How easily residents reach everyday destinations on foot: each community’s accessibility score, the share of homes within 400 and 800 meters of mosques, malls, clinics, parks and schools, and where the essential services are.',
+    camera: ACCESS_CAMERA,
+    pickers: ['location', 'types'],
+    types: [],
+    view: accessView,
   },
 ]
 
@@ -591,7 +724,7 @@ export const GITEX_STORY = {
   id: GITEX_STORY_ID,
   title: GITEX_STORY_TITLE,
   description:
-    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, and how well their public facilities meet planning standards.',
+    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, and how easily residents reach everyday services on foot.',
   pages: GITEX_PAGES,
 }
 
@@ -600,6 +733,26 @@ export function communityDetails(id: number, group: string): { title: string; ca
   const figures = communityFigures(id)
   if (!figures) return null
   const { community } = figures
+  if (group === LAYER_GROUP.access) {
+    const access = communityAccessFigures(id)
+    return {
+      title: 'Community Center Facility Coverage',
+      card: {
+        id: `access-${id}`,
+        kind: 'kpis',
+        boxed: true,
+        title: 'Accessibility Summary',
+        tiles: [
+          { label: 'Accessibility Score', value: (access?.score ?? 0).toFixed(1) },
+          { label: 'All Essentials Within 800 m', value: (access?.allEssentials ?? 0).toFixed(1), unit: '%' },
+          { label: 'Average Walking Time', value: Math.round(access?.minutes ?? 0).toString(), unit: 'min' },
+          { label: 'Within 400 m', value: (access?.within400 ?? 0).toFixed(1), unit: '%' },
+          { label: '400–800 m', value: (access?.within800 ?? 0).toFixed(1), unit: '%' },
+          { label: 'Over 800 m', value: (access?.beyond ?? 0).toFixed(1), unit: '%' },
+        ],
+      },
+    }
+  }
   if (group === LAYER_GROUP.coverage) {
     const facilities = COMMUNITY_FACILITIES.get(id)
     return {

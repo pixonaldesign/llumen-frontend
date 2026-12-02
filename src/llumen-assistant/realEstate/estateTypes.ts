@@ -48,7 +48,7 @@ export const category = (index: number, tone: Tone = 'blue') =>
 
 export type EstateCamera = { center: LngLat; zoom: number; pitch: number; bearing: number }
 
-export type LegendMark = 'tower' | 'heat' | 'area' | 'line' | 'point'
+export type LegendMark = 'tower' | 'heat' | 'area' | 'line' | 'point' | 'diamond'
 
 /** The three impact horizons an intervention is weighed on. */
 export type Horizon = 'immediate' | 'intermediate' | 'long'
@@ -124,6 +124,13 @@ export type EstateCard = CardBase &
         /** One colour per series; the tone's categorical colours when unset. */
         colors?: string[]
         groups: { label: string; values: number[]; dim?: boolean }[]
+      }
+    /** Columns of shares that stack to 100 on a 0–100 axis, first series at the bottom; hovering reads them. */
+    | {
+        kind: 'stacked'
+        legend: string[]
+        colors: string[]
+        groups: { label: string; values: number[] }[]
       }
     | {
         kind: 'donut'

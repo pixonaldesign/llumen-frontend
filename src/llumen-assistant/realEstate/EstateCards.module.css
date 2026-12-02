@@ -366,6 +366,105 @@ aside.grid > .section {
   border-radius: 3px 3px 1px 1px;
 }
 
+/* Shares stacked to 100 in rounded parts over a 0–100 axis, with a tip naming the hovered column's parts. */
+.stack {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-height: 0;
+  padding-block-start: 6px;
+}
+
+.stackY {
+  position: relative;
+}
+
+.stackY span {
+  position: absolute;
+  right: 0;
+  color: rgba(255, 255, 255, 0.48);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 12px;
+  transform: translateY(-50%);
+}
+
+.stackPlot {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  background: linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) 0 0 / 100% 20%;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.stackColumn {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stackPart {
+  width: 100%;
+  max-width: 14px;
+  min-height: 2px;
+  border-radius: 7px;
+}
+
+.stackTip {
+  position: absolute;
+  top: 24%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(8, 12, 18, 0.94);
+  color: #fff;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.stackTip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.stackTip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.stackX {
+  display: flex;
+  grid-column: 2;
+  gap: 10px;
+}
+
+.stackX span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .donut {
   display: grid;
   flex: 1;

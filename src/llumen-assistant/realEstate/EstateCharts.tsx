@@ -3,7 +3,7 @@
  * body per `EstateCard` kind, coloured from the Create Asset palettes. The card shell and its hover
  * actions are the story view's.
  */
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import styles from '../story/StoryView.module.css'
 import { formatCount } from '../story/StoryCharts'
 import { StorySummaryText } from '../story/StorySummaryText'
@@ -332,6 +332,54 @@ function Grouped({ card }: { card: CardOf<'grouped'> }) {
   )
 }
 
+const STACK_TICKS = [100, 80, 60, 40, 20, 0]
+
+function Stacked({ card }: { card: CardOf<'stacked'> }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const hovered = hover === null ? null : card.groups[hover]
+  return (
+    <div className={css.stack}>
+      <div className={css.stackY} aria-hidden>
+        {STACK_TICKS.map((tick) => (
+          <span key={tick} style={{ top: `${100 - tick}%` }}>
+            {tick}
+          </span>
+        ))}
+      </div>
+      <div className={css.stackPlot} onMouseLeave={() => setHover(null)}>
+        {card.groups.map((group, index) => (
+          <div
+            key={group.label}
+            className={css.stackColumn}
+            onMouseEnter={() => setHover(index)}
+            aria-label={`${group.label}: ${group.values.map((value, i) => `${card.legend[i]} ${value.toFixed(1)}%`).join(', ')}`}
+          >
+            {group.values.map((value, i) => (
+              <span key={card.legend[i]} className={css.stackPart} style={{ height: `calc(${value}% - 2px)`, background: card.colors[i] }} />
+            ))}
+          </div>
+        ))}
+        {hovered ? (
+          <div className={css.stackTip} style={{ left: `${((hover! + 0.5) / card.groups.length) * 100}%` }}>
+            <b>{hovered.label}</b>
+            {hovered.values.map((value, i) => (
+              <span key={card.legend[i]}>
+                <i style={{ background: card.colors[i] }} />
+                {card.legend[i]}: {value.toFixed(1)}%
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div className={css.stackX}>
+        {card.groups.map((group) => (
+          <span key={group.label}>{group.label}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function Donut({ card }: { card: CardOf<'donut'> }) {
   const tone = toneOf(card)
   const total = card.slices.reduce((sum, slice) => sum + slice.value, 0)
@@ -544,6 +592,7 @@ export function EstateCardBody({
     hbars: () => <HBars card={card as CardOf<'hbars'>} />,
     split: () => <Split card={card as CardOf<'split'>} />,
     grouped: () => <Grouped card={card as CardOf<'grouped'>} />,
+    stacked: () => <Stacked card={card as CardOf<'stacked'>} />,
     donut: () => <Donut card={card as CardOf<'donut'>} />,
     table: () => <Table card={card as CardOf<'table'>} />,
   }
