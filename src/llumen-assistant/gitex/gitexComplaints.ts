@@ -89,10 +89,14 @@ const DAILY: number[] = (() => {
   daily[SPIKE_DAY] += SPIKE
   return daily
 })()
-/** Every other community's share of its complaints by day: the same rise, quieter on Fridays, and no spike. */
+/** Every other community's share of its complaints by day: the same rise, busier in summer, a little quieter on Fridays, and no spike. */
 const OTHERS_DAILY: number[] = (() => {
   const random = seeded(110_2021)
-  const weights = DAYS.map((day, i) => (0.25 + (1.5 * i) / DAYS.length) * between(random, 0.7, 1.3) * (day.getUTCDay() === 5 ? 0.5 : 1))
+  const season = (day: Date) => 1 + 0.08 * Math.sin((2 * Math.PI * (day.getUTCMonth() - 3)) / 12)
+  const weights = DAYS.map(
+    (day, i) =>
+      (0.25 + (1.5 * i) / DAYS.length) * season(day) * between(random, 0.93, 1.07) * (day.getUTCDay() === 5 ? 0.85 : 1),
+  )
   const total = weights.reduce((acc, weight) => acc + weight, 0)
   return weights.map((weight) => weight / total)
 })()
