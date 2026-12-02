@@ -222,7 +222,7 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
 
 /** Cells a card covers on the Grid layout: KPI cells one, the rest two wide; the summary two rows tall. */
 function gridSpan(card: EstateCard, columns: number) {
-  const cols = card.span === 'cell' || (card.kind === 'cell' && !card.span) ? 1 : Math.min(2, columns)
+  const cols = Math.min(card.gridCols ?? (card.span === 'cell' || (card.kind === 'cell' && !card.span) ? 1 : 2), columns)
   const rows = card.kind === 'summary' || card.height === 2 ? 2 : 1
   return { cols, rows }
 }
@@ -403,10 +403,18 @@ function CheckMenu<T extends string>({
 }
 
 /** The Calendar filter: every year of the series, or one of them. */
-function YearMenu({ year, onPick }: { year: number | null; onPick: (year: number | null) => void }) {
+function YearMenu({
+  years,
+  year,
+  onPick,
+}: {
+  years: readonly number[]
+  year: number | null
+  onPick: (year: number | null) => void
+}) {
   return (
     <>
-      {[null, ...PRICE_YEARS].map((option) => (
+      {[null, ...years].map((option) => (
         <button
           key={option ?? 'all'}
           type="button"
@@ -611,15 +619,22 @@ export function GitexStoryView({
   const activeSlideIndex = Math.min(slideIndex, slides.length - 1)
   const slide = slides[activeSlideIndex]
   const page = pageOf[slide.id]
-  /* Each page opens on its own community types, as DM's slides do; the other picks carry over. */
+  /* Each page opens on its own community types (and community, where DM's slide sets one); the other picks carry over. */
   const [openedPage, setOpenedPage] = useState(page.id)
   if (openedPage !== page.id) {
     setOpenedPage(page.id)
-    setPicks((current) => ({ ...current, types: page.types }))
+    setPicks((current) => ({
+      ...current,
+      types: page.types,
+      community: page.community === undefined ? current.community : page.community,
+      year: current.year === null || (page.years ?? PRICE_YEARS).includes(current.year) ? current.year : null,
+    }))
   }
   const filters = filtersBySlide[slide.id] ?? []
-  const layout = layoutBySlide[slide.id] ?? 'sidebar'
+  const layout = layoutBySlide[slide.id] ?? (page.board ? 'grid' : 'sidebar')
   const grid = layout === 'grid'
+  /** The page's cards fill the grid over the whole map, with no map cell or Map Data. */
+  const board = grid && Boolean(page.board)
   const columns = columnsBySlide[slide.id] ?? DEFAULT_SIDEBAR_COLUMNS
   const gridColumns = gridColumnsBySlide[slide.id] ?? DEFAULT_GRID_COLUMNS
   const editing = storyMode === 'edit'
@@ -688,7 +703,7 @@ export function GitexStoryView({
   const gridCellsUsed = cards.reduce((sum, card) => {
     const span = gridSpan(card, gridColumns)
     return sum + span.cols * span.rows
-  }, mapColumns * gridRowsFit)
+  }, board ? 0 : mapColumns * gridRowsFit)
   const gridRows = Math.max(gridRowsFit, Math.ceil(gridCellsUsed / gridColumns) + (editing ? 1 : 0))
   const gridEmptyCells = editing ? Math.max(0, gridColumns * gridRows - gridCellsUsed) : 0
 
@@ -1468,7 +1483,7 @@ export function GitexStoryView({
       data-layout={layout}
       inert={entrance === 'leave' || entrance === 'gone'}
     >
-      {grid ? <div className={css.gridBackdrop} aria-hidden /> : null}
+      {grid && !board ? <div className={css.gridBackdrop} aria-hidden /> : null}
       <div className={styles.mapPane}>
         <MapClip rect={clip}>
           <GitexMap
@@ -1488,6 +1503,7 @@ export function GitexStoryView({
           />
         </MapClip>
       </div>
+      {board ? <div className={css.boardDim} aria-hidden /> : null}
       {!basemap ? (
         <StoryBackgroundLayer
           background={background}
@@ -1661,14 +1677,16 @@ export function GitexStoryView({
               }
               aria-label="Story insight"
             >
-              <div
-                ref={mapCellRef}
-                className={css.mapCell}
-                style={{ gridColumn: `${mapColumnStart} / span ${mapColumns}`, gridRow: `1 / span ${gridRowsFit}` }}
-              >
-                {basemap ? gridMapControls : null}
-                <div className={css.cellMapData}>{mapData}</div>
-              </div>
+              {board ? null : (
+                <div
+                  ref={mapCellRef}
+                  className={css.mapCell}
+                  style={{ gridColumn: `${mapColumnStart} / span ${mapColumns}`, gridRow: `1 / span ${gridRowsFit}` }}
+                >
+                  {basemap ? gridMapControls : null}
+                  <div className={css.cellMapData}>{mapData}</div>
+                </div>
+              )}
               {cards.map(insightCard)}
               {Array.from({ length: gridEmptyCells }, (_, index) => (
                 <div key={`cell-${index}`} className={styles.gridCell} aria-hidden />
@@ -2036,6 +2054,7 @@ export function GitexStoryView({
                 />
               ) : pickerMenu.picker === 'year' ? (
                 <YearMenu
+                  years={page.years ?? PRICE_YEARS}
                   year={picks.year}
                   onPick={(year) => {
                     updatePicks({ year })

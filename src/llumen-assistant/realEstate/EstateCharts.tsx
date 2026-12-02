@@ -322,7 +322,7 @@ function HBars({ card }: { card: CardOf<'hbars'> }) {
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
-      <div className={card.stacked ? `${css.rows} ${css.rowsStacked}` : css.rows}>
+      <div className={[css.rows, card.stacked && css.rowsStacked, card.stacked && card.kpi && css.rowsSpread].filter(Boolean).join(' ')}>
         {card.bars.map((bar) => (
           <div key={bar.label} className={[css.hbar, card.stacked && css.hbarStacked, bar.dim && css.dimmed].filter(Boolean).join(' ')}>
             <span className={css.hbarLabel}>{bar.label}</span>
@@ -340,22 +340,23 @@ function HBars({ card }: { card: CardOf<'hbars'> }) {
 function Split({ card }: { card: CardOf<'split'> }) {
   const tone = toneOf(card)
   const total = card.parts.reduce((sum, part) => sum + part.value, 0)
+  const colorAt = (index: number) => card.colors?.[index] ?? category(index, tone)
   return (
     <>
       <Kpi value={card.total} unit={card.unit} />
       <div className={styles.splitBar} aria-hidden>
         {card.parts.map((part, index) => (
-          <span key={part.name} className={css.splitPart} style={{ flexGrow: part.value, background: category(index, tone) }} />
+          <span key={part.name} className={css.splitPart} style={{ flexGrow: part.value, background: colorAt(index) }} />
         ))}
       </div>
       {card.parts.map((part, index) => (
         <div key={part.name} className={styles.seriesRow}>
           <span>
-            <i className={styles.swatchTerrestrial} style={{ background: category(index, tone) }} />
+            <i className={styles.swatchTerrestrial} style={{ background: colorAt(index) }} />
             {part.name}
           </span>
           <b>
-            {part.display} ({Math.round((part.value / total) * 100)}%)
+            {part.display} ({total ? ((part.value / total) * 100).toFixed(card.digits ?? 0) : 0}%)
           </b>
         </div>
       ))}
@@ -441,8 +442,8 @@ function Stacked({ card }: { card: CardOf<'stacked'> }) {
 
 function Donut({ card }: { card: CardOf<'donut'> }) {
   const tone = toneOf(card)
-  const total = card.slices.reduce((sum, slice) => sum + slice.value, 0)
-  const r = 50
+  const total = card.slices.reduce((sum, slice) => sum + slice.value, 0) || 1
+  const r = card.pie ? 30 : 50
   const c = 2 * Math.PI * r
   const lengths = card.slices.map((slice) => (slice.value / total) * c)
   const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, length) => sum + length, 0))
@@ -460,17 +461,19 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               r={r}
               fill="none"
               stroke={colorAt(i)}
-              strokeWidth={card.stacked ? 9 : 12}
+              strokeWidth={card.pie ? 60 : card.stacked ? 9 : 12}
               strokeDasharray={`${Math.max(0, lengths[i] - 2)} ${c}`}
               strokeDashoffset={-offsets[i]}
               transform="rotate(-90 60 60)"
             />
           ))}
         </svg>
-        <div className={css.donutCenter} style={{ '--total-chars': card.total.length } as CSSProperties}>
-          <strong>{card.total}</strong>
-          <span>{card.totalLabel}</span>
-        </div>
+        {card.pie ? null : (
+          <div className={css.donutCenter} style={{ '--total-chars': card.total.length } as CSSProperties}>
+            <strong>{card.total}</strong>
+            <span>{card.totalLabel}</span>
+          </div>
+        )}
       </div>
       <div className={css.donutLegend}>
         {card.slices.map((slice, i) => (
@@ -479,7 +482,7 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               <i className={styles.swatchTerrestrial} style={{ background: colorAt(i) }} />
               {slice.name}
             </span>
-            <b>{share(slice.value)}</b>
+            <b>{card.counts ? `${slice.value.toLocaleString('en-US')} (${share(slice.value)})` : share(slice.value)}</b>
           </div>
         ))}
       </div>

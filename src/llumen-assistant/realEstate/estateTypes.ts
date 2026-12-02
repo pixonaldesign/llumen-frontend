@@ -72,6 +72,8 @@ type CardBase = {
   span?: 'full' | 'cell' | 'block'
   /** Height in 184px rows. */
   height?: 1 | 2
+  /** Columns it covers in a story's Grid layout, where it would otherwise take two (one for a KPI cell). */
+  gridCols?: number
   /** The headline number over a chart, as the story's chart cards show it. */
   kpi?: { value: string; unit?: string }
   /** The chart's colour family; stories assign one per card in turn. */
@@ -122,7 +124,16 @@ export type EstateCard = CardBase &
         /** Each label on its own line above its bar, for names too long to share the row. */
         stacked?: boolean
       }
-    | { kind: 'split'; total: string; unit: string; parts: { name: string; value: number; display: string }[] }
+    | {
+        kind: 'split'
+        total: string
+        unit: string
+        parts: { name: string; value: number; display: string }[]
+        /** One colour per part; the tone's categorical colours when unset. */
+        colors?: string[]
+        /** Decimals on the shares; whole percents when unset. */
+        digits?: number
+      }
     | {
         kind: 'grouped'
         legend: string[]
@@ -146,6 +157,10 @@ export type EstateCard = CardBase &
         digits?: number
         /** The ring centred over a legend in columns, each share under its name, for a tall card. */
         stacked?: boolean
+        /** The legend reads each slice's count before its share. */
+        counts?: boolean
+        /** A filled pie instead of a ring, with no total in the middle. */
+        pie?: boolean
       }
     | {
         kind: 'table'

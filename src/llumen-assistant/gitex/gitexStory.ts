@@ -1,8 +1,7 @@
 /**
  * The GITEX story: Dubai Municipality's community profile over its own basemap. Every page reads the
  * same filters (community type, building status, land category and location), so its cards, its map
- * and its Map Data legends all answer the picks together. Seven of its eight slides exist so far; the
- * last is still to come from DM.
+ * and its Map Data legends all answer the picks together, across DM's eight slides.
  */
 import { toned } from '../municipality/dmShared'
 import { PALETTE, type EstateCard, type MapDataLayer } from '../realEstate/estateTypes'
@@ -23,6 +22,20 @@ import {
   type AccessAggregate,
 } from './gitexAccess'
 import { COMMUNITY_FACILITIES, STANDARDS, facilityAggregate, fulfilmentOf, type FacilityAggregate } from './gitexFacilities'
+import {
+  CATEGORIES,
+  CHANNELS,
+  COMPLAINT_YEARS,
+  DEPARTMENTS,
+  INQUIRY_TYPES,
+  PINNED_COMMUNITY,
+  RECURRING,
+  SLA_STATUSES,
+  STATUSES,
+  VOC_CHANNELS,
+  complaintAggregate,
+  type ComplaintAggregate,
+} from './gitexComplaints'
 import { communityPrices, priceAggregate, rentShadeOf, saleShadeOf, type PriceAggregate } from './gitexPrices'
 import type { GitexCamera } from './GitexMap'
 import {
@@ -78,6 +91,12 @@ export type GitexPage = {
   types: readonly CommunityType[]
   /** Map Data groups that open switched off. */
   hidden?: string[]
+  /** Opens in the Grid layout with its cards over the whole map, and no map cell or Map Data. */
+  board?: boolean
+  /** The community the page opens on, as DM's slide picks it; the pick carries over when unset. */
+  community?: number | null
+  /** The Calendar's years; the price series' when unset. */
+  years?: readonly number[]
   view: (filters: GitexFilters) => GitexPageView
 }
 
@@ -94,6 +113,7 @@ export const LAYER_GROUP = {
   services: 'services',
   purchase: 'purchase',
   rental: 'rental',
+  complaints: 'complaints',
 } as const
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
@@ -790,6 +810,229 @@ function affordView(filters: GitexFilters): GitexPageView {
   }
 }
 
+/* —— Resident Endorsement —— */
+
+const RESIDENT_CAMERA: GitexCamera = { center: [55.2, 25.11], zoom: 11.4, pitch: 50, bearing: -24 }
+const DEPARTMENT_BARS = ['#A9A23F', '#BDB65A', '#DCD89F', '#ECEACB']
+const CATEGORY_BARS = ['#E8423F', '#E8423F', '#F29A9A', '#F6B9B9']
+const SLA_COLORS = ['#3FA34D', '#F2BA0F', '#E8423F']
+const STATUS_COLORS = ['#2F7A1F', '#F5A623', '#E8423F']
+const CHANNEL_COLORS = ['#8FB8C8', PALETTE.blue[2], '#9673E8', '#F2BA0F']
+const VOC_COLORS = ['#5CB8A6', '#CFE8E3', '#9AD6C8', '#E2E5EA']
+const LOCATION_BARS = ['#F28C28', '#F49B45', '#F6AA62', '#F8BA80', '#FAC99D', '#FCD9BB']
+const VOC_LINE = '#F5B300'
+const DAILY_LINE = '#F28C28'
+const INQUIRY_BARS = `linear-gradient(90deg, ${PALETTE.teal[3]}, ${PALETTE.teal[1]})`
+/** Each recurring complaint's locations, as shares of its bar in DM's colours. */
+const RECURRING_SEGMENTS: [string, number][][] = [
+  [['#F5C518', 0.68], ['#E8423F', 0.14], ['#E8423F', 0.11], ['#F29A9A', 0.07]],
+  [['#9673E8', 0.5], ['#F29A9A', 0.5]],
+  [['#9AA4B2', 1]],
+  [['#3FB68B', 0.5], ['#5CD6BA', 0.5]],
+  [['#F29A9A', 1]],
+  [['#7BD389', 1]],
+]
+
+/** Segments with a 2px gap between them, as one bar's background. */
+function segments(parts: [string, number][]) {
+  let at = 0
+  const stops = parts.flatMap(([color, part], index) => {
+    const from = at
+    at += part * 100
+    const gap = index < parts.length - 1 ? ', transparent ' + `${at}%` + ` calc(${at}% + 2px)` : ''
+    return [`${color} ${index ? `calc(${from}% + 2px)` : `${from}%`} ${at}%${gap}`]
+  })
+  return `linear-gradient(90deg, ${stops.join(', ')})`
+}
+
+/** A value axis from 0 to a round top, in about seven steps of 1, 2 or 5 times a power of ten. */
+function valueAxis(max: number) {
+  const rough = Math.max(max, 1) / 7
+  const power = 10 ** Math.floor(Math.log10(rough))
+  const step = ([1, 2, 5, 10].find((unit) => unit * power >= rough) ?? 10) * power
+  const yMax = Math.ceil(Math.max(max, 1) / step) * step
+  return { yMax, yLabels: Array.from({ length: yMax / step + 1 }, (_, index) => fmt(yMax - index * step)) }
+}
+
+const topFour = (labels: string[], values: number[], colors: string[]) =>
+  values
+    .slice(0, 4)
+    .map((value, index) => ({ label: labels[index], value, display: fmt(value), color: colors[index] }))
+    .sort((a, b) => b.value - a.value)
+
+function residentCards(filters: GitexFilters, totals: ComplaintAggregate): EstateCard[] {
+  const where =
+    filters.community !== null ? ` in ${COMMUNITY_BY_ID.get(filters.community)?.name ?? 'the community'}` : " across Dubai's communities"
+  const when = filters.year === null ? '' : ` in ${filters.year}`
+  const days = Math.max(1, Math.round(totals.days))
+  const recurring = totals.recurring.reduce((acc, value) => acc + value, 0)
+  const odours = recurring ? Math.round((totals.recurring[0] / recurring) * 100) : 0
+  const period = filters.year === null ? 'Sep 2021 to Nov 2026' : String(filters.year)
+  const daily = valueAxis(Math.max(...totals.daily.map((day) => day.value)))
+  const monthly = valueAxis(Math.max(...totals.voc.monthly.map((month) => month.value)))
+  return toned([
+    {
+      id: 'summary',
+      kind: 'summary',
+      title: 'Executive summary',
+      parts: [
+        'Of the ',
+        { em: [fmt(totals.total)] },
+        ` complaints recorded${where}${when}, `,
+        { em: [fmt(totals.categories[0])] },
+        ' relate to housing fee corrections and ',
+        { em: [fmt(totals.categories[1])] },
+        ' to unpleasant odours. Despite a ',
+        { em: [`${totals.compliance.toFixed(1)}%`] },
+        ' SLA compliance rate and an average resolution time of ',
+        { em: [`${WORDS[days] ?? days} ${days === 1 ? 'day' : 'days'}`] },
+        ', odour issues account for ',
+        { em: [`${odours}%`] },
+        ' of recurring complaints, highlighting the need to address their root causes rather than relying solely on timely complaint resolution.',
+      ],
+    },
+    { id: 'total-complaints', kind: 'cell', span: 'block', title: 'Total Complaints', value: fmt(totals.total), note: period },
+    {
+      id: 'resolution-time',
+      kind: 'cell',
+      span: 'block',
+      title: 'Complaints Average Resolution Time',
+      value: `${days} ${days === 1 ? 'Day' : 'Days'}`,
+      note: 'From filing to closure',
+    },
+    {
+      id: 'by-department',
+      kind: 'hbars',
+      title: 'Complaints by Department',
+      stacked: true,
+      bars: topFour(DEPARTMENTS, totals.departments, DEPARTMENT_BARS),
+    },
+    {
+      id: 'by-category',
+      kind: 'hbars',
+      title: 'Complaints by Service Category',
+      stacked: true,
+      bars: topFour(CATEGORIES, totals.categories, CATEGORY_BARS),
+    },
+    {
+      id: 'by-sla',
+      kind: 'donut',
+      title: 'Complaint Resolution by SLA Status',
+      total: fmt(totals.total),
+      totalLabel: 'Total',
+      digits: 2,
+      slices: SLA_STATUSES.map((name, index) => ({ name, value: totals.sla[index], color: SLA_COLORS[index] })),
+    },
+    {
+      id: 'voc-channels',
+      kind: 'split',
+      title: 'Voice of Customer by Channel',
+      total: fmt(totals.voc.total),
+      unit: '',
+      digits: 2,
+      colors: VOC_COLORS,
+      parts: VOC_CHANNELS.map((name, index) => ({ name, value: totals.voc.channels[index], display: fmt(totals.voc.channels[index]) })),
+    },
+    {
+      id: 'by-channel',
+      kind: 'donut',
+      title: 'Complaints by Channel',
+      total: fmt(totals.total),
+      totalLabel: 'Total',
+      pie: true,
+      counts: true,
+      digits: 2,
+      slices: CHANNELS.map((name, index) => ({ name, value: totals.channels[index], color: CHANNEL_COLORS[index] })),
+    },
+    {
+      id: 'recurring',
+      kind: 'hbars',
+      title: 'Recurring Complaints by Service and Location',
+      height: 2,
+      stacked: true,
+      kpi: { value: fmt(recurring), unit: 'Complaints' },
+      bars: RECURRING.map((label, index) => ({
+        label,
+        value: totals.recurring[index],
+        display: fmt(totals.recurring[index]),
+        color: segments(RECURRING_SEGMENTS[index]),
+      })),
+    },
+    {
+      id: 'sla-rate',
+      kind: 'cell',
+      span: 'block',
+      title: 'SLA Compliance Rate (%)',
+      value: `${totals.compliance.toFixed(1)}%`,
+      note: 'Resolved within the service level agreement',
+    },
+    {
+      id: 'by-status',
+      kind: 'donut',
+      title: 'Complaints by Status',
+      total: fmt(totals.total),
+      totalLabel: 'Total',
+      counts: true,
+      digits: 2,
+      slices: STATUSES.map((name, index) => ({ name, value: totals.statuses[index], color: STATUS_COLORS[index] })),
+    },
+    {
+      id: 'voc-monthly',
+      kind: 'line',
+      title: 'Monthly Volume of Voice of Customer',
+      x: [totals.voc.monthly[0].label, totals.voc.monthly.at(-1)!.label],
+      ...monthly,
+      series: [{ name: 'Voice of Customer', points: totals.voc.monthly.map((month) => month.value), color: VOC_LINE }],
+    },
+    {
+      id: 'daily-trend',
+      kind: 'line',
+      title: 'Daily Complaints Trend',
+      gridCols: 4,
+      height: 2,
+      x: [totals.daily[0].label, totals.daily.at(-1)!.label],
+      ...daily,
+      series: [{ name: 'Complaints', points: totals.daily.map((day) => day.value), color: DAILY_LINE }],
+    },
+    {
+      id: 'by-location',
+      kind: 'vbars',
+      title: 'Complaints by Location',
+      axis: true,
+      bars: totals.locations.map((row, index) => ({ label: row.label, value: row.value, display: fmt(row.value), color: LOCATION_BARS[index] })),
+    },
+    {
+      id: 'inquiries',
+      kind: 'hbars',
+      title: 'Customer Inquiries by Service Type',
+      kpi: { value: fmt(totals.inquiries.total) },
+      bars: INQUIRY_TYPES.map((label, index) => ({
+        label,
+        value: totals.inquiries.types[index],
+        display: fmt(totals.inquiries.types[index]),
+        color: INQUIRY_BARS,
+      })),
+    },
+  ])
+}
+
+function residentView(filters: GitexFilters): GitexPageView {
+  const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
+  return {
+    cards: residentCards(scoped, complaintAggregate(scoped)),
+    scene: {
+      id: 'resident',
+      communities: [],
+      values: {},
+      readouts: {},
+      ramp: DENSITY_RAMP,
+      metric: { group: LAYER_GROUP.complaints, title: 'Complaints' },
+    },
+    layers: [],
+    fit: fitFor(filters),
+  }
+}
+
 function fitFor(filters: GitexFilters) {
   return filters.community === null ? null : (COMMUNITY_BY_ID.get(filters.community)?.bounds ?? null)
 }
@@ -858,13 +1101,26 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
     hidden: [LAYER_GROUP.rental],
     view: affordView,
   },
+  {
+    id: 'gitex-resident-endorsement',
+    title: 'Resident Endorsement',
+    finding:
+      'What residents tell DM: complaints by department, service category, channel and status, how quickly and how reliably they are resolved, which keep coming back and where, and the Voice of Customer across every channel.',
+    camera: RESIDENT_CAMERA,
+    pickers: ['year', 'location'],
+    types: [],
+    board: true,
+    community: PINNED_COMMUNITY,
+    years: COMPLAINT_YEARS,
+    view: residentView,
+  },
 ]
 
 export const GITEX_STORY = {
   id: GITEX_STORY_ID,
   title: GITEX_STORY_TITLE,
   description:
-    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, how easily residents reach everyday services on foot, and what homes cost to buy and rent.',
+    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, how easily residents reach everyday services on foot, what homes cost to buy and rent, and what residents tell DM.',
   pages: GITEX_PAGES,
 }
 

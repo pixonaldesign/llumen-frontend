@@ -315,6 +315,11 @@ aside.grid > .section {
   gap: 5px;
 }
 
+/* Under a headline, a tall card's rows run evenly down the room left. */
+.rowsSpread {
+  justify-content: space-evenly;
+}
+
 .hbarStacked {
   grid-template-columns: minmax(0, 1fr) auto;
   row-gap: 2px;

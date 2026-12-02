@@ -16,6 +16,16 @@
   animation: backdropIn 240ms ease both;
 }
 
+/* A page whose cards cover the whole map: the map stays, dimmed so the cards read first. */
+.boardDim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(5, 7, 12, 0.62);
+  pointer-events: none;
+  animation: backdropIn 240ms ease both;
+}
+
 @keyframes backdropIn {
   from {
     opacity: 0;
