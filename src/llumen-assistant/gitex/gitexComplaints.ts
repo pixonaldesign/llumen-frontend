@@ -61,8 +61,6 @@ const PINNED = {
 
 export type CommunityComplaints = typeof PINNED
 
-/** Other communities file at this share of Al Barsha First's rate for their residents. */
-const OTHER_RATE = 0.35
 /** The urban core, Downtown and Deira; the rate halves about every 12 km beyond the nearer one. */
 const CORES: [number, number][] = [
   [55.274, 25.197],
@@ -89,23 +87,44 @@ const DAILY: number[] = (() => {
   daily[SPIKE_DAY] += SPIKE
   return daily
 })()
-/** Every other community's share of its complaints by day: the same rise, busier in summer, a little quieter on Fridays, and no spike. */
-const OTHERS_DAILY: number[] = (() => {
+/** Days a citywide batch of housing-fee corrections landed on DM, and its size; Al Barsha First's own carries 2026. */
+const CITY_SPIKES: [string, number][] = [
+  ['2021-11-22', 70],
+  ['2022-03-15', 95],
+  ['2023-06-07', 110],
+  ['2024-02-19', 120],
+  ['2025-04-16', 150],
+  ['2025-09-24', 85],
+]
+/** At the end of the period, a quiet day across every other community stays under this. */
+const CITY_PEAK = 15
+/** Every other community's complaints by day, together: a quiet rise, busier in summer and a little quieter on Fridays, and the batches. */
+const OTHERS_SERIES: number[] = (() => {
   const random = seeded(110_2021)
   const season = (day: Date) => 1 + 0.08 * Math.sin((2 * Math.PI * (day.getUTCMonth() - 3)) / 12)
-  const weights = DAYS.map(
+  const series = DAYS.map(
     (day, i) =>
-      (0.25 + (1.5 * i) / DAYS.length) * season(day) * between(random, 0.93, 1.07) * (day.getUTCDay() === 5 ? 0.85 : 1),
+      ((CITY_PEAK * (0.25 + (1.5 * i) / DAYS.length)) / 1.75) *
+      season(day) *
+      between(random, 0.93, 1.07) *
+      (day.getUTCDay() === 5 ? 0.85 : 1),
   )
-  const total = weights.reduce((acc, weight) => acc + weight, 0)
-  return weights.map((weight) => weight / total)
+  for (const [label, size] of CITY_SPIKES) series[Math.round((Date.parse(label) - FIRST_DAY) / DAY_MS)] += size
+  return series
 })()
+const OTHERS_TOTAL = OTHERS_SERIES.reduce((acc, value) => acc + value, 0)
+const OTHERS_DAILY = OTHERS_SERIES.map((value) => value / OTHERS_TOTAL)
 
 const yearOf = (index: number) => DAYS[index].getUTCFullYear()
-/** The share of the period's complaints in each year. */
-const YEAR_SHARE: Record<number, number> = Object.fromEntries(
-  COMPLAINT_YEARS.map((year) => [year, DAILY.reduce((acc, value, i) => acc + (yearOf(i) === year ? value : 0), 0) / PINNED.total]),
-)
+const yearShares = (daily: number[]): Record<number, number> => {
+  const total = daily.reduce((acc, value) => acc + value, 0)
+  return Object.fromEntries(
+    COMPLAINT_YEARS.map((year) => [year, daily.reduce((acc, value, i) => acc + (yearOf(i) === year ? value : 0), 0) / total]),
+  )
+}
+/** The share of the period's complaints in each year, for Al Barsha First and for everyone else. */
+const PINNED_YEAR_SHARE = yearShares(DAILY)
+const OTHERS_YEAR_SHARE = yearShares(OTHERS_DAILY)
 
 const lean = (random: () => number, base: number[]) => base.map((value) => value * between(random, 0.7, 1.3))
 
@@ -116,13 +135,17 @@ function build(): Map<number, CommunityComplaints> {
   }
   const pinnedResidents = residentsOf(PINNED_COMMUNITY) || 1
   const pinnedUrban = urban(COMMUNITY_BY_ID.get(PINNED_COMMUNITY)!)
-  return new Map(
-    COMMUNITIES.map((community) => {
-      if (community.id === PINNED_COMMUNITY) return [community.id, PINNED]
-      const random = seeded(community.id * 104_729 + 11)
-      const residents = Math.max(residentsOf(community.id), 1_000)
-      const size = (residents / pinnedResidents) ** 0.8 * (urban(community) / pinnedUrban)
-      const total = Math.max(3, Math.round(PINNED.total * OTHER_RATE * size * between(random, 0.6, 1.4)))
+  const others = COMMUNITIES.filter((community) => community.id !== PINNED_COMMUNITY).map((community) => {
+    const random = seeded(community.id * 104_729 + 11)
+    const residents = Math.max(residentsOf(community.id), 1_000)
+    const size = (residents / pinnedResidents) ** 0.8 * (urban(community) / pinnedUrban)
+    return { community, random, size: size * between(random, 0.6, 1.4) }
+  })
+  const scale = OTHERS_TOTAL / others.reduce((acc, { size }) => acc + size, 0)
+  return new Map([
+    [PINNED_COMMUNITY, PINNED],
+    ...others.map(({ community, random, size }): [number, CommunityComplaints] => {
+      const total = Math.max(1, Math.round(size * scale))
       const breached = Math.round(total * between(random, 0, 0.012))
       const pending = Math.round(total * between(random, 0, 0.01))
       return [
@@ -140,7 +163,7 @@ function build(): Map<number, CommunityComplaints> {
         },
       ]
     }),
-  )
+  ])
 }
 
 export const COMMUNITY_COMPLAINTS: ReadonlyMap<number, CommunityComplaints> = build()
@@ -195,8 +218,15 @@ export function complaintAggregate(filters: GitexFilters): ComplaintAggregate {
   const picked = filters.community !== null ? COMMUNITY_BY_ID.get(filters.community) : undefined
   const communities = picked ? [picked] : COMMUNITIES
   const rows = communities.map((community) => COMMUNITY_COMPLAINTS.get(community.id)!)
-  const share = filters.year === null ? 1 : (YEAR_SHARE[filters.year] ?? 0)
-  const pick = (key: Exclude<keyof CommunityComplaints, 'total' | 'days'>) => scaled(sum(rows.map((row) => row[key])), share)
+  const shareOf = (id: number) =>
+    filters.year === null ? 1 : ((id === PINNED_COMMUNITY ? PINNED_YEAR_SHARE : OTHERS_YEAR_SHARE)[filters.year] ?? 0)
+  const pinnedRow = communities.findIndex((community) => community.id === PINNED_COMMUNITY)
+  const otherRows = rows.filter((_, i) => i !== pinnedRow)
+  const pick = (key: Exclude<keyof CommunityComplaints, 'total' | 'days'>) => {
+    const parts = otherRows.length ? [scaled(sum(otherRows.map((row) => row[key])), shareOf(-1))] : []
+    if (pinnedRow >= 0) parts.push(scaled(PINNED[key], shareOf(PINNED_COMMUNITY)))
+    return sum(parts)
+  }
   const categories = pick('categories')
   const total = categories.reduce((acc, value) => acc + value, 0)
   const sla = pick('sla')
@@ -205,10 +235,10 @@ export function complaintAggregate(filters: GitexFilters): ComplaintAggregate {
   const locations = picked
     ? pick('locations').map((value, i) => ({ label: LOCATIONS[i], value }))
     : communities
-        .map((community, i) => ({ label: community.name, value: Math.round(rows[i].total * share) }))
+        .map((community, i) => ({ label: community.name, value: Math.round(rows[i].total * shareOf(community.id)) }))
         .sort((a, b) => b.value - a.value)
         .slice(0, LOCATIONS.length)
-  const pinnedIn = communities.some((community) => community.id === PINNED_COMMUNITY)
+  const pinnedIn = pinnedRow >= 0
   const others = allTotal - (pinnedIn ? PINNED.total : 0)
   const days = DAYS.map((day, i) => ({ day, i })).filter(({ day }) => filters.year === null || day.getUTCFullYear() === filters.year)
   const voc = vocShare(filters.year)
