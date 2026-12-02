@@ -447,6 +447,22 @@ aside.grid > .section {
   border-radius: 2px;
 }
 
+/* A value axis wide enough for "12,000" in the 10px mono labels. */
+.axisBars {
+  grid-template-columns: 34px minmax(0, 1fr);
+}
+
+.axisPlot {
+  background: none;
+}
+
+.axisGrid {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .stackX {
   display: flex;
   grid-column: 2;

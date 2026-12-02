@@ -110,7 +110,12 @@ export type EstateCard = CardBase &
         series: { name: string; points: (number | null)[]; dashed?: boolean; color?: string }[]
       }
     /** `dim` sets a bar back, as outside the page's filter, while it stays in for comparison. */
-    | { kind: 'vbars'; bars: { label: string; value: number; display?: string; color?: string; dim?: boolean }[] }
+    | {
+        kind: 'vbars'
+        bars: { label: string; value: number; display?: string; color?: string; dim?: boolean }[]
+        /** A value axis with gridlines instead of a figure over each bar; hovering a bar reads it. */
+        axis?: boolean
+      }
     | {
         kind: 'hbars'
         bars: { label: string; value: number; display: string; color?: string; dim?: boolean }[]

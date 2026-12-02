@@ -669,8 +669,10 @@ function accessView(filters: GitexFilters): GitexPageView {
 
 const AFFORD_CAMERA: GitexCamera = { center: [55.26, 25.16], zoom: 10.8, pitch: 52, bearing: -30 }
 const RENT_LINE = '#C8F031'
-const SALE_BARS = PALETTE.blue[3]
-const RECENT_QUARTERS = 8
+/** DM's quarter bars run dark blue to light; its top-five rent bars lighten with the rent. */
+const QUARTER_BARS = [PALETTE.blue[0], PALETTE.blue[2], PALETTE.blue[3], PALETTE.blue[4]]
+const RENT_BARS = [PALETTE.blue[4], PALETTE.blue[3], PALETTE.blue[2], PALETTE.blue[1], PALETTE.blue[0]]
+const SALE_BARS = 'linear-gradient(180deg, #F4FFE6, #6DBE2D)'
 const aed = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const roundTo = (value: number, step: number) => fmt(Math.round(value / step) * step)
 
@@ -683,7 +685,8 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
   const recent = quarters.slice(-12).map((quarter) => quarter.rent)
   const yMax = Math.max(200_000, Math.ceil(Math.max(...quarters.map((quarter) => quarter.rent)) / 50_000) * 50_000)
   const period = filters.year === null ? `${quarters[0].label} to ${latest.label}` : String(filters.year)
-  const bars = quarters.slice(-RECENT_QUARTERS)
+  const year = filters.year ?? latest.label.slice(-4)
+  const bars = quarters.filter((quarter) => quarter.label.endsWith(String(year)))
   return toned([
     {
       id: 'summary',
@@ -693,7 +696,7 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
         'Beyond access to services, housing costs also shape livability. ',
         filters.community !== null ? `In ${subject(filters)}, the` : 'The',
         ' median property sale price stands at ',
-        { em: [`AED ${fmt(latest.sale)}`] },
+        { em: [`AED ${fmt(totals.sale)}`] },
         ' per square foot, while median rents have fluctuated largely between ',
         { em: [`AED ${roundTo(Math.min(...recent), 10_000)}`] },
         ' and ',
@@ -723,13 +726,36 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
     {
       id: 'quarterly-sale',
       kind: 'vbars',
-      title: 'Quarterly Median Sale Price per Sqft',
-      bars: bars.map((quarter) => ({
-        label: quarter.label.replace(/ 20(\d\d)$/, " '$1"),
+      title: 'Quarterly Median Sale Price per Sqft (AED)',
+      height: 2,
+      axis: true,
+      bars: bars.map((quarter, index) => ({
+        label: quarter.label,
         value: quarter.sale,
-        display: fmt(quarter.sale),
-        color: SALE_BARS,
+        display: `AED ${fmt(quarter.sale)}`,
+        color: QUARTER_BARS[index],
       })),
+    },
+    {
+      id: 'top-rent',
+      kind: 'vbars',
+      title: 'Top 5 Communities by Median Rent per Sq Ft',
+      height: 2,
+      axis: true,
+      bars: totals.topRent.map((row, index) => ({
+        label: row.community.name,
+        value: row.value,
+        display: `AED ${fmt(row.value)}`,
+        color: RENT_BARS[index],
+      })),
+    },
+    {
+      id: 'top-sale',
+      kind: 'vbars',
+      title: 'Top 5 Communities by Median Sale Price per Sq Ft',
+      height: 2,
+      axis: true,
+      bars: totals.topSale.map((row) => ({ label: row.community.name, value: row.value, display: `AED ${fmt(row.value)}`, color: SALE_BARS })),
     },
   ])
 }

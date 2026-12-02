@@ -233,9 +233,63 @@ export function Sparkline({ points, color, className = css.spark }: { points: nu
   )
 }
 
+/** The largest 1, 2 or 5 step (times a power of ten) that fits about six times under `max`. */
+function axisStep(max: number) {
+  const rough = max / 6
+  const power = 10 ** Math.floor(Math.log10(rough))
+  return ([5, 2, 1].find((unit) => unit * power <= rough) ?? 1) * power
+}
+
+function AxisBars({ card }: { card: CardOf<'vbars'> }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const accent = TONE_ACCENT[toneOf(card)]
+  const max = Math.max(...card.bars.map((bar) => bar.value), 1)
+  const step = axisStep(max)
+  const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, index) => index * step)
+  const hovered = hover === null ? null : card.bars[hover]
+  return (
+    <div className={`${css.stack} ${css.axisBars}`}>
+      <div className={css.stackY} aria-hidden>
+        {ticks.map((tick) => (
+          <span key={tick} style={{ top: `${100 - (tick / max) * 100}%` }}>
+            {tick.toLocaleString('en-US')}
+          </span>
+        ))}
+      </div>
+      <div className={`${css.stackPlot} ${css.axisPlot}`} onMouseLeave={() => setHover(null)}>
+        {ticks.map((tick) => (
+          <i key={tick} className={css.axisGrid} style={{ bottom: `${(tick / max) * 100}%` }} aria-hidden />
+        ))}
+        {card.bars.map((bar, index) => (
+          <div
+            key={bar.label}
+            className={`${css.stackColumn}${bar.dim ? ` ${css.dimmed}` : ''}`}
+            onMouseEnter={() => setHover(index)}
+            aria-label={`${bar.label}: ${bar.display ?? formatCount(bar.value)}`}
+          >
+            <span className={css.stackPart} style={{ height: `${Math.max(1, (bar.value / max) * 100)}%`, background: bar.color ?? accent }} />
+          </div>
+        ))}
+        {hovered ? (
+          <div className={css.stackTip} style={{ left: `${((hover! + 0.5) / card.bars.length) * 100}%` }}>
+            <b>{hovered.label}</b>
+            <span>{hovered.display ?? formatCount(hovered.value)}</span>
+          </div>
+        ) : null}
+      </div>
+      <div className={css.stackX}>
+        {card.bars.map((bar) => (
+          <span key={bar.label}>{bar.label}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function VBars({ card }: { card: CardOf<'vbars'> }) {
   const accent = TONE_ACCENT[toneOf(card)]
   const max = Math.max(...card.bars.map((bar) => bar.value))
+  if (card.axis) return <AxisBars card={card} />
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
