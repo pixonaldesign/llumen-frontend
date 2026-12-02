@@ -6,7 +6,7 @@
  * Dubai averages 51.3%. Everything else is seeded from each community's id, so it holds from load to load.
  */
 import { COMMUNITIES, type Community, type CommunityType } from './gitexCommunities'
-import { pointsIn, rectangle } from './gitexGeo'
+import { pointsIn, rectangle, type LandMask } from './gitexGeo'
 import type { CommunityCollection } from './gitexMapLayers'
 import { COMMUNITY_TYPES, between, communitiesFor, seeded, shareOut, type GitexFilters } from './gitexStats'
 
@@ -215,7 +215,7 @@ export type FacilityProps = { c: number; k: number }
 let footprintCache: { from: CommunityCollection; shapes: GeoJSON.FeatureCollection<GeoJSON.Polygon, FacilityProps> } | null = null
 
 /** Each community's facilities as footprints of their category's size, scattered inside it; built once. */
-export function facilityFootprints(collection: CommunityCollection) {
+export function facilityFootprints(collection: CommunityCollection, land: LandMask | null) {
   if (footprintCache?.from === collection) return footprintCache.shapes
   const features: GeoJSON.Feature<GeoJSON.Polygon, FacilityProps>[] = []
   for (const feature of collection.features) {
@@ -224,11 +224,13 @@ export function facilityFootprints(collection: CommunityCollection) {
     const ring = feature.geometry.coordinates[0]
     if (!facilities || !ring?.length) continue
     const random = seeded(id * 7727 + 3)
-    const point = pointsIn(ring, random)
+    const point = pointsIn(ring, random, land)
     facilities.categories.forEach((count, k) => {
       const { size } = FACILITY_CATEGORIES[k]
       for (let n = 0; n < count; n++) {
-        const [lng, lat] = point()
+        const at = point()
+        if (!at) return
+        const [lng, lat] = at
         const long = size * between(random, 0.6, 1.6)
         features.push({
           type: 'Feature',

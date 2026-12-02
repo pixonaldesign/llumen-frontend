@@ -16,7 +16,6 @@ import {
   type AssetAggregate,
 } from './gitexAssets'
 import {
-  ACCESS_BEARING,
   DISTANCE_BANDS,
   accessAggregate,
   accessScoreOf,
@@ -559,7 +558,7 @@ function facilityView(filters: GitexFilters): GitexPageView {
 
 /* —— Accessibility —— */
 
-const ACCESS_CAMERA: GitexCamera = { center: [55.33, 25.225], zoom: 11.1, pitch: 54, bearing: ACCESS_BEARING }
+const ACCESS_CAMERA: GitexCamera = { center: [55.33, 25.225], zoom: 11.1, pitch: 54, bearing: -22 }
 const TOP_ACCESS = 7
 const ACCESS_BARS = `linear-gradient(90deg, ${PALETTE.blue[0]}, ${PALETTE.blue[5]})`
 const BAND_COLORS = [PALETTE.blue[0], PALETTE.blue[3], PALETTE.blue[4]]

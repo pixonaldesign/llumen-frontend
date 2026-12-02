@@ -5,7 +5,7 @@
  * seeded from its id, so its figures hold from load to load.
  */
 import { COMMUNITIES, type Community, type CommunityType } from './gitexCommunities'
-import { pointsIn, rectangle } from './gitexGeo'
+import { pointsIn, rectangle, type LandMask } from './gitexGeo'
 import type { CommunityCollection } from './gitexMapLayers'
 import {
   ASSET_CATEGORIES,
@@ -278,7 +278,7 @@ let pinCache: { from: CommunityCollection; pins: GeoJSON.FeatureCollection<GeoJS
  * Each community's sample of assets as 3D pins: a thin stem and a square head, drawn once per size tier.
  * Built once from the outlines; the filters only change which pins the layers keep.
  */
-export function assetPins(collection: CommunityCollection) {
+export function assetPins(collection: CommunityCollection, land: LandMask | null) {
   if (pinCache?.from === collection) return pinCache.pins
   const features: GeoJSON.Feature<GeoJSON.Polygon, PinProps>[] = []
   for (const feature of collection.features) {
@@ -287,11 +287,13 @@ export function assetPins(collection: CommunityCollection) {
     const ring = feature.geometry.coordinates[0]
     if (!assets?.total || !ring?.length) continue
     const random = seeded(id * 104_729 + 7)
-    const point = pointsIn(ring, random)
+    const point = pointsIn(ring, random, land)
     const count = Math.max(1, Math.round(assets.total / ASSETS_PER_PIN))
     const serviceRate = assets.inService / assets.total
     for (let n = 0; n < count; n++) {
-      const [lng, lat] = point()
+      const at = point()
+      if (!at) break
+      const [lng, lat] = at
       const props = {
         c: id,
         k: pick(assets.category, random()),

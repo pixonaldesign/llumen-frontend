@@ -7,8 +7,7 @@
  * everything else is seeded from each community's id, so it holds from load to load.
  */
 import { COMMUNITIES, type Community } from './gitexCommunities'
-import { pointsIn, rectangle } from './gitexGeo'
-import { PIN_TIERS } from './gitexAssets'
+import { pointsIn, type LandMask } from './gitexGeo'
 import type { CommunityCollection } from './gitexMapLayers'
 import { COMMUNITY_STATS, between, communitiesFor, densityOf, seeded, shareOut, type GitexFilters } from './gitexStats'
 
@@ -48,11 +47,6 @@ const BEST_SERVED: [id: number, score: number][] = [
 ]
 /** Share of Dubai's homes with every essential service within 800 m, in percent. */
 const ALL_ESSENTIALS = 9.5
-
-/** A diamond's half-width against an asset pin head's, at each size tier. */
-const DIAMOND_SCALE = 0.8
-/** The Accessibility camera's bearing; the diamonds turn with it so they stand corner up on screen. */
-export const ACCESS_BEARING = -22
 
 /** Average walking minutes to a destination, from the share of homes beyond 800 m of it (0–100). */
 const walkingMinutes = (beyond: number) => 2 + 0.155 * beyond
@@ -210,36 +204,30 @@ export function communityAccessFigures(id: number) {
 
 /* —— Diamonds —— */
 
-/** A diamond: its community, service and size tier, and its extrusion. */
-export type DiamondProps = { c: number; k: number; t: number; top: number }
+/** A service on the map: its community and kind. */
+export type ServiceProps = { c: number; k: number }
 
-let diamondCache: { from: CommunityCollection; shapes: GeoJSON.FeatureCollection<GeoJSON.Polygon, DiamondProps> } | null = null
+let serviceCache: { from: CommunityCollection; points: GeoJSON.FeatureCollection<GeoJSON.Point, ServiceProps> } | null = null
 
-/** Each community's essential services as diamonds (squares turned on a corner), one per size tier; built once. */
-export function serviceDiamonds(collection: CommunityCollection) {
-  if (diamondCache?.from === collection) return diamondCache.shapes
-  const features: GeoJSON.Feature<GeoJSON.Polygon, DiamondProps>[] = []
+/** Each community's essential services as points on land inside it, for the diamond icons; built once. */
+export function servicePoints(collection: CommunityCollection, land: LandMask | null) {
+  if (serviceCache?.from === collection) return serviceCache.points
+  const features: GeoJSON.Feature<GeoJSON.Point, ServiceProps>[] = []
   for (const feature of collection.features) {
     const id = feature.properties.id
     const access = COMMUNITY_ACCESS.get(id)
     const ring = feature.geometry.coordinates[0]
     if (!access || !ring?.length) continue
-    const point = pointsIn(ring, seeded(id * 9173 + 11))
+    const point = pointsIn(ring, seeded(id * 9173 + 11), land)
     access.services.forEach((count, k) => {
       for (let n = 0; n < count; n++) {
-        const [lng, lat] = point()
-        PIN_TIERS.forEach(({ half }, t) => {
-          const size = half * DIAMOND_SCALE
-          features.push({
-            type: 'Feature',
-            properties: { c: id, k, t, top: size * 0.6 },
-            geometry: rectangle(lng, lat, size, size, Math.PI / 4 - (ACCESS_BEARING * Math.PI) / 180),
-          })
-        })
+        const at = point()
+        if (!at) return
+        features.push({ type: 'Feature', properties: { c: id, k }, geometry: { type: 'Point', coordinates: at } })
       }
     })
   }
-  const shapes: GeoJSON.FeatureCollection<GeoJSON.Polygon, DiamondProps> = { type: 'FeatureCollection', features }
-  diamondCache = { from: collection, shapes }
-  return shapes
+  const points: GeoJSON.FeatureCollection<GeoJSON.Point, ServiceProps> = { type: 'FeatureCollection', features }
+  serviceCache = { from: collection, points }
+  return points
 }

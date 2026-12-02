@@ -3,7 +3,7 @@
  * own outlines, from communities.xlsx) tinted by a page metric or by the authority that develops them,
  * and actual land use, drawn from the basemap's land-use and building footprints inside the communities
  * the filters keep, public assets as 3D pins coloured by age, public facilities by category, and essential
- * services as 3D diamonds. Each community's tint, visibility and
+ * services as diamonds. Pins, facilities and diamonds keep to land, inside the communities' outlines. Each community's tint, visibility and
  * hover are feature-states on one GeoJSON source.
  *
  * Mapbox can't filter polygons by area (`within` only tests points and lines), so land use is drawn
@@ -15,7 +15,8 @@ import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map a
 import { PALETTE } from '../realEstate/estateTypes'
 import { PIN_TIERS, assetPins } from './gitexAssets'
 import { FACILITY_CATEGORIES, facilityFootprints } from './gitexFacilities'
-import { serviceDiamonds } from './gitexAccess'
+import { servicePoints } from './gitexAccess'
+import { LAND_MASK_FILE, decodeLandMask, type LandMask } from './gitexGeo'
 import type { AuthorityId, BuildingStatus, LandCategory, LandUseId } from './gitexStats'
 
 export const GITEX_MAP_STYLE = 'mapbox://styles/pixonal/cmtjtv10c00dx01qt2z2g3zs4'
@@ -34,7 +35,7 @@ const PIN_LAYERS = PIN_TIERS.map((_, tier) => `gitex-pins-${tier}`)
 const FACILITIES_SOURCE = 'gitex-facilities'
 const FACILITIES_LAYER = 'gitex-facilities'
 const DIAMONDS_SOURCE = 'gitex-diamonds'
-const DIAMOND_LAYERS = PIN_TIERS.map((_, tier) => `gitex-diamonds-${tier}`)
+const DIAMONDS_LAYER = 'gitex-diamonds'
 /** The basemap's land colour, which the mask matches. */
 const LAND_LAYER = 'land'
 const LAND_FALLBACK = '#31363a'
@@ -167,6 +168,8 @@ export type GitexMapData = {
   communities: CommunityCollection
   /** Dubai's outer boundary (the union of the communities). */
   outline: GeoJSON.Feature<GeoJSON.MultiPolygon>
+  /** Where the land is, so marks scattered inside communities stay out of the sea; null if it failed to load. */
+  land: LandMask | null
 }
 
 let dataRequest: Promise<GitexMapData> | null = null
@@ -178,7 +181,11 @@ export function loadGitexMapData() {
   dataRequest ??= Promise.all([
     fetchJson<CommunityCollection>('communities.geojson'),
     fetchJson<GeoJSON.Feature<GeoJSON.MultiPolygon>>('dubai-outline.geojson'),
-  ]).then(([communities, outline]) => ({ communities, outline }))
+    fetch(`${ASSETS}/${LAND_MASK_FILE}`)
+      .then((response) => response.blob())
+      .then(decodeLandMask)
+      .catch(() => null),
+  ]).then(([communities, outline, land]) => ({ communities, outline, land }))
   dataRequest.catch(() => {
     dataRequest = null
   })
@@ -366,21 +373,81 @@ function addTierLayers(map: MapboxMap, source: string, ids: string[], color: Exp
 
 /** The asset pins, put on the first scene that draws them so pages without them never build the data. */
 function mountPins(map: MapboxMap, data: GitexMapData) {
-  map.addSource(PINS_SOURCE, { type: 'geojson', data: assetPins(data.communities) })
+  map.addSource(PINS_SOURCE, { type: 'geojson', data: assetPins(data.communities, data.land) })
   const color = ['match', ['get', 'a'], ...AGE_COLORS.flatMap((value, band) => [band, value]), AGE_COLORS[0]] as ExpressionSpecification
   addTierLayers(map, PINS_SOURCE, PIN_LAYERS, color, ['get', 'base'])
 }
 
-/** The service diamonds, likewise put on the first scene that draws them. */
+const mix = (hex: string, toward: number, amount: number) => {
+  const value = parseInt(hex.slice(1, 7), 16)
+  const channel = (shift: number) => Math.round(((value >> shift) & 255) * (1 - amount) + toward * amount)
+  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`
+}
+
+/**
+ * A cut gem in one colour, as DM marks its services: a rhombus split into four facets, lit from the top
+ * left, so it reads as a diamond from every angle. Drawn at twice its 12 by 16 px size.
+ */
+function diamondImage(color: string): ImageData {
+  const [width, height] = [24, 32]
+  const context = new OffscreenCanvas(width, height).getContext('2d')!
+  const top: [number, number] = [width / 2, 1]
+  const right: [number, number] = [width - 1, height * 0.42]
+  const bottom: [number, number] = [width / 2, height - 1]
+  const left: [number, number] = [1, height * 0.42]
+  const middle: [number, number] = [width / 2, height * 0.42]
+  const facet = (points: [number, number][], fill: string) => {
+    context.beginPath()
+    points.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)))
+    context.closePath()
+    context.fillStyle = fill
+    context.fill()
+  }
+  facet([top, middle, left], mix(color, 255, 0.5))
+  facet([top, right, middle], mix(color, 255, 0.22))
+  facet([left, middle, bottom], mix(color, 0, 0))
+  facet([middle, right, bottom], mix(color, 0, 0.22))
+  context.beginPath()
+  ;[top, right, bottom, left].forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)))
+  context.closePath()
+  context.strokeStyle = 'rgba(8, 12, 18, 0.55)'
+  context.lineWidth = 1.5
+  context.stroke()
+  return context.getImageData(0, 0, width, height)
+}
+
+/** The service diamonds, put on the first scene that draws them: one icon per kind, upright on screen. */
 function mountDiamonds(map: MapboxMap, data: GitexMapData) {
-  map.addSource(DIAMONDS_SOURCE, { type: 'geojson', data: serviceDiamonds(data.communities) })
-  const color = ['match', ['get', 'k'], ...SERVICE_COLORS.flatMap((value, k) => [k, value]), SERVICE_COLORS[0]] as ExpressionSpecification
-  addTierLayers(map, DIAMONDS_SOURCE, DIAMOND_LAYERS, color, 0)
+  map.addSource(DIAMONDS_SOURCE, { type: 'geojson', data: servicePoints(data.communities, data.land) })
+  SERVICE_COLORS.forEach((color, k) => {
+    if (!map.hasImage(`${DIAMONDS_LAYER}-${k}`)) map.addImage(`${DIAMONDS_LAYER}-${k}`, diamondImage(color), { pixelRatio: 2 })
+  })
+  const labels = map.getStyle()?.layers?.find((layer) => layer.type === 'symbol')?.id
+  map.addLayer(
+    {
+      id: DIAMONDS_LAYER,
+      type: 'symbol',
+      source: DIAMONDS_SOURCE,
+      layout: {
+        visibility: 'none',
+        'icon-image': ['concat', `${DIAMONDS_LAYER}-`, ['to-string', ['get', 'k']]],
+        'icon-size': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 12, 0.85, 15, 1.2],
+        'icon-anchor': 'bottom',
+        'icon-allow-overlap': true,
+        'icon-ignore-placement': true,
+        'icon-pitch-alignment': 'viewport',
+        'icon-rotation-alignment': 'viewport',
+      },
+      filter: ['boolean', false],
+      paint: { 'icon-opacity': 0 },
+    },
+    labels && map.getLayer(labels) ? labels : undefined,
+  )
 }
 
 /** The facility footprints, put on the first scene that draws them, over the community tints. */
 function mountFacilities(map: MapboxMap, data: GitexMapData) {
-  map.addSource(FACILITIES_SOURCE, { type: 'geojson', data: facilityFootprints(data.communities) })
+  map.addSource(FACILITIES_SOURCE, { type: 'geojson', data: facilityFootprints(data.communities, data.land) })
   const before = [LANDUSE_LAYER, FILL_BEFORE].find((id) => map.getLayer(id))
   map.addLayer(
     {
@@ -517,12 +584,10 @@ function drawDiamonds(map: MapboxMap, data: GitexMapData, scene: GitexScene, hid
   const on = Boolean(scene.services) && !hidden.has(scene.services!.group)
   if (on && !map.getSource(DIAMONDS_SOURCE)) mountDiamonds(map, data)
   if (!map.getSource(DIAMONDS_SOURCE)) return ''
-  for (const layer of DIAMOND_LAYERS) map.setLayoutProperty(layer, 'visibility', on ? 'visible' : 'none')
+  map.setLayoutProperty(DIAMONDS_LAYER, 'visibility', on ? 'visible' : 'none')
   if (!scene.services) return previous
   const key = scene.communities.join(',')
-  if (key === previous) return key
-  const kept = ['in', ['get', 'c'], ['literal', scene.communities]]
-  DIAMOND_LAYERS.forEach((layer, tier) => map.setFilter(layer, ['all', ['==', ['get', 't'], tier], kept] as FilterSpecification))
+  if (key !== previous) map.setFilter(DIAMONDS_LAYER, ['in', ['get', 'c'], ['literal', scene.communities]] as FilterSpecification)
   return key
 }
 
@@ -547,8 +612,7 @@ export function fadeGitexScene(
     for (const layer of PIN_LAYERS) map.setPaintProperty(layer, 'fill-extrusion-opacity', pins)
   }
   if (map.getSource(DIAMONDS_SOURCE)) {
-    const diamonds = scene.services ? of(scene.services.group) : 0
-    for (const layer of DIAMOND_LAYERS) map.setPaintProperty(layer, 'fill-extrusion-opacity', diamonds)
+    map.setPaintProperty(DIAMONDS_LAYER, 'icon-opacity', scene.services ? of(scene.services.group) : 0)
   }
   if (map.getSource(FACILITIES_SOURCE)) {
     map.setPaintProperty(FACILITIES_LAYER, 'fill-opacity', scene.facilities ? 0.9 * of(scene.facilities.group) : 0)
