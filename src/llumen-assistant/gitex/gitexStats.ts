@@ -506,6 +506,8 @@ export type GitexFilters = {
   community: number | null
   assetCategories: readonly AssetCategoryId[]
   maintenance: readonly MaintenanceId[]
+  /** The Calendar pick: one year, or all of them. */
+  year: number | null
 }
 
 export const DEFAULT_FILTERS: GitexFilters = {
@@ -515,6 +517,7 @@ export const DEFAULT_FILTERS: GitexFilters = {
   community: null,
   assetCategories: [],
   maintenance: [],
+  year: null,
 }
 
 /** The communities the filters keep: the picked one, or every one of the picked types. */

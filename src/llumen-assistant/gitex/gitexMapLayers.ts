@@ -26,6 +26,7 @@ const SOURCE = 'gitex-communities'
 const MASK_SOURCE = 'gitex-mask'
 export const CHORO_LAYER = 'gitex-choro'
 export const PROJECTS_LAYER = 'gitex-projects'
+export const ALT_LAYER = 'gitex-alt'
 const LINE_LAYER = 'gitex-line'
 const LANDUSE_LAYER = 'gitex-landuse'
 const BUILDINGS_LAYER = 'gitex-buildings'
@@ -96,6 +97,11 @@ export const ACCESS_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#5CD6BA', alpha
 /** DM's colours for the essential services, in `SERVICES` order. */
 export const SERVICE_COLORS = PALETTE.categorical.slice(0, 5)
 
+/** DM's purchase and rental price maps, cheapest grey to dearest in colour. */
+const priceRamp = (color: string) => ['rgba(226, 229, 234, 0.14)', 'rgba(226, 229, 234, 0.34)', withAlpha(color, 0.5), withAlpha(color, 0.9)]
+export const PURCHASE_RAMP = priceRamp('#F5B300')
+export const RENTAL_RAMP = priceRamp('#14BE82')
+
 /** The basemap's land-use classes (Mapbox Streets v8) as DM's; classes left out aren't drawn. */
 const LANDUSE_CLASS: Record<string, LandUseId> = {
   residential: 'residential',
@@ -149,6 +155,8 @@ export type GitexScene = {
   ramp: string[]
   /** The metric layer's Map Data group and title (the popover's heading). */
   metric: { group: string; title: string }
+  /** A second metric tinted over the first, toggled on its own; its readouts replace the first's while it shows. */
+  alt?: { group: string; title: string; values: Record<number, number>; readouts: Record<number, string>; ramp: string[] }
   /** Development authority by community, for the projects layer. */
   projects?: { group: string; title: string; by: Record<number, AuthorityId> }
   /** Land use inside the drawn communities, narrowed by the Category and Status picks. */
@@ -192,9 +200,9 @@ export function loadGitexMapData() {
   return dataRequest
 }
 
-function rampColor(ramp: string[]): ExpressionSpecification {
+function rampColor(ramp: string[], key = 't'): ExpressionSpecification {
   const stops = ramp.flatMap((color, index) => [index / (ramp.length - 1), color])
-  return ['interpolate', ['linear'], ['coalesce', ['feature-state', 't'], 0], ...stops] as ExpressionSpecification
+  return ['interpolate', ['linear'], ['coalesce', ['feature-state', key], 0], ...stops] as ExpressionSpecification
 }
 
 const keyed = (pairs: [string, number][], key: ExpressionSpecification, fallback: string): ExpressionSpecification => {
@@ -298,6 +306,16 @@ function addCommunityLayers(map: MapboxMap, before: (id: string) => string | und
       type: 'fill',
       source: SOURCE,
       paint: { 'fill-color': rampColor(DENSITY_RAMP), 'fill-opacity': 0 },
+    },
+    fillBefore,
+  )
+  map.addLayer(
+    {
+      id: ALT_LAYER,
+      type: 'fill',
+      source: SOURCE,
+      layout: { visibility: 'none' },
+      paint: { 'fill-color': rampColor(DENSITY_RAMP, 't2'), 'fill-opacity': 0 },
     },
     fillBefore,
   )
@@ -501,12 +519,14 @@ export function drawGitexScene(
     const auth = scene.projects?.by[id]
     map.setFeatureState(
       { source: SOURCE, id },
-      { on: on.has(id), t: scene.values[id] ?? 0, auth: auth ? AUTHORITY_ORDER.indexOf(auth) : -1 },
+      { on: on.has(id), t: scene.values[id] ?? 0, t2: scene.alt?.values[id] ?? 0, auth: auth ? AUTHORITY_ORDER.indexOf(auth) : -1 },
     )
   }
   map.setPaintProperty(CHORO_LAYER, 'fill-color', rampColor(scene.ramp))
   const show = (layer: string, visible: boolean) => map.setLayoutProperty(layer, 'visibility', visible ? 'visible' : 'none')
   show(CHORO_LAYER, !hidden.has(scene.metric.group))
+  if (scene.alt) map.setPaintProperty(ALT_LAYER, 'fill-color', rampColor(scene.alt.ramp, 't2'))
+  show(ALT_LAYER, Boolean(scene.alt) && !hidden.has(scene.alt!.group))
   show(PROJECTS_LAYER, Boolean(scene.projects) && !hidden.has(scene.projects!.group))
   const assets = drawPins(map, data, scene, hidden, previous?.assets ?? '')
   const facilities = drawFacilities(map, data, scene, hidden, previous?.facilities ?? '')
@@ -605,6 +625,7 @@ export function fadeGitexScene(
   const visible = (base: number): ExpressionSpecification =>
     ['case', ['boolean', ['feature-state', 'on'], false], base, 0] as ExpressionSpecification
   map.setPaintProperty(CHORO_LAYER, 'fill-opacity', visible(of(scene.metric.group)))
+  map.setPaintProperty(ALT_LAYER, 'fill-opacity', visible(of(scene.alt?.group)))
   map.setPaintProperty(PROJECTS_LAYER, 'fill-opacity', visible(0.72 * of(scene.projects?.group)))
   map.setPaintProperty(LINE_LAYER, 'line-opacity', visible(fade))
   if (map.getSource(PINS_SOURCE)) {
@@ -624,7 +645,7 @@ export function fadeGitexScene(
 
 /** The drawn community under a point, from the topmost shown fill. */
 export function communityAt(map: MapboxMap, point: PointLike): { id: number; layer: string } | null {
-  const layers = [PROJECTS_LAYER, CHORO_LAYER].filter((layer) => map.getLayoutProperty(layer, 'visibility') !== 'none')
+  const layers = [PROJECTS_LAYER, ALT_LAYER, CHORO_LAYER].filter((layer) => map.getLayoutProperty(layer, 'visibility') !== 'none')
   if (!layers.length) return null
   for (const feature of map.queryRenderedFeatures(point, { layers })) {
     const id = Number(feature.id)

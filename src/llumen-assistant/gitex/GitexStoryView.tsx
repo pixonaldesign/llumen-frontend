@@ -20,6 +20,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowsClockwise,
+  CalendarBlank,
   CaretDown,
   ChatCircleText,
   Check,
@@ -94,6 +95,7 @@ import {
   MAINTENANCE_STATUSES,
   type GitexFilters,
 } from './gitexStats'
+import { PRICE_YEARS } from './gitexPrices'
 import { GITEX_STORY, communityDetails, type GitexPage, type GitexPickerId } from './gitexStory'
 import {
   DEFAULT_SIDEBAR_COLUMNS,
@@ -157,6 +159,7 @@ const PICKER_NAME: Record<GitexPickerId, string> = {
   location: 'Location',
   assetCategories: 'Asset Category',
   maintenance: 'Maintenance Status',
+  year: 'Calendar',
 }
 const GRID_COLUMN_OPTIONS = [4, 6, 8, 12] as const
 type GridColumns = (typeof GRID_COLUMN_OPTIONS)[number]
@@ -213,6 +216,7 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
     return `${PICKER_NAME[id]}: ${filters.assetCategories.length ? `${filters.assetCategories.length} selected` : 'All'}`
   if (id === 'maintenance')
     return many(MAINTENANCE_STATUSES.filter((status) => filters.maintenance.includes(status.id)).map((status) => status.label), 'Statuses')
+  if (id === 'year') return filters.year === null ? PICKER_NAME[id] : String(filters.year)
   return filters.community === null ? 'Dubai' : (COMMUNITY_BY_ID.get(filters.community)?.name ?? 'Dubai')
 }
 
@@ -398,6 +402,29 @@ function CheckMenu<T extends string>({
   )
 }
 
+/** The Calendar filter: every year of the series, or one of them. */
+function YearMenu({ year, onPick }: { year: number | null; onPick: (year: number | null) => void }) {
+  return (
+    <>
+      {[null, ...PRICE_YEARS].map((option) => (
+        <button
+          key={option ?? 'all'}
+          type="button"
+          role="menuitemradio"
+          aria-checked={year === option}
+          className={year === option ? styles.storyMenuSelected : undefined}
+          onClick={() => onPick(option)}
+        >
+          <span className={css.checkBox} data-checked={year === option || undefined} aria-hidden>
+            {year === option ? <Check size={11} weight="bold" /> : null}
+          </span>
+          {option ?? 'All years'}
+        </button>
+      ))}
+    </>
+  )
+}
+
 /** The Location filter: the emirate, or one of its communities, found by name. */
 function LocationMenu({ community, onPick }: { community: number | null; onPick: (id: number | null) => void }) {
   const [tab, setTab] = useState<'emirate' | 'community'>(community === null ? 'emirate' : 'community')
@@ -458,8 +485,8 @@ function LocationMenu({ community, onPick }: { community: number | null; onPick:
 }
 
 /** A community's figures for the layer its popover was opened from, in the story's modal shell. */
-function DetailsModal({ id, group, onClose }: { id: number; group: string; onClose: () => void }) {
-  const details = communityDetails(id, group)
+function DetailsModal({ id, group, filters, onClose }: { id: number; group: string; filters: GitexFilters; onClose: () => void }) {
+  const details = communityDetails(id, group, filters)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -1100,12 +1127,19 @@ export function GitexStoryView({
         onClick={(event) => {
           if (open) return setPickerMenu(null)
           closeMenus()
-          const height = location ? 380 : id === 'assetCategories' ? 340 : id === 'statuses' || id === 'maintenance' ? 260 : 150
+          const height =
+            location ? 380 : id === 'assetCategories' ? 340 : id === 'year' ? 330 : id === 'statuses' || id === 'maintenance' ? 260 : 150
           const width = location ? LOCATION_MENU_WIDTH : id === 'maintenance' ? 280 : 220
           setPickerMenu({ picker: id, ...menuAt(event.currentTarget, height, false, width) })
         }}
       >
-        {location ? <MapPin size={18} weight="regular" aria-hidden /> : <SquaresFour size={18} weight="regular" aria-hidden />}
+        {location ? (
+          <MapPin size={18} weight="regular" aria-hidden />
+        ) : id === 'year' ? (
+          <CalendarBlank size={18} weight="regular" aria-hidden />
+        ) : (
+          <SquaresFour size={18} weight="regular" aria-hidden />
+        )}
         <span>{pickerLabel(id, picks)}</span>
         <CaretDown className={`${styles.filterCaret} ${estateCss.pickerCaret}`} size={14} weight="bold" aria-hidden />
       </button>
@@ -2000,6 +2034,14 @@ export function GitexStoryView({
                   all
                   onChange={(assetCategories) => updatePicks({ assetCategories })}
                 />
+              ) : pickerMenu.picker === 'year' ? (
+                <YearMenu
+                  year={picks.year}
+                  onPick={(year) => {
+                    updatePicks({ year })
+                    setPickerMenu(null)
+                  }}
+                />
               ) : pickerMenu.picker === 'maintenance' ? (
                 <CheckMenu
                   label="maintenance statuses"
@@ -2093,7 +2135,13 @@ export function GitexStoryView({
           onClose={() => setMonitorCard(null)}
         />
       ) : null}
-      {details ? <DetailsModal key={`${details.id}-${details.group}`} id={details.id} group={details.group} onClose={() => setDetails(null)} /> : null}
+      {details ? <DetailsModal
+          key={`${details.id}-${details.group}`}
+          id={details.id}
+          group={details.group}
+          filters={picks}
+          onClose={() => setDetails(null)}
+        /> : null}
       <ShareModal
         open={shareOpen}
         title={`Share “${storyTitle}”`}

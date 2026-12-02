@@ -1,8 +1,8 @@
 /**
  * The GITEX story: Dubai Municipality's community profile over its own basemap. Every page reads the
  * same filters (community type, building status, land category and location), so its cards, its map
- * and its Map Data legends all answer the picks together. Only the first five of its eight slides exist
- * so far; the rest are still to come from DM.
+ * and its Map Data legends all answer the picks together. Seven of its eight slides exist so far; the
+ * last is still to come from DM.
  */
 import { toned } from '../municipality/dmShared'
 import { PALETTE, type EstateCard, type MapDataLayer } from '../realEstate/estateTypes'
@@ -23,6 +23,7 @@ import {
   type AccessAggregate,
 } from './gitexAccess'
 import { COMMUNITY_FACILITIES, STANDARDS, facilityAggregate, fulfilmentOf, type FacilityAggregate } from './gitexFacilities'
+import { communityPrices, priceAggregate, rentShadeOf, saleShadeOf, type PriceAggregate } from './gitexPrices'
 import type { GitexCamera } from './GitexMap'
 import {
   ACCESS_RAMP,
@@ -32,6 +33,8 @@ import {
   DENSITY_RAMP,
   LAND_USE_COLORS,
   PRIORITY_RAMP,
+  PURCHASE_RAMP,
+  RENTAL_RAMP,
   SERVICE_COLORS,
   type GitexScene,
 } from './gitexMapLayers'
@@ -55,7 +58,7 @@ import { GITEX_STORY_ID, GITEX_STORY_TITLE } from './gitexStoryId'
 export { GITEX_STORY_ID }
 
 /** The filters a page shows, in the header's order. */
-export type GitexPickerId = 'types' | 'statuses' | 'categories' | 'location' | 'assetCategories' | 'maintenance'
+export type GitexPickerId = 'types' | 'statuses' | 'categories' | 'location' | 'assetCategories' | 'maintenance' | 'year'
 
 export type GitexPageView = {
   cards: EstateCard[]
@@ -89,6 +92,8 @@ export const LAYER_GROUP = {
   facilities: 'facilities',
   access: 'access',
   services: 'services',
+  purchase: 'purchase',
+  rental: 'rental',
 } as const
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
@@ -660,6 +665,105 @@ function accessView(filters: GitexFilters): GitexPageView {
   }
 }
 
+/* —— Affordability —— */
+
+const AFFORD_CAMERA: GitexCamera = { center: [55.26, 25.16], zoom: 10.8, pitch: 52, bearing: -30 }
+const RENT_LINE = '#C8F031'
+const SALE_BARS = PALETTE.blue[3]
+const RECENT_QUARTERS = 8
+const aed = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const roundTo = (value: number, step: number) => fmt(Math.round(value / step) * step)
+
+function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[] {
+  const { quarters } = totals
+  if (!quarters.length || !totals.communities.length) {
+    return toned([note('summary', 'Executive summary', 'No priced communities in the picked filters.')])
+  }
+  const latest = quarters.at(-1)!
+  const recent = quarters.slice(-12).map((quarter) => quarter.rent)
+  const yMax = Math.max(200_000, Math.ceil(Math.max(...quarters.map((quarter) => quarter.rent)) / 50_000) * 50_000)
+  const period = filters.year === null ? `${quarters[0].label} to ${latest.label}` : String(filters.year)
+  const bars = quarters.slice(-RECENT_QUARTERS)
+  return toned([
+    {
+      id: 'summary',
+      kind: 'summary',
+      title: 'Executive summary',
+      parts: [
+        'Beyond access to services, housing costs also shape livability. ',
+        filters.community !== null ? `In ${subject(filters)}, the` : 'The',
+        ' median property sale price stands at ',
+        { em: [`AED ${fmt(latest.sale)}`] },
+        ' per square foot, while median rents have fluctuated largely between ',
+        { em: [`AED ${roundTo(Math.min(...recent), 10_000)}`] },
+        ' and ',
+        { em: [`AED ${roundTo(Math.max(...recent), 10_000)}`] },
+        filters.year === null ? ' in recent years.' : ` in ${filters.year}.`,
+        ' Variations in housing costs across communities help identify where more affordable housing options may be needed.',
+      ],
+    },
+    {
+      id: 'median-sale',
+      kind: 'cell',
+      span: 'block',
+      title: 'Median Sale Price per SqFt (AED)',
+      value: `${aed(totals.sale)} AED`,
+      note: `${subject(filters)}, ${period}`,
+    },
+    {
+      id: 'quarterly-rent',
+      kind: 'line',
+      title: 'Quarterly Median Rent per Sqft (AED)',
+      height: 2,
+      x: quarters.length > 1 ? [quarters[0].label, latest.label] : [latest.label],
+      yLabels: Array.from({ length: 11 }, (_, index) => fmt(yMax - (index * yMax) / 10)),
+      yMax,
+      series: [{ name: 'Median rent', points: quarters.map((quarter) => quarter.rent), color: RENT_LINE }],
+    },
+    {
+      id: 'quarterly-sale',
+      kind: 'vbars',
+      title: 'Quarterly Median Sale Price per Sqft',
+      bars: bars.map((quarter) => ({
+        label: quarter.label.replace(/ 20(\d\d)$/, " '$1"),
+        value: quarter.sale,
+        display: fmt(quarter.sale),
+        color: SALE_BARS,
+      })),
+    },
+  ])
+}
+
+function affordView(filters: GitexFilters): GitexPageView {
+  const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
+  const totals = priceAggregate(scoped)
+  const ids = totals.communities.map((community) => community.id)
+  const prices = Object.fromEntries(ids.map((id) => [id, communityPrices(id, scoped.year)!]))
+  return {
+    cards: affordCards(scoped, totals),
+    scene: {
+      id: 'afford',
+      communities: ids,
+      values: Object.fromEntries(ids.map((id) => [id, saleShadeOf(id)])),
+      readouts: Object.fromEntries(ids.map((id) => [id, `AED ${fmt(prices[id].sale)} per sq ft`])),
+      ramp: PURCHASE_RAMP,
+      metric: { group: LAYER_GROUP.purchase, title: 'Purchase map' },
+      alt: {
+        group: LAYER_GROUP.rental,
+        title: 'Rental map',
+        values: Object.fromEntries(ids.map((id) => [id, rentShadeOf(id)])),
+        readouts: Object.fromEntries(ids.map((id) => [id, `AED ${fmt(prices[id].rent)} median rent`])),
+        ramp: RENTAL_RAMP,
+      },
+    },
+    layers: [
+      { group: LAYER_GROUP.purchase, title: 'Purchase map', mark: 'area', color: { ramp: PURCHASE_RAMP, low: 'Low', high: 'High' } },
+      { group: LAYER_GROUP.rental, title: 'Rental map', mark: 'area', color: { ramp: RENTAL_RAMP, low: 'Low', high: 'High' } },
+    ],
+    fit: fitFor(filters),
+  }
+}
+
 function fitFor(filters: GitexFilters) {
   return filters.community === null ? null : (COMMUNITY_BY_ID.get(filters.community)?.bounds ?? null)
 }
@@ -717,21 +821,53 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
     types: [],
     view: accessView,
   },
+  {
+    id: 'gitex-affordability',
+    title: 'Affordability',
+    finding:
+      'What housing costs across Dubai’s communities: the median sale price per square foot, how sale prices and rents have moved quarter by quarter since 2020, and where homes are dearest to buy or rent.',
+    camera: AFFORD_CAMERA,
+    pickers: ['year', 'location', 'types'],
+    types: [],
+    hidden: [LAYER_GROUP.rental],
+    view: affordView,
+  },
 ]
 
 export const GITEX_STORY = {
   id: GITEX_STORY_ID,
   title: GITEX_STORY_TITLE,
   description:
-    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, and how easily residents reach everyday services on foot.',
+    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, how easily residents reach everyday services on foot, and what homes cost to buy and rent.',
   pages: GITEX_PAGES,
 }
 
 /** The details a community's popover opens: its figures for the layer it was opened from. */
-export function communityDetails(id: number, group: string): { title: string; card: EstateCard } | null {
+export function communityDetails(id: number, group: string, filters: GitexFilters): { title: string; card: EstateCard } | null {
   const figures = communityFigures(id)
   if (!figures) return null
   const { community } = figures
+  if (group === LAYER_GROUP.purchase || group === LAYER_GROUP.rental) {
+    const prices = communityPrices(id, filters.year)
+    const versus = (index: number) => `${index >= 1 ? '+' : '−'}${Math.abs((index - 1) * 100).toFixed(1)}`
+    return {
+      title: group === LAYER_GROUP.rental ? 'Rental map' : 'Purchase map',
+      card: {
+        id: `${group}-${id}`,
+        kind: 'kpis',
+        boxed: true,
+        title: `Housing Costs Summary${filters.year === null ? '' : ` ${filters.year}`}`,
+        tiles: [
+          { label: 'Median Sale Price / SqFt', value: fmt(prices?.sale ?? 0), unit: 'AED' },
+          { label: `${prices?.latestLabel ?? 'Latest'} Sale Price`, value: fmt(prices?.latest ?? 0), unit: 'AED' },
+          { label: 'Median Rent / SqFt', value: fmt(prices?.rent ?? 0), unit: 'AED' },
+          { label: 'Sale Price vs Dubai', value: versus(prices?.saleIndex ?? 1), unit: '%' },
+          { label: 'Rent vs Dubai', value: versus(prices?.rentIndex ?? 1), unit: '%' },
+          { label: 'Sale Price Rank', value: prices ? `${prices.rank} of ${prices.of}` : '–' },
+        ],
+      },
+    }
+  }
   if (group === LAYER_GROUP.access) {
     const access = communityAccessFigures(id)
     return {

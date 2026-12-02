@@ -11,7 +11,9 @@ import { Info, X } from '@phosphor-icons/react'
 import { MapControls } from '../InteractiveMap'
 import type { StoryMapView } from '../story/StoryMap'
 import {
+  ALT_LAYER,
   GITEX_MAP_STYLE,
+  PROJECTS_LAYER,
   communityAt,
   drawGitexScene,
   fadeGitexScene,
@@ -282,7 +284,8 @@ export function GitexMap({
       if (hit.id !== hovered) {
         const feature = data.communities.features.find((item) => item.properties.id === hit.id)
         const { scene: drawn } = drawnRef.current
-        const readout = drawn.readouts[hit.id]
+        const metric = hit.layer === ALT_LAYER && drawn.alt ? drawn.alt : { ...drawn.metric, readouts: drawn.readouts }
+        const readout = metric.readouts[hit.id]
         tip.replaceChildren()
         const name = document.createElement('p')
         name.className = styles.tipTitle
@@ -295,7 +298,7 @@ export function GitexMap({
           const row = document.createElement('p')
           row.className = styles.tipRow
           const label = document.createElement('span')
-          label.textContent = drawn.metric.title
+          label.textContent = metric.title
           const value = document.createElement('b')
           value.textContent = readout
           row.append(label, value)
@@ -319,13 +322,13 @@ export function GitexMap({
       }
       const feature = data.communities.features.find((item) => item.properties.id === hit.id)
       const { scene: drawn } = drawnRef.current
-      const projects = hit.layer === 'gitex-projects' && drawn.projects
+      const layer = (hit.layer === PROJECTS_LAYER && drawn.projects) || (hit.layer === ALT_LAYER && drawn.alt) || drawn.metric
       const next: Popover = {
         id: hit.id,
         name: feature?.properties.name ?? '',
         lngLat: [event.lngLat.lng, event.lngLat.lat],
-        title: projects ? drawn.projects!.title : drawn.metric.title,
-        group: projects ? drawn.projects!.group : drawn.metric.group,
+        title: layer.title,
+        group: layer.group,
       }
       setCommunityState(map, hit.id, 'selected', true)
       popoverStateRef.current = next
