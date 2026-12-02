@@ -440,13 +440,38 @@ function Stacked({ card }: { card: CardOf<'stacked'> }) {
   )
 }
 
+const DONUT_GAP = 2
+/** The shortest arc a slice above zero is drawn with, so the smallest shares still show. */
+const DONUT_MIN_ARC = 4
+
+/**
+ * Each slice's drawn arc on a circle of `circumference`, a gap after each: its share of the room left by the
+ * gaps, but no shorter than the minimum, which the larger slices give up in proportion.
+ */
+function donutArcs(values: number[], circumference: number) {
+  const shown = values.filter((value) => value > 0)
+  const room = circumference - DONUT_GAP * (shown.length > 1 ? shown.length : 0)
+  const total = shown.reduce((sum, value) => sum + value, 0)
+  if (!total) return values.map(() => 0)
+  const raw = values.map((value) => (value / total) * room)
+  const small = raw.map((arc, i) => values[i] > 0 && arc < DONUT_MIN_ARC)
+  const smallRoom = DONUT_MIN_ARC * small.filter(Boolean).length
+  const largeRaw = raw.reduce((sum, arc, i) => (small[i] ? sum : sum + arc), 0)
+  const scale = largeRaw ? (room - smallRoom) / largeRaw : 0
+  return raw.map((arc, i) => (values[i] <= 0 ? 0 : small[i] ? DONUT_MIN_ARC : arc * scale))
+}
+
 function Donut({ card }: { card: CardOf<'donut'> }) {
   const tone = toneOf(card)
   const total = card.slices.reduce((sum, slice) => sum + slice.value, 0) || 1
   const r = card.pie ? 30 : 50
   const c = 2 * Math.PI * r
-  const lengths = card.slices.map((slice) => (slice.value / total) * c)
-  const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, length) => sum + length, 0))
+  const lengths = donutArcs(
+    card.slices.map((slice) => slice.value),
+    c,
+  )
+  const gap = card.slices.filter((slice) => slice.value > 0).length > 1 ? DONUT_GAP : 0
+  const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, length) => sum + (length ? length + gap : 0), 0))
   const colorAt = (i: number) => card.slices[i].color ?? category(i, tone)
   const share = (value: number) => `${((value / total) * 100).toFixed(card.digits ?? 1)}%`
   return (
@@ -462,7 +487,7 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               fill="none"
               stroke={colorAt(i)}
               strokeWidth={card.pie ? 60 : card.stacked ? 9 : 12}
-              strokeDasharray={`${Math.max(0, lengths[i] - 2)} ${c}`}
+              strokeDasharray={`${lengths[i]} ${c}`}
               strokeDashoffset={-offsets[i]}
               transform="rotate(-90 60 60)"
             />
