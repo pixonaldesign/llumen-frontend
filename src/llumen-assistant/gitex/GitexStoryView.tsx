@@ -109,7 +109,7 @@ import {
   type SidebarColumns,
 } from './gitexStoryLayout'
 import { MapClip, type ClipRect } from './MapClip'
-import { packGrid } from './gridPack'
+import { packGrid, type GridItem } from './gridPack'
 import css from './GitexStory.module.css'
 
 type Props = {
@@ -245,11 +245,37 @@ function boundsOf(ids: readonly number[]): [number, number, number, number] | nu
   ]
 }
 
-/** Cells a card covers on the Grid layout: KPI cells one, the rest two wide; the summary as tall as its text. */
-function gridSpan(card: EstateCard, columns: number, summaryRows = 2) {
+/** A card's header (padding and title) and a headline figure under it, in px, as the Grid layout's cards set them. */
+const CARD_HEAD = 53
+const CARD_KPI = 44
+/** Room a vertical bar chart needs under its header. */
+const VBARS_PLOT = 120
+
+/**
+ * Cells a card covers on the Grid layout, as its content needs them at this cell size: KPI cells one, the rest
+ * two wide, the summary as tall as its text. Only cards that gain from room may grow into spare cells: the
+ * summary (blank under its text), long lists and charts down, horizontal bars across. A KPI cell widens only as
+ * a last resort, the wordiest first.
+ */
+function gridItem(card: EstateCard, columns: number, cell: number, summaryRows = 2): Omit<GridItem, 'id'> {
   const cols = Math.min(card.gridCols ?? (card.span === 'cell' || (card.kind === 'cell' && !card.span) ? 1 : 2), columns)
-  const rows = card.kind === 'summary' ? summaryRows : card.height === 2 ? 2 : 1
-  return { cols, rows }
+  const designed = card.height === 2 ? 2 : 1
+  const wide = Math.min(columns, cols + 2)
+  const rowsFor = (px: number) => Math.max(1, Math.ceil((px + GRID_CELL_GAP) / (cell + GRID_CELL_GAP)))
+  const kpi = card.kpi ? CARD_KPI : 0
+  if (card.kind === 'summary') return { cols, rows: summaryRows, maxRows: Infinity, growCost: 0.25 }
+  if (card.kind === 'cell') return { cols, rows: 1, lastCols: Math.max(cols, 2), lastCost: card.title.length > 40 ? 6 : 8 }
+  if (card.kind === 'hbars' && card.scroll) return { cols, rows: 2, maxRows: Infinity }
+  if (card.kind === 'hbars') return { cols, rows: rowsFor(CARD_HEAD + kpi + card.bars.length * (card.stacked ? 40 : 26) - 10), maxCols: wide }
+  if (card.kind === 'split') return { cols, rows: 1, maxCols: wide }
+  if (card.kind === 'stacked' && card.horizontal) return { cols, rows: rowsFor(CARD_HEAD + 28 + card.groups.length * 34), maxCols: wide }
+  if (card.kind === 'vbars') {
+    const rows = rowsFor(CARD_HEAD + kpi + VBARS_PLOT)
+    return { cols, rows, maxRows: Math.max(3, rows) }
+  }
+  if (card.kind === 'line') return { cols, rows: designed, maxCols: columns, maxRows: Math.max(2, designed) }
+  if (card.kind === 'donut' && designed === 2) return { cols, rows: 2, maxRows: 3 }
+  return { cols, rows: designed }
 }
 
 /** An icon in a card's hover toolbar, named by a tooltip on hover and focus. */
@@ -748,19 +774,19 @@ export function GitexStoryView({
     () =>
       grid && !board
         ? packGrid({
-            items: cards.map((card) => ({ id: card.id, ...gridSpan(card, gridColumns, summaryRows), fixed: card.kind === 'summary' })),
+            items: cards.map((card) => ({ id: card.id, ...gridItem(card, gridColumns, gridCell, summaryRows) })),
             columns: gridColumns,
             fitRows: gridRowsFit,
-            map: { col: Math.floor((gridColumns - mapColumns) / 2), cols: mapColumns, minRows: Math.max(2, gridRowsFit - 1) },
+            map: { cols: mapColumns, minRows: Math.max(2, gridRowsFit - 1) },
           })
         : null,
-    [grid, board, cards, gridColumns, gridRowsFit, mapColumns, summaryRows],
+    [grid, board, cards, gridColumns, gridCell, gridRowsFit, mapColumns, summaryRows],
   )
   const mapPlace = gridPack?.map
   const gridCellsUsed = gridPack
     ? gridColumns * gridPack.rows - gridPack.holes
     : cards.reduce((sum, card) => {
-        const span = gridSpan(card, gridColumns)
+        const span = gridItem(card, gridColumns, gridCell)
         return sum + span.cols * span.rows
       }, 0)
   const gridRows = gridPack
@@ -790,7 +816,7 @@ export function GitexStoryView({
     const observer = new ResizeObserver(measure)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [grid, editing])
+  }, [grid, editing, slide.id])
 
   /* The summary takes one row when its text fits in it. */
   useLayoutEffect(() => {
@@ -1030,7 +1056,7 @@ export function GitexStoryView({
         }
       : null
     const place = gridPack?.places.get(card.id)
-    const span = grid ? gridSpan(card, gridColumns) : null
+    const span = grid ? gridItem(card, gridColumns, gridCell) : null
     const style = (
       place
         ? { gridColumn: `${place.col + 1} / span ${place.cols}`, gridRow: `${place.row + 1} / span ${place.rows}` }
