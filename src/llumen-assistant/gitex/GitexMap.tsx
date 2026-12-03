@@ -1,25 +1,28 @@
 /**
  * The GITEX map: Dubai Municipality's basemap with the communities tinted by the page's metric, land use
  * inside the communities the filters keep, and the development authorities. Hovering a community names
- * it; clicking one opens a popover whose info button asks for its figures. Used by the landing's centre
- * cell and by the story.
+ * it; clicking one opens a popover whose info button asks for its figures. A public asset's pin does the
+ * same with the asset's own details. Used by the landing's centre cell and by the story.
  */
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { Info, X } from '@phosphor-icons/react'
 import { MapControls } from '../InteractiveMap'
 import type { StoryMapView } from '../story/StoryMap'
+import { assetDetails, type AssetDetails } from './gitexAssets'
 import {
   ALT_LAYER,
   GITEX_MAP_STYLE,
   PROJECTS_LAYER,
+  assetPinAt,
   communityAt,
   drawGitexScene,
   fadeGitexScene,
   loadGitexMapData,
   mountGitexLayers,
   setCommunityState,
+  setPinState,
   type DrawnState,
   type GitexMapData,
   type GitexScene,
@@ -49,7 +52,39 @@ export type GitexMapHandle = {
   returnFrom: (from: StoryMapView | undefined, duration: number) => void
 }
 
-type Popover = { id: number; name: string; lngLat: [number, number]; title: string; group: string }
+type Popover =
+  | { kind: 'community'; id: number; name: string; lngLat: [number, number]; title: string; group: string }
+  | { kind: 'asset'; id: number; details: AssetDetails; lngLat: [number, number] }
+
+/** A popover's place drops out of the selection, community or pin. */
+function unselect(map: mapboxgl.Map | null, open: Popover | null) {
+  if (!map || !open) return
+  if (open.kind === 'community') setCommunityState(map, open.id, 'selected', false)
+  else setPinState(map, open.id, 'selected', false)
+}
+
+const Dot = ({ color }: { color: string }) => <i className={styles.dot} style={{ background: color }} aria-hidden />
+
+function assetFacts(details: AssetDetails): [string, ReactNode][] {
+  const late = (text: string) => (text.startsWith('Overdue') ? <span className={styles.late}>{text}</span> : text)
+  return [
+    ['Community', details.community],
+    ['Installed', details.installed],
+    ['Age', `${details.age} (${details.ageBand})`],
+    [
+      'Condition',
+      <>
+        <Dot color={details.condition.color} />
+        {details.condition.label}
+      </>,
+    ],
+    ['Maintenance', details.maintenance],
+    ['Remaining useful life', late(details.remaining)],
+    ['Last inspection', details.lastInspection],
+    ['Next maintenance', late(details.nextMaintenance)],
+    ['Replacement value', details.value],
+  ]
+}
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -202,8 +237,7 @@ export function GitexMap({
   }
 
   const closePopover = () => {
-    const open = popoverStateRef.current
-    if (open && mapRef.current) setCommunityState(mapRef.current, open.id, 'selected', false)
+    unselect(mapRef.current, popoverStateRef.current)
     popoverStateRef.current = null
     setPopover(null)
   }
@@ -272,14 +306,67 @@ export function GitexMap({
       setCommunityState(map, id, 'hover', true)
       hovered = id
     }
+    let hoveredPin: number | null = null
+    const hoverPin = (id: number | null) => {
+      if (id === hoveredPin) return
+      setPinState(map, hoveredPin, 'hover', false)
+      setPinState(map, id, 'hover', true)
+      hoveredPin = id
+    }
     const hideTip = () => {
       tip.hidden = true
       hover(null)
+      hoverPin(null)
       map.getCanvas().style.cursor = ''
+    }
+    const tipLine = (className: string, text: string) => {
+      const line = document.createElement('p')
+      line.className = className
+      line.textContent = text
+      return line
+    }
+    const tipRow = (label: string, text: string, color?: string) => {
+      const row = document.createElement('p')
+      row.className = styles.tipRow
+      const name = document.createElement('span')
+      name.textContent = label
+      const value = document.createElement('b')
+      if (color) {
+        const dot = document.createElement('i')
+        dot.className = styles.dot
+        dot.style.background = color
+        value.append(dot)
+      }
+      value.append(text)
+      row.append(name, value)
+      return row
+    }
+    const showTip = (event: mapboxgl.MapMouseEvent) => {
+      tip.hidden = false
+      tip.style.transform = `translate(${event.point.x}px, ${event.point.y}px) translate(-50%, calc(-100% - 14px))`
+      map.getCanvas().style.cursor = 'pointer'
     }
     const onMove = (event: mapboxgl.MapMouseEvent) => {
       const data = dataRef.current
-      const hit = data && drawnRef.current.fade > 0.5 ? communityAt(map, event.point) : null
+      const live = Boolean(data) && drawnRef.current.fade > 0.5
+      const pin = live ? assetPinAt(map, event.point) : null
+      if (pin) {
+        hover(null)
+        if (pin.id !== hoveredPin) {
+          const details = assetDetails(pin)
+          tip.replaceChildren(
+            tipLine(styles.tipTitle, details.name),
+            tipLine(styles.tipMeta, `${details.code} · ${details.community}`),
+            tipRow('Age', details.age),
+            tipRow('Condition', details.condition.label, details.condition.color),
+            tipRow('Remaining life', details.remaining),
+          )
+          hoverPin(pin.id)
+        }
+        return showTip(event)
+      }
+      hoverPin(null)
+      const hit = live ? communityAt(map, event.point) : null
       if (!hit || !data) return hideTip()
       if (hit.id !== hovered) {
         const feature = data.communities.features.find((item) => item.properties.id === hit.id)
@@ -294,27 +381,25 @@ export function GitexMap({
         kind.className = styles.tipMeta
         kind.textContent = `${feature?.properties.type ?? ''} community`
         tip.append(name, kind)
-        if (readout) {
-          const row = document.createElement('p')
-          row.className = styles.tipRow
-          const label = document.createElement('span')
-          label.textContent = metric.title
-          const value = document.createElement('b')
-          value.textContent = readout
-          row.append(label, value)
-          tip.append(row)
-        }
+        if (readout) tip.append(tipRow(metric.title, readout))
         hover(hit.id)
       }
-      tip.hidden = false
-      tip.style.transform = `translate(${event.point.x}px, ${event.point.y}px) translate(-50%, calc(-100% - 14px))`
-      map.getCanvas().style.cursor = 'pointer'
+      showTip(event)
     }
     const onClick = (event: mapboxgl.MapMouseEvent) => {
       const data = dataRef.current
-      const hit = data && drawnRef.current.fade > 0.5 ? communityAt(map, event.point) : null
-      const open = popoverStateRef.current
-      if (open) setCommunityState(map, open.id, 'selected', false)
+      const live = Boolean(data) && drawnRef.current.fade > 0.5
+      const pin = live ? assetPinAt(map, event.point) : null
+      const hit = live && !pin ? communityAt(map, event.point) : null
+      unselect(map, popoverStateRef.current)
+      if (pin) {
+        const next: Popover = { kind: 'asset', id: pin.id, details: assetDetails(pin), lngLat: [event.lngLat.lng, event.lngLat.lat] }
+        setPinState(map, pin.id, 'selected', true)
+        popoverStateRef.current = next
+        setPopover(next)
+        tip.hidden = true
+        return
+      }
       if (!hit || !data) {
         popoverStateRef.current = null
         setPopover(null)
@@ -324,6 +409,7 @@ export function GitexMap({
       const { scene: drawn } = drawnRef.current
       const layer = (hit.layer === PROJECTS_LAYER && drawn.projects) || (hit.layer === ALT_LAYER && drawn.alt) || drawn.metric
       const next: Popover = {
+        kind: 'community',
         id: hit.id,
         name: feature?.properties.name ?? '',
         lngLat: [event.lngLat.lng, event.lngLat.lat],
@@ -428,7 +514,31 @@ export function GitexMap({
   return (
     <>
       <div ref={elRef} className={[styles.mapFill, className].filter(Boolean).join(' ')} />
-      {popover ? (
+      {popover?.kind === 'asset' ? (
+        <div
+          ref={popoverRef}
+          className={`${styles.popover} ${styles.assetPopover}`}
+          role="dialog"
+          aria-label={`${popover.details.name}, ${popover.details.code}`}
+        >
+          <div className={styles.popoverHead}>
+            <span className={styles.popoverTitle}>{popover.details.category}</span>
+            <button type="button" className={styles.popoverButton} aria-label="Close" onClick={closePopover}>
+              <X size={14} />
+            </button>
+          </div>
+          <span className={styles.popoverLabel}>{popover.details.code}</span>
+          <b className={styles.popoverName}>{popover.details.name}</b>
+          <dl className={styles.facts}>
+            {assetFacts(popover.details).map(([label, value]) => (
+              <div key={label} className={styles.fact}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ) : popover ? (
         <div ref={popoverRef} className={styles.popover} role="dialog" aria-label={`${popover.name}, ${popover.title}`}>
           <div className={styles.popoverHead}>
             <span className={styles.popoverTitle}>{popover.title}</span>

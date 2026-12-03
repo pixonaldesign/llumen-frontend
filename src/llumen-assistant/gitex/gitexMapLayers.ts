@@ -13,7 +13,7 @@
  */
 import type { ExpressionSpecification, FilterSpecification, GeoJSONSource, Map as MapboxMap, PointLike } from 'mapbox-gl'
 import { PALETTE } from '../realEstate/estateTypes'
-import { PIN_TIERS, assetPins } from './gitexAssets'
+import { PIN_TIERS, assetPins, type PinProps } from './gitexAssets'
 import { FACILITY_CATEGORIES, facilityFootprints } from './gitexFacilities'
 import { servicePoints } from './gitexAccess'
 import { LAND_MASK_FILE, decodeLandMask, type LandMask } from './gitexGeo'
@@ -389,10 +389,20 @@ function addTierLayers(map: MapboxMap, source: string, ids: string[], color: Exp
   })
 }
 
+/** A hovered or picked pin. */
+const PIN_LIT = '#ffffff'
+/** How far from the pointer a pin still counts as under it, in px: pins are only a few pixels across. */
+const PIN_REACH = 4
+
 /** The asset pins, put on the first scene that draws them so pages without them never build the data. */
 function mountPins(map: MapboxMap, data: GitexMapData) {
-  map.addSource(PINS_SOURCE, { type: 'geojson', data: assetPins(data.communities, data.land) })
-  const color = ['match', ['get', 'a'], ...AGE_COLORS.flatMap((value, band) => [band, value]), AGE_COLORS[0]] as ExpressionSpecification
+  map.addSource(PINS_SOURCE, { type: 'geojson', data: assetPins(data.communities, data.land), promoteId: 'id' })
+  const color = [
+    'case',
+    ['any', ['boolean', ['feature-state', 'hover'], false], ['boolean', ['feature-state', 'selected'], false]],
+    PIN_LIT,
+    ['match', ['get', 'a'], ...AGE_COLORS.flatMap((value, band) => [band, value]), AGE_COLORS[0]],
+  ] as ExpressionSpecification
   addTierLayers(map, PINS_SOURCE, PIN_LAYERS, color, ['get', 'base'])
 }
 
@@ -652,6 +662,26 @@ export function communityAt(map: MapboxMap, point: PointLike): { id: number; lay
     if (map.getFeatureState({ source: SOURCE, id })?.on) return { id, layer: feature.layer?.id ?? CHORO_LAYER }
   }
   return null
+}
+
+/** The shown asset pin nearest the top under a point. */
+export function assetPinAt(map: MapboxMap, point: { x: number; y: number }): PinProps | null {
+  if (!map.getSource(PINS_SOURCE)) return null
+  const layers = PIN_LAYERS.filter(
+    (layer) => map.getLayoutProperty(layer, 'visibility') !== 'none' && Number(map.getPaintProperty(layer, 'fill-extrusion-opacity')) > 0.5,
+  )
+  if (!layers.length) return null
+  const box: [PointLike, PointLike] = [
+    [point.x - PIN_REACH, point.y - PIN_REACH],
+    [point.x + PIN_REACH, point.y + PIN_REACH],
+  ]
+  const feature = map.queryRenderedFeatures(box, { layers })[0]
+  return feature ? (feature.properties as PinProps) : null
+}
+
+export function setPinState(map: MapboxMap, id: number | null, key: 'hover' | 'selected', value: boolean) {
+  if (id === null || !map.getSource(PINS_SOURCE)) return
+  map.setFeatureState({ source: PINS_SOURCE, id }, { [key]: value })
 }
 
 export function setCommunityState(map: MapboxMap, id: number | null, key: 'hover' | 'selected', value: boolean) {

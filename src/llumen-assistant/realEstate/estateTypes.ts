@@ -123,6 +123,8 @@ export type EstateCard = CardBase &
         bars: { label: string; value: number; display: string; color?: string; dim?: boolean }[]
         /** Each label on its own line above its bar, for names too long to share the row. */
         stacked?: boolean
+        /** Every bar is listed from the top and the rows scroll inside the card's fixed size. */
+        scroll?: boolean
       }
     | {
         kind: 'split'

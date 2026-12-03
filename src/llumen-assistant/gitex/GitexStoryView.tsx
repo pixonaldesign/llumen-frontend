@@ -12,6 +12,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
@@ -221,6 +223,21 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
     return many(MAINTENANCE_STATUSES.filter((status) => filters.maintenance.includes(status.id)).map((status) => status.label), 'Statuses')
   if (id === 'year') return filters.year === null ? PICKER_NAME[id] : String(filters.year)
   return filters.community === null ? 'Dubai' : (COMMUNITY_BY_ID.get(filters.community)?.name ?? 'Dubai')
+}
+
+/** The box around some communities: west, south, east, north. */
+function boundsOf(ids: readonly number[]): [number, number, number, number] | null {
+  const boxes = ids.flatMap((id) => {
+    const bounds = COMMUNITY_BY_ID.get(id)?.bounds
+    return bounds ? [bounds] : []
+  })
+  if (!boxes.length) return null
+  return [
+    Math.min(...boxes.map((box) => box[0])),
+    Math.min(...boxes.map((box) => box[1])),
+    Math.max(...boxes.map((box) => box[2])),
+    Math.max(...boxes.map((box) => box[3])),
+  ]
 }
 
 /** Cells a card covers on the Grid layout: KPI cells one, the rest two wide; the summary as tall as its text. */
@@ -629,9 +646,12 @@ export function GitexStoryView({
    * carry over, except a community the last page set for itself, which goes back to the default.
    */
   const [openedPage, setOpenedPage] = useState(page.id)
+  /** The card whose communities the map shows on their own, until it is clicked again or the page changes. */
+  const [focusCard, setFocusCard] = useState<string | null>(null)
   if (openedPage !== page.id) {
     const leftPinned = pageOf[openedPage]?.community !== undefined
     setOpenedPage(page.id)
+    setFocusCard(null)
     setPicks((current) => ({
       ...current,
       types: page.types,
@@ -652,6 +672,13 @@ export function GitexStoryView({
   /** Every page as the picks show it, so cards added from one page answer them on another. */
   const views = useMemo(() => Object.fromEntries(story.pages.map((source) => [source.id, source.view(picks)])), [story, picks])
   const pageView = views[page.id]
+  const focusIds = focusCard ? pageView.focus?.[focusCard] : undefined
+  const mapScene = useMemo(() => {
+    if (!focusIds) return pageView.scene
+    const keep = new Set(focusIds)
+    return { ...pageView.scene, communities: pageView.scene.communities.filter((id) => keep.has(id)) }
+  }, [focusIds, pageView.scene])
+  const mapFit = useMemo(() => (focusIds?.length ? boundsOf(focusIds) : pageView.fit), [focusIds, pageView.fit])
   const cards = useMemo(() => {
     const extra = (added ?? []).flatMap((key) => {
       const [pageId, cardId] = key.split(':')
@@ -975,6 +1002,25 @@ export function GitexStoryView({
   const insightCard = (card: EstateCard) => {
     const summary = card.kind === 'summary'
     const menuOpen = cardMenu?.card.id === card.id
+    const focusable = !editing && Boolean(pageView.focus?.[card.id])
+    const focused = focusable && focusCard === card.id
+    const toggleFocus = () => setFocusCard(focused ? null : card.id)
+    const focusProps = focusable
+      ? {
+          role: 'button',
+          tabIndex: 0,
+          'aria-pressed': focused,
+          title: focused ? 'Show every community on the map' : 'Show these communities on the map',
+          onClick: (event: ReactMouseEvent<HTMLElement>) => {
+            if (!(event.target as HTMLElement).closest('button')) toggleFocus()
+          },
+          onKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => {
+            if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return
+            event.preventDefault()
+            toggleFocus()
+          },
+        }
+      : null
     const place = gridPack?.places.get(card.id)
     const span = grid ? gridSpan(card, gridColumns) : null
     const style = (
@@ -987,9 +1033,17 @@ export function GitexStoryView({
     return (
       <section
         key={card.id}
-        className={[summary ? `${css.floatingSummary} ${cardCss.full}` : cardClass(card), styles.insightCard].join(' ')}
+        className={[
+          summary ? `${css.floatingSummary} ${cardCss.full}` : cardClass(card),
+          styles.insightCard,
+          focusable ? css.focusable : '',
+          focused ? css.focused : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={style}
         aria-label={summary ? card.title : undefined}
+        {...focusProps}
       >
         {summary ? (
           <StorySummaryText
@@ -1530,8 +1584,8 @@ export function GitexStoryView({
         <MapClip rect={clip} duration={0}>
           <GitexMap
             camera={page.camera}
-            fit={pageView.fit}
-            scene={pageView.scene}
+            fit={mapFit}
+            scene={mapScene}
             hidden={mapHiddenGroups}
             opacities={layerOpacity}
             padding={padding}

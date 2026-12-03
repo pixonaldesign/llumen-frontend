@@ -320,6 +320,39 @@ aside.grid > .section {
   justify-content: space-evenly;
 }
 
+/*
+ * A long list scrolls from the top, running to the card's right and bottom edges so the thumb sits on the
+ * border; the rows keep the card's inset instead.
+ */
+.rowsScroll {
+  justify-content: flex-start;
+  margin: 0 -12px -12px 0;
+  padding-bottom: 12px;
+  overflow-y: auto;
+  overflow-y: overlay;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.rowsScroll > * {
+  flex-shrink: 0;
+  padding-inline-end: 12px;
+}
+
+.rowsScroll::-webkit-scrollbar {
+  width: var(--lc-scrollbar-size, 4px);
+}
+
+.rowsScroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rowsScroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
 .hbarStacked {
   grid-template-columns: minmax(0, 1fr) auto;
   row-gap: 2px;

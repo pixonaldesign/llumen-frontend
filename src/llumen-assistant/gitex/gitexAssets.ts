@@ -9,6 +9,7 @@ import { pointsIn, rectangle, type LandMask } from './gitexGeo'
 import type { CommunityCollection } from './gitexMapLayers'
 import {
   ASSET_CATEGORIES,
+  COMMUNITY_BY_ID,
   COMMUNITY_TYPES,
   MAINTENANCE_STATUSES,
   between,
@@ -260,8 +261,14 @@ export const PIN_TIERS = [
   { half: 18, minzoom: 14.5 },
 ] as const
 
-/** A pin part: its community, category, status (-1 out of service), age band, tier and extrusion. */
-export type PinProps = { c: number; k: number; s: number; a: number; t: number; base: number; top: number }
+/**
+ * A pin part: its community, its number there, category, status (-1 out of service), age band, tier and
+ * extrusion. `id` names the pin, and is shared by its stem and head on every tier.
+ */
+export type PinProps = { id: number; c: number; n: number; k: number; s: number; a: number; t: number; base: number; top: number }
+
+/** Pins a community can number before `id` would run into the next community's. */
+const PINS_PER_COMMUNITY = 10_000
 
 const pick = (shares: readonly number[], roll: number) => {
   let at = 0
@@ -295,7 +302,9 @@ export function assetPins(collection: CommunityCollection, land: LandMask | null
       if (!at) break
       const [lng, lat] = at
       const props = {
+        id: id * PINS_PER_COMMUNITY + n,
         c: id,
+        n,
         k: pick(assets.category, random()),
         s: random() < serviceRate ? pick(assets.status, random()) : -1,
         a: pick(assets.age, random()),
@@ -312,4 +321,100 @@ export function assetPins(collection: CommunityCollection, land: LandMask | null
   const pins: GeoJSON.FeatureCollection<GeoJSON.Polygon, PinProps> = { type: 'FeatureCollection', features }
   pinCache = { from: collection, pins }
   return pins
+}
+
+/* —— One asset's details, for its map tooltip and popover —— */
+
+type CategoryProfile = { code: string; names: readonly string[]; life: number; value: number }
+
+/** What each category's assets are, their asset-code prefix, design life in years and replacement value in AED. */
+const CATEGORY_PROFILE: Record<AssetCategoryId, CategoryProfile> = {
+  drainage: { code: 'DR', names: ['Stormwater Manhole', 'Drainage Culvert', 'Stormwater Pump'], life: 50, value: 65_000 },
+  general: { code: 'GN', names: ['Public Signage Panel', 'Bus Shelter', 'Boundary Fence'], life: 15, value: 12_000 },
+  heritage: { code: 'HR', names: ['Heritage Wind Tower', 'Restored Coral-Stone House'], life: 100, value: 2_500_000 },
+  market: { code: 'MK', names: ['Market Hall Canopy', 'Retail Kiosk'], life: 30, value: 450_000 },
+  nursery: { code: 'NR', names: ['Nursery Building', 'Nursery Play Yard'], life: 40, value: 3_200_000 },
+  park: { code: 'PK', names: ['Park Shade Structure', 'Irrigation Controller', 'Park Pathway Lighting'], life: 20, value: 40_000 },
+  publicHealth: { code: 'PH', names: ['Public Toilet Block', 'Pest Control Station'], life: 25, value: 180_000 },
+  recreational: { code: 'RC', names: ["Children's Playground", 'Outdoor Fitness Station', 'Shade Pavilion'], life: 15, value: 85_000 },
+  roads: { code: 'RD', names: ['Asphalt Road Segment', 'Pedestrian Footbridge', 'Interlock Footpath'], life: 30, value: 1_200_000 },
+  sewerage: { code: 'SW', names: ['Sewer Manhole', 'Sewage Lift Station', 'Sewer Main Segment'], life: 50, value: 140_000 },
+  sports: { code: 'SP', names: ['Multi-Sport Court', 'Running Track Segment'], life: 20, value: 320_000 },
+  streetLighting: { code: 'SL', names: ['LED Street Light Pole', 'High-Mast Light Tower'], life: 25, value: 9_000 },
+  waste: { code: 'WM', names: ['Underground Waste Container', 'Recycling Station'], life: 12, value: 28_000 },
+}
+
+/** Each age band's span in years; the last runs on to 45. */
+const AGE_SPANS: readonly [number, number][] = [
+  [0, 5],
+  [5, 10],
+  [10, 20],
+  [20, 30],
+  [30, 45],
+]
+
+/** Conditions by maintenance status, then out of service: label, maintenance it calls for, colour, months between visits. */
+const CONDITIONS: Record<MaintenanceId | 'out', { label: string; maintenance: string; color: string; every: number }> = {
+  excellent: { label: 'Excellent', maintenance: 'Routine', color: '#3FB68B', every: 24 },
+  good: { label: 'Good', maintenance: 'Low', color: '#8BD17C', every: 12 },
+  average: { label: 'Average', maintenance: 'Medium', color: '#F2BA0F', every: 6 },
+  poor: { label: 'Poor', maintenance: 'High', color: '#E8547A', every: 1 },
+  out: { label: 'Out of service', maintenance: 'Awaiting renewal', color: '#8A8F98', every: 0 },
+}
+
+/** The demo's today, so dates hold from load to load. */
+const AS_OF = Date.UTC(2026, 11, 1)
+const MONTH_MS = 30.44 * 86_400_000
+
+const dateLabel = (ms: number) =>
+  new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+const years = (value: number) => `${value} ${value === 1 ? 'year' : 'years'}`
+const aed = (value: number) =>
+  value >= 1_000_000 ? `AED ${(value / 1_000_000).toFixed(1)}M` : `AED ${(Math.round(value / 100) * 100).toLocaleString('en-US')}`
+
+export type AssetDetails = {
+  code: string
+  name: string
+  category: string
+  community: string
+  installed: string
+  age: string
+  ageBand: string
+  condition: { label: string; color: string }
+  maintenance: string
+  remaining: string
+  overdue: boolean
+  lastInspection: string
+  nextMaintenance: string
+  value: string
+}
+
+/** One pin's asset, made up for the demo from its pin: seeded from the pin, so it holds from load to load. */
+export function assetDetails(pin: Pick<PinProps, 'id' | 'c' | 'n' | 'k' | 's' | 'a'>): AssetDetails {
+  const random = seeded(pin.id * 31 + 5)
+  const category = ASSET_CATEGORIES[pin.k] ?? ASSET_CATEGORIES[0]
+  const profile = CATEGORY_PROFILE[category.id]
+  const [low, high] = AGE_SPANS[pin.a] ?? AGE_SPANS[0]
+  const age = Math.min(high - 1, Math.floor(between(random, low, high)))
+  const installedMs = AS_OF - (age + random()) * 12 * MONTH_MS
+  const condition = CONDITIONS[pin.s >= 0 ? MAINTENANCE_STATUSES[pin.s].id : 'out']
+  const left = profile.life - age
+  const lastMs = AS_OF - Math.round(between(random, 0.5, condition.every ? Math.min(condition.every * 1.4, 14) : 9)) * MONTH_MS
+  const nextMs = condition.every ? lastMs + condition.every * MONTH_MS : 0
+  return {
+    code: `${profile.code}-${pin.c}-${String(pin.n + 1).padStart(4, '0')}`,
+    name: profile.names[Math.floor(random() * profile.names.length)],
+    category: category.label,
+    community: COMMUNITY_BY_ID.get(pin.c)?.name ?? '',
+    installed: dateLabel(installedMs),
+    age: years(age),
+    ageBand: AGE_BANDS[pin.a]?.label ?? '',
+    condition: { label: condition.label, color: condition.color },
+    maintenance: condition.maintenance,
+    remaining: left > 0 ? years(left) : `Overdue by ${years(-left || 1)}`,
+    overdue: left <= 0,
+    lastInspection: dateLabel(lastMs),
+    nextMaintenance: !nextMs ? 'Renewal pending' : nextMs < AS_OF ? `Overdue since ${dateLabel(nextMs)}` : dateLabel(nextMs),
+    value: aed(profile.value * between(random, 0.7, 1.4)),
+  }
 }

@@ -46,6 +46,20 @@
   pointer-events: none;
 }
 
+/* A card that shows its communities on the map when clicked, and the one showing them. */
+.focusable {
+  cursor: pointer;
+}
+
+.focusable:focus-visible {
+  outline: 2px solid #70aeff;
+  outline-offset: 2px;
+}
+
+aside > .focused.focused {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.64);
+}
+
 /* The map's window is read from this cell, so it stays put while the cards around it slide in. */
 .root[data-entrance] .dashboard > .mapCell.mapCell {
   animation: none;

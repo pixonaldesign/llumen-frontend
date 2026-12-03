@@ -126,7 +126,7 @@ export const GITEX_LANDING_ASSETS: GitexLandingAssets = {
       visualTypeId: 'bar-chart',
       size: 'medium',
       category: 'Development',
-      title: 'Community by Built Units %',
+      title: 'Community by Built Parcels %',
       accent: '#70aeff',
       unit: '%',
       bars: totals.builtShare.slice(0, TOP_BUILT).map(({ community, pct }) => ({

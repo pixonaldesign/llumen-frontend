@@ -322,7 +322,16 @@ function HBars({ card }: { card: CardOf<'hbars'> }) {
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
-      <div className={[css.rows, card.stacked && css.rowsStacked, card.stacked && card.kpi && css.rowsSpread].filter(Boolean).join(' ')}>
+      <div
+        className={[
+          css.rows,
+          card.stacked && css.rowsStacked,
+          card.stacked && card.kpi && !card.scroll && css.rowsSpread,
+          card.scroll && css.rowsScroll,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {card.bars.map((bar) => (
           <div key={bar.label} className={[css.hbar, card.stacked && css.hbarStacked, bar.dim && css.dimmed].filter(Boolean).join(' ')}>
             <span className={css.hbarLabel}>{bar.label}</span>

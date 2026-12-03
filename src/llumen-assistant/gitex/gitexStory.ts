@@ -79,6 +79,8 @@ export type GitexPageView = {
   layers: MapDataLayer[]
   /** The picked community's bounds, which the map frames instead of the page's camera. */
   fit: [number, number, number, number] | null
+  /** Cards that show their communities on the map when clicked: card id to community ids. */
+  focus?: Record<string, number[]>
 }
 
 export type GitexPage = {
@@ -180,19 +182,6 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
     { id: 'population', kind: 'cell', title: 'Population', value: fmt(totals.population), note: communitiesNote(totals.communities.length) },
     { id: 'units', kind: 'cell', title: 'Total Units', value: fmt(totals.totalUnits), note: `${fmt(residentialUnits)} residential` },
     { id: 'density', kind: 'cell', title: 'Population Density', value: fmt(density), note: `per km², over ${fmt(totals.areaKm2)} km²` },
-    totals.labor
-      ? {
-          id: 'labor',
-          kind: 'split',
-          title: 'Labor Population by Gender',
-          total: fmt(totals.labor),
-          unit: 'workers',
-          parts: [
-            { name: 'Male', value: totals.laborMale, display: fmt(totals.laborMale) },
-            { name: 'Female', value: totals.laborFemale, display: fmt(totals.laborFemale) },
-          ],
-        }
-      : note('labor', 'Labor Population by Gender', 'No labor population in the picked buildings.'),
     nationals
       ? {
           id: 'nationality',
@@ -206,15 +195,6 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
           ],
         }
       : note('nationality', 'Population by Nationality', 'No residents in the picked buildings.'),
-    totals.totalUnits
-      ? {
-          id: 'unit-types',
-          kind: 'hbars',
-          title: 'Building Units by Type',
-          height: 2,
-          bars: [...totals.units].sort((a, b) => b.value - a.value).map((unit) => ({ label: unit.label, value: unit.value, display: fmt(unit.value) })),
-        }
-      : note('unit-types', 'Building Units by Type', 'No units in the picked buildings.'),
     totals.population
       ? {
           id: 'gender',
@@ -228,6 +208,28 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
           ],
         }
       : note('gender', 'Population by Gender', 'No residents in the picked buildings.'),
+    totals.labor
+      ? {
+          id: 'labor',
+          kind: 'split',
+          title: 'Labor Population by Gender',
+          total: fmt(totals.labor),
+          unit: 'workers',
+          parts: [
+            { name: 'Male', value: totals.laborMale, display: fmt(totals.laborMale) },
+            { name: 'Female', value: totals.laborFemale, display: fmt(totals.laborFemale) },
+          ],
+        }
+      : note('labor', 'Labor Population by Gender', 'No labor population in the picked buildings.'),
+    totals.totalUnits
+      ? {
+          id: 'unit-types',
+          kind: 'hbars',
+          title: 'Building Units by Type',
+          height: 2,
+          bars: [...totals.units].sort((a, b) => b.value - a.value).map((unit) => ({ label: unit.label, value: unit.value, display: fmt(unit.value) })),
+        }
+      : note('unit-types', 'Building Units by Type', 'No units in the picked buildings.'),
   ])
 }
 
@@ -295,7 +297,7 @@ function pipelineCards(filters: GitexFilters, totals: GitexAggregate): EstateCar
         : [` ${pct(totals.parcels.built, parcels)}% of its parcels are built.`]),
       ' With around ',
       { em: [`${approx(underConstruction + notStarted)} additional units`] },
-      ' in the pipeline, infrastructure must keep pace with housing delivery.',
+      ' in the pipeline, public facilities must keep pace with housing delivery.',
     ],
   }
   return toned([
@@ -319,11 +321,11 @@ function pipelineCards(filters: GitexFilters, totals: GitexAggregate): EstateCar
       ? {
           id: 'built-share',
           kind: 'hbars',
-          title: 'Community by Built Units %',
+          title: 'Community by Built Parcels %',
           height: 2,
           bars: top.map((item) => ({ label: item.community.name, value: item.pct * 100, display: (item.pct * 100).toFixed(2) })),
         }
-      : note('built-share', 'Community by Built Units %', 'No communities in the picked filters.'),
+      : note('built-share', 'Community by Built Parcels %', 'No communities in the picked filters.'),
   ])
 }
 
@@ -456,7 +458,6 @@ function assetView(filters: GitexFilters): GitexPageView {
 /* —— Public Facilities & Green Spaces —— */
 
 const FACILITIES_CAMERA: GitexCamera = { center: [55.4, 25.2], zoom: 10.9, pitch: 48, bearing: -20 }
-const TOP_SERVED = 7
 const FULFILMENT_BARS = 'linear-gradient(90deg, #FFF4DA, #FFC768)'
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 
@@ -501,18 +502,18 @@ function facilityCards(filters: GitexFilters, totals: FacilityAggregate): Estate
             ' This disparity highlights where public facility investments should be prioritized to address service gaps across underserved communities.',
           ],
   }
-  const top = totals.ranked.slice(0, TOP_SERVED)
   const types = [...totals.types].sort((a, b) => b.value - a.value)
   return toned([
     summary,
-    top.length
+    totals.ranked.length
       ? {
           id: 'top-served',
           kind: 'hbars',
           title: 'Top Communities by Service Fulfilment (%)',
           height: 2,
           stacked: true,
-          bars: top.map((row) => ({
+          scroll: true,
+          bars: totals.ranked.map((row) => ({
             label: row.community.name,
             value: row.fulfilment,
             display: fulfilment(row.fulfilment),
@@ -552,8 +553,14 @@ function facilityView(filters: GitexFilters): GitexPageView {
   const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
   const totals = facilityAggregate(scoped)
   const ids = totals.communities.map((community) => community.id)
+  const idsWhere = (keep: (fulfilment: number) => boolean) =>
+    totals.ranked.filter((row) => keep(row.fulfilment)).map((row) => row.community.id)
   return {
     cards: facilityCards(scoped, totals),
+    focus: {
+      below: idsWhere((value) => value < totals.average),
+      full: idsWhere((value) => value >= 100),
+    },
     scene: {
       id: 'facilities',
       communities: ids,

@@ -33,23 +33,27 @@ export const FACILITY_TYPES = [
   'Shops',
 ] as const
 
-/** Facilities by category as the map draws them: colour, and half the usual footprint's long side in metres. */
+/**
+ * Facilities by category as the map draws them: colour, and half the usual footprint's long side in metres.
+ * The colours sit apart around the wheel at mid lightness, so each reads over both the dark map and the light
+ * coverage tint and no two categories are mistaken for each other.
+ */
 export const FACILITY_CATEGORIES = [
-  { label: 'Ambulance Facilities', color: '#669FFF', size: 30 },
-  { label: 'Car Parking Facilities', color: '#BBB5FB', size: 45 },
-  { label: 'Civil Defence Facilities', color: '#1EB4A9', size: 50 },
-  { label: 'Commercial Facilities', color: '#75D981', size: 45 },
-  { label: 'Cultural Facilities', color: '#FFF1D3', size: 50 },
-  { label: 'Education Facilities', color: '#FC8251', size: 70 },
-  { label: 'Entertainment Facilities', color: '#CEC6F9', size: 40 },
-  { label: 'Health Facilities', color: '#F67685', size: 40 },
-  { label: 'Municipality Facilities', color: '#5B4C91', size: 40 },
-  { label: 'Post Facilities', color: '#9FE3D4', size: 20 },
-  { label: 'Religion Facilities', color: '#79ADF9', size: 30 },
-  { label: 'Security Facilities', color: '#8076F1', size: 35 },
-  { label: 'Social Facilities', color: '#22D7C6', size: 40 },
-  { label: 'Sports Facilities', color: '#F2C14E', size: 80 },
-  { label: 'Transportation Facilities', color: '#E8547A', size: 35 },
+  { label: 'Ambulance Facilities', color: '#2FA0FF', size: 30 },
+  { label: 'Car Parking Facilities', color: '#A88BFF', size: 45 },
+  { label: 'Civil Defence Facilities', color: '#0E9C8B', size: 50 },
+  { label: 'Commercial Facilities', color: '#3FB34F', size: 45 },
+  { label: 'Cultural Facilities', color: '#B9824A', size: 50 },
+  { label: 'Education Facilities', color: '#FF7A2F', size: 70 },
+  { label: 'Entertainment Facilities', color: '#D94FE0', size: 40 },
+  { label: 'Health Facilities', color: '#EF3B4F', size: 40 },
+  { label: 'Municipality Facilities', color: '#A6CF3A', size: 40 },
+  { label: 'Post Facilities', color: '#8FE6F5', size: 20 },
+  { label: 'Religion Facilities', color: '#3050E0', size: 30 },
+  { label: 'Security Facilities', color: '#7A2FA8', size: 35 },
+  { label: 'Social Facilities', color: '#3FE0C2', size: 40 },
+  { label: 'Sports Facilities', color: '#F5C518', size: 80 },
+  { label: 'Transportation Facilities', color: '#FF6FAE', size: 35 },
 ] as const
 
 type Totals = { types: number[]; categories: number[] }
