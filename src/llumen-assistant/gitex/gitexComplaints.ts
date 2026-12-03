@@ -1,12 +1,12 @@
 /**
  * The GITEX story's resident endorsement: complaints to DM about each community, and the Voice of Customer
- * across every channel. Al Barsha First, which DM's slide opens on, carries DM's figures from September 2021
- * to November 2026, a busier record than most; every other community's complaints scale with its residents
+ * across every channel. Al Barsha First carries DM's figures from September 2021
+ * to November 2026; every other community's complaints scale with its residents
  * (labourers aside, whose camps DM's complaints rarely come from) and fall away into the outer districts, and spread over the same
  * categories with a seeded lean, so they hold from load to load. The Voice of Customer is Dubai's as a whole.
  */
 import { COMMUNITIES, type Community } from './gitexCommunities'
-import { COMMUNITY_BY_ID, COMMUNITY_STATS, between, seeded, shareOut, type GitexFilters } from './gitexStats'
+import { COMMUNITY_BY_ID, COMMUNITY_STATS, between, communitiesFor, seeded, shareOut, type GitexFilters } from './gitexStats'
 
 export const PINNED_COMMUNITY = 373 // Al Barsha First
 export const COMPLAINT_YEARS = [2021, 2022, 2023, 2024, 2025, 2026] as const
@@ -73,44 +73,28 @@ const kmToCore = ([lng, lat]: [number, number]) =>
   Math.min(...CORES.map(([x, y]) => Math.hypot((lng - x) * Math.cos((lat * Math.PI) / 180), lat - y) * KM_PER_DEGREE))
 const urban = (community: Community) => 0.5 ** (kmToCore(community.center) / HALVING_KM)
 
-/** Al Barsha First's spike: a batch of housing-fee corrections filed on one day in October 2026. */
-const SPIKE_DAY = Math.round((Date.UTC(2026, 9, 14) - FIRST_DAY) / DAY_MS)
-const SPIKE = 140
+/** A slow wander of a few percent around 1, so a daily line stays calm instead of jumping day to day. */
+const driftOf = (seed: number) => {
+  const random = seeded(seed)
+  let drift = 0
+  return DAYS.map(() => (drift = drift * 0.97 + between(random, -0.006, 0.006)) + 1)
+}
 
-/** Al Barsha First's complaints by day: a few a week, rising over the years, and the spike. */
+/** Al Barsha First's complaints by day, on average: a few a week, rising over the years. */
 const DAILY: number[] = (() => {
-  const random = seeded(918_2021)
-  const daily = shareOut(
-    PINNED.total - SPIKE,
-    DAYS.map((_, i) => (0.25 + (1.5 * i) / DAYS.length) * random() ** 2),
-  )
-  daily[SPIKE_DAY] += SPIKE
-  return daily
+  const drift = driftOf(918_2021)
+  const weights = DAYS.map((_, i) => (0.25 + (1.5 * i) / DAYS.length) * drift[i])
+  const total = weights.reduce((acc, value) => acc + value, 0)
+  return weights.map((value) => (value / total) * PINNED.total)
 })()
-/** Days a citywide batch of housing-fee corrections landed on DM, and its size; Al Barsha First's own carries 2026. */
-const CITY_SPIKES: [string, number][] = [
-  ['2021-11-22', 70],
-  ['2022-03-15', 95],
-  ['2023-06-07', 110],
-  ['2024-02-19', 120],
-  ['2025-04-16', 150],
-  ['2025-09-24', 85],
-]
-/** At the end of the period, a quiet day across every other community stays under this. */
-const CITY_PEAK = 15
-/** Every other community's complaints by day, together: a quiet rise, busier in summer and a little quieter on Fridays, and the batches. */
+/** Every other community's complaints on a typical day, together, at the start and the end of the period. */
+const CITY_FIRST = 135
+const CITY_LAST = 185
+/** Every other community's complaints by day, together: a steady rise, busier in summer, and the drift. */
 const OTHERS_SERIES: number[] = (() => {
-  const random = seeded(110_2021)
-  const season = (day: Date) => 1 + 0.08 * Math.sin((2 * Math.PI * (day.getUTCMonth() - 3)) / 12)
-  const series = DAYS.map(
-    (day, i) =>
-      ((CITY_PEAK * (0.25 + (1.5 * i) / DAYS.length)) / 1.75) *
-      season(day) *
-      between(random, 0.93, 1.07) *
-      (day.getUTCDay() === 5 ? 0.85 : 1),
-  )
-  for (const [label, size] of CITY_SPIKES) series[Math.round((Date.parse(label) - FIRST_DAY) / DAY_MS)] += size
-  return series
+  const drift = driftOf(110_2021)
+  const season = (i: number) => 1 + 0.08 * Math.sin((2 * Math.PI * (i - 60)) / 365.25)
+  return DAYS.map((_, i) => (CITY_FIRST + ((CITY_LAST - CITY_FIRST) * i) / (DAYS.length - 1)) * season(i) * drift[i])
 })()
 const OTHERS_TOTAL = OTHERS_SERIES.reduce((acc, value) => acc + value, 0)
 const OTHERS_DAILY = OTHERS_SERIES.map((value) => value / OTHERS_TOTAL)
@@ -216,7 +200,7 @@ export type ComplaintAggregate = {
 
 export function complaintAggregate(filters: GitexFilters): ComplaintAggregate {
   const picked = filters.community !== null ? COMMUNITY_BY_ID.get(filters.community) : undefined
-  const communities = picked ? [picked] : COMMUNITIES
+  const communities = communitiesFor(filters)
   const rows = communities.map((community) => COMMUNITY_COMPLAINTS.get(community.id)!)
   const shareOf = (id: number) =>
     filters.year === null ? 1 : ((id === PINNED_COMMUNITY ? PINNED_YEAR_SHARE : OTHERS_YEAR_SHARE)[filters.year] ?? 0)

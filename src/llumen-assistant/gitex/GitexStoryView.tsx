@@ -225,12 +225,12 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
   return filters.community === null ? 'Dubai' : (COMMUNITY_BY_ID.get(filters.community)?.name ?? 'Dubai')
 }
 
-/** The box around some communities: west, south, east, north. */
 /** The Calendar pick as a page can answer it: a year outside its own data reads as all of them. */
 function yearFor(page: GitexPage, year: number | null) {
   return year === null || (page.years ?? PRICE_YEARS).includes(year) ? year : null
 }
 
+/** The box around some communities: west, south, east, north. */
 function boundsOf(ids: readonly number[]): [number, number, number, number] | null {
   const boxes = ids.flatMap((id) => {
     const bounds = COMMUNITY_BY_ID.get(id)?.bounds

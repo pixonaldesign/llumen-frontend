@@ -28,7 +28,6 @@ import {
   COMPLAINT_YEARS,
   DEPARTMENTS,
   INQUIRY_TYPES,
-  PINNED_COMMUNITY,
   RECURRING,
   SLA_STATUSES,
   STATUSES,
@@ -879,8 +878,7 @@ const topFour = (labels: string[], values: number[], colors: string[]) =>
     .sort((a, b) => b.value - a.value)
 
 function residentCards(filters: GitexFilters, totals: ComplaintAggregate): EstateCard[] {
-  const where =
-    filters.community !== null ? ` in ${COMMUNITY_BY_ID.get(filters.community)?.name ?? 'the community'}` : " across Dubai's communities"
+  const where = filters.community !== null ? ` in ${subject(filters)}` : ` across ${subject(filters)}`
   const when = filters.year === null ? '' : ` in ${filters.year}`
   const days = Math.max(1, Math.round(totals.days))
   const recurring = totals.recurring.reduce((acc, value) => acc + value, 0)
@@ -1125,10 +1123,9 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
     finding:
       'What residents tell DM: complaints by department, service category, channel and status, how quickly and how reliably they are resolved, which keep coming back and where, and the Voice of Customer across every channel.',
     camera: RESIDENT_CAMERA,
-    pickers: ['year', 'location'],
-    types: [],
+    pickers: ['year', 'location', 'types'],
+    types: ['Emirati'],
     board: true,
-    community: PINNED_COMMUNITY,
     years: COMPLAINT_YEARS,
     view: residentView,
   },
