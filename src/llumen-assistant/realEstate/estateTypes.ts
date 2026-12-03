@@ -149,6 +149,8 @@ export type EstateCard = CardBase &
         legend: string[]
         colors: string[]
         groups: { label: string; values: number[] }[]
+        /** A legend under the title and a row per group, its shares left to right in one 100% bar. */
+        horizontal?: boolean
       }
     | {
         kind: 'donut'

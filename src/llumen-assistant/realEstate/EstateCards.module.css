@@ -485,6 +485,105 @@ aside.grid > .section {
   border-radius: 2px;
 }
 
+/* A row per group under the legend: its label, then its shares left to right in one bar that sums to 100. */
+.breakdown {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 0;
+}
+
+.breakdownRow {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.breakdownLabel {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breakdownBar {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  min-width: 0;
+  border-radius: 8px;
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: outline-color 160ms ease;
+}
+
+.breakdownBar:hover,
+.breakdownBar:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.32);
+}
+
+.breakdownBar.breakdownBarPinned {
+  outline-color: rgba(255, 255, 255, 0.72);
+}
+
+.breakdownPart {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 6px;
+  transition: flex-grow 900ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The hovered or pinned bar's bands: a swatch and name each, the share at the end of the line. */
+.breakdownTip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 152px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(8, 12, 18, 0.94);
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.breakdownTip b {
+  font-weight: 500;
+}
+
+.breakdownTip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.breakdownTip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.breakdownTip em {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  color: #fff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-style: normal;
+  font-weight: 500;
+}
+
 /* A value axis wide enough for "12,000" in the 10px mono labels. */
 .axisBars {
   grid-template-columns: 38px minmax(0, 1fr);

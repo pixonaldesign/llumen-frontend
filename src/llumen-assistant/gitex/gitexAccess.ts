@@ -1,6 +1,6 @@
 /**
  * The GITEX story's accessibility: how close each community's homes are to everyday destinations, each
- * community's accessibility score, and the essential services the map marks. All of Dubai opens on DM's
+ * community's accessibility score, and the essential services the map marks. All of Dubai holds to DM's
  * figures: its seven best-served communities and their scores, 9.5% of homes with every essential within
  * 800 m, Park's distance bands (12.6% within 400 m, 18.5% at 400–800 m, 68.9% beyond) and its service
  * counts. The other destinations' bands are read off DM's chart. Shares are weighted by residents, and

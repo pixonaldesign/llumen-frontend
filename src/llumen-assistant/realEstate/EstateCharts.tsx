@@ -3,7 +3,7 @@
  * body per `EstateCard` kind, coloured from the Create Asset palettes. The card shell and its hover
  * actions are the story view's.
  */
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import styles from '../story/StoryView.module.css'
 import { formatCount } from '../story/StoryCharts'
 import { StorySummaryText } from '../story/StorySummaryText'
@@ -403,8 +403,97 @@ function Grouped({ card }: { card: CardOf<'grouped'> }) {
 
 const STACK_TICKS = [100, 80, 60, 40, 20, 0]
 
+type BreakdownTip = { index: number; x: number; y: number; above: boolean }
+
+/** A bar's tip opens under it in the card's top half and over it in the bottom half, so it stays inside. */
+function breakdownTipAt(bar: HTMLElement, plot: HTMLElement, index: number, clientX: number): BreakdownTip {
+  const box = plot.getBoundingClientRect()
+  const row = bar.getBoundingClientRect()
+  const above = row.top + row.height / 2 - box.top > box.height / 2
+  const x = Math.min(Math.max(clientX - box.left, 80), box.width - 80)
+  return { index, x, y: (above ? row.top - 6 : row.bottom + 6) - box.top, above }
+}
+
+function Breakdown({ card }: { card: CardOf<'stacked'> }) {
+  const plot = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<BreakdownTip | null>(null)
+  const [pinned, setPinned] = useState<BreakdownTip | null>(null)
+  const tip = pinned ?? hover
+  const shown = tip ? card.groups[tip.index] : null
+
+  useEffect(() => {
+    if (!pinned) return
+    const away = (event: PointerEvent) => {
+      if (!plot.current?.contains(event.target as Node)) setPinned(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPinned(null)
+    }
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [pinned])
+
+  const toggle = (bar: HTMLElement, index: number, clientX: number) =>
+    setPinned((current) => (current?.index === index ? null : breakdownTipAt(bar, plot.current!, index, clientX)))
+
+  return (
+    <>
+      <Legend items={card.legend.map((name, i) => ({ name, color: card.colors[i] }))} />
+      <div ref={plot} className={css.breakdown} onMouseLeave={() => setHover(null)}>
+        {card.groups.map((group, index) => (
+          <div key={group.label} className={css.breakdownRow}>
+            <span className={css.breakdownLabel}>{group.label}</span>
+            <span
+              role="button"
+              tabIndex={0}
+              aria-pressed={pinned?.index === index}
+              aria-label={`${group.label}: ${group.values.map((value, i) => `${card.legend[i]} ${value.toFixed(1)}%`).join(', ')}`}
+              className={pinned?.index === index ? `${css.breakdownBar} ${css.breakdownBarPinned}` : css.breakdownBar}
+              onMouseEnter={(event) => setHover(breakdownTipAt(event.currentTarget, plot.current!, index, event.clientX))}
+              onMouseMove={(event) => setHover(breakdownTipAt(event.currentTarget, plot.current!, index, event.clientX))}
+              onMouseLeave={() => setHover(null)}
+              onClick={(event) => toggle(event.currentTarget, index, event.clientX)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                const box = event.currentTarget.getBoundingClientRect()
+                toggle(event.currentTarget, index, box.left + box.width / 2)
+              }}
+            >
+              {group.values.map((value, i) => (
+                <span key={card.legend[i]} className={css.breakdownPart} style={{ flexGrow: value, background: card.colors[i] }} />
+              ))}
+            </span>
+          </div>
+        ))}
+        {tip && shown ? (
+          <div
+            className={css.breakdownTip}
+            style={{ left: tip.x, top: tip.y, transform: `translate(-50%, ${tip.above ? '-100%' : '0'})` }}
+            role="tooltip"
+          >
+            <b>{shown.label}</b>
+            {shown.values.map((value, i) => (
+              <span key={card.legend[i]}>
+                <i style={{ background: card.colors[i] }} />
+                {card.legend[i]}
+                <em>{value.toFixed(1)}%</em>
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
 function Stacked({ card }: { card: CardOf<'stacked'> }) {
   const [hover, setHover] = useState<number | null>(null)
+  if (card.horizontal) return <Breakdown card={card} />
   const hovered = hover === null ? null : card.groups[hover]
   return (
     <div className={css.stack}>

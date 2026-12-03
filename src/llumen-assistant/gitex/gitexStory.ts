@@ -591,16 +591,15 @@ function facilityView(filters: GitexFilters): GitexPageView {
 /* —— Accessibility —— */
 
 const ACCESS_CAMERA: GitexCamera = { center: [55.33, 25.225], zoom: 11.1, pitch: 54, bearing: -22 }
-const TOP_ACCESS = 7
 const ACCESS_BARS = `linear-gradient(90deg, ${PALETTE.blue[0]}, ${PALETTE.blue[5]})`
-const BAND_COLORS = [PALETTE.blue[0], PALETTE.blue[3], PALETTE.blue[4]]
+/** Nearest band first: walkable reach in the strong blue, then the lighter blue, and what's beyond in grey. */
+const BAND_COLORS = [PALETTE.blue[1], PALETTE.blue[4], '#3A4352']
 
 function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard[] {
   const essentials = totals.allEssentials.toFixed(1)
   const minutes = totals.destinations.map((destination) => Math.round(destination.minutes))
   const walk = `${Math.min(...minutes)} to ${Math.max(...minutes)} minutes`
-  const top = totals.ranked.slice(0, TOP_ACCESS)
-  const leaders = top.slice(0, 3)
+  const leaders = totals.ranked.slice(0, 3)
   const summary: EstateCard = {
     id: 'summary',
     kind: 'summary',
@@ -634,18 +633,20 @@ function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard
       kind: 'stacked',
       title: 'Accessibility by destination and distance band',
       height: 2,
-      legend: [...DISTANCE_BANDS],
+      horizontal: true,
+      legend: [...DISTANCE_BANDS].reverse(),
       colors: BAND_COLORS,
-      groups: totals.destinations.map((destination) => ({ label: destination.label, values: [...destination.bands] })),
+      groups: totals.destinations.map((destination) => ({ label: destination.label, values: [...destination.bands].reverse() })),
     },
-    top.length
+    totals.ranked.length
       ? {
           id: 'best-served',
           kind: 'hbars',
           title: 'Best-served communities',
           height: 2,
           stacked: true,
-          bars: top.map((row) => ({ label: row.community.name, value: row.score, display: row.score.toFixed(1), color: ACCESS_BARS })),
+          scroll: true,
+          bars: totals.ranked.map((row) => ({ label: row.community.name, value: row.score, display: row.score.toFixed(1), color: ACCESS_BARS })),
         }
       : note('best-served', 'Best-served communities', 'No communities in the picked filters.'),
     {
@@ -1094,7 +1095,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How easily residents reach everyday destinations on foot: each community’s accessibility score, the share of homes within 400 and 800 meters of mosques, malls, clinics, parks and schools, and where the essential services are.',
     camera: ACCESS_CAMERA,
     pickers: ['location', 'types'],
-    types: [],
+    types: ['Emirati'],
     view: accessView,
   },
   {
