@@ -97,8 +97,8 @@ export const ACCESS_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#5CD6BA', alpha
 /** DM's colours for the essential services, in `SERVICES` order. */
 export const SERVICE_COLORS = PALETTE.categorical.slice(0, 5)
 
-/** DM's purchase and rental price maps, cheapest grey to dearest in colour. */
-const priceRamp = (color: string) => ['rgba(226, 229, 234, 0.14)', 'rgba(226, 229, 234, 0.34)', withAlpha(color, 0.5), withAlpha(color, 0.9)]
+/** DM's sale and rental price maps: the cheapest grey, then the colour deepening with the price. */
+const priceRamp = (color: string) => ['rgba(226, 229, 234, 0.14)', withAlpha(color, 0.3), withAlpha(color, 0.6), withAlpha(color, 0.9)]
 export const PURCHASE_RAMP = priceRamp('#F5B300')
 export const RENTAL_RAMP = priceRamp('#14BE82')
 

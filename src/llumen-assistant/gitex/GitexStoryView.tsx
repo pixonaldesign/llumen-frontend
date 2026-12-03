@@ -226,6 +226,11 @@ function pickerLabel(id: GitexPickerId, filters: GitexFilters) {
 }
 
 /** The box around some communities: west, south, east, north. */
+/** The Calendar pick as a page can answer it: a year outside its own data reads as all of them. */
+function yearFor(page: GitexPage, year: number | null) {
+  return year === null || (page.years ?? PRICE_YEARS).includes(year) ? year : null
+}
+
 function boundsOf(ids: readonly number[]): [number, number, number, number] | null {
   const boxes = ids.flatMap((id) => {
     const bounds = COMMUNITY_BY_ID.get(id)?.bounds
@@ -656,7 +661,7 @@ export function GitexStoryView({
       ...current,
       types: page.types,
       community: page.community !== undefined ? page.community : leftPinned ? DEFAULT_FILTERS.community : current.community,
-      year: current.year === null || (page.years ?? PRICE_YEARS).includes(current.year) ? current.year : null,
+      year: yearFor(page, current.year),
     }))
   }
   const filters = filtersBySlide[slide.id] ?? []
@@ -670,7 +675,10 @@ export function GitexStoryView({
   const removed = removedCards[slide.id]
   const added = addedCards[slide.id]
   /** Every page as the picks show it, so cards added from one page answer them on another. */
-  const views = useMemo(() => Object.fromEntries(story.pages.map((source) => [source.id, source.view(picks)])), [story, picks])
+  const views = useMemo(
+    () => Object.fromEntries(story.pages.map((source) => [source.id, source.view({ ...picks, year: yearFor(source, picks.year) })])),
+    [story, picks],
+  )
   const pageView = views[page.id]
   const focusIds = focusCard ? pageView.focus?.[focusCard] : undefined
   const mapScene = useMemo(() => {

@@ -696,13 +696,13 @@ function accessView(filters: GitexFilters): GitexPageView {
 /* —— Affordability —— */
 
 const AFFORD_CAMERA: GitexCamera = { center: [55.26, 25.16], zoom: 10.8, pitch: 52, bearing: -30 }
-const RENT_LINE = '#C8F031'
 /** DM's quarter bars run dark blue to light; its top-five rent bars lighten with the rent. */
 const QUARTER_BARS = [PALETTE.blue[0], PALETTE.blue[2], PALETTE.blue[3], PALETTE.blue[4]]
+/** Rent's quarters in yellow, deep to light like the sale quarters' blues. */
+const RENT_QUARTER_BARS = ['#F2B705', '#FFC933', '#FFD966', '#FFE899']
 const RENT_BARS = [PALETTE.blue[4], PALETTE.blue[3], PALETTE.blue[2], PALETTE.blue[1], PALETTE.blue[0]]
 const SALE_BARS = 'linear-gradient(180deg, #F4FFE6, #6DBE2D)'
 const aed = (value: number) => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const roundTo = (value: number, step: number) => fmt(Math.round(value / step) * step)
 
 function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[] {
   const { quarters } = totals
@@ -711,7 +711,6 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
   }
   const latest = quarters.at(-1)!
   const recent = quarters.slice(-12).map((quarter) => quarter.rent)
-  const yMax = Math.max(200_000, Math.ceil(Math.max(...quarters.map((quarter) => quarter.rent)) / 50_000) * 50_000)
   const period = filters.year === null ? `${quarters[0].label} to ${latest.label}` : String(filters.year)
   const year = filters.year ?? latest.label.slice(-4)
   const bars = quarters.filter((quarter) => quarter.label.endsWith(String(year)))
@@ -726,10 +725,10 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
         ' median property sale price stands at ',
         { em: [`AED ${fmt(totals.sale)}`] },
         ' per square foot, while median rents have fluctuated largely between ',
-        { em: [`AED ${roundTo(Math.min(...recent), 10_000)}`] },
+        { em: [`AED ${fmt(Math.min(...recent))}`] },
         ' and ',
-        { em: [`AED ${roundTo(Math.max(...recent), 10_000)}`] },
-        filters.year === null ? ' in recent years.' : ` in ${filters.year}.`,
+        { em: [`AED ${fmt(Math.max(...recent))}`] },
+        filters.year === null ? ' per square foot in recent years.' : ` per square foot in ${filters.year}.`,
         ' Variations in housing costs across communities help identify where more affordable housing options may be needed.',
       ],
     },
@@ -742,16 +741,6 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
       note: `${subject(filters)}, ${period}`,
     },
     {
-      id: 'quarterly-rent',
-      kind: 'line',
-      title: 'Quarterly Median Rent per Sqft (AED)',
-      height: 2,
-      x: quarters.length > 1 ? [quarters[0].label, latest.label] : [latest.label],
-      yLabels: Array.from({ length: 11 }, (_, index) => fmt(yMax - (index * yMax) / 10)),
-      yMax,
-      series: [{ name: 'Median rent', points: quarters.map((quarter) => quarter.rent), color: RENT_LINE }],
-    },
-    {
       id: 'quarterly-sale',
       kind: 'vbars',
       title: 'Quarterly Median Sale Price per Sqft (AED)',
@@ -762,6 +751,27 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
         value: quarter.sale,
         display: `AED ${fmt(quarter.sale)}`,
         color: QUARTER_BARS[index],
+      })),
+    },
+    {
+      id: 'median-rent',
+      kind: 'cell',
+      span: 'full',
+      title: 'Median Rent Price per SqFt (AED)',
+      value: `${aed(totals.rent)} AED`,
+      note: `${subject(filters)}, ${period}`,
+    },
+    {
+      id: 'quarterly-rent',
+      kind: 'vbars',
+      title: 'Quarterly Median Rent per Sqft (AED)',
+      height: 2,
+      axis: true,
+      bars: bars.map((quarter, index) => ({
+        label: quarter.label,
+        value: quarter.rent,
+        display: `AED ${fmt(quarter.rent)}`,
+        color: RENT_QUARTER_BARS[index],
       })),
     },
     {
@@ -801,7 +811,7 @@ function affordView(filters: GitexFilters): GitexPageView {
       values: Object.fromEntries(ids.map((id) => [id, saleShadeOf(id)])),
       readouts: Object.fromEntries(ids.map((id) => [id, `AED ${fmt(prices[id].sale)} per sq ft`])),
       ramp: PURCHASE_RAMP,
-      metric: { group: LAYER_GROUP.purchase, title: 'Purchase map' },
+      metric: { group: LAYER_GROUP.purchase, title: 'Sale map' },
       alt: {
         group: LAYER_GROUP.rental,
         title: 'Rental map',
@@ -811,7 +821,7 @@ function affordView(filters: GitexFilters): GitexPageView {
       },
     },
     layers: [
-      { group: LAYER_GROUP.purchase, title: 'Purchase map', mark: 'area', color: { ramp: PURCHASE_RAMP, low: 'Low', high: 'High' } },
+      { group: LAYER_GROUP.purchase, title: 'Sale map', mark: 'area', color: { ramp: PURCHASE_RAMP, low: 'Low', high: 'High' } },
       { group: LAYER_GROUP.rental, title: 'Rental map', mark: 'area', color: { ramp: RENTAL_RAMP, low: 'Low', high: 'High' } },
     ],
     fit: fitFor(filters),
@@ -857,7 +867,7 @@ function segments(parts: [string, number][]) {
 function valueAxis(max: number) {
   const rough = Math.max(max, 1) / 7
   const power = 10 ** Math.floor(Math.log10(rough))
-  const step = ([1, 2, 5, 10].find((unit) => unit * power >= rough) ?? 10) * power
+  const step = Math.max(1, ([1, 2, 5, 10].find((unit) => unit * power >= rough) ?? 10) * power)
   const yMax = Math.ceil(Math.max(max, 1) / step) * step
   return { yMax, yLabels: Array.from({ length: yMax / step + 1 }, (_, index) => fmt(yMax - index * step)) }
 }
@@ -1141,7 +1151,7 @@ export function communityDetails(id: number, group: string, filters: GitexFilter
     const prices = communityPrices(id, filters.year)
     const versus = (index: number) => `${index >= 1 ? '+' : '−'}${Math.abs((index - 1) * 100).toFixed(1)}`
     return {
-      title: group === LAYER_GROUP.rental ? 'Rental map' : 'Purchase map',
+      title: group === LAYER_GROUP.rental ? 'Rental map' : 'Sale map',
       card: {
         id: `${group}-${id}`,
         kind: 'kpis',

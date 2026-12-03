@@ -144,13 +144,17 @@ export const quartersFor = (year: number | null) => QUARTERS.map((quarter, i) =>
 
 const periodSale = (quarters: { i: number }[]) =>
   quarters.reduce((acc, { i }) => acc + SALE[i] * SALES[i], 0) / quarters.reduce((acc, { i }) => acc + SALES[i], 0)
-/** Rent per sq ft over the period, moving with DM's quarterly series. */
-const periodRent = (quarters: { i: number }[]) => (RENT_MEDIAN * quarters.reduce((acc, { i }) => acc + RENT[i], 0)) / quarters.length / RENT_MEAN
+/** Dubai's rent per sq ft in a quarter: DM's quarterly series brought to the per-sq-ft scale. */
+const quarterRent = (i: number) => (RENT_MEDIAN * RENT[i]) / RENT_MEAN
+/** Rent per sq ft over the period: the mean of its quarters. */
+const periodRent = (quarters: { i: number }[]) => quarters.reduce((acc, { i }) => acc + quarterRent(i), 0) / quarters.length
 
 export type PriceAggregate = {
   communities: Community[]
   /** Median sale price per sq ft over the picked period. */
   sale: number
+  /** Median rent per sq ft over the picked period, on the communities' scale. */
+  rent: number
   /** The sale price and rent per sq ft by quarter over the period. */
   quarters: { label: string; sale: number; rent: number }[]
   /** The picked communities with the dearest sale prices and rents per sq ft over the period. */
@@ -175,7 +179,8 @@ export function priceAggregate(filters: GitexFilters): PriceAggregate {
   return {
     communities,
     sale: periodSale(quarters) * sale,
-    quarters: quarters.map(({ label, i }) => ({ label, sale: SALE[i] * sale, rent: RENT[i] * rent })),
+    rent: periodRent(quarters) * rent,
+    quarters: quarters.map(({ label, i }) => ({ label, sale: SALE[i] * sale, rent: quarterRent(i) * rent })),
     topSale: top('sale', periodSale(quarters)),
     topRent: top('rent', periodRent(quarters)),
   }
@@ -201,15 +206,11 @@ export function communityPrices(id: number, year: number | null) {
 /** Priced communities, dearest first. */
 const SALE_RANK = [...COMMUNITY_PRICES].sort((a, b) => b[1].sale - a[1].sale).map(([id]) => id)
 
-/** A price's place on the map's ramp, 0–1 on a log scale over every priced community, so only the dearest few run hot. */
+/** A price's place on the map's ramp: its rank among every priced community, 0 the cheapest to 1 the dearest. */
 function shade(key: 'sale' | 'rent') {
-  const logs = [...COMMUNITY_PRICES.values()].map((price) => Math.log(price[key]))
-  const low = Math.min(...logs)
-  const span = Math.max(...logs) - low || 1
-  return (id: number) => {
-    const price = COMMUNITY_PRICES.get(id)
-    return price ? (Math.log(price[key]) - low) / span : 0
-  }
+  const ranked = [...COMMUNITY_PRICES].sort((a, b) => a[1][key] - b[1][key]).map(([id]) => id)
+  const place = new Map(ranked.map((id, index) => [id, index / Math.max(1, ranked.length - 1)]))
+  return (id: number) => place.get(id) ?? 0
 }
 
 export const saleShadeOf = shade('sale')

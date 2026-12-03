@@ -207,7 +207,7 @@ export function GitexMap({
       const elapsed = reduce ? Number.POSITIVE_INFINITY : now - begin
       const drawn = drawnRef.current
       if (swap && drawn.scene !== scene) {
-        const t = Math.min(1, elapsed / FADE_OUT_MS)
+        const t = Math.max(0, Math.min(1, elapsed / FADE_OUT_MS))
         drawn.fade = from.fade * (1 - easeOut(t))
         if (t >= 1) drawnRef.current = { ...drawn, scene, fade: 0 }
       } else {
