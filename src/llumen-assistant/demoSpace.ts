@@ -3,16 +3,17 @@
  * same components; a space only picks its own findings, maps, stories, board and chrome. It is read once per
  * load and switching reloads the page, so data modules pick their space's values as they are imported.
  */
-export type DemoSpaceId = 'llumen' | 'dm'
+export type DemoSpaceId = 'llumen' | 'dm' | 'gitex'
 
 export const DEMO_SPACE_OPTIONS: readonly { space: DemoSpaceId; label: string; hint: string }[] = [
+  { space: 'gitex', label: 'Demo space · GITEX', hint: 'Dubai dashboard and the Urban Development story' },
   { space: 'llumen', label: 'Demo space · Llumen', hint: 'Abu Dhabi findings over the column map' },
   { space: 'dm', label: 'Demo space · Dubai Municipality', hint: 'Al Barsha odor and JVC growth, DM Mind intro' },
 ]
 
 const SPACE_PARAM = 'space'
 const SPACE_KEY = 'llumen.demoSpace'
-const DEFAULT_SPACE: DemoSpaceId = 'llumen'
+const DEFAULT_SPACE: DemoSpaceId = 'gitex'
 
 function isDemoSpace(value: string | null): value is DemoSpaceId {
   return DEMO_SPACE_OPTIONS.some((option) => option.space === value)
@@ -38,8 +39,12 @@ function readDemoSpace(): DemoSpaceId {
 
 export const DEMO_SPACE: DemoSpaceId = readDemoSpace()
 
-/** This space's value; every space must have one, so a new space can't miss any. */
-export function bySpace<T>(values: Record<DemoSpaceId, T>): T {
+/**
+ * This space's value; Llumen and DM must each have one, so neither can miss any. GITEX is DM's dashboard,
+ * so it takes DM's value wherever it has none of its own.
+ */
+export function bySpace<T>(values: Record<'llumen' | 'dm', T> & { gitex?: T }): T {
+  if (DEMO_SPACE === 'gitex') return 'gitex' in values ? (values.gitex as T) : values.dm
   return values[DEMO_SPACE]
 }
 

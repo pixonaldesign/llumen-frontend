@@ -449,7 +449,7 @@ export function BriefingAssetBoard({
 }
 
 /** A dashboard as an asset: the insight it delivers, with its thumbnail beside (`wide`) or above (`tall`). */
-function AppAssetCard({
+export function AppAssetCard({
   app,
   layout,
   menuOpen,

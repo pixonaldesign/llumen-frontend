@@ -76,6 +76,25 @@ aside.grid > .section {
 
 .cell {
   grid-column: span 1;
+  container-type: inline-size;
+}
+
+/* The story's 32px value, smaller only when it would overrun the cell (IBM Plex Mono advances 0.6em). */
+.cell .cellValue {
+  font-size: min(32px, calc(100cqi / (var(--value-chars) * 0.6)));
+}
+
+.cellBadge {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--badge);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--badge) 16%, transparent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
 }
 
 /* Two cells wide at any column count; with `.tall`, a 2×2 block. */
@@ -125,6 +144,52 @@ aside.grid > .section {
 
 .kpis[data-dense] .kpi span {
   font-size: 13px;
+}
+
+.kpisBoxed {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+
+.kpiBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  text-align: center;
+}
+
+.kpiBoxLabel {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+.kpiBoxValue {
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiBoxValue span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  font-weight: 500;
 }
 
 .kpiLabel,
@@ -246,6 +311,60 @@ aside.grid > .section {
   opacity: 0.3;
 }
 
+.rowsStacked {
+  gap: 5px;
+}
+
+/* Under a headline, a tall card's rows run evenly down the room left. */
+.rowsSpread {
+  justify-content: space-evenly;
+}
+
+/*
+ * A long list scrolls from the top, running to the card's right and bottom edges so the thumb sits on the
+ * border; the rows keep the card's inset instead.
+ */
+.rowsScroll {
+  justify-content: flex-start;
+  margin: 0 -12px -12px 0;
+  padding-bottom: 12px;
+  overflow-y: auto;
+  overflow-y: overlay;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.rowsScroll > * {
+  flex-shrink: 0;
+  padding-inline-end: 12px;
+}
+
+.rowsScroll::-webkit-scrollbar {
+  width: var(--lc-scrollbar-size, 4px);
+}
+
+.rowsScroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rowsScroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.hbarStacked {
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+
+.hbarStacked > .hbarLabel {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
 .hbarLabel {
   overflow: hidden;
   color: rgba(255, 255, 255, 0.72);
@@ -285,6 +404,220 @@ aside.grid > .section {
   border-radius: 3px 3px 1px 1px;
 }
 
+/* Shares stacked to 100 in rounded parts over a 0–100 axis, with a tip naming the hovered column's parts. */
+.stack {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 24px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-height: 0;
+  padding-block-start: 6px;
+}
+
+.stackY {
+  position: relative;
+}
+
+.stackY span {
+  position: absolute;
+  right: 0;
+  color: rgba(255, 255, 255, 0.48);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 12px;
+  transform: translateY(-50%);
+}
+
+.stackPlot {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  background: linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px) 0 0 / 100% 20%;
+  border-block-end: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.stackColumn {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stackPart {
+  width: 100%;
+  max-width: 14px;
+  min-height: 2px;
+  border-radius: 7px;
+}
+
+.stackTip {
+  position: absolute;
+  top: 24%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  background: rgba(8, 12, 18, 0.94);
+  color: #fff;
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.stackTip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.stackTip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+/* A row per group under the legend: its label, then its shares left to right in one bar that sums to 100. */
+.breakdown {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-height: 0;
+}
+
+.breakdownRow {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.breakdownLabel {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.breakdownBar {
+  display: flex;
+  gap: 2px;
+  height: 24px;
+  min-width: 0;
+  border-radius: 8px;
+  outline: 1px solid transparent;
+  outline-offset: 2px;
+  cursor: pointer;
+  transition: outline-color 160ms ease;
+}
+
+.breakdownBar:hover,
+.breakdownBar:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.32);
+}
+
+.breakdownBar.breakdownBarPinned {
+  outline-color: rgba(255, 255, 255, 0.72);
+}
+
+.breakdownPart {
+  flex: 1 1 0;
+  min-width: 2px;
+  border-radius: 6px;
+  transition: flex-grow 900ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The hovered or pinned bar's bands: a swatch and name each, the share at the end of the line. */
+.breakdownTip {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 152px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(8, 12, 18, 0.94);
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.breakdownTip b {
+  font-weight: 500;
+}
+
+.breakdownTip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.breakdownTip i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.breakdownTip em {
+  margin-inline-start: auto;
+  padding-inline-start: 12px;
+  color: #fff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* A value axis wide enough for "12,000" in the 10px mono labels. */
+.axisBars {
+  grid-template-columns: 38px minmax(0, 1fr);
+}
+
+.axisPlot {
+  background: none;
+}
+
+.axisGrid {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.stackX {
+  display: flex;
+  grid-column: 2;
+  gap: 10px;
+}
+
+.stackX span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .donut {
   display: grid;
   flex: 1;
@@ -315,10 +648,11 @@ aside.grid > .section {
   justify-content: center;
 }
 
+/* 20px, smaller only when the total would overrun the ring's 76px hole (IBM Plex Mono advances 0.6em). */
 .donutCenter strong {
   color: #fff;
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 20px;
+  font-size: min(20px, calc(76px / (var(--total-chars, 6) * 0.6)));
   font-weight: 500;
   line-height: 24px;
 }
@@ -334,6 +668,70 @@ aside.grid > .section {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+}
+
+/* Stacked: the ring fills the room over a legend of three columns. */
+.donutStacked {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.donutStacked .donutRing {
+  flex: 1 1 auto;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  align-self: center;
+}
+
+.donutStacked .donutCenter strong {
+  font-family: inherit;
+  font-size: min(28px, calc(132px / (var(--total-chars, 6) * 0.62)));
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.donutStacked .donutCenter span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+}
+
+.donutStacked .donutLegend {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.donutLegendItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.donutLegendItem > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donutLegendItem > b {
+  color: #fff;
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
 }
 
 /*

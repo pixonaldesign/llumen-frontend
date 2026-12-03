@@ -3,7 +3,7 @@
  * body per `EstateCard` kind, coloured from the Create Asset palettes. The card shell and its hover
  * actions are the story view's.
  */
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import styles from '../story/StoryView.module.css'
 import { formatCount } from '../story/StoryCharts'
 import { StorySummaryText } from '../story/StorySummaryText'
@@ -48,6 +48,22 @@ function Legend({ items }: { items: { name: string; color: string; dashed?: bool
 }
 
 function Kpis({ card }: { card: CardOf<'kpis'> }) {
+  if (card.boxed) {
+    return (
+      <div className={css.kpisBoxed}>
+        {card.tiles.map((tile) => (
+          <div key={tile.label} className={css.kpiBox}>
+            <p className={css.kpiBoxLabel}>{tile.label}</p>
+            <p className={css.kpiBoxValue}>
+              {tile.value}
+              {tile.unit === '%' ? '%' : tile.unit ? <span> {tile.unit}</span> : null}
+            </p>
+            {tile.note ? <p className={css.kpiNote}>{tile.note}</p> : null}
+          </div>
+        ))}
+      </div>
+    )
+  }
   return (
     <div
       className={css.kpis}
@@ -131,6 +147,11 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
       <div className={styles.chart}>
         <div className={styles.chartMain}>
           <div className={styles.yAxis}>
+            {card.yLabels.map((label) => (
+              <i key={label} className={styles.yAxisSizer} aria-hidden>
+                {label}
+              </i>
+            ))}
             {card.yLabels.map((label, index) => (
               <span key={label} style={{ top: `${ticks[index]}%` }}>
                 {label}
@@ -217,9 +238,63 @@ export function Sparkline({ points, color, className = css.spark }: { points: nu
   )
 }
 
+/** The largest 1, 2 or 5 step (times a power of ten) that fits about six times under `max`. */
+function axisStep(max: number) {
+  const rough = max / 6
+  const power = 10 ** Math.floor(Math.log10(rough))
+  return ([5, 2, 1].find((unit) => unit * power <= rough) ?? 1) * power
+}
+
+function AxisBars({ card }: { card: CardOf<'vbars'> }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const accent = TONE_ACCENT[toneOf(card)]
+  const max = Math.max(...card.bars.map((bar) => bar.value), 1)
+  const step = axisStep(max)
+  const ticks = Array.from({ length: Math.floor(max / step) + 1 }, (_, index) => index * step)
+  const hovered = hover === null ? null : card.bars[hover]
+  return (
+    <div className={`${css.stack} ${css.axisBars}`}>
+      <div className={css.stackY} aria-hidden>
+        {ticks.map((tick) => (
+          <span key={tick} style={{ top: `${100 - (tick / max) * 100}%` }}>
+            {tick.toLocaleString('en-US')}
+          </span>
+        ))}
+      </div>
+      <div className={`${css.stackPlot} ${css.axisPlot}`} onMouseLeave={() => setHover(null)}>
+        {ticks.map((tick) => (
+          <i key={tick} className={css.axisGrid} style={{ bottom: `${(tick / max) * 100}%` }} aria-hidden />
+        ))}
+        {card.bars.map((bar, index) => (
+          <div
+            key={bar.label}
+            className={`${css.stackColumn}${bar.dim ? ` ${css.dimmed}` : ''}`}
+            onMouseEnter={() => setHover(index)}
+            aria-label={`${bar.label}: ${bar.display ?? formatCount(bar.value)}`}
+          >
+            <span className={css.stackPart} style={{ height: `${Math.max(1, (bar.value / max) * 100)}%`, background: bar.color ?? accent }} />
+          </div>
+        ))}
+        {hovered ? (
+          <div className={css.stackTip} style={{ left: `${((hover! + 0.5) / card.bars.length) * 100}%` }}>
+            <b>{hovered.label}</b>
+            <span>{hovered.display ?? formatCount(hovered.value)}</span>
+          </div>
+        ) : null}
+      </div>
+      <div className={css.stackX}>
+        {card.bars.map((bar) => (
+          <span key={bar.label}>{bar.label}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function VBars({ card }: { card: CardOf<'vbars'> }) {
   const accent = TONE_ACCENT[toneOf(card)]
   const max = Math.max(...card.bars.map((bar) => bar.value))
+  if (card.axis) return <AxisBars card={card} />
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
@@ -247,9 +322,18 @@ function HBars({ card }: { card: CardOf<'hbars'> }) {
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
-      <div className={css.rows}>
+      <div
+        className={[
+          css.rows,
+          card.stacked && css.rowsStacked,
+          card.stacked && card.kpi && !card.scroll && css.rowsSpread,
+          card.scroll && css.rowsScroll,
+        ]
+          .filter(Boolean)
+          .join(' ')}
+      >
         {card.bars.map((bar) => (
-          <div key={bar.label} className={`${css.hbar}${bar.dim ? ` ${css.dimmed}` : ''}`}>
+          <div key={bar.label} className={[css.hbar, card.stacked && css.hbarStacked, bar.dim && css.dimmed].filter(Boolean).join(' ')}>
             <span className={css.hbarLabel}>{bar.label}</span>
             <span className={css.track}>
               <span className={css.fill} style={{ width: `${(bar.value / max) * 100}%`, background: bar.color ?? accent }} />
@@ -265,22 +349,23 @@ function HBars({ card }: { card: CardOf<'hbars'> }) {
 function Split({ card }: { card: CardOf<'split'> }) {
   const tone = toneOf(card)
   const total = card.parts.reduce((sum, part) => sum + part.value, 0)
+  const colorAt = (index: number) => card.colors?.[index] ?? category(index, tone)
   return (
     <>
       <Kpi value={card.total} unit={card.unit} />
       <div className={styles.splitBar} aria-hidden>
         {card.parts.map((part, index) => (
-          <span key={part.name} className={css.splitPart} style={{ flexGrow: part.value, background: category(index, tone) }} />
+          <span key={part.name} className={css.splitPart} style={{ flexGrow: part.value, background: colorAt(index) }} />
         ))}
       </div>
       {card.parts.map((part, index) => (
         <div key={part.name} className={styles.seriesRow}>
           <span>
-            <i className={styles.swatchTerrestrial} style={{ background: category(index, tone) }} />
+            <i className={styles.swatchTerrestrial} style={{ background: colorAt(index) }} />
             {part.name}
           </span>
           <b>
-            {part.display} ({Math.round((part.value / total) * 100)}%)
+            {part.display} ({total ? ((part.value / total) * 100).toFixed(card.digits ?? 0) : 0}%)
           </b>
         </div>
       ))}
@@ -316,16 +401,179 @@ function Grouped({ card }: { card: CardOf<'grouped'> }) {
   )
 }
 
+const STACK_TICKS = [100, 80, 60, 40, 20, 0]
+
+type BreakdownTip = { index: number; x: number; y: number; above: boolean }
+
+/** A bar's tip opens under it in the card's top half and over it in the bottom half, so it stays inside. */
+function breakdownTipAt(bar: HTMLElement, plot: HTMLElement, index: number, clientX: number): BreakdownTip {
+  const box = plot.getBoundingClientRect()
+  const row = bar.getBoundingClientRect()
+  const above = row.top + row.height / 2 - box.top > box.height / 2
+  const x = Math.min(Math.max(clientX - box.left, 80), box.width - 80)
+  return { index, x, y: (above ? row.top - 6 : row.bottom + 6) - box.top, above }
+}
+
+function Breakdown({ card }: { card: CardOf<'stacked'> }) {
+  const plot = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<BreakdownTip | null>(null)
+  const [pinned, setPinned] = useState<BreakdownTip | null>(null)
+  const tip = pinned ?? hover
+  const shown = tip ? card.groups[tip.index] : null
+
+  useEffect(() => {
+    if (!pinned) return
+    const away = (event: PointerEvent) => {
+      if (!plot.current?.contains(event.target as Node)) setPinned(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPinned(null)
+    }
+    document.addEventListener('pointerdown', away, true)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', away, true)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [pinned])
+
+  const toggle = (bar: HTMLElement, index: number, clientX: number) =>
+    setPinned((current) => (current?.index === index ? null : breakdownTipAt(bar, plot.current!, index, clientX)))
+
+  return (
+    <>
+      <Legend items={card.legend.map((name, i) => ({ name, color: card.colors[i] }))} />
+      <div ref={plot} className={css.breakdown} onMouseLeave={() => setHover(null)}>
+        {card.groups.map((group, index) => (
+          <div key={group.label} className={css.breakdownRow}>
+            <span className={css.breakdownLabel}>{group.label}</span>
+            <span
+              role="button"
+              tabIndex={0}
+              aria-pressed={pinned?.index === index}
+              aria-label={`${group.label}: ${group.values.map((value, i) => `${card.legend[i]} ${value.toFixed(1)}%`).join(', ')}`}
+              className={pinned?.index === index ? `${css.breakdownBar} ${css.breakdownBarPinned}` : css.breakdownBar}
+              onMouseEnter={(event) => setHover(breakdownTipAt(event.currentTarget, plot.current!, index, event.clientX))}
+              onMouseMove={(event) => setHover(breakdownTipAt(event.currentTarget, plot.current!, index, event.clientX))}
+              onMouseLeave={() => setHover(null)}
+              onClick={(event) => toggle(event.currentTarget, index, event.clientX)}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                const box = event.currentTarget.getBoundingClientRect()
+                toggle(event.currentTarget, index, box.left + box.width / 2)
+              }}
+            >
+              {group.values.map((value, i) => (
+                <span key={card.legend[i]} className={css.breakdownPart} style={{ flexGrow: value, background: card.colors[i] }} />
+              ))}
+            </span>
+          </div>
+        ))}
+        {tip && shown ? (
+          <div
+            className={css.breakdownTip}
+            style={{ left: tip.x, top: tip.y, transform: `translate(-50%, ${tip.above ? '-100%' : '0'})` }}
+            role="tooltip"
+          >
+            <b>{shown.label}</b>
+            {shown.values.map((value, i) => (
+              <span key={card.legend[i]}>
+                <i style={{ background: card.colors[i] }} />
+                {card.legend[i]}
+                <em>{value.toFixed(1)}%</em>
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
+function Stacked({ card }: { card: CardOf<'stacked'> }) {
+  const [hover, setHover] = useState<number | null>(null)
+  if (card.horizontal) return <Breakdown card={card} />
+  const hovered = hover === null ? null : card.groups[hover]
+  return (
+    <div className={css.stack}>
+      <div className={css.stackY} aria-hidden>
+        {STACK_TICKS.map((tick) => (
+          <span key={tick} style={{ top: `${100 - tick}%` }}>
+            {tick}
+          </span>
+        ))}
+      </div>
+      <div className={css.stackPlot} onMouseLeave={() => setHover(null)}>
+        {card.groups.map((group, index) => (
+          <div
+            key={group.label}
+            className={css.stackColumn}
+            onMouseEnter={() => setHover(index)}
+            aria-label={`${group.label}: ${group.values.map((value, i) => `${card.legend[i]} ${value.toFixed(1)}%`).join(', ')}`}
+          >
+            {group.values.map((value, i) => (
+              <span key={card.legend[i]} className={css.stackPart} style={{ height: `calc(${value}% - 2px)`, background: card.colors[i] }} />
+            ))}
+          </div>
+        ))}
+        {hovered ? (
+          <div className={css.stackTip} style={{ left: `${((hover! + 0.5) / card.groups.length) * 100}%` }}>
+            <b>{hovered.label}</b>
+            {hovered.values.map((value, i) => (
+              <span key={card.legend[i]}>
+                <i style={{ background: card.colors[i] }} />
+                {card.legend[i]}: {value.toFixed(1)}%
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div className={css.stackX}>
+        {card.groups.map((group) => (
+          <span key={group.label}>{group.label}</span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const DONUT_GAP = 2
+/** The shortest arc a slice above zero is drawn with, so the smallest shares still show. */
+const DONUT_MIN_ARC = 4
+
+/**
+ * Each slice's drawn arc on a circle of `circumference`, a gap after each: its share of the room left by the
+ * gaps, but no shorter than the minimum, which the larger slices give up in proportion.
+ */
+function donutArcs(values: number[], circumference: number) {
+  const shown = values.filter((value) => value > 0)
+  const room = circumference - DONUT_GAP * (shown.length > 1 ? shown.length : 0)
+  const total = shown.reduce((sum, value) => sum + value, 0)
+  if (!total) return values.map(() => 0)
+  const raw = values.map((value) => (value / total) * room)
+  const small = raw.map((arc, i) => values[i] > 0 && arc < DONUT_MIN_ARC)
+  const smallRoom = DONUT_MIN_ARC * small.filter(Boolean).length
+  const largeRaw = raw.reduce((sum, arc, i) => (small[i] ? sum : sum + arc), 0)
+  const scale = largeRaw ? (room - smallRoom) / largeRaw : 0
+  return raw.map((arc, i) => (values[i] <= 0 ? 0 : small[i] ? DONUT_MIN_ARC : arc * scale))
+}
+
 function Donut({ card }: { card: CardOf<'donut'> }) {
   const tone = toneOf(card)
-  const total = card.slices.reduce((sum, slice) => sum + slice.value, 0)
-  const r = 50
+  const total = card.slices.reduce((sum, slice) => sum + slice.value, 0) || 1
+  const r = card.pie ? 30 : 50
   const c = 2 * Math.PI * r
-  const lengths = card.slices.map((slice) => (slice.value / total) * c)
-  const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, length) => sum + length, 0))
+  const lengths = donutArcs(
+    card.slices.map((slice) => slice.value),
+    c,
+  )
+  const gap = card.slices.filter((slice) => slice.value > 0).length > 1 ? DONUT_GAP : 0
+  const offsets = lengths.map((_, i) => lengths.slice(0, i).reduce((sum, length) => sum + (length ? length + gap : 0), 0))
   const colorAt = (i: number) => card.slices[i].color ?? category(i, tone)
+  const share = (value: number) => `${((value / total) * 100).toFixed(card.digits ?? 1)}%`
   return (
-    <div className={css.donut}>
+    <div className={card.stacked ? `${css.donut} ${css.donutStacked}` : css.donut}>
       <div className={css.donutRing}>
         <svg viewBox="0 0 120 120" aria-hidden>
           {card.slices.map((slice, i) => (
@@ -336,26 +584,28 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               r={r}
               fill="none"
               stroke={colorAt(i)}
-              strokeWidth={12}
-              strokeDasharray={`${Math.max(0, lengths[i] - 2)} ${c}`}
+              strokeWidth={card.pie ? 60 : card.stacked ? 9 : 12}
+              strokeDasharray={`${lengths[i]} ${c}`}
               strokeDashoffset={-offsets[i]}
               transform="rotate(-90 60 60)"
             />
           ))}
         </svg>
-        <div className={css.donutCenter}>
-          <strong>{card.total}</strong>
-          <span>{card.totalLabel}</span>
-        </div>
+        {card.pie ? null : (
+          <div className={css.donutCenter} style={{ '--total-chars': card.total.length } as CSSProperties}>
+            <strong>{card.total}</strong>
+            <span>{card.totalLabel}</span>
+          </div>
+        )}
       </div>
       <div className={css.donutLegend}>
         {card.slices.map((slice, i) => (
-          <div key={slice.name} className={styles.seriesRow}>
+          <div key={slice.name} className={card.stacked ? css.donutLegendItem : styles.seriesRow}>
             <span>
               <i className={styles.swatchTerrestrial} style={{ background: colorAt(i) }} />
               {slice.name}
             </span>
-            <b>{(Math.round((slice.value / total) * 1000) / 10).toFixed(1)}%</b>
+            <b>{card.counts ? `${slice.value.toLocaleString('en-US')} (${share(slice.value)})` : share(slice.value)}</b>
           </div>
         ))}
       </div>
@@ -487,7 +737,17 @@ export function EstateCardBody({
       return (
         <>
           <p className={styles.kpiCellLabel}>{card.title}</p>
-          <p className={styles.kpiCellValue}>{card.value}</p>
+          <p
+            className={`${styles.kpiCellValue} ${css.cellValue}`}
+            style={{ '--value-chars': card.value.length } as CSSProperties}
+          >
+            {card.value}
+          </p>
+          {card.badge ? (
+            <span className={css.cellBadge} style={{ '--badge': card.badge.color } as CSSProperties}>
+              {card.badge.label}
+            </span>
+          ) : null}
           <p className={styles.kpiCellNote}>{card.note}</p>
           {card.spark ? (
             <Sparkline points={card.spark} color={card.color ?? statusColor(card.status, TONE_ACCENT[toneOf(card)])} />
@@ -517,6 +777,7 @@ export function EstateCardBody({
     hbars: () => <HBars card={card as CardOf<'hbars'>} />,
     split: () => <Split card={card as CardOf<'split'>} />,
     grouped: () => <Grouped card={card as CardOf<'grouped'>} />,
+    stacked: () => <Stacked card={card as CardOf<'stacked'>} />,
     donut: () => <Donut card={card as CardOf<'donut'>} />,
     table: () => <Table card={card as CardOf<'table'>} />,
   }

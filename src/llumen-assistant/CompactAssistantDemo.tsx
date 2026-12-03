@@ -120,6 +120,7 @@ import {
 } from './interactionModel'
 import type { EstateAskContext } from './realEstate/EstateStoryView'
 import { ESTATE_STORIES, isEstateStory } from './realEstate/estateScenario'
+import { GITEX_STORY_TITLE, isGitexStory } from './gitex/gitexStoryId'
 import type { StoryMapView } from './story/StoryMap'
 import type { StoryAiSnapshot, StoryMapCapture } from './story/storyAiScenarios'
 import { StoryMapStatesContext, type StoryMapStates } from './story/storyMapStates'
@@ -149,6 +150,7 @@ import { StoryLocationModal } from './story/StoryLocationModal'
 import { getLandingStory, type LandingStory } from './story/storyDemoData'
 import {
   MESH_COLORS_DEMO_PAGE,
+  MESH_COLORS_GITEX_PAGE,
   MESH_FRAME_DEMO_PAGE,
   MESH_MAX_PIXEL_COUNT_DEMO_PAGE,
 } from './paperMeshConstants'
@@ -203,10 +205,23 @@ import { useStickToBottomScroll } from './useStickToBottomScroll'
 
 const loadStoryView = () => import('./story/StoryView')
 const loadEstateStoryView = () => import('./realEstate/EstateStoryView')
+/** Once fetched, the GITEX story renders without suspending, so opening it never shows an empty frame. */
+let gitexStoryModule: typeof import('./gitex/GitexStoryView') | null = null
+const loadGitexStoryView = () =>
+  import('./gitex/GitexStoryView').then((module) => {
+    gitexStoryModule = module
+    return module
+  })
 const StoryView = lazy(() => loadStoryView().then((module) => ({ default: module.StoryView })))
 const EstateStoryView = lazy(() => loadEstateStoryView().then((module) => ({ default: module.EstateStoryView })))
+const GitexStoryViewLazy = lazy(() => loadGitexStoryView().then((module) => ({ default: module.GitexStoryView })))
+const GitexLanding = lazy(() => import('./gitex/GitexLanding').then((module) => ({ default: module.GitexLanding })))
 /** How long after mount the story views are fetched, so they don't compete with the landing's first map tiles. */
 const STORY_PREFETCH_MS = 2500
+/** The GITEX space's Briefing is its dashboard, which opens the GITEX story. */
+const GITEX_HOME = bySpace({ llumen: false, dm: false, gitex: true })
+const PAGE_MESH_COLORS = [...bySpace<readonly string[]>({ llumen: MESH_COLORS_DEMO_PAGE, dm: MESH_COLORS_DEMO_PAGE, gitex: MESH_COLORS_GITEX_PAGE })]
+const PAGE_MESH_SPEED = bySpace({ llumen: 0.4, dm: 0.4, gitex: 0.15 })
 
 const parseTopBarView = (value: string | null): TopBarView | null =>
   value === 'briefing' || value === 'assets' || value === 'studio' ? value : null
@@ -1558,9 +1573,11 @@ export function CompactAssistantDemo() {
       }
       setStoryChatComponents((prev) => (prev.some((item) => item.id === component.id) ? prev : [...prev, component]))
       if (isHub && activeStoryId != null) {
-        const chip: LandingContextChip = isEstateStory(activeStoryId)
-          ? { id: `story-${activeStoryId}`, label: ESTATE_STORIES[activeStoryId].title, categoryId: 'slides' }
-          : storyContextChip(getLandingStory(activeStoryId))
+        const chip: LandingContextChip = isGitexStory(activeStoryId)
+          ? { id: `story-${activeStoryId}`, label: GITEX_STORY_TITLE, categoryId: 'slides' }
+          : isEstateStory(activeStoryId)
+            ? { id: `story-${activeStoryId}`, label: ESTATE_STORIES[activeStoryId].title, categoryId: 'slides' }
+            : storyContextChip(getLandingStory(activeStoryId))
         setLandingChips((prev) => (prev.some((item) => item.id === chip.id) ? prev : [...prev, chip]))
       }
       if (open || !hubStoryOpen) setHubMorphFrom(sourceRect)
@@ -2186,15 +2203,33 @@ export function CompactAssistantDemo() {
     setStoryEntrance(undefined)
   }, [])
 
+  /**
+   * The GITEX landing opens its story in place, with only the story's chrome and assets entering. The
+   * landing stays up until the story's chunk is in (usually prefetched), so they swap in one frame.
+   */
+  const openGitexStory = useCallback(
+    (storyId: string) => {
+      void loadGitexStoryView().then(() => {
+        openStoryFromHome(storyId)
+        setStoryEntrance('play')
+      })
+    },
+    [openStoryFromHome],
+  )
+
   const startStoryFlight = useCallback((storyId: string) => {
     storyGateRef.current = { landed: false, loaded: false, painted: false }
     window.clearTimeout(storyGraceRef.current)
-    void (isEstateStory(storyId) ? loadEstateStoryView() : loadStoryView())
+    void (isGitexStory(storyId) ? loadGitexStoryView() : isEstateStory(storyId) ? loadEstateStoryView() : loadStoryView())
     setStoryFlightId(storyId)
     setStoryHandoff('flight')
   }, [])
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (GITEX_HOME) {
+        void loadGitexStoryView()
+        return
+      }
       void loadStoryView()
       void loadEstateStoryView()
     }, STORY_PREFETCH_MS)
@@ -2282,7 +2317,7 @@ export function CompactAssistantDemo() {
     (from?: StoryMapView) => {
       if (storyRelease) return
       const opening = storyHandoff === 'flight' || (storyHandoff === 'cover' && storyEntrance !== 'play')
-      if (opening || landingVariant !== 'briefing' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (opening || landingVariant !== 'briefing' || GITEX_HOME || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         setLandingEpoch((epoch) => epoch + 1)
         closeStory()
         return
@@ -3125,7 +3160,11 @@ export function CompactAssistantDemo() {
   const pageCovered = (Boolean(landingAsk) && !landingAskShrunk && !landingAskLeaving) || (open && expanded)
 
   const landingHome =
-    landingVariant === 'briefing' ? (
+    landingVariant === 'briefing' && GITEX_HOME ? (
+      <Suspense fallback={null}>
+        <GitexLanding key={landingEpoch} topBar={topBar} onOpenStory={openGitexStory} />
+      </Suspense>
+    ) : landingVariant === 'briefing' ? (
       <BriefingLanding
         key={landingEpoch}
         topBar={topBar}
@@ -3176,6 +3215,8 @@ export function CompactAssistantDemo() {
       />
     )
 
+  const GitexStoryView = gitexStoryModule?.GitexStoryView ?? GitexStoryViewLazy
+
   /** The shrunk stage docks as a rail and pushes the landing over, like the story chat's rail. */
   const landingAskRail = Boolean(landingAsk) && landingAskShrunk && !landingAskLeaving
 
@@ -3188,12 +3229,12 @@ export function CompactAssistantDemo() {
       >
         <div className={styles.demoPageShader} aria-hidden>
           <MeshGradient
-            speed={open || storyActive || inStudio || pageCovered || briefingMapFills ? 0 : 0.4}
+            speed={open || storyActive || inStudio || pageCovered || briefingMapFills ? 0 : PAGE_MESH_SPEED}
             scale={1}
             distortion={0.09}
             swirl={0}
             frame={MESH_FRAME_DEMO_PAGE}
-            colors={[...MESH_COLORS_DEMO_PAGE]}
+            colors={PAGE_MESH_COLORS}
             maxPixelCount={MESH_MAX_PIXEL_COUNT_DEMO_PAGE}
             className={styles.demoPageShaderCanvas}
           />
@@ -3205,7 +3246,21 @@ export function CompactAssistantDemo() {
         >
           {!storyActive || storyHandoff || storyRelease ? landingHome : null}
           <Suspense fallback={null}>
-          {storyActive && isEstateStory(activeStoryId) ? (
+          {storyActive && isGitexStory(activeStoryId) ? (
+            <GitexStoryView
+              key={activeStoryId}
+              entrance={storyEntrance}
+              mapHidden={storyHandoff === 'cover' || storyRelease !== null}
+              onMapReady={passStoryGate}
+              onBack={leaveStory}
+              onAsk={openEstateAsk}
+              agentOpen={open || hubStoryOpen}
+              onCloseAsk={hubStoryOpen ? () => setCompactRestoreToken((n) => n + 1) : undefined}
+              onSlideIndexChange={setStorySlideIndex}
+              onAddToChat={isHub ? addStoryComponentToChat : undefined}
+              onMonitorConfirm={isHub ? showStoryWorkflow : undefined}
+            />
+          ) : storyActive && isEstateStory(activeStoryId) ? (
             <EstateStoryView
               key={activeStoryId}
               storyId={activeStoryId}

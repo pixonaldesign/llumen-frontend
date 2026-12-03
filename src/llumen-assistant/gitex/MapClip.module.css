@@ -1,0 +1,12 @@
+.outer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+.inner {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
