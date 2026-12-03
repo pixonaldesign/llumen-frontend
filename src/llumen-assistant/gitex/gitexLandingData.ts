@@ -68,7 +68,8 @@ export const GITEX_LANDING_ASSETS: GitexLandingAssets = {
       title: 'Building Units by Type',
       accent: '#ffb35c',
       unit: 'units',
-      bars: [...totals.units]
+      bars: totals.units
+        .filter((unit) => unit.id !== 'shops')
         .sort((a, b) => b.value - a.value)
         .slice(0, TOP_UNIT_TYPES)
         .map((unit) => ({ label: unit.label, value: unit.value, display: fmt(unit.value) })),
