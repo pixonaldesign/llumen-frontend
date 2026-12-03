@@ -3,6 +3,7 @@
  * `visualTypeId` is the Asset builder visual type each one was created with.
  */
 import { bySpace } from '../demoSpace'
+import { MDG } from '../madagascar/mdgLoad'
 
 export type BriefingAssetSize = 'small' | 'medium' | 'large' | 'wide'
 
@@ -501,8 +502,16 @@ const DM_BOARD: BriefingAsset[] = [
   },
 ]
 
-export const DEFAULT_BOARD_ORDER: readonly string[] = bySpace({ llumen: LLUMEN_BOARD_ORDER, dm: DM_BOARD_ORDER })
+export const DEFAULT_BOARD_ORDER: readonly string[] = bySpace({
+  llumen: LLUMEN_BOARD_ORDER,
+  dm: DM_BOARD_ORDER,
+  madagascar: MDG?.MDG_BOARD_ORDER ?? [],
+})
 
-export const BRIEFING_ASSETS: BriefingAsset[] = bySpace({ llumen: LLUMEN_ASSETS, dm: DM_ASSETS })
+export const BRIEFING_ASSETS: BriefingAsset[] = bySpace({
+  llumen: LLUMEN_ASSETS,
+  dm: DM_ASSETS,
+  madagascar: MDG?.MDG_BOARD_ASSETS ?? [],
+})
 
-export const BOARD_ASSETS: BriefingAsset[] = bySpace({ llumen: LLUMEN_BOARD, dm: DM_BOARD })
+export const BOARD_ASSETS: BriefingAsset[] = bySpace({ llumen: LLUMEN_BOARD, dm: DM_BOARD, madagascar: MDG?.MDG_BOARD ?? [] })

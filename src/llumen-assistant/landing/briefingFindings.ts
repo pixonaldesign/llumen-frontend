@@ -1,4 +1,5 @@
 import { bySpace } from '../demoSpace'
+import { MDG } from '../madagascar/mdgLoad'
 import { FACILITIES_BRIEFING } from '../municipality/facilitiesScenario'
 import { fmt, TOTAL_GROWTH } from '../municipality/growthAreas'
 import { INFRASTRUCTURE_BRIEFING } from '../municipality/infrastructureScenario'
@@ -239,4 +240,4 @@ const DM_STOPS: FeedStop[] = [
 ]
 
 /** The Briefing findings, in the order the feed shows them. */
-export const FEED_STOPS: FeedStop[] = bySpace({ llumen: LLUMEN_STOPS, dm: DM_STOPS })
+export const FEED_STOPS: FeedStop[] = bySpace({ llumen: LLUMEN_STOPS, dm: DM_STOPS, madagascar: MDG?.MDG_STOPS ?? [] })

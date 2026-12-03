@@ -21,6 +21,7 @@ import { ConfigSelect } from './StoryConfigSelect'
 import { STORY_MAP_STYLE } from './StoryMap'
 import { traceStreets } from './storyStreetTrace'
 import styles from './StoryEditPanel.module.css'
+import { registerDemoMap } from '../../demo-recorder/demoMaps'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const FIT_PADDING = 56
@@ -357,6 +358,7 @@ export function StoryLocationModal({
       pitchWithRotate: false,
       attributionControl: false,
     })
+    if (import.meta.env.DEV) registerDemoMap(map)
     map.touchZoomRotate.disableRotation()
     map.on('load', () => {
       addLayers(map)

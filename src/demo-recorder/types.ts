@@ -33,6 +33,12 @@ export type DemoTarget = {
   viewport: [x: number, y: number]
 }
 
+/** Where a Mapbox map was looking once a gesture on it settled, inertia included. */
+export type DemoCamera = { center: [lng: number, lat: number]; zoom: number; bearing: number; pitch: number }
+
+/** Held during a drag or wheel; Mapbox rotates on Ctrl+drag, box-zooms on Shift+drag and pinches on Ctrl+wheel. */
+export type DemoModifier = 'Alt' | 'Control' | 'Meta' | 'Shift'
+
 type StepBase = {
   /** Milliseconds since the recording started. */
   t: number
@@ -58,11 +64,28 @@ export type DemoStep =
       at: [number, number]
       /** Pointer offsets from the drag start in CSS px, with ms since the press. */
       path: [dx: number, dy: number, ms: number][]
+      /** Press to release in ms; longer than the path when the pointer rested before letting go (no inertia). */
+      duration?: number
+      button?: 'left' | 'right'
+      modifiers?: DemoModifier[]
+      /** Set when the drag moved a map: replay settles the map here so later clicks on it land on the same place. */
+      camera?: DemoCamera
     })
   | (StepBase & { kind: 'type'; target: DemoTarget; text: string; replace: boolean })
   | (StepBase & { kind: 'key'; key: string })
   | (StepBase & { kind: 'scroll'; target: DemoTarget; top: number; left: number })
-  | (StepBase & { kind: 'wheel'; target: DemoTarget; at: [number, number]; deltaX: number; deltaY: number })
+  | (StepBase & {
+      kind: 'wheel'
+      target: DemoTarget
+      at: [number, number]
+      /** Totals in px; older scripts replay these as even ticks. */
+      deltaX: number
+      deltaY: number
+      /** Each wheel event in px, with ms since the first; Mapbox zooms differently for mouse wheels and trackpads. */
+      ticks?: [dx: number, dy: number, ms: number][]
+      modifiers?: DemoModifier[]
+      camera?: DemoCamera
+    })
   | (StepBase & { kind: 'navigate'; path: string })
   | (StepBase & { kind: 'wait'; ms: number })
 

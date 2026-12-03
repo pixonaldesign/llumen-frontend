@@ -1777,10 +1777,12 @@ button.summaryStatus:disabled {
 }
 
 .visualValue strong {
+  flex-shrink: 0;
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
   font-size: 32px;
   font-weight: 500;
   line-height: 40px;
+  white-space: nowrap;
 }
 
 .visualValue span {

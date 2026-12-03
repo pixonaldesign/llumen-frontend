@@ -52,11 +52,12 @@ import { StoryClockPin, type ClockPinChange } from './StoryClockPin'
 import styles from './StoryMap.module.css'
 import { captureMapView } from './captureMapView'
 import { bySpace } from '../demoSpace'
+import { registerDemoMap } from '../../demo-recorder/demoMaps'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 /** The value-column scenes' base map. */
 export const COLUMN_MAP_STYLE = 'mapbox://styles/pixonal/cmgnqbyjf005g01sh9s510hi2'
-const MAPBOX_STYLE = bySpace({ llumen: COLUMN_MAP_STYLE, dm: ESTATE_MAP_STYLE })
+const MAPBOX_STYLE = bySpace({ llumen: COLUMN_MAP_STYLE, dm: ESTATE_MAP_STYLE, madagascar: ESTATE_MAP_STYLE })
 export const STORY_MAP_STYLE = MAPBOX_STYLE
 /** Keeps the demo overlay clear of the 380px insight column. */
 export const STORY_CAMERA_PADDING = { top: 0, right: 0, bottom: 0, left: 400 }
@@ -1114,6 +1115,7 @@ export function StoryMap({
       doubleClickZoom: true,
       keyboard: true,
     })
+    if (import.meta.env.DEV) registerDemoMap(map)
     map.setPadding(mountOptions.cameraPadding)
     mapRef.current = map
     const frame = frameRef.current

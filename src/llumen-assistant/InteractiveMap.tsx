@@ -3,6 +3,7 @@ import { Cursor, Minus, Plus } from '@phosphor-icons/react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import styles from './InteractiveMap.module.css'
+import { registerDemoMap } from '../demo-recorder/demoMaps'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const MAPBOX_STYLE = 'mapbox://styles/pixonal/cmqzd3vp2003g01s7f4oy3af9'
@@ -128,6 +129,7 @@ export const InteractiveMap = forwardRef<InteractiveMapHandle, InteractiveMapPro
       attributionControl: false,
       scrollZoom,
     })
+    if (import.meta.env.DEV) registerDemoMap(map)
 
     map.on('load', () => {
       if (buildingMinZoom != null && map.getLayer('building-extrusion')) {

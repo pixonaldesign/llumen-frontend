@@ -3,7 +3,7 @@
  * body per `EstateCard` kind, coloured from the Create Asset palettes. The card shell and its hover
  * actions are the story view's.
  */
-import { useId, type CSSProperties, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import styles from '../story/StoryView.module.css'
 import { formatCount } from '../story/StoryCharts'
 import { StorySummaryText } from '../story/StorySummaryText'
@@ -31,14 +31,17 @@ function Kpi({ value, unit }: { value: string; unit?: string }) {
   )
 }
 
-function Legend({ items }: { items: { name: string; color: string; dashed?: boolean }[] }) {
+/** How strongly a line chart's bands are shaded, in the chart and in its legend. */
+const BAND_OPACITY = 0.22
+
+function Legend({ items }: { items: { name: string; color: string; dashed?: boolean; band?: boolean }[] }) {
   return (
     <div className={`${styles.chartLegend} ${css.legend}`}>
       {items.map((item) => (
         <span key={item.name}>
           <i
             className={item.dashed ? styles.swatchPlanned : styles.swatchProjected}
-            style={item.dashed ? undefined : { background: item.color }}
+            style={item.dashed ? undefined : { background: item.color, opacity: item.band ? BAND_OPACITY * 2.5 : undefined }}
           />
           {item.name}
         </span>
@@ -86,10 +89,13 @@ function Progress({ card }: { card: CardOf<'progress'> }) {
   )
 }
 
+const xAt = (i: number, count: number) => (count === 1 ? 50 : (i / (count - 1)) * 100)
+const yAt = (v: number, yMax: number, yMin: number) => 100 - ((v - yMin) / (yMax - yMin)) * 100
+
 /** A smooth path through `points` in the chart's 0–100 box, broken where a point is null. */
-function linePath(points: (number | null)[], yMax: number) {
-  const x = (i: number) => (points.length === 1 ? 50 : (i / (points.length - 1)) * 100)
-  const y = (v: number) => 100 - (v / yMax) * 100
+function linePath(points: (number | null)[], yMax: number, yMin = 0) {
+  const x = (i: number) => xAt(i, points.length)
+  const y = (v: number) => yAt(v, yMax, yMin)
   const runs: [number, number][][] = []
   let run: [number, number][] = []
   points.forEach((value, i) => {
@@ -113,6 +119,24 @@ function linePath(points: (number | null)[], yMax: number) {
   })
 }
 
+/** A band's outline in the chart's 0–100 box, one shape per run where both its edges have a value. */
+function bandPaths(low: (number | null)[], high: (number | null)[], yMax: number, yMin: number) {
+  const runs: number[][] = []
+  let run: number[] = []
+  low.forEach((value, i) => {
+    if (value === null || high[i] == null) {
+      if (run.length) runs.push(run)
+      run = []
+    } else run.push(i)
+  })
+  if (run.length) runs.push(run)
+  const point = (i: number, v: number) => `${xAt(i, low.length).toFixed(2)} ${yAt(v, yMax, yMin).toFixed(2)}`
+  return runs.map(
+    (indices) =>
+      `M${indices.map((i) => point(i, high[i]!)).join(' L')} L${[...indices].reverse().map((i) => point(i, low[i]!)).join(' L')} Z`,
+  )
+}
+
 function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolean }) {
   const gradientId = useId()
   const tone = toneOf(card)
@@ -121,13 +145,23 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
     series.dashed
       ? 'rgba(255,255,255,0.72)'
       : (series.color ?? (solid.length === 1 ? TONE_ACCENT[tone] : category(solid.indexOf(series), tone)))
-  const areaColor = solid[0] ? colorOf(solid[0]) : TONE_ACCENT[tone]
   const ticks = card.yLabels.map((_, index) => (card.yLabels.length === 1 ? 0 : (index / (card.yLabels.length - 1)) * 100))
-  const area = solid[0] ? linePath(solid[0].points, card.yMax)[0] : null
+  const yMin = card.yMin ?? 0
+  const bands = card.bands ?? []
+  const filled = bands.length ? [] : card.layered ? solid : solid.slice(0, 1)
+  const areas = filled.flatMap((series, index) => {
+    const run = linePath(series.points, card.yMax, yMin)[0]
+    return run ? [{ run, color: colorOf(series), id: `${gradientId}-${index}` }] : []
+  })
   return (
     <>
       {card.kpi ? <Kpi {...card.kpi} /> : null}
-      <Legend items={card.series.map((series) => ({ name: series.name, color: colorOf(series), dashed: series.dashed }))} />
+      <Legend
+        items={[
+          ...card.series.map((series) => ({ name: series.name, color: colorOf(series), dashed: series.dashed })),
+          ...bands.map((band) => ({ name: band.name, color: band.color, band: true })),
+        ]}
+      />
       <div className={styles.chart}>
         <div className={styles.chartMain}>
           <div className={styles.yAxis}>
@@ -139,10 +173,12 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
           </div>
           <svg className={styles.chartSvg} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={areaColor} stopOpacity="0.42" />
-                <stop offset="100%" stopColor={areaColor} stopOpacity="0.02" />
-              </linearGradient>
+              {areas.map(({ id, color }) => (
+                <linearGradient key={id} id={id} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={color} stopOpacity={card.layered ? 0.34 : 0.42} />
+                  <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+                </linearGradient>
+              ))}
             </defs>
             {ticks.map((y) => (
               <line
@@ -156,15 +192,21 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            {area ? (
+            {bands.map((band) =>
+              bandPaths(band.low, band.high, card.yMax, yMin).map((d, index) => (
+                <path key={`${band.name}-${index}`} d={d} fill={band.color} fillOpacity={BAND_OPACITY} />
+              )),
+            )}
+            {areas.map(({ run, color, id }) => (
               <path
-                d={`${area.d} L${area.last} 100 L${area.first} 100 Z`}
-                fill={flat ? areaColor : `url(#${gradientId})`}
+                key={id}
+                d={`${run.d} L${run.last} 100 L${run.first} 100 Z`}
+                fill={flat ? color : `url(#${id})`}
                 fillOpacity={flat ? 0.14 : undefined}
               />
-            ) : null}
+            ))}
             {card.series.map((series) =>
-              linePath(series.points, card.yMax).map((run, index) => (
+              linePath(series.points, card.yMax, yMin).map((run, index) => (
                 <path
                   key={`${series.name}-${index}`}
                   d={run.d}
@@ -446,6 +488,279 @@ function Scenario({ card, selected, onSelect }: { card: CardOf<'scenario'>; sele
   )
 }
 
+/* The radar's proportions: the hole's share of the radius, and the room a label takes beyond the rim. */
+const RADAR_HOLE = 0.35
+const RADAR_LABEL_GAP = 12
+const RADAR_LABEL_H = 40
+const RADAR_LABEL_W = 84
+const RADAR_DIAMOND = 11
+
+/** Clockwise from the top, in px from the centre. */
+function polar(radius: number, deg: number): [number, number] {
+  const rad = (deg * Math.PI) / 180
+  return [radius * Math.sin(rad), -radius * Math.cos(rad)]
+}
+
+const rgbOf = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16))
+
+/** `value`'s colour along `stops`, mixed between the two it falls between. */
+function rampAt(stops: [number, string][], value: number) {
+  const upper = stops.findIndex(([at]) => value <= at)
+  if (upper <= 0) return upper === 0 ? stops[0][1] : stops[stops.length - 1][1]
+  const [v0, c0] = stops[upper - 1]
+  const [v1, c1] = stops[upper]
+  const t = (value - v0) / (v1 - v0)
+  const a = rgbOf(c0)
+  const b = rgbOf(c1)
+  return `rgb(${a.map((channel, index) => Math.round(channel + (b[index] - channel) * t)).join(' ')})`
+}
+
+const f1 = (n: number) => n.toFixed(1)
+
+/** Neighbouring labels (in ring order) pushed apart where they overlap, along whichever axis overlaps least. */
+function placeLabels(labels: { x: number; y: number; w: number }[]) {
+  const placed = labels.map((label) => ({ ...label }))
+  for (let pass = 0; pass < 24; pass++) {
+    let moved = false
+    placed.forEach((a, index) => {
+      const b = placed[(index + 1) % placed.length]
+      const ox = (a.w + b.w) / 2 + 6 - Math.abs(a.x - b.x)
+      const oy = RADAR_LABEL_H + 2 - Math.abs(a.y - b.y)
+      if (ox <= 0 || oy <= 0) return
+      moved = true
+      if (ox < oy) {
+        const push = (ox / 2) * Math.sign(b.x - a.x || 1)
+        a.x -= push
+        b.x += push
+      } else {
+        const push = (oy / 2) * Math.sign(b.y - a.y || 1)
+        a.y -= push
+        b.y += push
+      }
+    })
+    if (!moved) break
+  }
+  return placed
+}
+
+function Radial({ card }: { card: CardOf<'radial'> }) {
+  const id = useId()
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState({ w: 0, h: 0 })
+  const [pinned, setPinned] = useState<string | null>(null)
+  const [hovered, setHovered] = useState<string | null>(null)
+  useLayoutEffect(() => {
+    const element = boxRef.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) => setBox({ w: entry.contentRect.width, h: entry.contentRect.height }))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  const n = card.items.length
+  const rim = Math.max(80, Math.min(box.h / 2 - RADAR_LABEL_H - RADAR_LABEL_GAP, box.w / 2 - RADAR_LABEL_W - RADAR_LABEL_GAP))
+  const hole = rim * RADAR_HOLE
+  const reach = (value: number) => hole + ((rim - hole) * Math.max(0, Math.min(100, value))) / 100
+  const points = card.items.map((item, index) => {
+    const deg = (index / n) * 360
+    const [x, y] = polar(reach(item.value), deg)
+    return { item, deg, x, y, color: rampAt(card.ramp.stops, item.value) }
+  })
+  const labels = placeLabels(
+    points.map((point) => {
+      const [sx, sy] = polar(1, point.deg)
+      const w = Math.max(point.item.short.length * 6.6, 44)
+      const out = rim + RADAR_LABEL_GAP + Math.abs(sx) * (w / 2) + Math.abs(sy) * (RADAR_LABEL_H / 2)
+      return { x: sx * out, y: sy * out, w }
+    }),
+  )
+  const ring = (radius: number) => points.map(({ deg }) => polar(radius, deg).map(f1).join(',')).join(' ')
+  const holePath = `M0 ${f1(-hole)} A${f1(hole)} ${f1(hole)} 0 1 0 0 ${f1(hole)} A${f1(hole)} ${f1(hole)} 0 1 0 0 ${f1(-hole)}Z`
+  const area = `M${points.map((point) => `${f1(point.x)} ${f1(point.y)}`).join(' L')}Z ${holePath}`
+  const chosen = card.items.find((item) => item.id === (hovered ?? pinned))
+  const choose = (itemId: string) => setPinned((current) => (current === itemId ? null : itemId))
+  const centreW = hole * 1.7
+
+  return (
+    <div ref={boxRef} className={css.radar}>
+      {box.w > 0 ? (
+        <svg
+          className={css.radarSvg}
+          width={box.w}
+          height={box.h}
+          viewBox={`${f1(-box.w / 2)} ${f1(-box.h / 2)} ${f1(box.w)} ${f1(box.h)}`}
+          role="group"
+          aria-label={card.title}
+        >
+          <defs>
+            {points.map((point, index) => {
+              const next = points[(index + 1) % n]
+              return (
+                <linearGradient
+                  key={point.item.id}
+                  id={`${id}-s${index}`}
+                  gradientUnits="userSpaceOnUse"
+                  x1={f1(point.x)}
+                  y1={f1(point.y)}
+                  x2={f1(next.x)}
+                  y2={f1(next.y)}
+                >
+                  <stop offset="0" stopColor={point.color} />
+                  <stop offset="1" stopColor={next.color} />
+                </linearGradient>
+              )
+            })}
+            <radialGradient id={`${id}-shade`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={f1(rim)}>
+              <stop offset={RADAR_HOLE} stopColor="#050b14" stopOpacity="0.62" />
+              <stop offset="0.7" stopColor="#050b14" stopOpacity="0.18" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0.12" />
+            </radialGradient>
+          </defs>
+          {Array.from({ length: 10 }, (_, step) => (
+            <polygon key={step} className={css.radarRing} points={ring(reach((step + 1) * 10))} />
+          ))}
+          <g>
+            {points.map((point, index) => {
+              const next = points[(index + 1) % n]
+              const [ix, iy] = polar(hole, point.deg)
+              const [jx, jy] = polar(hole, next.deg)
+              const fill = `url(#${id}-s${index})`
+              return (
+                <path
+                  key={point.item.id}
+                  d={`M${f1(ix)} ${f1(iy)} L${f1(point.x)} ${f1(point.y)} L${f1(next.x)} ${f1(next.y)} L${f1(jx)} ${f1(jy)} A${f1(hole)} ${f1(hole)} 0 0 0 ${f1(ix)} ${f1(iy)}Z`}
+                  fill={fill}
+                  fillOpacity={0.88}
+                  stroke={fill}
+                  strokeOpacity={0.88}
+                  strokeWidth={0.75}
+                />
+              )
+            })}
+          </g>
+          <path d={area} fill={`url(#${id}-shade)`} fillRule="evenodd" />
+          {Array.from({ length: 10 }, (_, step) => (
+            <polygon key={step} className={css.radarRing} points={ring(reach((step + 1) * 10))} />
+          ))}
+          {points.map((point) => {
+            const [ix, iy] = polar(hole, point.deg)
+            const [ox, oy] = polar(rim, point.deg)
+            return (
+              <line
+                key={point.item.id}
+                className={css.radarSpoke}
+                data-active={point.item.id === chosen?.id || undefined}
+                x1={f1(ix)}
+                y1={f1(iy)}
+                x2={f1(ox)}
+                y2={f1(oy)}
+              />
+            )
+          })}
+          <path d={area} fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth={1} strokeLinejoin="round" fillRule="evenodd" />
+          <circle r={f1(hole)} fill="rgba(5, 11, 20, 0.55)" stroke="rgba(255,255,255,0.14)" />
+          {points.map((point, index) => {
+            const { x: lx, y: ly, w: width } = labels[index]
+            const active = point.item.id === chosen?.id
+            return (
+              <g
+                key={point.item.id}
+                className={css.radarPoint}
+                data-active={point.item.id === pinned || undefined}
+                role="button"
+                tabIndex={0}
+                aria-pressed={point.item.id === pinned}
+                aria-label={`${point.item.label}: ${point.item.value}%`}
+                onPointerEnter={() => setHovered(point.item.id)}
+                onPointerLeave={() => setHovered(null)}
+                onFocus={() => setHovered(point.item.id)}
+                onBlur={() => setHovered(null)}
+                onClick={() => choose(point.item.id)}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' && event.key !== ' ') return
+                  event.preventDefault()
+                  choose(point.item.id)
+                }}
+              >
+                <circle cx={f1(point.x)} cy={f1(point.y)} r={14} fill="transparent" />
+                <rect
+                  className={css.radarDiamond}
+                  x={-RADAR_DIAMOND / 2}
+                  y={-RADAR_DIAMOND / 2}
+                  width={RADAR_DIAMOND}
+                  height={RADAR_DIAMOND}
+                  transform={`translate(${f1(point.x)} ${f1(point.y)}) rotate(${f1(point.deg + 45)})`}
+                  style={active ? { filter: `drop-shadow(0 0 6px ${point.color})` } : undefined}
+                />
+                <rect x={f1(lx - width / 2)} y={f1(ly - RADAR_LABEL_H / 2)} width={f1(width)} height={RADAR_LABEL_H} fill="transparent" />
+                <text className={css.radarName} x={f1(lx)} y={f1(ly - 6)} textAnchor="middle">
+                  {point.item.short}
+                </text>
+                <text className={css.radarValue} x={f1(lx)} y={f1(ly + 16)} textAnchor="middle">
+                  {point.item.value}%
+                </text>
+              </g>
+            )
+          })}
+        </svg>
+      ) : null}
+      <div className={css.radarCentre} style={{ left: box.w / 2, top: box.h / 2, width: centreW }}>
+        <p className={css.radarCentreLabel} style={{ fontSize: Math.max(12, Math.min(16, hole * 0.13)) }}>
+          {chosen ? chosen.label : card.title}
+        </p>
+        <p
+          className={css.radarCentreValue}
+          style={{ fontSize: Math.max(24, Math.min(48, hole * 0.4)), color: chosen ? rampAt(card.ramp.stops, chosen.value) : undefined }}
+        >
+          {chosen ? `${chosen.value}%` : `${card.centre.value} ${card.centre.label}`}
+        </p>
+      </div>
+      <div className={css.radarDetail}>
+        {chosen ? (
+          <>
+            <p className={css.radarDetailName}>{chosen.label}</p>
+            <p className={css.radarDetailValue} style={{ color: rampAt(card.ramp.stops, chosen.value) }}>
+              {chosen.value}% <span className={css.muted}>realized</span>
+            </p>
+            <div className={css.rows}>
+              {chosen.rows.map((row) => (
+                <div key={row.label} className={css.progressRow}>
+                  <div className={styles.seriesRow}>
+                    <span>{row.label}</span>
+                    <b>
+                      {row.value} <span className={css.muted}>{row.target}</span>
+                    </b>
+                  </div>
+                  <div className={css.track}>
+                    <span
+                      className={css.fill}
+                      style={{ width: `${Math.min(100, row.pct)}%`, background: rampAt(card.ramp.stops, row.pct) }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <p className={css.radarHint}>Choose a point to see its KPIs.</p>
+        )}
+      </div>
+      <div className={css.radarLegend}>
+        <p className={css.radarLegendTitle}>{card.ramp.title}</p>
+        <div className={css.radarLegendRamp}>
+          {card.ramp.high}
+          <i
+            style={{
+              background: `linear-gradient(90deg, ${[...card.ramp.stops].reverse().map(([, color]) => color).join(', ')})`,
+            }}
+          />
+          {card.ramp.low}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function EstateCardBody({
   card,
   summaryStatus,
@@ -519,11 +834,14 @@ export function EstateCardBody({
     grouped: () => <Grouped card={card as CardOf<'grouped'>} />,
     donut: () => <Donut card={card as CardOf<'donut'>} />,
     table: () => <Table card={card as CardOf<'table'>} />,
+    radial: () => <Radial key={card.id} card={card as CardOf<'radial'>} />,
   }
+  if (card.kind === 'radial') return body.radial()
   return (
     <>
       <Title card={card} />
       {body[card.kind]()}
+      {card.caption ? <p className={css.caption}>{card.caption}</p> : null}
     </>
   )
 }

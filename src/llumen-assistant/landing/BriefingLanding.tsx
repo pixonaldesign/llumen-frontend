@@ -45,6 +45,7 @@ import { BriefingTour, type TourStep } from './BriefingTour'
 import { BRIEFING_PLACES, HOME_PLACE, type BriefingPlace } from './briefingMapPlaces'
 import { landingAssets } from './landingAssets'
 import { bySpace } from '../demoSpace'
+import { MDG } from '../madagascar/mdgLoad'
 import { STORY_CAMERA_PADDING } from '../story/StoryMap'
 import { storySceneAt } from '../story/storyDemoScenes'
 import { ESTATE_PLACES, ESTATE_STORIES } from '../realEstate/estateScenario'
@@ -84,6 +85,7 @@ const ASSETS_STATEMENT: SummaryPart[] = bySpace({
     { text: '14% in 7 days', highlight: true },
     { text: ', and JVC, Arjan and Motor City are outgrowing their facilities and infrastructure.' },
   ],
+  madagascar: MDG?.MDG_STATEMENT ?? [],
 })
 
 const LLUMEN_DETAIL: SummaryPart[] = [
@@ -153,10 +155,14 @@ const DM_INSIGHTS: SummaryPart[][] = [
 ]
 
 /** What the assets below say about it. */
-const ASSETS_DETAIL: SummaryPart[] = bySpace({ llumen: LLUMEN_DETAIL, dm: DM_DETAIL })
+const ASSETS_DETAIL: SummaryPart[] = bySpace({ llumen: LLUMEN_DETAIL, dm: DM_DETAIL, madagascar: MDG?.MDG_DETAIL ?? [] })
 
 /** The same read-out as ASSETS_DETAIL, one insight to a bullet, under My Board's statement. */
-const ASSETS_INSIGHTS: SummaryPart[][] = bySpace({ llumen: LLUMEN_INSIGHTS, dm: DM_INSIGHTS })
+const ASSETS_INSIGHTS: SummaryPart[][] = bySpace({
+  llumen: LLUMEN_INSIGHTS,
+  dm: DM_INSIGHTS,
+  madagascar: MDG?.MDG_INSIGHTS ?? [],
+})
 
 function SummaryText({ parts }: { parts: SummaryPart[] }) {
   return parts.map((part) =>
@@ -207,11 +213,16 @@ const storyOpeningFor = (storyId: string) => STORY_OPENINGS[storyId] ?? COLUMN_S
  * Dubai Municipality's Briefing opens on the DM Mind introduction and a guided tour after it, under a top
  * bar of just the two logos, which brings the introduction back.
  */
-const BRIEFING_INTRO = bySpace({ llumen: false, dm: true })
-const PARTNER_LOGO = bySpace({ llumen: undefined, dm: { src: landingAssets.dmLogo, alt: 'Dubai Municipality' } })
+const BRIEFING_INTRO = bySpace({ llumen: false, dm: true, madagascar: false })
+const PARTNER_LOGO = bySpace({
+  llumen: undefined,
+  dm: { src: landingAssets.dmLogo, alt: 'Dubai Municipality' },
+  madagascar: undefined,
+})
 const FINDING_ACTION = bySpace({
   llumen: { label: 'Tell Me More', Icon: ChatText },
   dm: { label: 'Simulate recommended actions', Icon: Sparkle },
+  madagascar: { label: 'Tell Me More', Icon: ChatText },
 })
 
 /** The introduction's map: Dubai from the Palm to Downtown, no scene on it. */
@@ -1214,6 +1225,7 @@ export function BriefingLanding({
 const ASSET_LOCATIONS: readonly string[] = bySpace({
   llumen: ['Abu Dhabi Emirate', 'Abu Dhabi City', 'Al Ain', 'Al Dhafra'],
   dm: ['Dubai', 'Al Barsha', 'Jumeirah Village Circle', 'Business Bay'],
+  madagascar: MDG?.MDG_LOCATIONS ?? [],
 })
 const ASSET_PERIODS = ['Today', 'Last 7 days', 'Last 30 days', 'This year'] as const
 

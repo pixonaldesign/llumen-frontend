@@ -26,6 +26,10 @@ aside.grid > .card.card.tall {
   height: calc(184px * 2 + 12px);
 }
 
+aside.grid > .card.card.tall3 {
+  height: calc(184px * 3 + 24px);
+}
+
 aside.grid > .section {
   height: auto;
 }
@@ -65,6 +69,15 @@ aside.grid > .section {
   overflow: hidden;
 }
 
+/* A chart that stands on the page itself, as the Grid layout's radar does. */
+.card.card.bare {
+  overflow: visible;
+  border-color: transparent;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* The animated gradient ring is drawn over the border, outside the padding box a clip would cut it to. */
 .card.card.summary {
   overflow: visible;
@@ -85,6 +98,10 @@ aside.grid > .section {
 
 .tall {
   grid-row: span 2;
+}
+
+.tall3 {
+  grid-row: span 3;
 }
 
 /* A cell card's sparkline takes the room under its note; the line may run over the box's bottom edge. */
@@ -239,6 +256,10 @@ aside.grid > .section {
   grid-template-columns: 92px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
+}
+
+.full .hbar {
+  grid-template-columns: 128px minmax(0, 1fr) auto;
 }
 
 /* A bar outside the page's filter: kept for comparison, set back. */
@@ -597,4 +618,168 @@ aside.grid > .section {
   line-height: 14px;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+
+/* What the chart reads, under its axis. */
+.caption {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The radar fills its card: the chart centred, the chosen item's KPIs top left, the legend bottom right. */
+.radar {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.radarSvg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.radarRing {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.07);
+}
+
+.radarSpoke {
+  stroke: rgba(255, 255, 255, 0.12);
+  transition: stroke 160ms ease;
+}
+
+.radarSpoke[data-active] {
+  stroke: rgba(255, 255, 255, 0.6);
+}
+
+.radarPoint {
+  cursor: pointer;
+  outline: none;
+}
+
+.radarDiamond {
+  fill: #d9d9d9;
+  transition:
+    fill 160ms ease,
+    scale 160ms ease;
+}
+
+.radarPoint:hover .radarDiamond,
+.radarPoint:focus-visible .radarDiamond,
+.radarPoint[data-active] .radarDiamond {
+  fill: #ffffff;
+  scale: 1.35;
+}
+
+.radarName {
+  fill: rgba(255, 255, 255, 0.72);
+  font-size: 12px;
+  font-weight: 500;
+  transition: fill 160ms ease;
+}
+
+.radarValue {
+  fill: #ffffff;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.radarPoint:hover .radarName,
+.radarPoint:focus-visible .radarName,
+.radarPoint[data-active] .radarName {
+  fill: #ffffff;
+}
+
+.radarCentre {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.radarCentreLabel {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 300;
+  line-height: 1.25;
+}
+
+.radarCentreValue {
+  margin: 0;
+  color: #ffffff;
+  font-weight: 300;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.radarDetail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(280px, 26%);
+}
+
+.radarDetailName {
+  margin: 0;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.radarDetailValue {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 32px;
+}
+
+.radarHint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.radarLegend {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 220px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.radarLegendTitle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.radarLegendRamp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.radarLegendRamp i {
+  flex: 1;
+  height: 9px;
+  border-radius: 999px;
 }

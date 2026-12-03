@@ -203,4 +203,5 @@ export function isColumnPlace(place: BriefingPlace): place is ColumnPlace {
 export const BRIEFING_PLACES: Record<BriefingPlaceId, BriefingPlace> = { ...COLUMN_PLACES, ...ESTATE_PLACES }
 
 /** Where the map rests when no finding has a place of its own yet. */
-export const HOME_PLACE: BriefingPlace = BRIEFING_PLACES[bySpace<BriefingPlaceId>({ llumen: 'abu-dhabi', dm: 'barsha' })]
+export const HOME_PLACE: BriefingPlace =
+  BRIEFING_PLACES[bySpace<BriefingPlaceId>({ llumen: 'abu-dhabi', dm: 'barsha', madagascar: 'mdg-power' })]

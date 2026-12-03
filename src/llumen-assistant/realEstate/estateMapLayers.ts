@@ -158,6 +158,9 @@ const pulseId = (prefix: string) => `${prefix}-pulse`
 const windId = (prefix: string) => `${prefix}-wind`
 const waterId = (prefix: string) => `${prefix}-water`
 const flowId = (prefix: string) => `${prefix}-flow`
+/** `line-gradient` takes no feature data, so each flow colour in a scene pulses on its own layer. */
+const FLOW_SLOTS = 4
+const flowPulseId = (prefix: string, slot: number) => `${flowId(prefix)}-pulse-${slot}`
 const modelId = (prefix: string) => `${prefix}-model`
 /** The overlay layers a hover can name, top first. */
 const tipLayers = (prefix: string) => [
@@ -335,25 +338,28 @@ function mountOverlays(map: mapboxgl.Map, prefix: string) {
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: {
         'line-color': ['get', 'color'],
-        'line-opacity': ['*', ['get', 'o'], 0.5],
+        'line-opacity': 0,
         'line-width': ['get', 'width'],
         'line-emissive-strength': 1,
       },
     })
-    map.addLayer({
-      id: `${flow}-pulse`,
-      type: 'line',
-      source: flow,
-      slot: 'middle',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: {
-        'line-gradient': flowGradient('#ffffff', 0),
-        'line-opacity': ['get', 'o'],
-        'line-width': ['+', ['get', 'width'], 2],
-        'line-blur': 1.5,
-        'line-emissive-strength': 1,
-      },
-    })
+    for (let slot = 0; slot < FLOW_SLOTS; slot += 1) {
+      map.addLayer({
+        id: flowPulseId(prefix, slot),
+        type: 'line',
+        source: flow,
+        slot: 'middle',
+        filter: ['==', ['get', 'slot'], slot],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-gradient': flowGradient('#ffffff', 0),
+          'line-opacity': 0,
+          'line-width': ['+', ['get', 'width'], 2],
+          'line-blur': 1.5,
+          'line-emissive-strength': 1,
+        },
+      })
+    }
   }
   const wind = windOf(map, prefix)
   if (!map.getLayer(wind.id)) map.addLayer(wind)
@@ -387,10 +393,12 @@ function mountOverlays(map: mapboxgl.Map, prefix: string) {
       paint: {
         'circle-color': ['get', 'color'],
         'circle-radius': ['get', 'radius'],
-        'circle-opacity': ['*', ['get', 'o'], 0.92],
-        'circle-stroke-color': 'rgba(10, 12, 18, 0.85)',
+        'circle-opacity': ['*', ['get', 'o'], 0.8],
+        'circle-stroke-color': ['get', 'color'],
         'circle-stroke-width': 1.5,
         'circle-stroke-opacity': ['get', 'o'],
+        'circle-pitch-alignment': 'map',
+        'circle-pitch-scale': 'map',
         'circle-emissive-strength': 1,
       },
     })
@@ -458,7 +466,9 @@ const FLOW_STOPS = 48
 
 /** A flow line's colour along its length, `phase` (0 to 1) of the way through a pulse's run: clear between pulses. */
 function flowGradient(color: string, phase: number): mapboxgl.ExpressionSpecification {
-  const [r, g, b] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))
+  const [r, g, b] = color.startsWith('#')
+    ? [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16))
+    : (color.match(/[\d.]+/g) ?? ['255', '255', '255']).slice(0, 3).map(Number)
   const stops: (number | string)[] = []
   for (let index = 0; index <= FLOW_STOPS; index += 1) {
     const at = index / FLOW_STOPS
@@ -474,25 +484,31 @@ function flowGradient(color: string, phase: number): mapboxgl.ExpressionSpecific
 }
 
 /** Per map: the frame that runs its flow pulses, while a scene has flow lines. */
-const flowFrames = new WeakMap<mapboxgl.Map, { frame: number; color: string }>()
+const flowFrames = new WeakMap<mapboxgl.Map, { frame: number; colors: string[] }>()
 
-function runFlow(map: mapboxgl.Map, prefix: string, color: string | null) {
+function paintFlows(map: mapboxgl.Map, prefix: string, colors: string[], phase: number) {
+  colors.forEach((color, slot) => {
+    const id = flowPulseId(prefix, slot)
+    if (map.getLayer(id)) map.setPaintProperty(id, 'line-gradient', flowGradient(color, phase))
+  })
+}
+
+function runFlow(map: mapboxgl.Map, prefix: string, colors: string[]) {
   const running = flowFrames.get(map)
-  if (!color || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!colors.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     if (running) window.cancelAnimationFrame(running.frame)
     flowFrames.delete(map)
-    if (color && map.getLayer(`${flowId(prefix)}-pulse`)) map.setPaintProperty(`${flowId(prefix)}-pulse`, 'line-gradient', flowGradient(color, 0.5))
+    paintFlows(map, prefix, colors, 0.5)
     return
   }
   if (running) {
-    running.color = color
+    running.colors = colors
     return
   }
-  const id = `${flowId(prefix)}-pulse`
-  const state = { frame: 0, color }
+  const state = { frame: 0, colors }
   const tick = (now: number) => {
     if ((map as unknown as { _removed?: boolean })._removed) return void flowFrames.delete(map)
-    if (!heldPulses.has(map) && map.getLayer(id)) map.setPaintProperty(id, 'line-gradient', flowGradient(state.color, (now % FLOW_MS) / FLOW_MS))
+    if (!heldPulses.has(map)) paintFlows(map, prefix, state.colors, (now % FLOW_MS) / FLOW_MS)
     state.frame = window.requestAnimationFrame(tick)
   }
   state.frame = window.requestAnimationFrame(tick)
@@ -505,6 +521,33 @@ function radiusM(at: LngLat, ring: LngLat[]) {
   const dx = (lng - at[0]) * 111320 * Math.cos((at[1] * Math.PI) / 180)
   const dy = (lat - at[1]) * 110540
   return Math.hypot(dx, dy)
+}
+
+/** Per flow source: the lines it holds, so a grow only changes their opacity. */
+const flowData = new WeakMap<mapboxgl.GeoJSONSource, string>()
+
+/**
+ * Flow lines fade with their layers' opacity, not a property in their data: a gradient line drops out
+ * for a frame each time its source is re-tiled, so setting their data every grow frame made them flash.
+ */
+function setFlows(
+  map: mapboxgl.Map,
+  prefix: string,
+  flows: EstateLine[],
+  features: (lines: EstateLine[]) => GeoJSON.FeatureCollection,
+  grow: number,
+) {
+  const id = flowId(prefix)
+  const source = map.getSource(id) as mapboxgl.GeoJSONSource | undefined
+  if (!source) return
+  const key = JSON.stringify(flows)
+  if (flowData.get(source) !== key) {
+    flowData.set(source, key)
+    source.setData(features(flows))
+  }
+  const opacity = Math.max(0, Math.min(1, grow))
+  map.setPaintProperty(id, 'line-opacity', 0.5 * opacity)
+  for (let slot = 0; slot < FLOW_SLOTS; slot += 1) map.setPaintProperty(flowPulseId(prefix, slot), 'line-opacity', opacity)
 }
 
 function setOverlays(map: mapboxgl.Map, prefix: string, scene: EstateMapScene, grow: number, hidden: ReadonlySet<string>) {
@@ -527,19 +570,28 @@ function setOverlays(map: mapboxgl.Map, prefix: string, scene: EstateMapScene, g
       geometry: { type: 'Polygon', coordinates: [[...area.ring, area.ring[0]]] },
     })),
   })
-  const lineFeatures = (lines: EstateLine[]): GeoJSON.FeatureCollection => ({
+  const lines = shown(scene.lines)
+  const flows = lines.filter((line) => line.flow)
+  const flowColors = [...new Set(flows.map((line) => line.color))].slice(0, FLOW_SLOTS)
+  const lineFeatures = (lines: EstateLine[], o: number): GeoJSON.FeatureCollection => ({
     type: 'FeatureCollection',
     features: lines.map((line) => ({
       type: 'Feature',
-      properties: { id: line.id, color: line.color, o: grow, width: line.width ?? 2.5, dashed: line.dashed === true, tip: tip(line.tip) },
+      properties: {
+        id: line.id,
+        color: line.color,
+        o,
+        width: line.width ?? 2.5,
+        dashed: line.dashed === true,
+        slot: flowColors.includes(line.color) ? flowColors.indexOf(line.color) : FLOW_SLOTS - 1,
+        tip: tip(line.tip),
+      },
       geometry: { type: 'LineString', coordinates: line.path },
     })),
   })
-  const lines = shown(scene.lines)
-  const flows = lines.filter((line) => line.flow)
-  ;(map.getSource(lineId(prefix)) as mapboxgl.GeoJSONSource | undefined)?.setData(lineFeatures(lines.filter((line) => !line.flow)))
-  ;(map.getSource(flowId(prefix)) as mapboxgl.GeoJSONSource | undefined)?.setData(lineFeatures(flows))
-  runFlow(map, prefix, flows[0]?.color ?? null)
+  ;(map.getSource(lineId(prefix)) as mapboxgl.GeoJSONSource | undefined)?.setData(lineFeatures(lines.filter((line) => !line.flow), grow))
+  setFlows(map, prefix, flows, (lines) => lineFeatures(lines, 1), grow)
+  runFlow(map, prefix, flowColors)
   setModels(map, prefix, shown(scene.models), grow)
   ;(map.getSource(pointId(prefix)) as mapboxgl.GeoJSONSource | undefined)?.setData({
     type: 'FeatureCollection',

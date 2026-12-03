@@ -21,6 +21,7 @@ import {
   sceneLabels,
 } from '../realEstate/estateMapLayers'
 import styles from './BriefingLanding.module.css'
+import { registerDemoMap } from '../../demo-recorder/demoMaps'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const COLUMN_RADIUS_M = 36
@@ -318,6 +319,7 @@ export function BriefingMap({
       attributionControl: false,
       interactive: columns,
     })
+    if (import.meta.env.DEV) registerDemoMap(map)
     map.setPadding(heldRef.current?.padding ?? cameraPadding(el, focusRightRef.current, focusLowRef.current, chartTopRef.current?.() ?? null))
     if (heldRef.current) holdUntilRef.current = Number.POSITIVE_INFINITY
     mapRef.current = map

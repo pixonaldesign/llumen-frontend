@@ -2,13 +2,20 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium, type Locator, type Page } from 'playwright'
-import type { DemoLocator, DemoScript, DemoStep, DemoTarget } from '../src/demo-recorder/types.ts'
+import type { DemoCamera, DemoLocator, DemoScript, DemoStep, DemoTarget } from '../src/demo-recorder/types.ts'
 import { writeStatus } from './status.ts'
 import type { TrackEvent } from './track.ts'
 
 export type Frame = { file: string; t: number }
 
 export type ReplayResult = { frames: Frame[]; events: TrackEvent[]; duration: number }
+
+/** Longest a drag is replayed for, and longest the pointer rests before a drag is let go. */
+const MAX_DRAG_MS = 8000
+const MAX_REST_MS = 1500
+/** How long to wait for a map to stop after a gesture, and how long the correction ease takes. */
+const SETTLE_MAX_MS = 3000
+const CAMERA_EASE_MS = 600
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -224,6 +231,52 @@ export async function replay(
     events.push({ t: clock(), type: 'focus', x, y, step: current.step, ...(step.zoom !== undefined ? { zoom: step.zoom } : {}) })
   }
 
+  /**
+   * Lets the map under (x, y) finish moving, then eases it to where it stopped in the take if it is off. Gestures
+   * replay closely but not exactly (inertia, tile timing), and clicks on the map land by position, so drift would
+   * compound into clicking the wrong place.
+   */
+  async function settleCamera(x: number, y: number, camera: DemoCamera) {
+    const drift = await page.evaluate(
+      ({ x, y, camera, maxWait, easeMs }) =>
+        new Promise<string | null>((done) => {
+          type LiveMap = {
+            getContainer(): HTMLElement
+            isMoving(): boolean
+            getCenter(): { lng: number; lat: number }
+            getZoom(): number
+            getBearing(): number
+            getPitch(): number
+            project(lngLat: [number, number]): { x: number; y: number }
+            easeTo(options: object): void
+            once(type: string, listener: () => void): void
+          }
+          const maps = (window as unknown as { __LLUMEN_DEMO_MAPS__?: Set<LiveMap> }).__LLUMEN_DEMO_MAPS__
+          const el = document.elementFromPoint(x, y)
+          const map = el && maps ? [...maps].find((m) => m.getContainer().isConnected && m.getContainer().contains(el)) : undefined
+          if (!map) return done(null)
+          const deadline = performance.now() + maxWait
+          const check = () => {
+            if (map.isMoving() && performance.now() < deadline) return void requestAnimationFrame(check)
+            const { lng, lat } = map.getCenter()
+            const here = map.project([lng, lat])
+            const there = map.project(camera.center)
+            const px = Math.hypot(here.x - there.x, here.y - there.y)
+            const zoom = Math.abs(map.getZoom() - camera.zoom)
+            const bearing = Math.abs(((map.getBearing() - camera.bearing + 540) % 360) - 180)
+            const pitch = Math.abs(map.getPitch() - camera.pitch)
+            if (px <= 2 && zoom <= 0.01 && bearing <= 0.5 && pitch <= 0.5) return done(null)
+            const summary = `${px.toFixed(0)} px, zoom ${zoom.toFixed(2)}, bearing ${bearing.toFixed(1)}°, pitch ${pitch.toFixed(1)}°`
+            map.once('moveend', () => done(summary))
+            map.easeTo({ ...camera, duration: easeMs, essential: true })
+          }
+          requestAnimationFrame(check)
+        }),
+      { x, y, camera, maxWait: SETTLE_MAX_MS, easeMs: CAMERA_EASE_MS },
+    )
+    if (drift) console.log(`Step ${current.step}: map was off by ${drift}; eased back to the recorded camera`)
+  }
+
   async function press(button: 'left' | 'right', clickCount = 1) {
     events.push({ t: clock(), type: 'down' })
     await page.mouse.down({ button, clickCount })
@@ -258,14 +311,18 @@ export async function replay(
         const { x, y } = await pointFor(step.target, step.at)
         await moveTo(x, y)
         focus(step, x, y)
+        const button = step.button ?? 'left'
+        const modifiers = step.modifiers ?? []
+        for (const key of modifiers) await page.keyboard.down(key)
         events.push({ t: clock(), type: 'down' })
-        await page.mouse.down()
+        await page.mouse.down({ button })
         const recorded = step.path[step.path.length - 1]?.[2] ?? 0
-        const duration = clamp(recorded, 500, 2500)
+        /* Real speed when the take has it: a map's inertia depends on how fast the pointer was let go. */
+        const duration = step.duration === undefined ? clamp(recorded, 500, 2500) : Math.min(recorded, MAX_DRAG_MS)
         const start = Date.now()
         for (;;) {
           const elapsed = Date.now() - start
-          const at = (Math.min(elapsed, duration) / duration) * recorded
+          const at = duration ? (Math.min(elapsed, duration) / duration) * recorded : recorded
           const next = step.path.findIndex((point) => point[2] >= at)
           const b = step.path[next === -1 ? step.path.length - 1 : next]
           const a = step.path[Math.max(0, next - 1)] ?? b
@@ -280,8 +337,12 @@ export async function replay(
           if (elapsed >= duration) break
           await sleep(12)
         }
-        await page.mouse.up()
+        const rest = clamp((step.duration ?? recorded) - recorded, 0, MAX_REST_MS)
+        if (rest) await sleep(rest)
+        await page.mouse.up({ button })
+        for (const key of [...modifiers].reverse()) await page.keyboard.up(key)
         events.push({ t: clock(), type: 'up' })
+        if (step.camera) await settleCamera(x, y, step.camera)
         return
       }
       case 'type': {
@@ -370,11 +431,24 @@ export async function replay(
         const { x, y } = await pointFor(step.target, step.at)
         await moveTo(x, y)
         focus(step, x, y)
-        const ticks = clamp(Math.round(Math.max(Math.abs(step.deltaX), Math.abs(step.deltaY)) / 40), 6, 30)
-        for (let i = 0; i < ticks; i++) {
-          await page.mouse.wheel(step.deltaX / ticks, step.deltaY / ticks)
-          await sleep(24)
+        const modifiers = step.modifiers ?? []
+        for (const key of modifiers) await page.keyboard.down(key)
+        if (step.ticks?.length) {
+          const start = Date.now()
+          for (const [dx, dy, ms] of step.ticks) {
+            const wait = ms - (Date.now() - start)
+            if (wait > 0) await sleep(wait)
+            await page.mouse.wheel(dx, dy)
+          }
+        } else {
+          const ticks = clamp(Math.round(Math.max(Math.abs(step.deltaX), Math.abs(step.deltaY)) / 40), 6, 30)
+          for (let i = 0; i < ticks; i++) {
+            await page.mouse.wheel(step.deltaX / ticks, step.deltaY / ticks)
+            await sleep(24)
+          }
         }
+        for (const key of [...modifiers].reverse()) await page.keyboard.up(key)
+        if (step.camera) await settleCamera(x, y, step.camera)
         return
       }
       case 'navigate': {

@@ -121,12 +121,29 @@ const CHART_CATEGORY: Record<EstateCard['kind'], string> = {
   table: 'Distribution',
   intervention: 'Comparison',
   scenario: 'Comparison',
+  radial: 'Comparison',
 }
 const CHAPTER = 'estate'
 const FILTER_IDS = ['loc', 'year', 'domain']
 const SIDEBAR_COLUMN_OPTIONS = [2, 3, 4] as const
 type SidebarColumns = (typeof SIDEBAR_COLUMN_OPTIONS)[number]
 const EMPTY_GRID_ROWS = 3
+/* The Grid layout, as the main story's: square cells across the page, clear of the toolbar. */
+const GRID_COLUMN_OPTIONS = [4, 6, 8, 12] as const
+type GridColumns = (typeof GRID_COLUMN_OPTIONS)[number]
+const DEFAULT_GRID_COLUMNS: GridColumns = 8
+const GRID_CELL_GAP = 12
+const GRID_CARD_SPAN = 2
+const GRID_INSET_X = 20
+const GRID_INSET_TOP = 20
+const GRID_INSET_BOTTOM = 128
+
+/** Cells a card's `grid-area` covers, its `-1` ends counted to the grid's edge. */
+function areaCells(area: string, rows: number, columns: number) {
+  const [r0, c0, r1 = -1, c1 = -1] = area.split('/').map((part) => Number(part.trim()))
+  const end = (at: number, size: number) => (at < 0 ? size + 2 + at : at)
+  return Math.max(0, end(r1, rows) - r0) * Math.max(0, end(c1, columns) - c0)
+}
 const MENU_WIDTH = 200
 const CARD_MENU_HEIGHT = 136
 const SMALL_MENU_HEIGHT = 88
@@ -353,6 +370,9 @@ export function EstateStoryView({
   const [shareOpen, setShareOpen] = useState(false)
   const [pageRename, setPageRename] = useState<{ slideId: string; title: string } | null>(null)
   const [columnsBySlide, setColumnsBySlide] = useState<Record<string, SidebarColumns>>({})
+  const [layoutBySlide, setLayoutBySlide] = useState<Record<string, 'sidebar' | 'grid'>>({})
+  const [gridColumnsBySlide, setGridColumnsBySlide] = useState<Record<string, GridColumns>>({})
+  const [bodySize, setBodySize] = useState({ width: 0, height: 0 })
   /** The what-if each Policy Lab slide shows. */
   const [scenarioBySlide, setScenarioBySlide] = useState<Record<string, string>>({})
   /** Each slide's picked option, by picker id. */
@@ -394,6 +414,9 @@ export function EstateStoryView({
   const page = pageOf[slide.id]
   const filters = filtersBySlide[slide.id] ?? []
   const columns = columnsBySlide[slide.id] ?? page.columns ?? 3
+  const viewLayout = layoutBySlide[slide.id] ?? page.layout ?? 'sidebar'
+  const grid = viewLayout === 'grid'
+  const gridColumns = gridColumnsBySlide[slide.id] ?? DEFAULT_GRID_COLUMNS
   const editing = storyMode === 'edit'
   const removed = removedCards[slide.id]
   const added = addedCards[slide.id]
@@ -652,13 +675,21 @@ export function EstateStoryView({
       )
     const summary = card.kind === 'summary'
     const menuOpen = cardMenu?.card.id === card.id
-    const style = summary
-      ? ({ ...gradientVars(summaryConfig.gradient), '--summary-accent': summaryConfig.accent } as CSSProperties)
-      : undefined
+    const style = {
+      ...(summary ? { ...gradientVars(summaryConfig.gradient), '--summary-accent': summaryConfig.accent } : null),
+      ...(grid && card.area ? { gridArea: card.area } : null),
+    } as CSSProperties
     return (
       <section
         key={card.id}
-        className={[cardClass(card), summary ? gradientStyles.gradientBorder : '', styles.insightCard].filter(Boolean).join(' ')}
+        className={[
+          cardClass(card),
+          summary ? gradientStyles.gradientBorder : '',
+          grid && card.kind === 'radial' ? cardCss.bare : '',
+          styles.insightCard,
+        ]
+          .filter(Boolean)
+          .join(' ')}
         style={style}
       >
         <EstateCardBody
@@ -734,6 +765,26 @@ export function EstateStoryView({
 
   const usedCells = cards.reduce((sum, card) => sum + cardFootprint(card, columns), 0)
   const emptyCells = editing ? (Math.ceil(usedCells / columns) + EMPTY_GRID_ROWS) * columns - usedCells : 0
+
+  /* The Grid layout fills the body with as many whole rows as fit above the toolbar. */
+  const gridWidth = bodySize.width - 2 * GRID_INSET_X
+  const gridCell = gridWidth > 0 ? (gridWidth - (gridColumns - 1) * GRID_CELL_GAP) / gridColumns : 184
+  const gridRowsFit = Math.floor((bodySize.height - GRID_INSET_TOP - GRID_INSET_BOTTOM + GRID_CELL_GAP) / (gridCell + GRID_CELL_GAP))
+  const gridFlowCells = cards
+    .filter((card) => !card.area)
+    .reduce((sum, card) => sum + (card.kind === 'cell' || card.span === 'cell' ? 1 : GRID_CARD_SPAN) * (card.height ?? 1), 0)
+  const gridRows = Math.max(1, gridRowsFit, Math.ceil(gridFlowCells / gridColumns))
+  const gridCellsUsed =
+    gridFlowCells + cards.reduce((sum, card) => sum + (card.area ? areaCells(card.area, gridRows, gridColumns) : 0), 0)
+  const gridEmptyCells = editing && grid ? Math.max(0, gridColumns * gridRows - gridCellsUsed) : 0
+  const bodyRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const body = bodyRef.current
+    if (!grid || !body) return
+    const observer = new ResizeObserver(() => setBodySize({ width: body.clientWidth, height: body.clientHeight }))
+    observer.observe(body)
+    return () => observer.disconnect()
+  }, [grid])
 
   /* —— Header —— */
 
@@ -1204,6 +1255,7 @@ export function EstateStoryView({
           }
         />
       ) : null}
+      {background.kind === 'basemap' && grid ? <div className={styles.mapBlur} aria-hidden /> : null}
 
       <div className={styles.overlay}>
         <header className={styles.header} dir={presentationSettings.textDirection}>
@@ -1303,7 +1355,20 @@ export function EstateStoryView({
           <div className={styles.headerRule} aria-hidden />
         </header>
 
-        <div className={styles.body} dir={presentationSettings.textDirection}>
+        <div
+          ref={bodyRef}
+          className={grid ? `${styles.body} ${styles.bodyGrid}` : styles.body}
+          style={
+            grid
+              ? ({
+                  '--grid-inset-x': `${GRID_INSET_X}px`,
+                  '--grid-inset-top': `${GRID_INSET_TOP}px`,
+                  '--grid-inset-bottom': `${GRID_INSET_BOTTOM}px`,
+                } as CSSProperties)
+              : undefined
+          }
+          dir={presentationSettings.textDirection}
+        >
           {editing ? (
             <div className={styles.layoutBar}>
               <button
@@ -1316,32 +1381,64 @@ export function EstateStoryView({
                 onClick={(event) => {
                   if (layoutMenu) return setLayoutMenu(null)
                   closeMenus()
-                  setLayoutMenu(menuAt(event.currentTarget, 52))
+                  setLayoutMenu(menuAt(event.currentTarget, SMALL_MENU_HEIGHT))
                 }}
               >
                 <Layout size={18} weight="regular" aria-hidden />
                 Layout
                 <CaretDown className={styles.layoutBtnCaret} size={14} weight="bold" aria-hidden />
               </button>
-              <ColumnsControl
-                label="Sidebar width"
-                options={SIDEBAR_COLUMN_OPTIONS}
-                value={columns}
-                onChange={(next) => setColumnsBySlide((current) => ({ ...current, [slide.id]: next }))}
-              />
+              {grid ? (
+                <ColumnsControl
+                  label="Grid width"
+                  options={GRID_COLUMN_OPTIONS}
+                  value={gridColumns}
+                  onChange={(next) => setGridColumnsBySlide((current) => ({ ...current, [slide.id]: next }))}
+                />
+              ) : (
+                <ColumnsControl
+                  label="Sidebar width"
+                  options={SIDEBAR_COLUMN_OPTIONS}
+                  value={columns}
+                  onChange={(next) => setColumnsBySlide((current) => ({ ...current, [slide.id]: next }))}
+                />
+              )}
             </div>
           ) : null}
-          <aside
-            key={slide.id}
-            className={`${styles.insight} ${cardCss.grid} ${css.diveLeft}`}
-            aria-label="Story insight"
-            inert={Boolean(building)}
-          >
-            {cards.map(insightCard)}
-            {Array.from({ length: emptyCells }, (_, index) => (
-              <div key={`cell-${index}`} className={styles.gridCell} aria-hidden />
-            ))}
-          </aside>
+          {grid ? (
+            <aside
+              key={slide.id}
+              className={`${styles.insight} ${styles.insightLayoutGrid}${editing ? ` ${styles.insightLayoutGridEditing}` : ''} ${css.diveLeft}`}
+              style={
+                {
+                  '--grid-columns': gridColumns,
+                  '--grid-rows': gridRows,
+                  '--grid-cell': `${gridCell}px`,
+                  '--grid-gap': `${GRID_CELL_GAP}px`,
+                  '--grid-card-span': GRID_CARD_SPAN,
+                } as CSSProperties
+              }
+              aria-label="Story insight"
+              inert={Boolean(building)}
+            >
+              {cards.map(insightCard)}
+              {Array.from({ length: gridEmptyCells }, (_, index) => (
+                <div key={`cell-${index}`} className={styles.gridCell} aria-hidden />
+              ))}
+            </aside>
+          ) : (
+            <aside
+              key={slide.id}
+              className={`${styles.insight} ${cardCss.grid} ${css.diveLeft}`}
+              aria-label="Story insight"
+              inert={Boolean(building)}
+            >
+              {cards.map(insightCard)}
+              {Array.from({ length: emptyCells }, (_, index) => (
+                <div key={`cell-${index}`} className={styles.gridCell} aria-hidden />
+              ))}
+            </aside>
+          )}
         </div>
 
         {editSection ? (
@@ -1387,7 +1484,10 @@ export function EstateStoryView({
           />
         ) : null}
 
-        <div className={`${styles.mapStack} ${css.diveRight}`} inert={Boolean(building)}>
+        <div
+          className={`${styles.mapStack} ${css.diveRight}${grid ? ` ${styles.mapStackUnderGrid}` : ''}`}
+          inert={Boolean(building) || grid}
+        >
           {mapData}
         </div>
 
@@ -1567,17 +1667,28 @@ export function EstateStoryView({
               aria-label="Layout"
               style={layoutMenu}
             >
-              <button
-                type="button"
-                role="menuitemradio"
-                aria-checked
-                className={styles.storyMenuSelected}
-                onClick={() => setLayoutMenu(null)}
-              >
-                <Sidebar size={16} weight="regular" aria-hidden />
-                Sidebar
-                <Check className={styles.storyMenuCheck} size={14} weight="bold" aria-hidden />
-              </button>
+              {(
+                [
+                  ['sidebar', 'Sidebar', Sidebar],
+                  ['grid', 'Grid', GridFour],
+                ] as const
+              ).map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={viewLayout === id}
+                  className={viewLayout === id ? styles.storyMenuSelected : undefined}
+                  onClick={() => {
+                    setLayoutBySlide((current) => ({ ...current, [slide.id]: id }))
+                    setLayoutMenu(null)
+                  }}
+                >
+                  <Icon size={16} weight="regular" aria-hidden />
+                  {label}
+                  {viewLayout === id ? <Check className={styles.storyMenuCheck} size={14} weight="bold" aria-hidden /> : null}
+                </button>
+              ))}
             </div>,
             document.body,
           )

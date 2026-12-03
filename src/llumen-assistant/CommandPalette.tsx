@@ -78,8 +78,9 @@ export type CommandPaletteProps = {
   onOpenAurora: () => void
   onCurrentAurora: () => void
   onDualStateAurora: () => void
-  /** Dubai Municipality only: the Aurora warns of a potential rain flood in Downtown Dubai. */
-  onFloodAlert: () => void
+  /** The space's own alert, e.g. Dubai's potential rain flood; null hides the command. */
+  spaceAlert: { label: string; hint: string } | null
+  onSpaceAlert: () => void
 }
 
 export function CommandPalette({
@@ -102,7 +103,8 @@ export function CommandPalette({
   onOpenAurora,
   onCurrentAurora,
   onDualStateAurora,
-  onFloodAlert,
+  spaceAlert,
+  onSpaceAlert,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('All')
@@ -290,16 +292,16 @@ export function CommandPalette({
           onDualStateAurora()
         },
       },
-      ...(DEMO_SPACE === 'dm'
+      ...(spaceAlert
         ? [
             {
-              id: 'flood-alert',
+              id: 'space-alert',
               group: 'Aurora',
-              label: 'Potential rain flood warning',
-              hint: 'Aurora alert: Downtown Dubai could flood by 4 PM',
+              label: spaceAlert.label,
+              hint: spaceAlert.hint,
               run: () => {
                 onOpenChange(false)
-                onFloodAlert()
+                onSpaceAlert()
               },
             },
           ]
@@ -307,7 +309,8 @@ export function CommandPalette({
       ...demoCommands,
     ]
   }, [
-    onFloodAlert,
+    spaceAlert,
+    onSpaceAlert,
     comparisonSplit,
     demoCommands,
     findingsStyle,

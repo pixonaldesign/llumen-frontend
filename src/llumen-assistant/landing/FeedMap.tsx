@@ -7,6 +7,7 @@ import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { MapControls, type InteractiveMapHandle } from '../InteractiveMap'
 import styles from './FeedMap.module.css'
+import { registerDemoMap } from '../../demo-recorder/demoMaps'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const MAPBOX_STYLE = 'mapbox://styles/pixonal/cmqzd3vp2003g01s7f4oy3af9'
@@ -136,6 +137,7 @@ export function FeedMap({
       attributionControl: false,
       scrollZoom,
     })
+    if (import.meta.env.DEV) registerDemoMap(map)
     mapRef.current = map
 
     const data = buildDemoLayers(initialCenter, initialFocus?.seed ?? 2025)

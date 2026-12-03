@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { bySpace } from '../demoSpace'
+import { MDG } from '../madagascar/mdgLoad'
 
 export const APPS_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/apps`
 
@@ -87,7 +88,7 @@ const DM_APPS: AppHighlight[] = [
   },
 ]
 
-export const APP_HIGHLIGHTS: AppHighlight[] = bySpace({ llumen: LLUMEN_APPS, dm: DM_APPS })
+export const APP_HIGHLIGHTS: AppHighlight[] = bySpace({ llumen: LLUMEN_APPS, dm: DM_APPS, madagascar: MDG?.MDG_APPS ?? [] })
 
 /** Which card's menu is open; a press outside any menu or Escape closes it. */
 export function useAppMenu() {

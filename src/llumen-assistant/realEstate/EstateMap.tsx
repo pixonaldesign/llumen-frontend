@@ -28,6 +28,7 @@ import {
 } from './estateMapLayers'
 import type { EstateCamera } from './estateTypes'
 import styles from './EstateStory.module.css'
+import { registerDemoMap } from '../../demo-recorder/demoMaps'
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const PREFIX = 'estate'
@@ -183,6 +184,7 @@ export function EstateMap({
       antialias: true,
       attributionControl: false,
     })
+    if (import.meta.env.DEV) registerDemoMap(map)
     map.setPadding(start.padding)
     mapRef.current = map
     setWaterTime(map, waterTimeRef.current)

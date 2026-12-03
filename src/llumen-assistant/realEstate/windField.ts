@@ -17,9 +17,86 @@ export type EstateWind = {
   radiusKm: number
   bearing: number
   flows?: { toward: number; weight: number }[]
+  /**
+   * A tropical cyclone instead: eyes travel along `path` with winds spiralling into them, clockwise as in
+   * the southern hemisphere, filling a band `widthKm` either side of the track.
+   */
+  storm?: { path: LngLat[]; widthKm: number }
   color: string
   group: string
 }
+
+type StormTrack = { points: [number, number][]; at: number[]; length: number; widthKm: number; eyes: number }
+
+const stormTracks = new WeakMap<EstateWind, StormTrack>()
+
+/** The storm's track in km east and north of the field's centre, with the distance along it to each point. */
+function trackOf(wind: EstateWind, storm: NonNullable<EstateWind['storm']>): StormTrack {
+  let track = stormTracks.get(wind)
+  if (!track) {
+    const kmLng = 111.32 * Math.cos(rad(wind.center[1]))
+    const points = storm.path.map(([lng, lat]): [number, number] => [(lng - wind.center[0]) * kmLng, (lat - wind.center[1]) * 110.57])
+    const at = [0]
+    for (let i = 1; i < points.length; i += 1) at.push(at[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]))
+    const length = at[at.length - 1]
+    track = { points, at, length, widthKm: storm.widthKm, eyes: Math.max(2, Math.round(length / (2.2 * storm.widthKm))) }
+    stormTracks.set(wind, track)
+  }
+  return track
+}
+
+/** The point `s` km along the track, and the track's direction there as a unit vector. */
+function alongTrack(track: StormTrack, s: number): [x: number, y: number, dx: number, dy: number] {
+  let i = 1
+  while (i < track.at.length - 1 && track.at[i] < s) i += 1
+  const [x0, y0] = track.points[i - 1]
+  const [x1, y1] = track.points[i]
+  const span = track.at[i] - track.at[i - 1] || 1
+  const f = Math.max(0, Math.min(1, (s - track.at[i - 1]) / span))
+  return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, (x1 - x0) / span, (y1 - y0) / span]
+}
+
+/** How far `x`, `y` lies from the track, in km. */
+function offTrack(track: StormTrack, x: number, y: number) {
+  let best = Infinity
+  for (let i = 1; i < track.points.length; i += 1) {
+    const [x0, y0] = track.points[i - 1]
+    const [x1, y1] = track.points[i]
+    const dx = x1 - x0
+    const dy = y1 - y0
+    const f = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1)))
+    best = Math.min(best, Math.hypot(x - x0 - dx * f, y - y0 - dy * f))
+  }
+  return best
+}
+
+/** Seconds an eye takes to travel the gap to the next one. */
+const EYE_GAP_S = 30
+/** How strongly the winds turn in toward each eye, and drift with the storm along its track. */
+const INFLOW = 0.3
+const DRIFT = 0.22
+
+/** The cyclone's winds at `x`, `y`: the sum of each eye's spiral, strongest at its eyewall. */
+function stormAt(track: StormTrack, x: number, y: number, t: number): [angle: number, pace: number] {
+  const wall = track.widthKm * 0.42
+  let east = 0
+  let north = 0
+  for (let eye = 0; eye < track.eyes; eye += 1) {
+    const s = (((eye + t / EYE_GAP_S) / track.eyes) % 1) * track.length
+    const [ex, ey, tx, ty] = alongTrack(track, s)
+    const edge = Math.min(s, track.length - s) / (0.8 * track.widthKm)
+    const dx = x - ex
+    const dy = y - ey
+    const r = Math.hypot(dx, dy) || 0.001
+    const strength = (r / wall) * Math.exp(1 - r / wall) * smooth(edge)
+    east += strength * (dy / r - (INFLOW * dx) / r + DRIFT * tx)
+    north += strength * (-dx / r - (INFLOW * dy) / r + DRIFT * ty)
+  }
+  return [Math.atan2(east, north), Math.max(0.12, Math.min(1.25, Math.hypot(east, north)))]
+}
+
+/** Trails in a storm run at the storm's scale, not a street's. */
+const speedScale = (wind: EstateWind) => (wind.storm ? wind.storm.widthKm * 1.3 : 1)
 
 const PARTICLES = 2400
 /** Points kept along each trail, and how often the oldest gives way to a new one. */
@@ -77,6 +154,7 @@ function edgesOf(wind: EstateWind, flows: NonNullable<EstateWind['flows']>) {
  * blows there (1 inside a flow's band, slower where two meet).
  */
 function flowAt(wind: EstateWind, x: number, y: number, t: number): [angle: number, pace: number] {
+  if (wind.storm) return stormAt(trackOf(wind, wind.storm), x, y, t)
   let bearing = wind.bearing
   let pace = 1
   const flows = wind.flows
@@ -287,13 +365,21 @@ export class WindField implements mapboxgl.CustomLayerInterface {
     const radius = wind?.radiusKm ?? 1
     let x = (this.random() * 2 - 1) * radius
     let y = (this.random() * 2 - 1) * radius
+    if (wind?.storm) {
+      const track = trackOf(wind, wind.storm)
+      const [tx, ty, dx, dy] = alongTrack(track, this.random() * track.length)
+      const off = (this.random() * 2 - 1) * track.widthKm
+      x = tx - dy * off
+      y = ty + dx * off
+    }
+    const scale = wind ? speedScale(wind) : 1
     const base = index * TRAIL * 2
     for (let point = 0; point < TRAIL; point += 1) {
       this.trails[base + point * 2] = x
       this.trails[base + point * 2 + 1] = y
       if (!wind) continue
       const [angle, pace] = flowAt(wind, x, y, this.clock)
-      const step = speed(x, y, this.clock) * pace * SAMPLE_S
+      const step = speed(x, y, this.clock) * scale * pace * SAMPLE_S
       x += Math.sin(angle) * step
       y += Math.cos(angle) * step
     }
@@ -308,20 +394,24 @@ export class WindField implements mapboxgl.CustomLayerInterface {
     const shed = this.sinceSample >= SAMPLE_S
     if (shed) this.sinceSample %= SAMPLE_S
     const { trails } = this
+    const track = wind.storm ? trackOf(wind, wind.storm) : null
+    const scale = speedScale(wind)
     for (let index = 0; index < PARTICLES; index += 1) {
       this.ages[index] += dt
       const base = index * TRAIL * 2
       const head = base + (TRAIL - 1) * 2
       const x = trails[head]
       const y = trails[head + 1]
-      const out = Math.abs(x) > wind.radiusKm || Math.abs(y) > wind.radiusKm
+      const out = track
+        ? shed && offTrack(track, x, y) > track.widthKm * 1.25
+        : Math.abs(x) > wind.radiusKm || Math.abs(y) > wind.radiusKm
       if (this.ages[index] >= this.lives[index] || out) {
         this.spawn(index)
         continue
       }
       if (shed) trails.copyWithin(base, base + 2, base + TRAIL * 2)
       const [angle, pace] = flowAt(wind, x, y, this.clock)
-      const step = speed(x, y, this.clock) * pace * dt
+      const step = speed(x, y, this.clock) * scale * pace * dt
       trails[head] = x + Math.sin(angle) * step
       trails[head + 1] = y + Math.cos(angle) * step
     }

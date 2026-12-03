@@ -71,9 +71,13 @@ type CardBase = {
   /** `cell` is one 184px square; `block` is two side by side; `full` spans the row. */
   span?: 'full' | 'cell' | 'block'
   /** Height in 184px rows. */
-  height?: 1 | 2
+  height?: 1 | 2 | 3
+  /** Its place in the Grid layout as a CSS `grid-area`; `-1` runs to the last row or column. */
+  area?: string
   /** The headline number over a chart, as the story's chart cards show it. */
   kpi?: { value: string; unit?: string }
+  /** A line under the chart that reads it, for what is too long for the headline's unit. */
+  caption?: string
   /** The chart's colour family; stories assign one per card in turn. */
   tone?: Tone
 }
@@ -99,8 +103,14 @@ export type EstateCard = CardBase &
         x: string[]
         yLabels: string[]
         yMax: number
+        /** Bottom of the value axis; 0 when unset. */
+        yMin?: number
         /** Dashed series are references (last year, typical), drawn like the story's "Typical". */
         series: { name: string; points: (number | null)[]; dashed?: boolean; color?: string }[]
+        /** Shaded ranges under the lines, such as a seasonal norm or a forecast; null leaves a point out. */
+        bands?: { name: string; low: (number | null)[]; high: (number | null)[]; color: string }[]
+        /** Fills under every solid series, in order, rather than under the first alone. */
+        layered?: boolean
       }
     /** `dim` sets a bar back, as outside the page's filter, while it stays in for comparison. */
     | { kind: 'vbars'; bars: { label: string; value: number; display?: string; color?: string; dim?: boolean }[] }
@@ -134,7 +144,21 @@ export type EstateCard = CardBase &
       }
     /** The page's what-if controls: one option per scenario, the selected one shown on the cards and map. */
     | { kind: 'scenario'; options: { id: string; label: string; detail: string }[] }
+    /**
+     * A radar: a spoke per item, clockwise from the top, its point as far out as its value (0–100), and
+     * the area between the points shaded by each point's place on `ramp`. Choosing a point shows its rows.
+     */
+    | {
+        kind: 'radial'
+        centre: { value: string; label: string }
+        /** Colour by value, lowest first; the legend runs from the last stop to the first. */
+        ramp: { title: string; high: string; low: string; stops: [value: number, color: string][] }
+        items: { id: string; label: string; short: string; value: number; rows: RadialRow[] }[]
+      }
   )
+
+/** One of a radial item's measures: its value against its target, with how far along it is. */
+export type RadialRow = { label: string; value: string; target: string; pct: number }
 
 /** A what-if state of a page: its own map and cards (which repeat the page's scenario control). */
 export type EstateScenario = { id: string; scene: EstateMapScene; cards: EstateCard[]; layers?: MapDataLayer[] }
@@ -163,11 +187,16 @@ export type EstatePage = {
   layers: MapDataLayer[]
   /** Sidebar columns the page opens with; 2 when unset. */
   columns?: 2 | 3 | 4
+  /** `grid` lays the cards over the whole page on a frosted map, without Map Data; `sidebar` when unset. */
+  layout?: 'sidebar' | 'grid'
   /** A Policy Lab page: the first scenario shows until another is picked. */
   scenarios?: EstateScenario[]
 }
 
-export type EstatePlaceId = 'barsha' | 'facilities' | 'infrastructure'
+export type EstatePlaceId = 'barsha' | 'facilities' | 'infrastructure' | MdgPlaceId
+
+/** Madagascar's places, only present in its own space. */
+export type MdgPlaceId = 'mdg-power' | 'mdg-rice' | 'mdg-cyclone' | 'mdg-water' | 'mdg-ministries'
 
 /** A Briefing place: where its finding's map opens, and what the map shows there. */
 export type EstatePlace = { id: EstatePlaceId; camera: EstateCamera; scene: EstateMapScene }

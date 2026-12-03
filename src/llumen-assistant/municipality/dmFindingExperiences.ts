@@ -3,17 +3,26 @@
  * chart, then lays out three solutions as tabs fronted by their maps; opening one shows its detail in the
  * panel and switches the map to it.
  */
-import type {
-  AgentResponseBlock,
-  AssistantReplyPayload,
-  CreatedComponent,
-  ReplySolution,
-  StoryReplyChartData,
-  ThinkingStep,
-  TimelineStep,
-} from '../assistantReplyTypes'
+import type { ReplySolution, ThinkingStep } from '../assistantReplyTypes'
 import type { FindingToastItem } from '../landing/findingDemoData'
+import { bySpace } from '../demoSpace'
+import { MDG } from '../madagascar/mdgLoad'
 import { HORIZON_COLOR, HORIZON_SPAN } from './dmShared'
+import {
+  barRows,
+  chartComponent,
+  experience,
+  findingSnapshot,
+  HORIZON_TAB,
+  HORIZONS,
+  mapComponent,
+  timeline,
+  type EstateFindingExperience,
+  type EstateFindingMap,
+  type EstateFindingStageId,
+  type ExperienceBuilder,
+  type SolutionSpec,
+} from './findingKit'
 import {
   HOMES_EXPOSED,
   INTERVENTIONS,
@@ -26,24 +35,10 @@ import { FACILITIES_BRIEFING, FACILITIES_SOLUTIONS } from './facilitiesScenario'
 import type { PlanningSolution } from './growthAreas'
 import { FLOOD_BRIEFING } from './floodScenario'
 import { INFRASTRUCTURE_BRIEFING, INFRASTRUCTURE_SOLUTIONS } from './infrastructureScenario'
-import { ESTATE_ASK_VIEWS, isAskView, type EstateAskViewId } from '../realEstate/estateScenario'
+import { ESTATE_ASK_VIEWS, isAskView } from '../realEstate/estateScenario'
 import { STATUS, type EstateAskView, type Horizon } from '../realEstate/estateTypes'
-import type { StoryAiSnapshot } from '../story/storyAiScenarios'
 
-export type EstateFindingStageId = EstateAskViewId
-
-export type EstateFindingMap = { place: EstateFindingStageId; title: string; tag: string; meta: string }
-
-export type EstateFindingExperience = {
-  /** What the ask stage shows the user asking, in place of "Tell me more about …". */
-  prompt?: string
-  reply: AssistantReplyPayload
-  /**
-   * The map the stage opens on, slid in with `revealWith` (or with the stage itself when `open`); null
-   * answers in charts and keeps the map closed.
-   */
-  map: { stateId: string; snapshot: StoryAiSnapshot; revealWith?: string; open?: boolean } | null
-}
+export type { EstateFindingExperience, EstateFindingMap, EstateFindingStageId }
 
 export const isEstateFindingPlace = isAskView
 
@@ -51,132 +46,6 @@ export const isEstateFindingPlace = isAskView
 export function estateFindingStage(place: EstateFindingStageId): EstateAskView {
   return ESTATE_ASK_VIEWS[place]
 }
-
-const findingSnapshot = (place: EstateFindingStageId): StoryAiSnapshot => ({
-  cards: null,
-  region: false,
-  areaEffect: null,
-  filterLabels: {},
-  findingPlace: place,
-})
-
-function timeline(steps: ThinkingStep[]): TimelineStep[] {
-  return steps
-    .filter((step) => step.kind !== 'done')
-    .map((step) => ({
-      id: step.id,
-      kind: step.kind === 'search' ? ('tool' as const) : ('reasoning' as const),
-      title: step.title,
-      titleInProgress: step.title.endsWith('…') ? step.title : `${step.title}…`,
-    }))
-}
-
-function chartComponent(id: string, chart: StoryReplyChartData, caption: string): CreatedComponent {
-  return {
-    id,
-    label: chart.title,
-    type: 'visual',
-    title: chart.title,
-    description: caption,
-    caption,
-    inlineSize: 'full',
-    preview: { kind: 'story-chart', chart },
-  }
-}
-
-/** A map view: a solution tab's thumbnail, and the view the stage's map switches to. */
-function mapComponent(id: string, map: EstateFindingMap, analysis?: string): CreatedComponent {
-  return {
-    id,
-    label: map.title,
-    type: 'visual',
-    title: map.title,
-    description: 'Click to show this view on the map',
-    analysis,
-    inlineSize: 'full',
-    preview: { kind: 'story-map-state', stateId: id, snapshot: findingSnapshot(map.place), tag: map.tag, meta: map.meta },
-  }
-}
-
-function visual(component: CreatedComponent): AgentResponseBlock {
-  return {
-    type: 'visual',
-    componentId: component.id,
-    visualType: 'chart',
-    title: component.title,
-    caption: component.caption ?? component.description,
-    displayMode: 'inline',
-  }
-}
-
-type BarRow = { label: string; value: number; display: string }
-
-function barRows(rows: [label: string, value: number, display: string][]): BarRow[] {
-  const max = Math.max(...rows.map(([, value]) => value))
-  return rows.map(([label, value, display]) => ({ label, value: (value / max) * 100, display }))
-}
-
-type SolutionSpec = Omit<ReplySolution, 'componentId'> & { map: EstateFindingMap }
-
-type ExperienceSpec = {
-  id: string
-  prompt?: string
-  read: string
-  search: string
-  reason: string
-  headline: string
-  headlineDetail: string
-  problem: string[]
-  cause: string[]
-  /** The one chart beside the cause. */
-  chart: CreatedComponent
-  /** The map the stage opens on, and returns to when a solution is closed. */
-  map: EstateFindingMap
-  solutionsIntro: string
-  solutions: SolutionSpec[]
-}
-
-/** `stateId` names each map view; the stage's map follows whichever was opened last. */
-function experience(spec: ExperienceSpec, stateId: (place: EstateFindingStageId) => string): EstateFindingExperience {
-  const steps: ThinkingStep[] = [
-    { id: `${spec.id}-read`, kind: 'reasoning', title: spec.read },
-    { id: `${spec.id}-search`, kind: 'search', title: spec.search },
-    { id: `${spec.id}-reason`, kind: 'reasoning', title: spec.reason },
-    { id: `${spec.id}-done`, kind: 'done', title: 'Maps ready' },
-  ]
-  const overview = mapComponent(stateId(spec.map.place), spec.map, spec.problem.join(' '))
-  const solutions = spec.solutions.map(({ map, ...solution }) => ({
-    solution,
-    component: mapComponent(stateId(map.place), map, `${solution.summary} ${solution.mapNote}`),
-  }))
-  return {
-    prompt: spec.prompt,
-    map: { stateId: overview.id, snapshot: findingSnapshot(spec.map.place), revealWith: spec.chart.id },
-    reply: {
-      headline: spec.headline,
-      headlineDetail: spec.headlineDetail,
-      thinkingSteps: steps,
-      timeline: timeline(steps),
-      createdComponents: [overview, spec.chart, ...solutions.map(({ component }) => component)],
-      blocks: [
-        { type: 'heading', content: 'The problem' },
-        { type: 'bullets', items: spec.problem },
-        { type: 'heading', content: 'What is causing it' },
-        { type: 'bullets', items: spec.cause },
-        visual(spec.chart),
-        { type: 'heading', content: 'Three solutions' },
-        { type: 'text', content: spec.solutionsIntro },
-        {
-          type: 'solutions',
-          overviewId: overview.id,
-          solutions: solutions.map(({ solution, component }) => ({ ...solution, componentId: component.id })),
-        },
-      ],
-    },
-  }
-}
-
-const HORIZON_TAB: Record<Horizon, string> = { immediate: 'Immediate', intermediate: 'Intermediate', long: 'Long-term' }
 
 const cleared = (horizon: Horizon) => `${UNITS_CLEARED[horizon]} of ${UNITS_EXPOSED} residential units clear`
 
@@ -225,8 +94,6 @@ function odorSolution(
   }
 }
 
-const HORIZONS: Horizon[] = ['immediate', 'intermediate', 'long']
-
 /** A planning story's three horizons as solutions, each on its own map view of the three areas. */
 function planningSolutions(solutions: Record<Horizon, PlanningSolution>, place: (horizon: Horizon) => EstateFindingStageId): SolutionSpec[] {
   return HORIZONS.map((horizon) => {
@@ -255,7 +122,8 @@ const [today, sixMonths, oneYear] = FACILITIES_BRIEFING.baseline
 
 const FLOOD_ALERT_ID = 'downtown-flood'
 
-const EXPERIENCES: Record<string, (stateId: (place: EstateFindingStageId) => string) => EstateFindingExperience> = {
+const EXPERIENCES: Record<string, ExperienceBuilder> = {
+  ...MDG?.MDG_EXPERIENCES,
   odor: (stateId) =>
     experience(
       {
@@ -544,6 +412,15 @@ export const FLOOD_ALERT: FindingToastItem = {
   highlight: 'Downtown Dubai by 4 PM',
   after: `, with up to ${FLOOD_BRIEFING.worst('before')} of water at the Financial Centre Rd interchange`,
 }
+
+/** The alert ⌘K raises in this space, under Aurora; null where the space has none. */
+export type SpaceAlert = { alert: FindingToastItem; label: string; hint: string }
+
+export const SPACE_ALERT: SpaceAlert | null = bySpace<SpaceAlert | null>({
+  llumen: null,
+  dm: { alert: FLOOD_ALERT, label: 'Potential rain flood warning', hint: 'Aurora alert: Downtown Dubai could flood by 4 PM' },
+  madagascar: MDG?.MDG_ALERT ?? null,
+})
 
 /** The Tell Me More experience for a Briefing finding, or null for findings without one. */
 export function estateFindingExperience(id: string, stateId: (place: EstateFindingStageId) => string): EstateFindingExperience | null {

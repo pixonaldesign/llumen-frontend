@@ -56,8 +56,10 @@ export function writeEntry(track: DemoTrack) {
   const fresh = propsFor(track.events, track.render)
   const saved = savedProps(file, signature)
   const props: DemoProps = saved ? normalizeProps(saved, fresh) : fresh
-  const component = path.relative(path.dirname(file), path.join(ROOT, 'demo-studio/remotion/DemoVideo.tsx'))
-  const schema = path.relative(path.dirname(file), path.join(ROOT, 'demo-studio/remotion/schema.ts'))
+  /* Import specifiers take forward slashes; Windows' backslashes would read as escapes (`\r`emotion). */
+  const specifier = (to: string) => path.relative(path.dirname(file), path.join(ROOT, to)).split(path.sep).join('/')
+  const component = specifier('demo-studio/remotion/DemoVideo.tsx')
+  const schema = specifier('demo-studio/remotion/schema.ts')
   const literal = JSON.stringify(props, null, 2).replace(/\n/g, '\n        ')
   const { width, height, scale, fps } = track.format
   writeFileSync(

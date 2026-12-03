@@ -9,12 +9,16 @@ import { writeStatus } from './status.ts'
 /** Remotion ships ffmpeg per platform, so nothing needs installing system-wide. */
 function ffmpegBinary() {
   const require = createRequire(import.meta.url)
-  try {
-    const pkg = require.resolve(`@remotion/compositor-${process.platform}-${process.arch}/package.json`)
-    const bin = path.join(path.dirname(pkg), process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg')
-    if (existsSync(bin)) return { bin, dir: path.dirname(bin) }
-  } catch {
-    /* Fall back to ffmpeg on PATH. */
+  const base = `@remotion/compositor-${process.platform}-${process.arch}`
+  /* Windows' package carries the toolchain in its name; Linux has -gnu and -musl builds. */
+  for (const name of [base, `${base}-msvc`, `${base}-gnu`, `${base}-musl`]) {
+    try {
+      const pkg = require.resolve(`${name}/package.json`)
+      const bin = path.join(path.dirname(pkg), process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg')
+      if (existsSync(bin)) return { bin, dir: path.dirname(bin) }
+    } catch {
+      /* Not installed for this platform; try the next name, then ffmpeg on PATH. */
+    }
   }
   return { bin: 'ffmpeg', dir: '' }
 }

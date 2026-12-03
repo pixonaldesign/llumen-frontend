@@ -67,6 +67,10 @@ Branch UI that the recorder should never capture (floating dev panels, debug ove
   clock and seed `Math.random`. App code that reads other state (cookies, IndexedDB, network) can drift between takes.
 - Steps find their targets by test id, role and name, placeholder or text, in that order. Add `data-demo="…"` to
   controls whose labels change between runs.
+- Map drags (pan, right-drag or Ctrl+drag rotate and pitch) and wheel zooms keep their button, modifiers, real timing
+  and the camera the map settled at; replay eases the map back to that camera if it drifted, so later clicks on the
+  map land on the same place. This only works for maps registered with `registerDemoMap(map)` from
+  `src/demo-recorder/demoMaps.ts` (behind `import.meta.env.DEV`) right after `new mapboxgl.Map(…)`; do that for new maps.
 - Scripts are plain JSON. Hand-tune with `pause` (ms) on a step or by deleting stray steps, then Render again.
 - Commit `demos/*.json` only if they hold nothing sensitive: they include the storage snapshot.
 - Playwright and Remotion need a real browser: in sandboxed agent shells, run replays and renders outside the sandbox

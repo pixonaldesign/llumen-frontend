@@ -1,10 +1,17 @@
+import type { Map as MapboxMap } from 'mapbox-gl'
+import { demoMapFor, readCamera } from './demoMaps'
 import { describeTarget, intendedElement, isInteractive, relativePoint } from './locators'
-import type { DemoStep, DemoTarget } from './types'
+import type { DemoModifier, DemoStep, DemoTarget } from './types'
 
 const DRAG_THRESHOLD = 6
 const DOUBLE_CLICK_MS = 400
 const HOVER_DWELL_MS = 700
 const GESTURE_IDLE_MS = 300
+/** Mapbox starts its inertia after our capture-phase pointerup, so look a moment later to see if the map is still going. */
+const SETTLE_CHECK_MS = 80
+const SETTLE_MAX_MS = 2500
+/** Mapbox scales line-mode wheel deltas by this much. */
+const WHEEL_LINE_PX = 40
 /** Keys worth replaying on their own; printable keys in a field are covered by `type`. */
 const NAMED_KEYS = new Set(['Enter', 'Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', ' '])
 
@@ -25,6 +32,22 @@ function keyName(event: KeyboardEvent) {
   const key = event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toUpperCase() : event.key
   return [...mods, key].join('+')
 }
+
+function heldModifiers(event: MouseEvent): DemoModifier[] | undefined {
+  const held = (
+    [
+      [event.altKey, 'Alt'],
+      [event.ctrlKey, 'Control'],
+      [event.metaKey, 'Meta'],
+      [event.shiftKey, 'Shift'],
+    ] as const
+  )
+    .filter(([down]) => down)
+    .map(([, name]) => name)
+  return held.length ? held : undefined
+}
+
+type GestureStep = Extract<DemoStep, { kind: 'drag' | 'wheel' }>
 
 /**
  * Listens to the whole document and reports clean, replayable steps. Pointer jitter is dropped on purpose: only the
@@ -58,10 +81,38 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
   const emit = (step: DemoStep) => {
     flushTyping()
     flushWheel()
+    settleGesture()
     if (pendingHover && step.kind === 'click' && pendingHover.target.label === step.target.label) pendingHover = null
     if (pendingHover) onStep(pendingHover)
     pendingHover = null
     onStep(step)
+  }
+
+  /*
+   * A drag or wheel on a map waits for the map to stop (inertia, zoom easing) and keeps the camera it stopped at.
+   * Anything that happens next settles it straight away, so steps stay in order.
+   */
+  let gesture: { step: GestureStep; map: MapboxMap; timer: number; stop: () => void } | null = null
+  function settleGesture() {
+    if (!gesture) return
+    const { step, map, timer, stop } = gesture
+    gesture = null
+    window.clearTimeout(timer)
+    stop()
+    onStep({ ...step, camera: readCamera(map) })
+  }
+  function emitGesture(step: GestureStep, el: Element) {
+    settleGesture()
+    const map = demoMapFor(el)
+    if (!map) return onStep(step)
+    const onMoveEnd = () => settleGesture()
+    map.on('moveend', onMoveEnd)
+    const timer = window.setTimeout(() => {
+      if (!gesture) return
+      if (!map.isMoving()) settleGesture()
+      else gesture.timer = window.setTimeout(settleGesture, SETTLE_MAX_MS)
+    }, SETTLE_CHECK_MS)
+    gesture = { step, map, timer, stop: () => map.off('moveend', onMoveEnd) }
   }
 
   /* Typing: one step per field visit, holding the final text rather than each keystroke. */
@@ -77,6 +128,7 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
     if (text === initial) return
     const replace = initial !== '' && !text.startsWith(initial)
     const step: DemoStep = { kind: 'type', t, target, text: replace ? text : text.slice(initial.length), replace }
+    settleGesture()
     if (pendingHover) onStep(pendingHover)
     pendingHover = null
     onStep(step)
@@ -120,6 +172,7 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
     t: number
     startedAt: number
     button: 'left' | 'right'
+    modifiers: DemoModifier[] | undefined
     path: [number, number, number][]
     dragging: boolean
     /** Dragging a scrollbar: the scroll step already covers it. */
@@ -128,6 +181,7 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
   listen('pointerdown', (event) => {
     if (!event.isPrimary || event.button > 2 || event.button === 1) return
     window.clearTimeout(hoverTimer)
+    settleGesture()
     const el = intendedElement(event.target as Element)
     press = {
       el,
@@ -138,6 +192,7 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
       t: now(),
       startedAt: performance.now(),
       button: event.button === 2 ? 'right' : 'left',
+      modifiers: heldModifiers(event),
       path: [],
       dragging: false,
       scrolled: false,
@@ -163,7 +218,22 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
       return
     }
     if (current.dragging) {
-      emit({ kind: 'drag', t: current.t, target: current.target, at: current.at, path: simplify(current.path) })
+      flushTyping()
+      flushWheel()
+      settleGesture()
+      if (pendingHover) onStep(pendingHover)
+      pendingHover = null
+      const step: GestureStep = {
+        kind: 'drag',
+        t: current.t,
+        target: current.target,
+        at: current.at,
+        path: simplify(current.path),
+        duration: Math.round(performance.now() - current.startedAt),
+        ...(current.button === 'right' ? { button: 'right' as const } : {}),
+        ...(current.modifiers ? { modifiers: current.modifiers } : {}),
+      }
+      emitGesture(step, current.el)
       lastClick = null
       return
     }
@@ -211,28 +281,46 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
   cleanups.push(() => window.clearTimeout(hoverTimer))
 
   /* Scrolling: settle on where each scroller ended up. A wheel that scrolled nothing (a map zoom) is kept as a wheel. */
-  let wheel: { el: Element; x: number; y: number; deltaX: number; deltaY: number; t: number; scrolled: boolean } | null = null
+  let wheel: {
+    el: Element
+    x: number
+    y: number
+    deltaX: number
+    deltaY: number
+    ticks: [number, number, number][]
+    modifiers: Set<DemoModifier>
+    t: number
+    startedAt: number
+    scrolled: boolean
+  } | null = null
   let wheelTimer = 0
   const scrolled = new Map<Element, { t: number; target: DemoTarget }>()
   let scrollTimer = 0
   function flushWheel() {
     window.clearTimeout(wheelTimer)
-    if (wheel && !wheel.scrolled && (wheel.deltaX || wheel.deltaY)) {
-      const el = intendedElement(wheel.el)
-      onStep({
-        kind: 'wheel',
-        t: wheel.t,
-        target: describeTarget(el, [wheel.x, wheel.y]),
-        at: relativePoint(el, wheel.x, wheel.y),
-        deltaX: Math.round(wheel.deltaX),
-        deltaY: Math.round(wheel.deltaY),
-      })
-    }
+    const current = wheel
     wheel = null
+    if (current && !current.scrolled && (current.deltaX || current.deltaY)) {
+      const el = intendedElement(current.el)
+      emitGesture(
+        {
+          kind: 'wheel',
+          t: current.t,
+          target: describeTarget(el, [current.x, current.y]),
+          at: relativePoint(el, current.x, current.y),
+          deltaX: Math.round(current.deltaX),
+          deltaY: Math.round(current.deltaY),
+          ticks: current.ticks,
+          ...(current.modifiers.size ? { modifiers: [...current.modifiers] } : {}),
+        },
+        current.el,
+      )
+    }
     flushScroll()
   }
   function flushScroll() {
     window.clearTimeout(scrollTimer)
+    if (scrolled.size) settleGesture()
     scrolled.forEach(({ t, target }, el) => {
       const scroller = el === document.documentElement ? document.scrollingElement ?? el : el
       onStep({ kind: 'scroll', t, target, top: Math.round(scroller.scrollTop), left: Math.round(scroller.scrollLeft) })
@@ -240,9 +328,28 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
     scrolled.clear()
   }
   listen('wheel', (event) => {
-    if (!wheel) wheel = { el: event.target as Element, x: event.clientX, y: event.clientY, deltaX: 0, deltaY: 0, t: now(), scrolled: false }
-    wheel.deltaX += event.deltaX
-    wheel.deltaY += event.deltaY
+    if (!wheel) {
+      settleGesture()
+      wheel = {
+        el: event.target as Element,
+        x: event.clientX,
+        y: event.clientY,
+        deltaX: 0,
+        deltaY: 0,
+        ticks: [],
+        modifiers: new Set(),
+        t: now(),
+        startedAt: performance.now(),
+        scrolled: false,
+      }
+    }
+    const scale = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : 1
+    const dx = event.deltaX * scale
+    const dy = event.deltaY * scale
+    wheel.deltaX += dx
+    wheel.deltaY += dy
+    wheel.ticks.push([Number(dx.toFixed(2)), Number(dy.toFixed(2)), Math.round(performance.now() - wheel.startedAt)])
+    heldModifiers(event)?.forEach((name) => wheel!.modifiers.add(name))
     window.clearTimeout(wheelTimer)
     wheelTimer = window.setTimeout(flushWheel, GESTURE_IDLE_MS)
   })
@@ -264,6 +371,7 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
   return () => {
     flushTyping()
     flushWheel()
+    settleGesture()
     if (pendingHover) onStep(pendingHover)
     pendingHover = null
     cleanups.forEach((cleanup) => cleanup())

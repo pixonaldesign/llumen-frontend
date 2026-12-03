@@ -86,7 +86,7 @@ import {
 import { findingReply, tellMeMorePrompt } from './landing/landingAskReplies'
 import { findingExperience } from './landing/landingFindingExperiences'
 import {
-  FLOOD_ALERT,
+  SPACE_ALERT,
   estateFindingExperience,
   isEstateFindingPlace,
 } from './municipality/dmFindingExperiences'
@@ -215,11 +215,11 @@ const parseTopBarView = (value: string | null): TopBarView | null =>
 const leaveStudio = (next: TopBarView) => (next === 'studio' ? [] : [PAGE_PARAM])
 
 /** Dubai Municipality's Briefings have no chat bar: neither on the page nor in the AI panel its findings open. */
-const BRIEFING_CHAT_BAR = bySpace({ llumen: true, dm: false })
+const BRIEFING_CHAT_BAR = bySpace({ llumen: true, dm: false, madagascar: true })
 /** Dubai Municipality's AI panel shows Conversations and New conversation without letting either be clicked. */
-const ASK_SESSIONS_LOCKED = bySpace({ llumen: false, dm: true })
+const ASK_SESSIONS_LOCKED = bySpace({ llumen: false, dm: true, madagascar: false })
 /** Where an answer's map is when nothing narrower names it. */
-const SPACE_PLACE = bySpace({ llumen: 'Abu Dhabi', dm: 'Dubai' })
+const SPACE_PLACE = bySpace({ llumen: 'Abu Dhabi', dm: 'Dubai', madagascar: 'Madagascar' })
 
 type ChatMessage = SavedChatMessage
 
@@ -1360,7 +1360,9 @@ export function CompactAssistantDemo() {
     }, STAGED_AURORA_PHASE1_MS)
   }, [activeStoryId, hubStoryOpen, isHub, open])
 
-  const launchFloodAlert = useCallback(() => launchCurrentAurora(FLOOD_ALERT), [launchCurrentAurora])
+  const launchSpaceAlert = useCallback(() => {
+    if (SPACE_ALERT) launchCurrentAurora(SPACE_ALERT.alert)
+  }, [launchCurrentAurora])
 
   const launchDualStateAurora = useCallback(() => {
     const notices: FindingToastInstance[] = []
@@ -3693,7 +3695,8 @@ export function CompactAssistantDemo() {
           onOpenAurora={() => onAuroraPanelOpenChange(true)}
           onCurrentAurora={launchCurrentAurora}
           onDualStateAurora={launchDualStateAurora}
-          onFloodAlert={launchFloodAlert}
+          spaceAlert={SPACE_ALERT}
+          onSpaceAlert={launchSpaceAlert}
         />
         <ShareModal
           open={shareOpen}
