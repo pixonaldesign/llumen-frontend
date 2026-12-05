@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { chromium, type Locator, type Page } from 'playwright'
+import { chromium, type Locator, type Page, type Request } from 'playwright'
 import type { DemoCamera, DemoLocator, DemoScript, DemoStep, DemoTarget } from '../src/demo-recorder/types.ts'
 import { writeStatus } from './status.ts'
 import type { TrackEvent } from './track.ts'
@@ -16,6 +16,24 @@ const MAX_REST_MS = 1500
 /** How long to wait for a map to stop after a gesture, and how long the correction ease takes. */
 const SETTLE_MAX_MS = 3000
 const CAMERA_EASE_MS = 600
+/**
+ * Requests replay waits for. Media streams for as long as a video plays, and Mapbox fetches tiles whenever a map
+ * moves, so neither counts; maps report their own readiness instead. Only documents are cut: the app prefetches
+ * views in the background while the screen is still animating, and what's visible is covered by the page probe.
+ */
+const LOADING_REQUESTS = new Set(['document', 'stylesheet', 'script', 'image', 'font', 'fetch', 'xhr'])
+const VISIBLE_REQUESTS = new Set(['document'])
+const MAPBOX_HOST = /(^|\.)mapbox\.com$/
+/** A request open longer than this is a long poll or stuck, not loading. */
+const STUCK_REQUEST_MS = 10000
+/** How long nothing must load before the app counts as ready, and the longest replay waits for that. */
+const READY_QUIET_MS = 400
+const READY_MAX_MS = 10000
+/** Beat after a wait for loading, so the loaded view is seen before the cursor moves on. */
+const LOADED_BEAT_MS = 400
+const LOADING_POLL_MS = 50
+/** Loading stretches closer than this are cut as one, so a half-loaded view doesn't flash between them. */
+const CUT_MERGE_S = 0.3
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -69,6 +87,91 @@ function prepareReplay(init: { session: Record<string, string>; local: Record<st
   }
 }
 
+/**
+ * Runs in the page before any app code. `__LLUMEN_DEMO_LOADING__()` returns since when (epoch ms) something on screen
+ * has been loading, or 0: the document itself, a font, an image, a map (see `demoMaps.ts`) or anything marked
+ * `data-demo-loading`.
+ */
+function installLoadingProbe() {
+  const w = window as unknown as { __LLUMEN_DEMO_LOADING__: () => number; __LLUMEN_DEMO_MAPS_LOADING__?: () => boolean }
+  const MARKER = '[data-demo-loading]'
+  const now = () => performance.timeOrigin + performance.now()
+  const onScreen = (el: Element) => {
+    const box = el.getBoundingClientRect()
+    return (
+      box.width > 0 &&
+      box.height > 0 &&
+      box.bottom > 0 &&
+      box.right > 0 &&
+      box.top < innerHeight &&
+      box.left < innerWidth &&
+      el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    )
+  }
+  const loading = () =>
+    document.readyState !== 'complete' ||
+    document.fonts.status === 'loading' ||
+    [...document.querySelectorAll(MARKER)].some(onScreen) ||
+    [...document.images].some((img) => !img.complete && onScreen(img)) ||
+    (w.__LLUMEN_DEMO_MAPS_LOADING__?.() ?? false)
+  let since = 0
+  /* Polling notices a skeleton a moment late; the observer notes when it was added, without forcing layout. */
+  let markedAt = 0
+  new MutationObserver((records) => {
+    if (markedAt) return
+    const marked = records.some((record) =>
+      record.type === 'attributes'
+        ? true
+        : [...record.addedNodes].some((node) => node instanceof Element && (node.matches(MARKER) || node.querySelector(MARKER) !== null)),
+    )
+    if (marked) markedAt = now()
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-demo-loading'] })
+  w.__LLUMEN_DEMO_LOADING__ = () => {
+    if (!loading()) since = 0
+    else if (!since) since = markedAt || now()
+    markedAt = 0
+    return since
+  }
+}
+
+type Cut = [start: number, end: number]
+
+/**
+ * Removes the footage between each cut's start and end and closes the gap; events inside a cut land where it was. The
+ * picture on screen when loading finished carries on from the cut, even if nothing repaints after it.
+ */
+function applyCuts(result: ReplayResult, cuts: Cut[]): ReplayResult {
+  const merged: Cut[] = []
+  for (const [start, end] of [...cuts].sort((a, b) => a[0] - b[0])) {
+    const last = merged[merged.length - 1]
+    if (last && start - last[1] < CUT_MERGE_S) last[1] = Math.max(last[1], end)
+    else if (end > start) merged.push([start, end])
+  }
+  if (!merged.length) return result
+  const shift = (t: number) => {
+    let removed = 0
+    for (const [start, end] of merged) {
+      if (t >= end) removed += end - start
+      else if (t > start) return start - removed
+      else break
+    }
+    return t - removed
+  }
+  const frames: Frame[] = []
+  result.frames.forEach((frame, i) => {
+    const cut = merged.find(([start, end]) => frame.t >= start && frame.t < end)
+    if (!cut) frames.push({ ...frame, t: shift(frame.t) })
+    else if ((result.frames[i + 1]?.t ?? Infinity) >= cut[1]) frames.push({ ...frame, t: shift(cut[1]) })
+  })
+  const removed = result.duration - shift(result.duration)
+  console.log(`Cut ${merged.length} loading ${merged.length === 1 ? 'stretch' : 'stretches'} (${removed.toFixed(1)} s)`)
+  return {
+    frames,
+    events: result.events.map((event) => ({ ...event, t: shift(event.t) })),
+    duration: shift(result.duration),
+  }
+}
+
 function toLocator(page: Page, locator: DemoLocator): Locator {
   switch (locator.kind) {
     case 'testid':
@@ -119,14 +222,58 @@ export async function replay(
     clock: script.start.clock,
     seed: 42,
   })
+  await context.addInitScript(installLoadingProbe)
   const page = await context.newPage()
   page.setDefaultTimeout(15000)
+
+  const requests = new Map<Request, number>()
+  page.on('request', (request) => {
+    /* Workers load from blob: URLs that never report finishing. */
+    const url = new URL(request.url())
+    if (LOADING_REQUESTS.has(request.resourceType()) && url.protocol.startsWith('http') && !MAPBOX_HOST.test(url.hostname)) requests.set(request, Date.now())
+  })
+  page.on('requestfinished', (request) => requests.delete(request))
+  page.on('requestfailed', (request) => requests.delete(request))
+
+  /** Since when (epoch ms) the app has been loading, or 0 when it is ready. `visible` leaves out background requests. */
+  async function loadingSince(visible = false) {
+    const recent = Date.now() - STUCK_REQUEST_MS
+    const started = [...requests]
+      .filter(([request, t]) => t > recent && (!visible || VISIBLE_REQUESTS.has(request.resourceType())))
+      .map(([, t]) => t)
+    /* Between documents there is nothing to ask, and that is loading too. */
+    const onPage = await Promise.race([
+      page
+        .evaluate(() => (window as unknown as { __LLUMEN_DEMO_LOADING__?: () => number }).__LLUMEN_DEMO_LOADING__?.() ?? 0)
+        .catch(() => Date.now()),
+      sleep(1000).then(() => Date.now()),
+    ])
+    if (onPage) started.push(onPage)
+    return started.length ? Math.min(...started) : 0
+  }
+
+  /** Waits until nothing has loaded for a moment. Returns whether there was anything to wait for. */
+  async function untilLoaded() {
+    if (!(await loadingSince())) return false
+    const deadline = Date.now() + READY_MAX_MS
+    let quietSince = 0
+    while (Date.now() < deadline) {
+      await sleep(LOADING_POLL_MS)
+      if (await loadingSince()) quietSince = 0
+      else if (!quietSince) quietSince = Date.now()
+      else if (Date.now() - quietSince >= READY_QUIET_MS) return true
+    }
+    const open = [...requests.keys()].slice(0, 3).map((request) => request.url())
+    console.warn(`Still loading after ${READY_MAX_MS / 1000} s${open.length ? `: ${open.join(', ')}` : ' (an image, a map or data-demo-loading)'}; carrying on`)
+    return true
+  }
 
   const baseUrl = new URL(script.start.path, options.origin).href
   writeStatus(script.name, { phase: 'replaying', message: 'Loading the app' }, true)
   await page.goto(baseUrl, { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
   await sleep(1500)
+  await untilLoaded()
 
   /* Frames arrive whenever the page repaints; encode.ts resamples them to a constant frame rate. */
   const cdp = await context.newCDPSession(page)
@@ -154,6 +301,24 @@ export async function replay(
   const clock = () => Date.now() / 1000 - (t0 || startedAt)
   const cursor = { x: format.width * 0.62, y: format.height * 0.7 }
   events.push({ t: 0, type: 'move', ...cursor })
+
+  const cuts: Cut[] = []
+  let filming = true
+  const watching = script.ignoreLoading
+    ? (async () => {
+        let start: number | null = null
+        while (filming) {
+          const since = await loadingSince(true)
+          if (since && start === null) start = Math.max(0, since / 1000 - (t0 || startedAt))
+          else if (!since && start !== null) {
+            cuts.push([start, clock()])
+            start = null
+          }
+          await sleep(LOADING_POLL_MS)
+        }
+        if (start !== null) cuts.push([start, clock()])
+      })()
+    : Promise.resolve()
 
   async function moveTo(x: number, y: number) {
     const from = { ...cursor }
@@ -474,6 +639,7 @@ export async function replay(
     const gap = i === 0 ? 0 : step.t - script.steps[i - 1].t
     const pause = (i === 0 ? 900 : clamp(gap * 0.45, 250, 1600)) * pace + (step.pause ?? 0)
     await sleep(pause)
+    if (await untilLoaded()) await sleep(LOADED_BEAT_MS * pace)
     const label = 'target' in step ? step.target.label : step.kind === 'key' ? step.key : step.kind === 'navigate' ? step.path : step.kind
     Object.assign(current, { step: i + 1, label: `${step.kind} ${label}`, landed: false })
     writeStatus(script.name, { phase: 'replaying', message: `${step.kind} ${label}`, progress: i / script.steps.length })
@@ -486,12 +652,15 @@ export async function replay(
     land()
   }
 
+  await untilLoaded()
   await sleep(1600 * pace)
   const duration = clock()
+  filming = false
+  await watching
   await cdp.send('Page.stopScreencast')
   await Promise.all(writes)
   await browser.close()
 
   if (!frames.length) throw new Error('No frames were captured')
-  return { frames, events, duration }
+  return applyCuts({ frames, events, duration }, cuts.filter(([start]) => start < duration).map(([start, end]): Cut => [start, Math.min(end, duration)]))
 }

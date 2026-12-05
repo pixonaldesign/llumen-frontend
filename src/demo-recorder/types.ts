@@ -120,6 +120,7 @@ export type DemoSettings = {
   render: Required<Omit<DemoRenderOptions, 'zoom'>> & { zoom: number }
   pace: number
   typingSpeed: number
+  ignoreLoading: boolean
   after: DemoAfter
 }
 
@@ -141,6 +142,11 @@ export type DemoScript = {
   pace?: number
   /** Typing speed in characters per second. */
   typingSpeed?: number
+  /**
+   * Cut the footage while anything is loading (requests, images, maps, `data-demo-loading`), so the video jumps
+   * straight to the loaded state. Replay always waits for the app to load before filming and before each step.
+   */
+  ignoreLoading?: boolean
   render?: DemoRenderOptions
   after?: DemoAfter
   steps: DemoStep[]
@@ -177,5 +183,6 @@ export const DEFAULT_SETTINGS: DemoSettings = {
   },
   pace: 1,
   typingSpeed: 14,
+  ignoreLoading: false,
   after: 'render',
 }

@@ -80,7 +80,7 @@ function skeletonShape(asset: StudioAsset): SkeletonShape {
 export function AssetSkeleton({ shape = 'chart', label }: { shape?: SkeletonShape; label?: string }) {
   const barW = (RIGHT_EDGE - PAD - 7 * 10) / BAR_HEIGHTS.length
   return (
-    <div className={styles.visual}>
+    <div className={styles.visual} data-demo-loading>
       <svg
         className={`${styles.svg} ${styles.skeleton}`}
         viewBox={`0 0 ${W} ${H}`}

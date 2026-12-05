@@ -338,6 +338,16 @@ export function DemoSetupDialog() {
             <Row label="Typing">
               <Segmented label="Typing" value={settings.typingSpeed} options={TYPING} onChange={(typingSpeed) => update({ typingSpeed })} />
             </Row>
+            <Row
+              label="Ignore loading states"
+              hint={
+                settings.ignoreLoading
+                  ? 'Cuts the footage while pages, images, maps or skeletons load; the video picks up once they’re ready.'
+                  : 'Loading shows as it happens. Filming always starts once the app has loaded.'
+              }
+            >
+              <Toggle label="Ignore loading states" checked={settings.ignoreLoading} onChange={(ignoreLoading) => update({ ignoreLoading })} />
+            </Row>
           </section>
 
           <section className={styles.section}>

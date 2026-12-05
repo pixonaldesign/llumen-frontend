@@ -65,6 +65,10 @@ Branch UI that the recorder should never capture (floating dev panels, debug ove
 
 - Replays restore the sessionStorage/localStorage snapshot taken at the start of the take, pin `Date` to the recorded
   clock and seed `Math.random`. App code that reads other state (cookies, IndexedDB, network) can drift between takes.
+- Replay waits for the app to finish loading before filming and before each step. "Ignore loading states" also cuts the
+  footage while anything loads. Loading means requests in flight (not media or Mapbox), fonts, images on screen, a
+  registered map at rest with missing tiles, or anything marked `data-demo-loading`. Put that attribute on new
+  skeletons and loading spinners, but not on AI typing or "thinking" states: those are footage.
 - Steps find their targets by test id, role and name, placeholder or text, in that order. Add `data-demo="…"` to
   controls whose labels change between runs.
 - Map drags (pan, right-drag or Ctrl+drag rotate and pitch) and wheel zooms keep their button, modifiers, real timing

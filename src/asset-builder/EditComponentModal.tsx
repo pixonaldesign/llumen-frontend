@@ -4281,7 +4281,7 @@ export default function EditComponentModal({
                       </div>
                     )}
                     {dataSourceLoading ? (
-                      <div className="preview__empty preview__empty--loading" role="status">
+                      <div className="preview__empty preview__empty--loading" role="status" data-demo-loading>
                         <span className="preview__loading-spinner" aria-hidden="true" />
                         <p className="preview__empty-title">Loading query results...</p>
                       </div>

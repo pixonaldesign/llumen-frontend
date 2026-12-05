@@ -117,6 +117,7 @@ export function startRecording(settings: DemoSettings) {
     },
     pace: settings.pace,
     typingSpeed: settings.typingSpeed,
+    ignoreLoading: settings.ignoreLoading,
     render: settings.render,
     after: settings.after,
     steps: [],

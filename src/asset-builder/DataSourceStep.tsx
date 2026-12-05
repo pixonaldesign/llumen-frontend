@@ -1580,6 +1580,7 @@ function ApiSourcePicker({
                   <div
                     className="ds-api-request-skeleton-list"
                     aria-label="Loading API requests"
+                    data-demo-loading
                   >
                     {Array.from(
                       { length: Math.max(2, Math.min(collection.requests.length, 4)) },
