@@ -87,6 +87,8 @@ export type DemoStep =
       camera?: DemoCamera
     })
   | (StepBase & { kind: 'navigate'; path: string })
+  /** A ⌘K palette command (an alert, a space switch). The palette itself is never filmed; replay runs the command. */
+  | (StepBase & { kind: 'command'; id: string; label: string })
   | (StepBase & { kind: 'wait'; ms: number })
 
 /**

@@ -37,7 +37,9 @@ shared files from `main`: they carry unrelated `main` changes and would revert t
      - `const close = useCallback(() => onOpenChange(false), [onOpenChange])` and
        `const demoCommands = useDemoCommands(open, close)` (from `../demo-recorder/useDemoCommands`);
      - spread `...demoCommands` into the command list and add `demoCommands` to that `useMemo`'s dependencies;
-     - put `data-demo-ignore` on the palette's backdrop so opening ⌘K mid-take isn't recorded.
+     - put `data-demo-ignore` on the palette's backdrop so opening ⌘K mid-take isn't recorded;
+     - pass the finished list through `useDemoCommandBridge` (same module) and use its result: commands run mid-take
+       are recorded as `command` steps, and replay runs them by id without filming the palette.
 
      If the branch's palette has a different command shape, adapt `useDemoCommands`' return value to it rather than
      changing the palette.

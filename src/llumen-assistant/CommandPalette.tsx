@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, MagnifyingGlass } from '@phosphor-icons/react'
-import { useDemoCommands } from '../demo-recorder/useDemoCommands'
+import { useDemoCommandBridge, useDemoCommands } from '../demo-recorder/useDemoCommands'
 import { DEMO_SPACE, DEMO_SPACE_OPTIONS, switchDemoSpace } from './demoSpace'
 import type { ChatInteractionModel } from './interactionModel'
 import {
@@ -115,7 +115,7 @@ export function CommandPalette({
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const demoCommands = useDemoCommands(open, close)
 
-  const commands = useMemo<Command[]>(() => {
+  const paletteCommands = useMemo<Command[]>(() => {
     const choose = (run: () => void) => () => {
       run()
       onOpenChange(false)
@@ -332,6 +332,7 @@ export function CommandPalette({
     topBar,
     ux,
   ])
+  const commands = useDemoCommandBridge(paletteCommands)
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()

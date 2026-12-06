@@ -138,13 +138,14 @@ function installLoadingProbe() {
 }
 
 /**
- * Runs in the page: whether the middle of `el` is hidden under an unrelated layer (an intro, a modal). Its own parts,
- * its ancestors and decorations inside its parent don't count. Off-screen targets get scrolled to, so they pass.
+ * Runs in the page: whether the spot the step uses in `el` is hidden under an unrelated layer (an intro, a modal). Its
+ * own parts, its ancestors and decorations inside its parent don't count. Off-screen targets get scrolled to, so they
+ * pass. Big surfaces like the map can have panels over their middle, hence the spot rather than the centre.
  */
-function isCovered(el: Element) {
+function isCovered(el: Element, [fx, fy]: [number, number]) {
   const box = el.getBoundingClientRect()
-  const x = box.left + box.width / 2
-  const y = box.top + box.height / 2
+  const x = box.left + box.width * fx
+  const y = box.top + box.height * fy
   if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false
   const hit = document.elementFromPoint(x, y)
   return hit !== null && !hit.contains(el) && !(el.parentElement ?? el).contains(hit)
@@ -363,7 +364,7 @@ export async function replay(
   /** Steps in a row whose target never turned up; past MAX_MISSES the replay has left the take behind. */
   let misses = 0
 
-  async function resolve(target: DemoTarget): Promise<Locator | null> {
+  async function resolve(target: DemoTarget, at: [number, number] = [0.5, 0.5]): Promise<Locator | null> {
     const deadline = Date.now() + RESOLVE_MS
     let covered = false
     while (Date.now() < deadline) {
@@ -376,7 +377,7 @@ export async function replay(
           const pick = nth !== undefined && nth < count ? base.nth(nth) : count === 1 ? base : base.first()
           if (!(await pick.isVisible())) continue
           /* Present but under something else (an intro, a modal): the screen isn't the one the take was on yet. */
-          if (await pick.evaluate(isCovered)) {
+          if (await pick.evaluate(isCovered, at)) {
             covered = true
             continue
           }
@@ -394,7 +395,7 @@ export async function replay(
   }
 
   async function pointFor(target: DemoTarget, at: [number, number] = [0.5, 0.5]): Promise<{ x: number; y: number; locator: Locator | null }> {
-    const locator = await resolve(target)
+    const locator = await resolve(target, at)
     const { width, height } = script.start.recordedViewport
     if (!locator) return { x: (target.viewport[0] / width) * format.width, y: (target.viewport[1] / height) * format.height, locator }
     let box = await locator.boundingBox()
@@ -656,6 +657,22 @@ export async function replay(
         await sleep(800)
         return
       }
+      case 'command': {
+        land()
+        const ran = await page.evaluate((id) => {
+          type Listed = { id: string; run: () => void }
+          const lists = (window as unknown as { __LLUMEN_DEMO_COMMANDS__?: Set<() => Listed[]> }).__LLUMEN_DEMO_COMMANDS__
+          const command = [...(lists ?? [])].flatMap((list) => list()).find((candidate) => candidate.id === id)
+          command?.run()
+          return Boolean(command)
+        }, step.id)
+        if (ran) misses = 0
+        else {
+          misses++
+          console.warn(`No palette command ${step.id} (${step.label}) on this screen`)
+        }
+        return
+      }
       case 'wait':
         await sleep(step.ms)
         return
@@ -668,7 +685,16 @@ export async function replay(
     const pause = (i === 0 ? 900 : clamp(gap * 0.45, 250, 1600)) * pace + (step.pause ?? 0)
     await sleep(pause)
     if (await untilLoaded()) await sleep(LOADED_BEAT_MS * pace)
-    const label = 'target' in step ? step.target.label : step.kind === 'key' ? step.key : step.kind === 'navigate' ? step.path : step.kind
+    const label =
+      'target' in step
+        ? step.target.label
+        : step.kind === 'key'
+          ? step.key
+          : step.kind === 'navigate'
+            ? step.path
+            : step.kind === 'command'
+              ? step.label
+              : step.kind
     Object.assign(current, { step: i + 1, label: `${step.kind} ${label}`, landed: false })
     writeStatus(script.name, { phase: 'replaying', message: `${step.kind} ${label}`, progress: i / script.steps.length })
     try {

@@ -1,7 +1,48 @@
-import { useEffect, useMemo, useState } from 'react'
-import { listDemos, openInRemotion, openSetup, renderDemo, stopRecording, useRecorderState, type SavedDemo } from './recorderStore'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { listDemos, openInRemotion, openSetup, recordCommand, renderDemo, stopRecording, useRecorderState, type SavedDemo } from './recorderStore'
 
 export type DemoCommand = { id: string; group: 'Demo'; label: string; hint: string; active?: boolean; run: () => void }
+
+type PaletteCommand = { id: string; group: string; label: string; run: () => void }
+/** Every mounted palette's commands, so the replayer can run one by id from Playwright. */
+type CommandWindow = { __LLUMEN_DEMO_COMMANDS__?: Set<() => PaletteCommand[]> }
+
+/**
+ * Wraps the palette's commands so a take records the ones run while recording (capture ignores the palette itself),
+ * and registers them for replay, which runs the recorded command without opening the palette.
+ */
+export function useDemoCommandBridge<T extends PaletteCommand>(commands: T[]): T[] {
+  const latest = useRef(commands)
+  useEffect(() => {
+    latest.current = commands
+  })
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const lists = ((window as CommandWindow).__LLUMEN_DEMO_COMMANDS__ ??= new Set())
+    const list = () => latest.current
+    lists.add(list)
+    return () => {
+      lists.delete(list)
+    }
+  }, [])
+  return useMemo(
+    () =>
+      import.meta.env.DEV
+        ? commands.map((command) =>
+            command.group === 'Demo'
+              ? command
+              : {
+                  ...command,
+                  run: () => {
+                    recordCommand(command.id, command.label)
+                    command.run()
+                  },
+                },
+          )
+        : commands,
+    [commands],
+  )
+}
 
 /** Recorder entries for the command palette. Dev only: saving and rendering go through the Vite dev server. */
 export function useDemoCommands(open: boolean, close: () => void): DemoCommand[] {

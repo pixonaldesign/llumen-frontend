@@ -87,6 +87,13 @@ function capture(startedAt: number) {
   )
 }
 
+/** Notes a palette command run mid-take; capture skips the palette, so this is the only trace of it. */
+export function recordCommand(id: string, label: string) {
+  if (state.phase !== 'recording') return
+  const step: DemoStep = { kind: 'command', t: Date.now() - state.startedAt, id, label }
+  set({ ...state, script: { ...state.script, steps: [...state.script.steps, step] } })
+}
+
 export function toggleZoomMark() {
   if (state.phase !== 'recording' || state.settings.render.zoomMode === 'off') return
   set({ ...state, zoomArmed: !state.zoomArmed })
