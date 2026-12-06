@@ -733,15 +733,17 @@ export function EstateCardBody({
           />
         </>
       )
-    case 'cell':
+    case 'cell': {
+      const [, amount = card.value, unit] = /^(.+?) ([A-Z]{2,4})$/.exec(card.value) ?? []
       return (
         <>
           <p className={styles.kpiCellLabel}>{card.title}</p>
           <p
             className={`${styles.kpiCellValue} ${css.cellValue}`}
-            style={{ '--value-chars': card.value.length } as CSSProperties}
+            style={{ '--value-chars': amount.length, '--unit-chars': unit ? unit.length + 1 : 0 } as CSSProperties}
           >
-            {card.value}
+            {amount}
+            {unit ? <span className={css.cellUnit}> {unit}</span> : null}
           </p>
           {card.badge ? (
             <span className={css.cellBadge} style={{ '--badge': card.badge.color } as CSSProperties}>
@@ -754,6 +756,7 @@ export function EstateCardBody({
           ) : null}
         </>
       )
+    }
     case 'section':
       return <h3 className={css.sectionTitle}>{card.title}</h3>
   }

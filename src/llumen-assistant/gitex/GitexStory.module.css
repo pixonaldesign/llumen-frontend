@@ -411,6 +411,7 @@ aside > .floatingSummary.floatingSummary {
 }
 
 .deepDiveCard.deepDiveCard {
+  --cell-unit-scale: 0.5;
   width: auto;
   height: auto;
   min-height: 0;

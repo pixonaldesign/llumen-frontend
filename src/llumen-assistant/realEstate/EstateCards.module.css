@@ -79,9 +79,16 @@ aside.grid > .section {
   container-type: inline-size;
 }
 
-/* The story's 32px value, smaller only when it would overrun the cell (IBM Plex Mono advances 0.6em). */
+/*
+ * The story's 32px value, smaller only when it would overrun the cell (IBM Plex Mono advances 0.6em). A
+ * trailing currency code counts at its own size, which a container can shrink with --cell-unit-scale.
+ */
 .cell .cellValue {
-  font-size: min(32px, calc(100cqi / (var(--value-chars) * 0.6)));
+  font-size: min(32px, calc(100cqi / ((var(--value-chars) + var(--unit-chars, 0) * var(--cell-unit-scale, 1)) * 0.6)));
+}
+
+.cellUnit {
+  font-size: calc(var(--cell-unit-scale, 1) * 1em);
 }
 
 .cellBadge {

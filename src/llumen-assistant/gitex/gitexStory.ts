@@ -1444,10 +1444,11 @@ export function communityDeepDive(id: number): CommunityDeepDive | null {
     }
     return views.get(pageId)
   }
-  const cards = DEEP_DIVE.flatMap(([pageId, cardId]) => {
+  const cards = DEEP_DIVE.flatMap(([pageId, cardId]): EstateCard[] => {
     const card = viewOf(pageId)?.cards.find((item) => item.id === cardId)
     if (!card) return []
-    return [card.id === 'average' ? { ...card, note: 'Against DM’s planning standards' } : card]
+    if (card.kind !== 'cell') return [card]
+    return [{ ...card, span: 'cell' as const, ...(card.id === 'average' ? { note: 'Against DM’s planning standards' } : {}) }]
   })
   return { community, index: liveabilityOf(id), ...liveabilityRank(community), cards }
 }
