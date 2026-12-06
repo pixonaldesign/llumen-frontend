@@ -230,6 +230,9 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     });
     mapRef.current = map;
     const onStyleLoad = () => {
+      // The Llumen styles ship Mapbox terrain, which occludes the sea-level Three.js surfaces
+      // (dust, water, spill) wherever land rises. Only the flood scene turns terrain back on.
+      map.setTerrain(null);
       apiRef.current?.dispose();
       const api = createMapboxThreeLayer(map);
       apiRef.current = api;
