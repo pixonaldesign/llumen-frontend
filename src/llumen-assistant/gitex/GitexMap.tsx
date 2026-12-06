@@ -151,12 +151,17 @@ export function GitexMap({
   const framingRef = useRef(false)
   const styleRef = useRef(styleUrl)
   const onReadyRef = useRef(onReady)
+  const onInfoRef = useRef(onCommunityInfo)
   const [popover, setPopover] = useState<Popover | null>(null)
   const popoverStateRef = useRef<Popover | null>(null)
 
   useEffect(() => {
     onReadyRef.current = onReady
   }, [onReady])
+
+  useEffect(() => {
+    onInfoRef.current = onCommunityInfo
+  }, [onCommunityInfo])
 
   const zoom = (delta: number) => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + delta, duration: 300 })
   const resetNorth = () => mapRef.current?.easeTo({ bearing: 0, pitch: 0, duration: 600 })
@@ -408,6 +413,13 @@ export function GitexMap({
       const feature = data.communities.features.find((item) => item.properties.id === hit.id)
       const { scene: drawn } = drawnRef.current
       const layer = (hit.layer === PROJECTS_LAYER && drawn.projects) || (hit.layer === ALT_LAYER && drawn.alt) || drawn.metric
+      if (drawn.openOnClick && layer === drawn.metric && onInfoRef.current) {
+        popoverStateRef.current = null
+        setPopover(null)
+        tip.hidden = true
+        onInfoRef.current(hit.id, layer.group)
+        return
+      }
       const next: Popover = {
         kind: 'community',
         id: hit.id,

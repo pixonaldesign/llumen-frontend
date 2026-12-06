@@ -374,3 +374,96 @@ aside > .floatingSummary.floatingSummary {
   margin-block-start: 20px;
   margin-inline-end: 20px;
 }
+
+.deepDiveModal.deepDiveModal.deepDiveModal.deepDiveModal {
+  width: min(1040px, calc(100vw - 48px));
+  max-height: min(860px, calc(100vh - 48px));
+}
+
+.deepDiveMeta {
+  margin: 4px 0 0;
+  color: var(--lc-text-secondary);
+  font-size: 13px;
+}
+
+.deepDiveMeta b {
+  color: var(--lc-text-primary);
+  font-weight: 600;
+}
+
+/*
+ * Housing and recurring complaints run two rows tall down the left; the pipeline, facilities, prices and
+ * accessibility figures fill the two columns beside them. Like the details card, the grid insets itself
+ * from the header's rule and the right edge, leaving that edge to the scroller's thumb.
+ */
+.deepDiveGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    'units units pipeline planned'
+    'units units built facilities'
+    'complaints complaints sale rent'
+    'complaints complaints access access';
+  grid-auto-rows: minmax(170px, auto);
+  gap: 12px;
+  margin-block-start: 20px;
+  margin-inline-end: 20px;
+}
+
+.deepDiveCard.deepDiveCard {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.deepDiveCard[data-card='unit-types'] {
+  grid-area: units;
+}
+
+.deepDiveCard[data-card='under-construction'] {
+  grid-area: pipeline;
+}
+
+.deepDiveCard[data-card='not-started'] {
+  grid-area: planned;
+}
+
+.deepDiveCard[data-card='built'] {
+  grid-area: built;
+}
+
+.deepDiveCard[data-card='average'] {
+  grid-area: facilities;
+}
+
+.deepDiveCard[data-card='recurring'] {
+  grid-area: complaints;
+}
+
+.deepDiveCard[data-card='median-sale'] {
+  grid-area: sale;
+}
+
+.deepDiveCard[data-card='median-rent'] {
+  grid-area: rent;
+}
+
+.deepDiveCard[data-card='all-essentials'] {
+  grid-area: access;
+}
+
+@media (max-width: 900px) {
+  .deepDiveGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'units units'
+      'units units'
+      'pipeline planned'
+      'built facilities'
+      'complaints complaints'
+      'complaints complaints'
+      'sale rent'
+      'access access';
+  }
+}

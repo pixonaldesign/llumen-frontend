@@ -1,7 +1,7 @@
 /**
  * The GITEX dashboard's assets and apps. The assets read the same figures as the story's first two
  * pages, under the filters the story opens with, so the dashboard and the story never disagree. Only the
- * first app opens anything: the Urban Development story; the other three are placeholders for now.
+ * first app opens anything: the Urban Development story; the other two are placeholders for now.
  */
 import { APPS_BASE, type AppHighlight } from '../landing/briefingAppData'
 import type { BriefingAsset } from '../landing/briefingAssetData'
@@ -18,17 +18,18 @@ const totals = aggregate(DEFAULT_FILTERS)
 const residentialUnits = totals.units
   .filter((unit) => unit.id !== 'shops' && unit.id !== 'offices')
   .reduce((sum, unit) => sum + unit.value, 0)
-const nationals = totals.local + totals.foreign
 const parcels = totals.parcels.built + totals.parcels.underConstruction + totals.parcels.vacant
 const who = DEFAULT_FILTERS.types.length === 1 ? `${DEFAULT_FILTERS.types[0]} communities` : 'communities'
 
 export type GitexLandingAssets = {
-  /** Down the left side, top to bottom. */
+  /** Down the left side, above the quality-of-life network. */
   side: BriefingAsset[]
   /** The two small cards under the left side. */
   corner: BriefingAsset[]
   /** The two cards under the map. */
   under: BriefingAsset[]
+  /** Under the apps, in their column. */
+  apps: BriefingAsset[]
 }
 
 export const GITEX_LANDING_ASSETS: GitexLandingAssets = {
@@ -43,36 +44,6 @@ export const GITEX_LANDING_ASSETS: GitexLandingAssets = {
       accent: '#a9b8ff',
       value: totals.population,
       caption: `Residents across ${fmt(totals.communities.length)} ${who}`,
-    },
-    {
-      id: 'gitex-nationality',
-      kind: 'donut',
-      visualTypeId: 'donut-chart',
-      size: 'small',
-      category: 'Demographics',
-      title: 'Population by Nationality',
-      accent: '#3fd2c7',
-      centre: `${share(totals.local, nationals)}%`,
-      centreLabel: 'Emirati',
-      slices: [
-        { name: 'Emirati', pct: share(totals.local, nationals), color: '#3fd2c7' },
-        { name: 'Non-Emirati', pct: 100 - share(totals.local, nationals), color: '#8fa8ff' },
-      ],
-    },
-    {
-      id: 'gitex-unit-types',
-      kind: 'hbar',
-      visualTypeId: 'bar-chart',
-      size: 'small',
-      category: 'Housing',
-      title: 'Building Units by Type',
-      accent: '#ffb35c',
-      unit: 'units',
-      bars: totals.units
-        .filter((unit) => unit.id !== 'shops')
-        .sort((a, b) => b.value - a.value)
-        .slice(0, TOP_UNIT_TYPES)
-        .map((unit) => ({ label: unit.label, value: unit.value, display: fmt(unit.value) })),
     },
   ],
   corner: [
@@ -136,6 +107,23 @@ export const GITEX_LANDING_ASSETS: GitexLandingAssets = {
       })),
     },
   ],
+  apps: [
+    {
+      id: 'gitex-unit-types',
+      kind: 'hbar',
+      visualTypeId: 'bar-chart',
+      size: 'small',
+      category: 'Housing',
+      title: 'Building Units by Type',
+      accent: '#ffb35c',
+      unit: 'units',
+      bars: totals.units
+        .filter((unit) => unit.id !== 'shops')
+        .sort((a, b) => b.value - a.value)
+        .slice(0, TOP_UNIT_TYPES)
+        .map((unit) => ({ label: unit.label, value: unit.value, display: fmt(unit.value) })),
+    },
+  ],
 }
 
 export const GITEX_APPS: AppHighlight[] = [
@@ -156,17 +144,10 @@ export const GITEX_APPS: AppHighlight[] = [
   },
   {
     id: 'gitex-tourism-app',
-    title: 'Tourism Peak Increasing Load on Public Facilities — Coastal Areas',
+    title: 'Waste Collection Demand Outpacing Capacity — Downtown & Business Bay',
     description:
-      'Surging tourism and park footfall have strained maintenance and waste services in high-traffic zones.',
+      'Rising residential and visitor density is pushing daily waste volumes past collection capacity, calling for revised routes and schedules.',
     image: `${APPS_BASE}/gitex-tourism-downtown.webp`,
     focus: 'center',
-  },
-  {
-    id: 'gitex-permits-app',
-    title: 'Permit Concentration Driving Spatial Imbalance — Central City vs Peripheral Districts',
-    description:
-      'A surge in central building permits has pushed density beyond planned thresholds while peripheral zones stay underused.',
-    image: `${APPS_BASE}/insight-4.jpg`,
   },
 ]

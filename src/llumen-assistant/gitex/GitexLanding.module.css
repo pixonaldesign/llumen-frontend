@@ -1,6 +1,7 @@
 /*
  * The GITEX dashboard: a quarter of the width for assets on the left, half for the map with two assets
- * under it, and a quarter for the apps, over four rows that fill the page under the greeting.
+ * under it, and a quarter for the apps, over four rows that fill the page under the greeting. The left
+ * side is the population over the quality-of-life network; the apps column ends with one asset.
  */
 .root {
   position: relative;
@@ -69,6 +70,10 @@
   grid-column: 1;
   grid-row: 1 / span 3;
   grid-template-rows: subgrid;
+}
+
+.network {
+  grid-row: span 2;
 }
 
 .corner {

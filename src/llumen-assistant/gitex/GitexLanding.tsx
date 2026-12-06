@@ -1,5 +1,6 @@
 /**
- * The GITEX landing: a dashboard of assets around Dubai's map, with the apps down the right. The map is
+ * The GITEX landing: a dashboard of assets around Dubai's map, with the apps down the right and the
+ * quality-of-life network down the left. The map is
  * the Urban Development story's first page, shown through its cell; the first app's View opens that story.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -16,6 +17,7 @@ import type { TopBarVariant } from '../prototypeChrome'
 import { GitexMap } from './GitexMap'
 import { GITEX_APPS, GITEX_LANDING_ASSETS } from './gitexLandingData'
 import { DENSITY_RAMP } from './gitexMapLayers'
+import { GitexNetworkCard } from './GitexNetworkCard'
 import { DEFAULT_FILTERS } from './gitexStats'
 import { GITEX_STORY } from './gitexStory'
 import { sidebarMapPadding } from './gitexStoryLayout'
@@ -141,7 +143,12 @@ export function GitexLanding({ topBar, onOpenStory }: GitexLandingProps) {
       <div ref={mainRef} className={styles.main}>
         <h1 className={`${home.greeting} ${styles.greeting}`}>Good morning, Your Excellency</h1>
         <div className={styles.dashboard}>
-          <div className={styles.side}>{GITEX_LANDING_ASSETS.side.map((item) => asset(item))}</div>
+          <div className={styles.side}>
+            {GITEX_LANDING_ASSETS.side.map((item) => asset(item))}
+            <div className={`${styles.cell} ${styles.network}`}>
+              <GitexNetworkCard play={play} delay={order++ * CARD_STAGGER_MS} />
+            </div>
+          </div>
           <div className={styles.corner}>{GITEX_LANDING_ASSETS.corner.map((item) => asset(item, false))}</div>
           <section ref={cellRef} className={styles.mapCell} aria-label={`Map: ${PAGE.title}`}>
             <header className={styles.mapHead}>
@@ -176,6 +183,7 @@ export function GitexLanding({ topBar, onOpenStory }: GitexLandingProps) {
                 </div>
               )
             })}
+            {GITEX_LANDING_ASSETS.apps.map((item) => asset(item))}
           </div>
         </div>
       </div>

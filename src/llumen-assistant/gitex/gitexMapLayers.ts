@@ -94,6 +94,7 @@ export const PRIORITY_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#FFC83D', alp
 export const AGE_COLORS = ['#3FB68B', '#F2BA0F', '#F4876B', '#F7A04B', '#E8423F']
 
 export const ACCESS_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#5CD6BA', alpha))
+export const GLANCE_RAMP = HEAT_ALPHAS.map((alpha) => withAlpha('#B69CFF', alpha))
 /** DM's colours for the essential services, in `SERVICES` order. */
 export const SERVICE_COLORS = PALETTE.categorical.slice(0, 5)
 
@@ -167,6 +168,8 @@ export type GitexScene = {
   facilities?: { group: string }
   /** Essential services as 3D diamonds coloured by kind, in the drawn communities. */
   services?: { group: string }
+  /** Clicking a community on the metric layer opens its details straight away, with no popover first. */
+  openOnClick?: boolean
 }
 
 export type CommunityFeature = GeoJSON.Feature<GeoJSON.Polygon, { id: number; name: string; type: string }>

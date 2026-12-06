@@ -98,7 +98,7 @@ import {
   type GitexFilters,
 } from './gitexStats'
 import { PRICE_YEARS } from './gitexPrices'
-import { GITEX_STORY, communityDetails, type GitexPage, type GitexPickerId } from './gitexStory'
+import { GITEX_STORY, LAYER_GROUP, communityDeepDive, communityDetails, type GitexPage, type GitexPickerId } from './gitexStory'
 import {
   DEFAULT_SIDEBAR_COLUMNS,
   GRID_CELL_GAP,
@@ -589,6 +589,66 @@ function DetailsModal({ id, group, filters, onClose }: { id: number; group: stri
   )
 }
 
+/**
+ * A community's deep dive from "Liveability at a Glance": its index and rank over its cards from every
+ * page, each the page's own card for that community, laid out on a fixed four-column grid.
+ */
+function DeepDiveModal({ id, onClose }: { id: number; onClose: () => void }) {
+  const dive = useMemo(() => communityDeepDive(id), [id])
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+  if (!dive) return null
+  return createPortal(
+    <div className={editStyles.modalRoot}>
+      <button type="button" className={editStyles.modalBackdrop} aria-label="Close deep dive" onClick={onClose} />
+      <div
+        className={`${editStyles.panel} ${editStyles.modal} ${editStyles.cardConfigModal} ${css.deepDiveModal}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="gitex-deep-dive-title"
+        dir="ltr"
+      >
+        <header className={editStyles.header}>
+          <div className={editStyles.headerIdentity}>
+            <div className={editStyles.headerCopy}>
+              <h2 id="gitex-deep-dive-title" className={editStyles.title}>
+                {dive.community.name}
+              </h2>
+              <p className={css.deepDiveMeta}>
+                {dive.community.type} community
+                <span aria-hidden> · </span>
+                Liveability Index <b>{dive.index.toFixed(1)}</b>
+                <span aria-hidden> · </span>
+                Ranks <b>{dive.rank}</b> of {dive.of}
+              </p>
+            </div>
+          </div>
+          <div className={editStyles.headerActions}>
+            <button type="button" className={editStyles.closeBtn} onClick={onClose} aria-label="Close deep dive">
+              <X size={18} weight="bold" aria-hidden />
+            </button>
+          </div>
+        </header>
+        <div className={editStyles.scroll}>
+          <div className={css.deepDiveGrid}>
+            {dive.cards.map((card) => (
+              <section key={card.id} className={`${cardClass(card)} ${css.deepDiveCard}`} data-card={card.id}>
+                <EstateCardBody card={card} />
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
 export function GitexStoryView({
   onBack,
   onAsk,
@@ -672,23 +732,14 @@ export function GitexStoryView({
   const activeSlideIndex = Math.min(slideIndex, slides.length - 1)
   const slide = slides[activeSlideIndex]
   const page = pageOf[slide.id]
-  /*
-   * Each page opens on its own community types (and community, where DM's slide sets one); the other picks
-   * carry over, except a community the last page set for itself, which goes back to the default.
-   */
+  /* Every page opens on the default picks: Emirati communities across Dubai, and nothing else narrowed. */
   const [openedPage, setOpenedPage] = useState(page.id)
   /** The card whose communities the map shows on their own, until it is clicked again or the page changes. */
   const [focusCard, setFocusCard] = useState<string | null>(null)
   if (openedPage !== page.id) {
-    const leftPinned = pageOf[openedPage]?.community !== undefined
     setOpenedPage(page.id)
     setFocusCard(null)
-    setPicks((current) => ({
-      ...current,
-      types: page.types,
-      community: page.community !== undefined ? page.community : leftPinned ? DEFAULT_FILTERS.community : current.community,
-      year: yearFor(page, current.year),
-    }))
+    setPicks(DEFAULT_FILTERS)
   }
   const filters = filtersBySlide[slide.id] ?? []
   const layout = layoutBySlide[slide.id] ?? (page.board ? 'grid' : 'sidebar')
@@ -2288,13 +2339,17 @@ export function GitexStoryView({
           onClose={() => setMonitorCard(null)}
         />
       ) : null}
-      {details ? <DetailsModal
+      {details?.group === LAYER_GROUP.glance ? (
+        <DeepDiveModal key={details.id} id={details.id} onClose={() => setDetails(null)} />
+      ) : details ? (
+        <DetailsModal
           key={`${details.id}-${details.group}`}
           id={details.id}
           group={details.group}
           filters={picks}
           onClose={() => setDetails(null)}
-        /> : null}
+        />
+      ) : null}
       <ShareModal
         open={shareOpen}
         title={`Share “${storyTitle}”`}

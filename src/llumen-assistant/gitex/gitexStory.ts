@@ -35,6 +35,8 @@ import {
   complaintAggregate,
   type ComplaintAggregate,
 } from './gitexComplaints'
+import { COMMUNITIES, type Community } from './gitexCommunities'
+import { COMMUNITY_LIVEABILITY, LIVEABILITY_DIMENSIONS, liveabilityOf } from './gitexLiveability'
 import { communityPrices, priceAggregate, rentShadeOf, saleShadeOf, type PriceAggregate } from './gitexPrices'
 import type { GitexCamera } from './GitexMap'
 import {
@@ -43,6 +45,7 @@ import {
   AUTHORITY_COLORS,
   BUILDOUT_RAMP,
   DENSITY_RAMP,
+  GLANCE_RAMP,
   LAND_USE_COLORS,
   PRIORITY_RAMP,
   PURCHASE_RAMP,
@@ -51,19 +54,24 @@ import {
   type GitexScene,
 } from './gitexMapLayers'
 import {
+  ASSET_CATEGORIES,
   AUTHORITIES,
   BUILDING_STATUSES,
   COMMUNITY_BY_ID,
+  DEFAULT_FILTERS,
+  LAND_CATEGORIES,
+  MAINTENANCE_STATUSES,
   aggregate,
   authorityOfCommunity,
   builtOutOf,
+  communitiesFor,
   communityFigures,
   densityOf,
   landUsesFor,
+  type BuildingStatus,
   type GitexAggregate,
   type GitexFilters,
 } from './gitexStats'
-import type { CommunityType } from './gitexCommunities'
 
 import { GITEX_STORY_ID, GITEX_STORY_TITLE } from './gitexStoryId'
 
@@ -88,14 +96,10 @@ export type GitexPage = {
   finding: string
   camera: GitexCamera
   pickers: GitexPickerId[]
-  /** The community types the page opens on, as DM's slide sets them; the other picks carry over. */
-  types: readonly CommunityType[]
   /** Map Data groups that open switched off. */
   hidden?: string[]
   /** Opens in the Grid layout with its cards over the whole map, and no map cell or Map Data. */
   board?: boolean
-  /** The community the page opens on, as DM's slide picks it; the pick carries over when unset. */
-  community?: number | null
   /** The Calendar's years; the price series' when unset. */
   years?: readonly number[]
   view: (filters: GitexFilters) => GitexPageView
@@ -115,6 +119,7 @@ export const LAYER_GROUP = {
   purchase: 'purchase',
   rental: 'rental',
   complaints: 'complaints',
+  glance: 'glance',
 } as const
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
@@ -122,6 +127,15 @@ const pct = (part: number, whole: number, digits = 1) => (whole ? ((part / whole
 const approx = (value: number) => (value >= 1000 ? fmt(Math.round(value / 1000) * 1000) : fmt(value))
 const millions = (value: number) => `${(Math.floor(value / 10_000) / 100).toFixed(2)} million`
 const communitiesNote = (count: number) => (count === 1 ? '1 community' : `${fmt(count)} communities`)
+const or = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words.at(-1)}` : (words[0] ?? ''))
+/** Building statuses as the summaries name them. */
+const STATUS_WORDS: Record<BuildingStatus, string> = {
+  demolished: 'demolished',
+  existing: 'existing',
+  notBuilt: 'not yet built',
+  underConstruction: 'under-construction',
+  unknown: 'unclassified',
+}
 
 /** Whose communities the cards speak for: the picked one, one type, or Dubai's. */
 function subject(filters: GitexFilters) {
@@ -149,9 +163,9 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
   const residentialUnits = residential.reduce((sum, unit) => sum + unit.value, 0)
   const villas = totals.units.find((unit) => unit.id === 'villa')?.value ?? 0
   const nationals = totals.local + totals.foreign
-  const statusLabel = BUILDING_STATUSES.filter((status) => filters.statuses.includes(status.id))
-    .map((status) => status.label.toLowerCase())
-    .join(' or ')
+  const statusLabel = or(BUILDING_STATUSES.filter((status) => filters.statuses.includes(status.id)).map((status) => STATUS_WORDS[status.id]))
+  const categoryLabel = or(LAND_CATEGORIES.filter((category) => filters.categories.includes(category.id)).map((category) => category.label.toLowerCase()))
+  const where = `${statusLabel ? ` in ${statusLabel} buildings` : ''}${categoryLabel ? ` on ${categoryLabel} land` : ''}`
   const summary: EstateCard = {
     id: 'summary',
     kind: 'summary',
@@ -162,7 +176,7 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
           { em: [totals.population >= 1_000_000 ? `over ${millions(totals.population)} residents` : `${fmt(totals.population)} residents`] },
           ' across ',
           { em: [`${fmt(residentialUnits)} residential units`] },
-          ', with Emirati nationals representing ',
+          `${where}, with Emirati nationals representing `,
           { em: [`${pct(totals.local, nationals)}%`] },
           ' of the population.',
           ...(villas && residentialUnits
@@ -170,7 +184,7 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
             : []),
         ]
       : [
-          `No residents live in ${statusLabel || 'these'} buildings; ${who.charAt(0).toLowerCase()}${who.slice(1)} hold `,
+          `No residents live in ${statusLabel || 'these'} buildings${categoryLabel ? ` on ${categoryLabel} land` : ''}; ${who} hold `,
           { em: [`${fmt(totals.totalUnits)} units`] },
           ' in them.',
         ],
@@ -378,6 +392,13 @@ const share = (part: number, whole: number) => (whole ? `${Number(((part / whole
 function assetCards(filters: GitexFilters, totals: AssetAggregate): EstateCard[] {
   const who = subject(filters)
   const [overdue, under1, y1to5] = totals.rul.map((band) => band.value)
+  const categories = ASSET_CATEGORIES.filter((category) => filters.assetCategories.includes(category.id))
+  const kind = categories.length === 1 ? `${categories[0].label.toLowerCase()} ` : ''
+  const fromCategories = categories.length > 1 ? ` in ${categories.length} asset categories` : ''
+  const condition = or(
+    MAINTENANCE_STATUSES.filter((status) => filters.maintenance.includes(status.id)).map((status) => status.label.split(' ')[0].toLowerCase()),
+  )
+  const assets = `${kind}assets${fromCategories}${condition ? ` in ${condition} condition` : ''}`
   const summary: EstateCard = {
     id: 'summary',
     kind: 'summary',
@@ -386,11 +407,11 @@ function assetCards(filters: GitexFilters, totals: AssetAggregate): EstateCard[]
       ? [
           filters.community === null ? `Across ${who}, ` : `In ${who}, `,
           { em: [`${pct(overdue, totals.total)}%`] },
-          ' of assessed assets have exceeded their expected useful life, with a further ',
+          ` of assessed ${assets} have exceeded their expected useful life, with a further `,
           { em: [`${pct(under1 + y1to5, totals.total)}%`] },
           ' expected to reach it within five years, highlighting the need to prioritize asset rehabilitation and renewal.',
         ]
-      : [`No public assets in ${who.charAt(0).toLowerCase()}${who.slice(1)} match the picked categories and statuses.`],
+      : [`No public assets in ${who} match the picked categories and statuses.`],
   }
   return toned([
     summary,
@@ -495,7 +516,7 @@ function facilityCards(filters: GitexFilters, totals: FacilityAggregate): Estate
               : 'showing where public facility investment would close its service gaps.',
           ]
         : [
-            'Average facility fulfilment against planning standards stands at ',
+            `Average facility fulfilment against planning standards across ${subject(filters)} stands at `,
             { em: [`${average}%`] },
             ...lead,
             ' This disparity highlights where public facility investments should be prioritized to address service gaps across underserved communities.',
@@ -615,7 +636,7 @@ function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard
             '.',
           ]
         : [
-            `${list(leaders.map((row) => row.community.name))} rank highest in accessibility, with scores of `,
+            `Among ${subject(filters)}, ${list(leaders.map((row) => row.community.name))} rank highest in accessibility, with scores of `,
             { em: [list(leaders.map((row) => row.score.toFixed(1)))] },
             leaders.length > 1 ? ', respectively.' : '.',
             ' However, access to all essential services within 800 meters stands at only ',
@@ -709,7 +730,6 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
     return toned([note('summary', 'Executive summary', 'No priced communities in the picked filters.')])
   }
   const latest = quarters.at(-1)!
-  const recent = quarters.slice(-12).map((quarter) => quarter.rent)
   const period = filters.year === null ? `${quarters[0].label} to ${latest.label}` : String(filters.year)
   const year = filters.year ?? latest.label.slice(-4)
   const bars = quarters.filter((quarter) => quarter.label.endsWith(String(year)))
@@ -720,14 +740,16 @@ function affordCards(filters: GitexFilters, totals: PriceAggregate): EstateCard[
       title: 'Executive summary',
       parts: [
         'Beyond access to services, housing costs also shape livability. ',
-        filters.community !== null ? `In ${subject(filters)}, the` : 'The',
+        filters.community !== null ? `In ${subject(filters)}, the` : `Across ${subject(filters)}, the`,
         ' median property sale price stands at ',
-        { em: [`AED ${fmt(totals.sale)}`] },
-        ' per square foot, while median rents have fluctuated largely between ',
-        { em: [`AED ${fmt(Math.min(...recent))}`] },
+        { em: [`AED ${aed(totals.sale)}`] },
+        ' and the median rent at ',
+        { em: [`AED ${aed(totals.rent)}`] },
+        ' per square foot, with quarterly rents ranging between ',
+        { em: [`AED ${fmt(Math.min(...bars.map((quarter) => quarter.rent)))}`] },
         ' and ',
-        { em: [`AED ${fmt(Math.max(...recent))}`] },
-        filters.year === null ? ' per square foot in recent years.' : ` per square foot in ${filters.year}.`,
+        { em: [`AED ${fmt(Math.max(...bars.map((quarter) => quarter.rent)))}`] },
+        ` in ${year}.`,
         ' Variations in housing costs across communities help identify where more affordable housing options may be needed.',
       ],
     },
@@ -1049,6 +1071,118 @@ function residentView(filters: GitexFilters): GitexPageView {
   }
 }
 
+/* —— Liveability at a Glance —— */
+
+const GLANCE_CAMERA: GitexCamera = { center: [55.34, 25.18], zoom: 10.6, pitch: 48, bearing: -26 }
+const GLANCE_BARS = 'linear-gradient(90deg, #8E78F0, #CDBBFF)'
+const GLANCE_TITLE = 'Liveability Index'
+
+/** A community's place by the index among the communities of its own type, best first. */
+function liveabilityRank(community: Community) {
+  const peers = COMMUNITIES.filter((other) => other.type === community.type).sort((a, b) => liveabilityOf(b.id) - liveabilityOf(a.id))
+  return { rank: peers.findIndex((other) => other.id === community.id) + 1, of: peers.length }
+}
+
+function glanceCards(filters: GitexFilters, ids: number[]): EstateCard[] {
+  const rows = ids
+    .map((id) => ({ community: COMMUNITY_BY_ID.get(id)!, ...COMMUNITY_LIVEABILITY.get(id)! }))
+    .sort((a, b) => b.index - a.index)
+  if (!rows.length) return [note('glance-ranking', 'Liveability Index by Community', 'No communities in the picked filters.')]
+  const average = rows.reduce((acc, row) => acc + row.index, 0) / rows.length
+  const pages = LIVEABILITY_DIMENSIONS.map((dimension) => ({
+    dimension,
+    value: rows.reduce((acc, row) => acc + row.scores[dimension.id], 0) / rows.length,
+  })).sort((a, b) => b.value - a.value)
+  const [top, bottom] = [rows[0], rows.at(-1)!]
+  const strongest = pages[0].dimension.label
+  const weakest = pages.at(-1)!.dimension.label
+  const picked = filters.community !== null
+  const place = liveabilityRank(top.community)
+  const summary: EstateCard = {
+    id: 'summary',
+    kind: 'summary',
+    title: 'Executive summary',
+    parts: picked
+      ? [
+          `${top.community.name} scores `,
+          { em: [top.index.toFixed(1)] },
+          ' out of 100 on the Liveability Index, ranking ',
+          { em: [`${place.rank} of ${place.of}`] },
+          ` among ${top.community.type} communities. It is strongest on `,
+          { em: [strongest] },
+          ' and weakest on ',
+          { em: [weakest] },
+          '. Tap it on the map for its deep dive across all seven pillars.',
+        ]
+      : [
+          `Across ${subject(filters)}, the Liveability Index averages `,
+          { em: [average.toFixed(1)] },
+          ' out of 100, from ',
+          { em: [`${top.community.name} (${top.index.toFixed(1)})`] },
+          ' at the top to ',
+          { em: [`${bottom.community.name} (${bottom.index.toFixed(1)})`] },
+          '. ',
+          { em: [strongest] },
+          ' is their strongest pillar and ',
+          { em: [weakest] },
+          ' the weakest. Tap any community on the map to open its deep dive across all seven pillars.',
+        ],
+  }
+  return toned([
+    summary,
+    {
+      id: 'glance-count',
+      kind: 'cell',
+      title: 'Communities Profiled',
+      value: fmt(rows.length),
+      note: picked ? 'Tap it on the map for its deep dive' : 'Tap any on the map for its deep dive',
+    },
+    {
+      id: 'glance-average',
+      kind: 'cell',
+      title: picked ? GLANCE_TITLE : `Average ${GLANCE_TITLE}`,
+      value: average.toFixed(1),
+      note: 'Out of 100, across all seven pillars',
+    },
+    {
+      id: 'glance-pages',
+      kind: 'hbars',
+      title: 'Average Score by Liveability Pillar',
+      height: 2,
+      stacked: true,
+      bars: pages.map(({ dimension, value }) => ({ label: dimension.label, value, display: value.toFixed(1), color: GLANCE_BARS })),
+    },
+    {
+      id: 'glance-ranking',
+      kind: 'hbars',
+      title: `${GLANCE_TITLE} by Community`,
+      height: 2,
+      stacked: true,
+      scroll: true,
+      bars: rows.map((row) => ({ label: row.community.name, value: row.index, display: row.index.toFixed(1), color: GLANCE_BARS })),
+    },
+  ])
+}
+
+function glanceView(filters: GitexFilters): GitexPageView {
+  const scoped: GitexFilters = { ...filters, statuses: [], categories: [] }
+  const ids = communitiesFor(scoped).map((community) => community.id)
+  return {
+    cards: glanceCards(scoped, ids),
+    scene: {
+      id: 'glance',
+      communities: ids,
+      values: ranks(ids, liveabilityOf),
+      readouts: Object.fromEntries(ids.map((id) => [id, `${liveabilityOf(id).toFixed(1)} liveability index`])),
+      ramp: GLANCE_RAMP,
+      metric: { group: LAYER_GROUP.glance, title: GLANCE_TITLE },
+      openOnClick: true,
+    },
+    layers: [{ group: LAYER_GROUP.glance, title: GLANCE_TITLE, mark: 'area', color: { ramp: GLANCE_RAMP, low: 'Low', high: 'High' } }],
+    fit: fitFor(filters),
+  }
+}
+
 function fitFor(filters: GitexFilters) {
   return filters.community === null ? null : (COMMUNITY_BY_ID.get(filters.community)?.bounds ?? null)
 }
@@ -1061,7 +1195,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'Who lives in Dubai’s communities and what they live in: residents by nationality and gender, labor population, building units by type, and actual land use, narrowed by community type, building status, land category and location.',
     camera: URBAN_CAMERA,
     pickers: ['types', 'statuses', 'categories', 'location'],
-    types: ['Emirati'],
     view: urbanView,
   },
   {
@@ -1071,7 +1204,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How much housing is still to come: residential units under construction and not yet started, each community’s build-out rate, and the authorities developing them.',
     camera: PIPELINE_CAMERA,
     pickers: ['location', 'types'],
-    types: ['Emirati'],
     hidden: [LAYER_GROUP.projects],
     view: pipelineView,
   },
@@ -1082,7 +1214,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How Dubai’s public assets are holding up: the share in poor condition, how much useful life they have left, where maintenance is most needed, and how old they are, narrowed by asset category, community type, maintenance status and location.',
     camera: ASSETS_CAMERA,
     pickers: ['location', 'assetCategories', 'types', 'maintenance'],
-    types: ['Emirati'],
     hidden: [LAYER_GROUP.assets],
     view: assetView,
   },
@@ -1093,7 +1224,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How well Dubai’s communities are served: each one’s fulfilment of the planning standards for mosques, nurseries, clinics, shops and open space, where service falls short, and the public facilities in place by type and category.',
     camera: FACILITIES_CAMERA,
     pickers: ['location', 'types'],
-    types: ['Emirati'],
     view: facilityView,
   },
   {
@@ -1103,7 +1233,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'How easily residents reach everyday destinations on foot: each community’s accessibility score, the share of homes within 400 and 800 meters of mosques, malls, clinics, parks and schools, and where the essential services are.',
     camera: ACCESS_CAMERA,
     pickers: ['location', 'types'],
-    types: ['Emirati'],
     view: accessView,
   },
   {
@@ -1113,7 +1242,6 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'What housing costs across Dubai’s communities: the median sale price per square foot, how sale prices and rents have moved quarter by quarter since 2020, and where homes are dearest to buy or rent.',
     camera: AFFORD_CAMERA,
     pickers: ['year', 'location', 'types'],
-    types: [],
     hidden: [LAYER_GROUP.rental],
     view: affordView,
   },
@@ -1124,10 +1252,18 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
       'What residents tell DM: complaints by department, service category, channel and status, how quickly and how reliably they are resolved, which keep coming back and where, and the Voice of Customer across every channel.',
     camera: RESIDENT_CAMERA,
     pickers: ['year', 'location', 'types'],
-    types: ['Emirati'],
     board: true,
     years: COMPLAINT_YEARS,
     view: residentView,
+  },
+  {
+    id: 'gitex-liveability-glance',
+    title: 'Emirati Communities – Liveability at a Glance',
+    finding:
+      'Every community at once, scored across all seven liveability pillars: its Liveability Index, how it ranks, and where it is strongest and weakest. Tap a community on the map for its deep dive: housing, pipeline, facilities, accessibility, prices and recurring complaints.',
+    camera: GLANCE_CAMERA,
+    pickers: ['location', 'types'],
+    view: glanceView,
   },
 ]
 
@@ -1135,7 +1271,7 @@ export const GITEX_STORY = {
   id: GITEX_STORY_ID,
   title: GITEX_STORY_TITLE,
   description:
-    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, how easily residents reach everyday services on foot, what homes cost to buy and rent, and what residents tell DM.',
+    'Dubai Municipality’s community profile: population, housing and land use across Emirati and Non-Emirati communities, the residential pipeline still to be delivered, the age and condition of their public assets, how well their public facilities meet planning standards, how easily residents reach everyday services on foot, what homes cost to buy and rent, what residents tell DM, and every community’s liveability at a glance.',
   pages: GITEX_PAGES,
 }
 
@@ -1272,4 +1408,46 @@ export function communityDetails(id: number, group: string, filters: GitexFilter
       ],
     },
   }
+}
+
+/** The cards a community's deep dive gathers from the pages, in order: each page's own card, for that community. */
+const DEEP_DIVE: readonly [page: string, card: string][] = [
+  ['gitex-urban-development', 'unit-types'],
+  ['gitex-development-pipeline', 'under-construction'],
+  ['gitex-development-pipeline', 'not-started'],
+  ['gitex-development-pipeline', 'built'],
+  ['gitex-public-facilities', 'average'],
+  ['gitex-resident-endorsement', 'recurring'],
+  ['gitex-affordability', 'median-sale'],
+  ['gitex-affordability', 'median-rent'],
+  ['gitex-accessibility', 'all-essentials'],
+]
+
+export type CommunityDeepDive = {
+  community: Community
+  index: number
+  rank: number
+  of: number
+  cards: EstateCard[]
+}
+
+/** A community's deep dive from "Liveability at a Glance": its index and rank, and its cards from every page. */
+export function communityDeepDive(id: number): CommunityDeepDive | null {
+  const community = COMMUNITY_BY_ID.get(id)
+  if (!community) return null
+  const filters: GitexFilters = { ...DEFAULT_FILTERS, types: [], community: id }
+  const views = new Map<string, GitexPageView>()
+  const viewOf = (pageId: string) => {
+    if (!views.has(pageId)) {
+      const page = GITEX_PAGES.find((item) => item.id === pageId)
+      if (page) views.set(pageId, page.view(filters))
+    }
+    return views.get(pageId)
+  }
+  const cards = DEEP_DIVE.flatMap(([pageId, cardId]) => {
+    const card = viewOf(pageId)?.cards.find((item) => item.id === cardId)
+    if (!card) return []
+    return [card.id === 'average' ? { ...card, note: 'Against DM’s planning standards' } : card]
+  })
+  return { community, index: liveabilityOf(id), ...liveabilityRank(community), cards }
 }
