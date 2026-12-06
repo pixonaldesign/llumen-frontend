@@ -88,5 +88,5 @@ function Root() {
 registerRoot(Root)
 `,
   )
-  return { file, kept: Boolean(saved) }
+  return { file, kept: Boolean(saved), props }
 }

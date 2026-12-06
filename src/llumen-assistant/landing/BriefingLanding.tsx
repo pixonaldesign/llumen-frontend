@@ -240,8 +240,27 @@ const INTRO_RETURN_DELAY_MS = 900
  * The tour starts once both have settled.
  */
 const INTRO_ENTER_MS = 3400
-/** Past the introduction once this load: a page remounted on the way back from a story skips it. */
-const introSeen = { current: false }
+/**
+ * Past the introduction in this tab: a reload, or a page remounted on the way back from a story, skips it. Kept in
+ * sessionStorage so a demo replay, which restores the take's storage, starts past it like the take did.
+ */
+const INTRO_SEEN_KEY = 'llumen.briefingIntroSeen'
+
+function readIntroSeen() {
+  try {
+    return window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markIntroSeen() {
+  try {
+    window.sessionStorage.setItem(INTRO_SEEN_KEY, '1')
+  } catch {
+    /* private mode */
+  }
+}
 
 const TOUR_STEPS: readonly TourStep[] = [
   {
@@ -433,7 +452,7 @@ export function BriefingLanding({
   const [active, setActive] = useState(0)
   /** The introduction over the zoomed-out map; `entering` while it hands over to the findings. */
   const [intro, setIntro] = useState<'shown' | 'entering' | null>(() =>
-    !BRIEFING_INTRO || introSeen.current || storyReturn || storyRelease ? null : 'shown',
+    !BRIEFING_INTRO || readIntroSeen() || storyReturn || storyRelease ? null : 'shown',
   )
   /** Remounts the introduction each time the logo brings it back, so it opens on its first view. */
   const [introEpoch, setIntroEpoch] = useState(0)
@@ -980,7 +999,7 @@ export function BriefingLanding({
   }, [floating, sideAssets, addingAsset, flyAssets])
 
   const enterPlatform = useCallback(() => {
-    introSeen.current = true
+    markIntroSeen()
     setIntro('entering')
     window.clearTimeout(introTimerRef.current)
     introTimerRef.current = window.setTimeout(() => {

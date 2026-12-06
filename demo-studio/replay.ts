@@ -34,6 +34,9 @@ const LOADED_BEAT_MS = 400
 const LOADING_POLL_MS = 50
 /** Loading stretches closer than this are cut as one, so a half-loaded view doesn't flash between them. */
 const CUT_MERGE_S = 0.3
+/** How long a step waits for its target, and how many steps in a row may miss before the replay gives up. */
+const RESOLVE_MS = 8000
+const MAX_MISSES = 3
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -132,6 +135,19 @@ function installLoadingProbe() {
     markedAt = 0
     return since
   }
+}
+
+/**
+ * Runs in the page: whether the middle of `el` is hidden under an unrelated layer (an intro, a modal). Its own parts,
+ * its ancestors and decorations inside its parent don't count. Off-screen targets get scrolled to, so they pass.
+ */
+function isCovered(el: Element) {
+  const box = el.getBoundingClientRect()
+  const x = box.left + box.width / 2
+  const y = box.top + box.height / 2
+  if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return false
+  const hit = document.elementFromPoint(x, y)
+  return hit !== null && !hit.contains(el) && !(el.parentElement ?? el).contains(hit)
 }
 
 type Cut = [start: number, end: number]
@@ -344,8 +360,12 @@ export async function replay(
     }
   }
 
+  /** Steps in a row whose target never turned up; past MAX_MISSES the replay has left the take behind. */
+  let misses = 0
+
   async function resolve(target: DemoTarget): Promise<Locator | null> {
-    const deadline = Date.now() + 15000
+    const deadline = Date.now() + RESOLVE_MS
+    let covered = false
     while (Date.now() < deadline) {
       for (const candidate of target.locators) {
         try {
@@ -354,14 +374,22 @@ export async function replay(
           if (!count) continue
           const nth = 'nth' in candidate ? candidate.nth : undefined
           const pick = nth !== undefined && nth < count ? base.nth(nth) : count === 1 ? base : base.first()
-          if (await pick.isVisible()) return pick
+          if (!(await pick.isVisible())) continue
+          /* Present but under something else (an intro, a modal): the screen isn't the one the take was on yet. */
+          if (await pick.evaluate(isCovered)) {
+            covered = true
+            continue
+          }
+          misses = 0
+          return pick
         } catch {
           /* Invalid or stale selector; try the next one. */
         }
       }
       await sleep(150)
     }
-    console.warn(`Could not find ${target.label}; using its recorded position`)
+    misses++
+    console.warn(`Could not find ${target.label}${covered ? ' uncovered' : ''}; using its recorded position`)
     return null
   }
 
@@ -648,6 +676,15 @@ export async function replay(
       await run(step)
     } catch (error) {
       console.warn(`Step ${i + 1} (${step.kind}) failed: ${(error as Error).message}`)
+    }
+    if (misses >= MAX_MISSES) {
+      filming = false
+      await watching
+      await browser.close()
+      throw new Error(
+        `Stopped at step ${i + 1}: the last ${misses} steps' targets weren't on screen, so the replay no longer matches the take. ` +
+          'Check what the app shows at the start (an intro, a tour, a different view) and that the storage snapshot covers it.',
+      )
     }
     land()
   }

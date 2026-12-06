@@ -14,6 +14,8 @@ const SETTLE_MAX_MS = 2500
 const WHEEL_LINE_PX = 40
 /** Keys worth replaying on their own; printable keys in a field are covered by `type`. */
 const NAMED_KEYS = new Set(['Enter', 'Escape', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Backspace', 'Delete', ' '])
+/** Pressed on their own they do nothing; as part of a shortcut they arrive with the key they modify. */
+const MODIFIER_KEYS = new Set(['Control', 'Shift', 'Alt', 'Meta'])
 
 type TextField = HTMLInputElement | HTMLTextAreaElement | HTMLElement
 
@@ -151,7 +153,7 @@ export function startCapture(onStep: (step: DemoStep) => void, startedAt: number
   })
 
   listen('keydown', (event) => {
-    if (event.repeat || event.isComposing) return
+    if (event.repeat || event.isComposing || MODIFIER_KEYS.has(event.key)) return
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') return
     if (event.altKey && event.code === 'KeyZ') return
     const inField = isTextField(event.target)
