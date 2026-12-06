@@ -48,7 +48,7 @@ export const category = (index: number, tone: Tone = 'blue') =>
 
 export type EstateCamera = { center: LngLat; zoom: number; pitch: number; bearing: number }
 
-export type LegendMark = 'tower' | 'heat' | 'area' | 'line' | 'point'
+export type LegendMark = 'tower' | 'heat' | 'area' | 'line' | 'point' | 'diamond'
 
 /** The three impact horizons an intervention is weighed on. */
 export type Horizon = 'immediate' | 'intermediate' | 'long'
@@ -72,6 +72,8 @@ type CardBase = {
   span?: 'full' | 'cell' | 'block'
   /** Height in 184px rows. */
   height?: 1 | 2
+  /** Columns it covers in a story's Grid layout, where it would otherwise take two (one for a KPI cell). */
+  gridCols?: number
   /** The headline number over a chart, as the story's chart cards show it. */
   kpi?: { value: string; unit?: string }
   /** The chart's colour family; stories assign one per card in turn. */
@@ -83,7 +85,12 @@ export type EstateCard = CardBase &
     | { kind: 'summary'; parts: SummaryPart[] }
     /** A separator across the row that heads the cards after it: the title centred on a rule. */
     | { kind: 'section' }
-    | { kind: 'kpis'; tiles: { label: string; value: string; unit?: string; note?: string }[] }
+    | {
+        kind: 'kpis'
+        tiles: { label: string; value: string; unit?: string; note?: string }[]
+        /** Tiles as boxes, three to a row, each with its label over its figure. */
+        boxed?: boolean
+      }
     | {
         kind: 'cell'
         value: string
@@ -92,6 +99,8 @@ export type EstateCard = CardBase &
         spark?: number[]
         status?: Status
         color?: string
+        /** A pill under the value, outlined in its colour. */
+        badge?: { label: string; color: string }
       }
     | { kind: 'progress'; rows: { label: string; value: string; target: string; pct: number; color?: string }[] }
     | {
@@ -103,9 +112,30 @@ export type EstateCard = CardBase &
         series: { name: string; points: (number | null)[]; dashed?: boolean; color?: string }[]
       }
     /** `dim` sets a bar back, as outside the page's filter, while it stays in for comparison. */
-    | { kind: 'vbars'; bars: { label: string; value: number; display?: string; color?: string; dim?: boolean }[] }
-    | { kind: 'hbars'; bars: { label: string; value: number; display: string; color?: string; dim?: boolean }[] }
-    | { kind: 'split'; total: string; unit: string; parts: { name: string; value: number; display: string }[] }
+    | {
+        kind: 'vbars'
+        bars: { label: string; value: number; display?: string; color?: string; dim?: boolean }[]
+        /** A value axis with gridlines instead of a figure over each bar; hovering a bar reads it. */
+        axis?: boolean
+      }
+    | {
+        kind: 'hbars'
+        bars: { label: string; value: number; display: string; color?: string; dim?: boolean }[]
+        /** Each label on its own line above its bar, for names too long to share the row. */
+        stacked?: boolean
+        /** Every bar is listed from the top and the rows scroll inside the card's fixed size. */
+        scroll?: boolean
+      }
+    | {
+        kind: 'split'
+        total: string
+        unit: string
+        parts: { name: string; value: number; display: string }[]
+        /** One colour per part; the tone's categorical colours when unset. */
+        colors?: string[]
+        /** Decimals on the shares; whole percents when unset. */
+        digits?: number
+      }
     | {
         kind: 'grouped'
         legend: string[]
@@ -113,7 +143,29 @@ export type EstateCard = CardBase &
         colors?: string[]
         groups: { label: string; values: number[]; dim?: boolean }[]
       }
-    | { kind: 'donut'; total: string; totalLabel: string; slices: { name: string; value: number; color?: string }[] }
+    /** Columns of shares that stack to 100 on a 0–100 axis, first series at the bottom; hovering reads them. */
+    | {
+        kind: 'stacked'
+        legend: string[]
+        colors: string[]
+        groups: { label: string; values: number[] }[]
+        /** A legend under the title and a row per group, its shares left to right in one 100% bar. */
+        horizontal?: boolean
+      }
+    | {
+        kind: 'donut'
+        total: string
+        totalLabel: string
+        slices: { name: string; value: number; color?: string }[]
+        /** Decimals on the legend's shares; 1 when unset. */
+        digits?: number
+        /** The ring centred over a legend in columns, each share under its name, for a tall card. */
+        stacked?: boolean
+        /** The legend reads each slice's count before its share. */
+        counts?: boolean
+        /** A filled pie instead of a ring, with no total in the middle. */
+        pie?: boolean
+      }
     | {
         kind: 'table'
         columns: string[]

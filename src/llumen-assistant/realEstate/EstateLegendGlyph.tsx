@@ -14,5 +14,6 @@ export function EstateLegendGlyph({ mark, color }: { mark: MapDataLayer['mark'];
     )
   if (mark === 'line') return <i className={css.lineGlyph} style={{ background: color }} aria-hidden />
   if (mark === 'point') return <i className={css.pointGlyph} style={{ background: color }} aria-hidden />
+  if (mark === 'diamond') return <i className={css.diamondGlyph} style={{ background: color }} aria-hidden />
   return <i className={css.heatGlyph} style={{ background: `${color}66` }} aria-hidden />
 }

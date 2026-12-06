@@ -1,0 +1,469 @@
+/*
+ * The GITEX story's own parts over the landing story's styles (StoryView.module.css): the pick-list and
+ * location menus, and the Grid layout's dashboard with the map in a cell of its own.
+ */
+
+.root {
+  isolation: isolate;
+}
+
+/* Grid layout: the map shows only through its cell, so the rest of the page needs a floor of its own. */
+.gridBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #05070c;
+  animation: backdropIn 240ms ease both;
+}
+
+/* A page whose cards cover the whole map: the map stays, dimmed so the cards read first. */
+.boardDim {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(5, 7, 12, 0.62);
+  pointer-events: none;
+  animation: backdropIn 240ms ease both;
+}
+
+@keyframes backdropIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.dashboard {
+  scrollbar-width: none;
+}
+
+/* The map's own cell: a frame over the window the map shows through, holding its controls and Map Data. */
+.mapCell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+/* A card that shows its communities on the map when clicked, and the one showing them. */
+.focusable {
+  cursor: pointer;
+}
+
+.focusable:focus-visible {
+  outline: 2px solid #70aeff;
+  outline-offset: 2px;
+}
+
+aside > .focused.focused {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.64);
+}
+
+/* The map's window is read from this cell, so it stays put while the cards around it slide in. */
+.root[data-entrance] .dashboard > .mapCell.mapCell {
+  animation: none;
+}
+
+.cellControls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  pointer-events: auto;
+}
+
+.cellMapData {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, calc(100% - 24px));
+  max-height: calc(100% - 80px);
+  pointer-events: none;
+}
+
+.cellMapData > * {
+  pointer-events: auto;
+}
+
+/* The executive summary floats over the map as plain text, without a card around it. */
+.floatingSummary {
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+aside > .floatingSummary.floatingSummary {
+  height: auto;
+}
+
+.floatingSummaryText {
+  margin: 0;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 30px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+  text-wrap: pretty;
+}
+
+/* The typing gradient is clipped to the glyphs, which a shadow would show through. */
+.floatingSummaryText[aria-busy] {
+  text-shadow: none;
+}
+
+.floatingSummaryEmphasis {
+  color: inherit;
+  font-style: normal;
+}
+
+/* Edit mode: the picker's own button inside the editing pill, beside its options button. */
+.pickerEditing {
+  pointer-events: auto;
+}
+
+.pickerTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pickerTrigger:focus-visible {
+  border-radius: 999px;
+  outline: 2px solid #70aeff;
+  outline-offset: 4px;
+}
+
+.pickerTrigger[aria-expanded='true'] > :last-child {
+  rotate: 180deg;
+}
+
+/* Pick lists: a box per option, then Clear under a rule. */
+.checkMenu {
+  min-width: 220px;
+}
+
+/* A long pick list scrolls with its thumb on the menu's edge: the inset sits on the options. */
+.checkMenuLong {
+  flex-wrap: nowrap;
+  max-height: min(340px, calc(100vh - 16px));
+  padding-inline-end: 0;
+  overflow-y: auto;
+  overflow-y: overlay;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.checkMenuLong > * {
+  flex-shrink: 0;
+  margin-inline-end: 4px;
+}
+
+.checkMenuLong::-webkit-scrollbar {
+  width: var(--lc-scrollbar-size, 4px);
+}
+
+.checkMenuLong::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.checkMenuLong::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.checkBox {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 4px;
+  color: #0b0d12;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.checkBox[data-checked] {
+  border-color: #fff;
+  background: #fff;
+}
+
+.menuRule {
+  height: 1px;
+  margin: 0 8px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.menuClear {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* The Location filter: Emirate and Community tabs, a search, and the list under them. */
+.locationMenu {
+  width: 320px;
+  min-width: 320px;
+  max-height: min(400px, calc(100vh - 16px));
+  padding: 0;
+  overflow: hidden;
+}
+
+.locationTabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 20px;
+  padding: 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.locationMenu .locationTab {
+  position: relative;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 400;
+}
+
+.locationMenu .locationTab:hover:not(:disabled) {
+  background: transparent;
+  color: #fff;
+}
+
+.locationMenu .locationTabActive {
+  color: #fff;
+  font-weight: 500;
+}
+
+.locationTabActive::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: #fff;
+}
+
+.locationSearch {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 8px 4px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.locationSearch:focus-within {
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.locationSearch input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.locationSearch input::placeholder {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* The list scrolls with its thumb on the menu's edge: the padding sits on the items, not the scroller. */
+.locationList {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  max-height: 300px;
+  padding: 4px 0 8px;
+  overflow-y: auto;
+  overflow-y: overlay;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+}
+
+.locationList::-webkit-scrollbar {
+  width: var(--lc-scrollbar-size, 4px);
+}
+
+.locationList::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.locationList::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.locationMenu .locationItem {
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin: 0 4px 0 8px;
+  font-weight: 400;
+}
+
+.locationMenu .locationItemActive {
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 500;
+}
+
+.locationName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.locationTag {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.locationEmpty {
+  margin: 0;
+  padding: 16px 12px;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* A community's figures, wider than the shared config modal it builds on so tile labels keep to a line. */
+.detailsModal.detailsModal.detailsModal.detailsModal {
+  width: min(640px, calc(100vw - 48px));
+}
+
+/*
+ * The modal's scroller pads only its left and bottom, leaving the right edge to the thumb; the card insets
+ * itself from the header's rule and the right edge by the same 20px.
+ */
+.detailsCard {
+  width: auto;
+  min-height: 220px;
+  margin-block-start: 20px;
+  margin-inline-end: 20px;
+}
+
+.deepDiveModal.deepDiveModal.deepDiveModal.deepDiveModal {
+  width: min(1040px, calc(100vw - 48px));
+  max-height: min(860px, calc(100vh - 48px));
+}
+
+.deepDiveMeta {
+  margin: 4px 0 0;
+  color: var(--lc-text-secondary);
+  font-size: 13px;
+}
+
+.deepDiveMeta b {
+  color: var(--lc-text-primary);
+  font-weight: 600;
+}
+
+/*
+ * Housing and recurring complaints run two rows tall down the left; the pipeline, facilities, prices and
+ * accessibility figures fill the two columns beside them. Like the details card, the grid insets itself
+ * from the header's rule and the right edge, leaving that edge to the scroller's thumb.
+ */
+.deepDiveGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-areas:
+    'units units pipeline planned'
+    'units units built facilities'
+    'complaints complaints sale rent'
+    'complaints complaints access access';
+  grid-auto-rows: minmax(170px, auto);
+  gap: 12px;
+  margin-block-start: 20px;
+  margin-inline-end: 20px;
+}
+
+.deepDiveCard.deepDiveCard {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+}
+
+.deepDiveCard[data-card='unit-types'] {
+  grid-area: units;
+}
+
+.deepDiveCard[data-card='under-construction'] {
+  grid-area: pipeline;
+}
+
+.deepDiveCard[data-card='not-started'] {
+  grid-area: planned;
+}
+
+.deepDiveCard[data-card='built'] {
+  grid-area: built;
+}
+
+.deepDiveCard[data-card='average'] {
+  grid-area: facilities;
+}
+
+.deepDiveCard[data-card='recurring'] {
+  grid-area: complaints;
+}
+
+.deepDiveCard[data-card='median-sale'] {
+  grid-area: sale;
+}
+
+.deepDiveCard[data-card='median-rent'] {
+  grid-area: rent;
+}
+
+.deepDiveCard[data-card='all-essentials'] {
+  grid-area: access;
+}
+
+@media (max-width: 900px) {
+  .deepDiveGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'units units'
+      'units units'
+      'pipeline planned'
+      'built facilities'
+      'complaints complaints'
+      'complaints complaints'
+      'sale rent'
+      'access access';
+  }
+}

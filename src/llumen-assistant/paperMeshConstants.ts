@@ -24,3 +24,14 @@ export const MESH_COLORS_DEMO_PAGE = [
   '#74A3EA',
   '#74A3EA',
 ] as const
+
+/** The GITEX space's page: near-black indigo with faint blue glows, in the demo page's layout. */
+export const MESH_COLORS_GITEX_PAGE = [
+  '#34406A',
+  '#1C1B26',
+  '#14172A',
+  '#221F2D',
+  '#45599A',
+  '#262A40',
+  '#181A2A',
+] as const

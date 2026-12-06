@@ -208,7 +208,13 @@ const storyOpeningFor = (storyId: string) => STORY_OPENINGS[storyId] ?? COLUMN_S
  * bar of just the two logos, which brings the introduction back.
  */
 const BRIEFING_INTRO = bySpace({ llumen: false, dm: true })
-const PARTNER_LOGO = bySpace({ llumen: undefined, dm: { src: landingAssets.dmLogo, alt: 'Dubai Municipality' } })
+const PARTNER_LOGOS = bySpace({
+  llumen: undefined,
+  dm: [
+    { src: landingAssets.dmLogo, alt: 'Dubai Municipality' },
+    { src: landingAssets.dmMindLogoWhite, alt: 'DM Mind', height: 24 },
+  ],
+})
 const FINDING_ACTION = bySpace({
   llumen: { label: 'Tell Me More', Icon: ChatText },
   dm: { label: 'Simulate recommended actions', Icon: Sparkle },
@@ -1030,7 +1036,7 @@ export function BriefingLanding({
           briefingTab
           view={view}
           onViewChange={changeView}
-          partnerLogo={PARTNER_LOGO}
+          partnerLogos={PARTNER_LOGOS}
           logoOnly={BRIEFING_INTRO}
           onLogoClick={BRIEFING_INTRO ? showIntro : undefined}
         />
