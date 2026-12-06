@@ -2,7 +2,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium, type Locator, type Page, type Request } from 'playwright'
-import type { DemoCamera, DemoLocator, DemoScript, DemoStep, DemoTarget } from '../src/demo-recorder/types.ts'
+import { defaultSlowdown, outputSize, type DemoCamera, type DemoLocator, type DemoScript, type DemoStep, type DemoTarget } from '../src/demo-recorder/types.ts'
 import { writeStatus } from './status.ts'
 import type { TrackEvent } from './track.ts'
 
@@ -37,6 +37,8 @@ const CUT_MERGE_S = 0.3
 /** How long a step waits for its target, and how many steps in a row may miss before the replay gives up. */
 const RESOLVE_MS = 8000
 const MAX_MISSES = 3
+/** When a target matches several elements, how close (CSS px) one must be to where the take had it to be used at once. */
+const AMBIGUOUS_NEAR_PX = 240
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -54,10 +56,41 @@ function seeded(seed: number) {
   }
 }
 
-/** Runs in the page before any app code: restores the recorded storage once, pins the clock and Math.random. */
-function prepareReplay(init: { session: Record<string, string>; local: Record<string, string>; clock: number; seed: number }) {
-  const w = window as unknown as { __LLUMEN_DEMO_REPLAY__: boolean }
+/**
+ * Runs in the page before any app code: restores the recorded storage once, pins the clock and Math.random, and runs
+ * the page's time `slowdown` times slower. Everything JavaScript animates by (performance.now, animation frames,
+ * timers, event timestamps, Date) slows together; CSS and Web Animations are slowed through CDP, and media here.
+ */
+function prepareReplay(init: { session: Record<string, string>; local: Record<string, string>; clock: number; seed: number; slowdown: number }) {
+  const w = window as unknown as { __LLUMEN_DEMO_REPLAY__: boolean; __LLUMEN_DEMO_REAL_NOW__: () => number }
   w.__LLUMEN_DEMO_REPLAY__ = true
+  const k = init.slowdown
+  const realPerformanceNow = performance.now.bind(performance)
+  w.__LLUMEN_DEMO_REAL_NOW__ = () => performance.timeOrigin + realPerformanceNow()
+  if (k !== 1) {
+    performance.now = () => realPerformanceNow() / k
+    /* Frame timestamps follow the document timeline, which CDP may already slow, so frames get the slowed clock instead. */
+    const realRaf = window.requestAnimationFrame.bind(window)
+    let frameStamp = -1
+    let frameTime = 0
+    window.requestAnimationFrame = (callback) =>
+      realRaf((stamp) => {
+        if (stamp !== frameStamp) {
+          frameStamp = stamp
+          frameTime = performance.now()
+        }
+        callback(frameTime)
+      })
+    const realSetTimeout = window.setTimeout.bind(window)
+    const realSetInterval = window.setInterval.bind(window)
+    window.setTimeout = ((handler: TimerHandler, ms = 0, ...args: unknown[]) => realSetTimeout(handler, ms * k, ...args)) as typeof setTimeout
+    window.setInterval = ((handler: TimerHandler, ms = 0, ...args: unknown[]) => realSetInterval(handler, ms * k, ...args)) as typeof setInterval
+    const timeStamp = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp')?.get
+    if (timeStamp) Object.defineProperty(Event.prototype, 'timeStamp', { configurable: true, get: function (this: Event) { return timeStamp.call(this) / k } })
+    document.addEventListener('play', (event) => {
+      if (event.target instanceof HTMLMediaElement) event.target.playbackRate = 1 / k
+    }, true)
+  }
   const MARK = '__llumen_demo_replay_start'
   let realStart = Number(sessionStorage.getItem(MARK))
   if (!realStart) {
@@ -70,13 +103,14 @@ function prepareReplay(init: { session: Record<string, string>; local: Record<st
   }
   const offset = init.clock - realStart
   const RealDate = Date
+  const demoNow = () => realStart + (RealDate.now() - realStart) / k + offset
   class DemoDate extends RealDate {
     constructor(...args: unknown[]) {
-      if (args.length === 0) super(RealDate.now() + offset)
+      if (args.length === 0) super(demoNow())
       else super(...(args as [string]))
     }
     static now() {
-      return RealDate.now() + offset
+      return demoNow()
     }
   }
   window.Date = DemoDate as DateConstructor
@@ -96,9 +130,14 @@ function prepareReplay(init: { session: Record<string, string>; local: Record<st
  * `data-demo-loading`.
  */
 function installLoadingProbe() {
-  const w = window as unknown as { __LLUMEN_DEMO_LOADING__: () => number; __LLUMEN_DEMO_MAPS_LOADING__?: () => boolean }
+  const w = window as unknown as {
+    __LLUMEN_DEMO_LOADING__: () => number
+    __LLUMEN_DEMO_MAPS_LOADING__?: () => boolean
+    __LLUMEN_DEMO_REAL_NOW__?: () => number
+  }
   const MARKER = '[data-demo-loading]'
-  const now = () => performance.timeOrigin + performance.now()
+  /* Real time, not the page's slowed clock: replay compares it with its own. */
+  const now = () => w.__LLUMEN_DEMO_REAL_NOW__?.() ?? performance.timeOrigin + performance.now()
   const onScreen = (el: Element) => {
     const box = el.getBoundingClientRect()
     return (
@@ -209,6 +248,14 @@ export async function replay(
   options: { origin: string; outDir: string; headed?: boolean },
 ): Promise<ReplayResult> {
   const { format } = script
+  const size = outputSize(format)
+  /*
+   * The page runs this many times slower than real time, so heavy screens still paint a frame for every video frame.
+   * Replay paces itself in page time (pageSleep, pageNow) and stamps footage in it; polling stays in real time.
+   */
+  const slowdown = format.slowdown ?? defaultSlowdown(format.scale)
+  const pageSleep = (ms: number) => sleep(ms * slowdown)
+  const pageNow = () => Date.now() / slowdown
   const pace = script.pace ?? 1
   const typingSpeed = script.typingSpeed ?? 14
   const random = seeded(script.name.length * 7919 + script.steps.length)
@@ -238,10 +285,21 @@ export async function replay(
     local: script.start.localStorage,
     clock: script.start.clock,
     seed: 42,
+    slowdown,
   })
   await context.addInitScript(installLoadingProbe)
   const page = await context.newPage()
   page.setDefaultTimeout(15000)
+  const cdp = await context.newCDPSession(page)
+  /* CSS transitions and animations, and the Web Animations the app's motion library uses, follow the page's clock. */
+  const slowAnimations = () => cdp.send('Animation.setPlaybackRate', { playbackRate: 1 / slowdown }).catch(() => {})
+  if (slowdown !== 1) {
+    await cdp.send('Animation.enable')
+    await slowAnimations()
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) void slowAnimations()
+    })
+  }
 
   const requests = new Map<Request, number>()
   page.on('request', (request) => {
@@ -272,13 +330,13 @@ export async function replay(
   /** Waits until nothing has loaded for a moment. Returns whether there was anything to wait for. */
   async function untilLoaded() {
     if (!(await loadingSince())) return false
-    const deadline = Date.now() + READY_MAX_MS
+    const deadline = Date.now() + READY_MAX_MS * slowdown
     let quietSince = 0
     while (Date.now() < deadline) {
       await sleep(LOADING_POLL_MS)
       if (await loadingSince()) quietSince = 0
       else if (!quietSince) quietSince = Date.now()
-      else if (Date.now() - quietSince >= READY_QUIET_MS) return true
+      else if (Date.now() - quietSince >= READY_QUIET_MS * slowdown) return true
     }
     const open = [...requests.keys()].slice(0, 3).map((request) => request.url())
     console.warn(`Still loading after ${READY_MAX_MS / 1000} s${open.length ? `: ${open.join(', ')}` : ' (an image, a map or data-demo-loading)'}; carrying on`)
@@ -289,33 +347,43 @@ export async function replay(
   writeStatus(script.name, { phase: 'replaying', message: 'Loading the app' }, true)
   await page.goto(baseUrl, { waitUntil: 'load' })
   await page.evaluate(() => document.fonts.ready)
-  await sleep(1500)
+  await pageSleep(1500)
   await untilLoaded()
 
-  /* Frames arrive whenever the page repaints; encode.ts resamples them to a constant frame rate. */
-  const cdp = await context.newCDPSession(page)
+  /*
+   * Frames arrive whenever the page repaints, stamped in page time; encode.ts resamples them to a constant frame rate.
+   * Only the newest picture within each video frame is kept, since light screens paint many per frame when slowed.
+   */
   const frames: Frame[] = []
   const writes: Promise<void>[] = []
   let t0 = 0
+  let pending: { t: number; data: string } | null = null
+  const keep = ({ t, data }: { t: number; data: string }) => {
+    const file = path.join(framesDir, `${String(frames.length).padStart(6, '0')}.jpg`)
+    frames.push({ file, t })
+    writes.push(writeFile(file, Buffer.from(data, 'base64')))
+  }
   cdp.on('Page.screencastFrame', (frame) => {
     void cdp.send('Page.screencastFrameAck', { sessionId: frame.sessionId }).catch(() => {})
-    const t = frame.metadata.timestamp ?? Date.now() / 1000
-    if (!t0) t0 = t
-    const file = path.join(framesDir, `${String(frames.length).padStart(6, '0')}.jpg`)
-    frames.push({ file, t: t - t0 })
-    writes.push(writeFile(file, Buffer.from(frame.data, 'base64')))
+    const real = frame.metadata.timestamp ?? Date.now() / 1000
+    if (!t0) t0 = real
+    const t = (real - t0) / slowdown
+    if (pending && Math.floor(pending.t * format.fps) !== Math.floor(t * format.fps)) keep(pending)
+    pending = { t, data: frame.data }
   })
   const startedAt = Date.now() / 1000
   await cdp.send('Page.startScreencast', {
     format: 'jpeg',
-    quality: 92,
-    maxWidth: format.width * format.scale,
-    maxHeight: format.height * format.scale,
+    quality: 95,
+    maxWidth: size.width,
+    maxHeight: size.height,
     everyNthFrame: 1,
   })
 
   const events: TrackEvent[] = []
-  const clock = () => Date.now() / 1000 - (t0 || startedAt)
+  /** Seconds of footage so far, in page time. */
+  const toFootage = (realSeconds: number) => (realSeconds - (t0 || startedAt)) / slowdown
+  const clock = () => toFootage(Date.now() / 1000)
   const cursor = { x: format.width * 0.62, y: format.height * 0.7 }
   events.push({ t: 0, type: 'move', ...cursor })
 
@@ -326,7 +394,7 @@ export async function replay(
         let start: number | null = null
         while (filming) {
           const since = await loadingSince(true)
-          if (since && start === null) start = Math.max(0, since / 1000 - (t0 || startedAt))
+          if (since && start === null) start = Math.max(0, toFootage(since / 1000))
           else if (!since && start !== null) {
             cuts.push([start, clock()])
             start = null
@@ -346,9 +414,9 @@ export async function replay(
     const bend = (random() > 0.5 ? 1 : -1) * Math.min(80, distance * 0.12)
     const cx = (from.x + x) / 2 + (-(y - from.y) / distance) * bend
     const cy = (from.y + y) / 2 + ((x - from.x) / distance) * bend
-    const start = Date.now()
+    const start = pageNow()
     for (;;) {
-      const p = Math.min(1, (Date.now() - start) / duration)
+      const p = Math.min(1, (pageNow() - start) / duration)
       const e = easeInOut(p)
       const px = (1 - e) * (1 - e) * from.x + 2 * (1 - e) * e * cx + e * e * x
       const py = (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * cy + e * e * y
@@ -364,9 +432,17 @@ export async function replay(
   /** Steps in a row whose target never turned up; past MAX_MISSES the replay has left the take behind. */
   let misses = 0
 
+  /** Where the take had the target, in this viewport. */
+  const recordedPoint = (target: DemoTarget) => ({
+    x: (target.viewport[0] / script.start.recordedViewport.width) * format.width,
+    y: (target.viewport[1] / script.start.recordedViewport.height) * format.height,
+  })
+
   async function resolve(target: DemoTarget, at: [number, number] = [0.5, 0.5]): Promise<Locator | null> {
-    const deadline = Date.now() + RESOLVE_MS
+    const deadline = Date.now() + RESOLVE_MS * slowdown
+    const wanted = recordedPoint(target)
     let covered = false
+    let fallback: Locator | null = null
     while (Date.now() < deadline) {
       for (const candidate of target.locators) {
         try {
@@ -374,20 +450,40 @@ export async function replay(
           const count = await base.count()
           if (!count) continue
           const nth = 'nth' in candidate ? candidate.nth : undefined
-          const pick = nth !== undefined && nth < count ? base.nth(nth) : count === 1 ? base : base.first()
-          if (!(await pick.isVisible())) continue
-          /* Present but under something else (an intro, a modal): the screen isn't the one the take was on yet. */
-          if (await pick.evaluate(isCovered, at)) {
-            covered = true
+          const options = nth !== undefined && nth < count ? [base.nth(nth)] : Array.from({ length: count }, (_, i) => base.nth(i))
+          /*
+           * Several matches (the same label on a view that is leaving, or on another card) resolve to the one nearest
+           * where the take had it. One under something else (an intro, a modal) means the screen isn't there yet.
+           */
+          let best: { locator: Locator; distance: number } | null = null
+          for (const option of options) {
+            if (!(await option.isVisible())) continue
+            if (await option.evaluate(isCovered, at)) {
+              covered = true
+              continue
+            }
+            const box = await option.boundingBox()
+            const distance = box ? Math.hypot(box.x + box.width / 2 - wanted.x, box.y + box.height / 2 - wanted.y) : Infinity
+            if (!best || distance < best.distance) best = { locator: option, distance }
+          }
+          if (!best) continue
+          /* A far-off match among several is likely the leaving view's; give the screen until the deadline to settle. */
+          if (options.length > 1 && best.distance > AMBIGUOUS_NEAR_PX) {
+            fallback ??= best.locator
             continue
           }
           misses = 0
-          return pick
+          return best.locator
         } catch {
           /* Invalid or stale selector; try the next one. */
         }
       }
       await sleep(150)
+    }
+    if (fallback) {
+      misses = 0
+      console.warn(`${target.label} matched several elements, none near where the take had it; using the nearest`)
+      return fallback
     }
     misses++
     console.warn(`Could not find ${target.label}${covered ? ' uncovered' : ''}; using its recorded position`)
@@ -396,13 +492,12 @@ export async function replay(
 
   async function pointFor(target: DemoTarget, at: [number, number] = [0.5, 0.5]): Promise<{ x: number; y: number; locator: Locator | null }> {
     const locator = await resolve(target, at)
-    const { width, height } = script.start.recordedViewport
-    if (!locator) return { x: (target.viewport[0] / width) * format.width, y: (target.viewport[1] / height) * format.height, locator }
+    if (!locator) return { ...recordedPoint(target), locator }
     let box = await locator.boundingBox()
     const offscreen = box && (box.y < 0 || box.y + box.height > format.height || box.x < 0 || box.x + box.width > format.width)
     if (offscreen) {
       await locator.evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' }))
-      await sleep(700)
+      await pageSleep(700)
       box = await locator.boundingBox()
     }
     if (!box) return { x: cursor.x, y: cursor.y, locator }
@@ -474,7 +569,7 @@ export async function replay(
   async function press(button: 'left' | 'right', clickCount = 1) {
     events.push({ t: clock(), type: 'down' })
     await page.mouse.down({ button, clickCount })
-    await sleep(70)
+    await pageSleep(70)
     await page.mouse.up({ button, clickCount })
     events.push({ t: clock(), type: 'up' })
   }
@@ -484,11 +579,11 @@ export async function replay(
       case 'click': {
         const { x, y } = await pointFor(step.target, step.at)
         await moveTo(x, y)
-        await sleep(90)
+        await pageSleep(90)
         focus(step, x, y)
         await press(step.button ?? 'left')
         if (step.clicks === 2) {
-          await sleep(60)
+          await pageSleep(60)
           await press('left', 2)
         }
         return
@@ -498,7 +593,7 @@ export async function replay(
         await moveTo(x, y)
         if (typeof step.zoom === 'number') focus(step, x, y)
         else land(x, y)
-        await sleep(700)
+        await pageSleep(700)
         return
       }
       case 'drag': {
@@ -513,9 +608,9 @@ export async function replay(
         const recorded = step.path[step.path.length - 1]?.[2] ?? 0
         /* Real speed when the take has it: a map's inertia depends on how fast the pointer was let go. */
         const duration = step.duration === undefined ? clamp(recorded, 500, 2500) : Math.min(recorded, MAX_DRAG_MS)
-        const start = Date.now()
+        const start = pageNow()
         for (;;) {
-          const elapsed = Date.now() - start
+          const elapsed = pageNow() - start
           const at = duration ? (Math.min(elapsed, duration) / duration) * recorded : recorded
           const next = step.path.findIndex((point) => point[2] >= at)
           const b = step.path[next === -1 ? step.path.length - 1 : next]
@@ -532,7 +627,7 @@ export async function replay(
           await sleep(12)
         }
         const rest = clamp((step.duration ?? recorded) - recorded, 0, MAX_REST_MS)
-        if (rest) await sleep(rest)
+        if (rest) await pageSleep(rest)
         await page.mouse.up({ button })
         for (const key of [...modifiers].reverse()) await page.keyboard.up(key)
         events.push({ t: clock(), type: 'up' })
@@ -544,9 +639,9 @@ export async function replay(
         const focused = locator ? await locator.evaluate((el) => el === document.activeElement || el.contains(document.activeElement)) : true
         if (!focused) {
           await moveTo(x, y)
-          await sleep(90)
+          await pageSleep(90)
           await press('left')
-          await sleep(200)
+          await pageSleep(200)
         }
         focus(step, x, y)
         if (step.replace) await page.keyboard.press('ControlOrMeta+A')
@@ -561,13 +656,13 @@ export async function replay(
           await page.keyboard.type(char)
           typed++
           const base = 1000 / typingSpeed
-          await sleep(char === ' ' ? base * 1.4 : base * (0.6 + random() * 0.8))
+          await pageSleep(char === ' ' ? base * 1.4 : base * (0.6 + random() * 0.8))
           /* Some fields type for you (the landing bar's demo prompt); let them finish instead of typing over them. */
           if ((await fieldText()).length > start + typed + 1) {
             let last = ''
-            const deadline = Date.now() + 15000
-            while (Date.now() < deadline) {
-              await sleep(400)
+            const deadline = pageNow() + 15000
+            while (pageNow() < deadline) {
+              await pageSleep(400)
               const now = await fieldText()
               if (now === last) break
               last = now
@@ -628,17 +723,17 @@ export async function replay(
         const modifiers = step.modifiers ?? []
         for (const key of modifiers) await page.keyboard.down(key)
         if (step.ticks?.length) {
-          const start = Date.now()
+          const start = pageNow()
           for (const [dx, dy, ms] of step.ticks) {
-            const wait = ms - (Date.now() - start)
-            if (wait > 0) await sleep(wait)
+            const wait = ms - (pageNow() - start)
+            if (wait > 0) await pageSleep(wait)
             await page.mouse.wheel(dx, dy)
           }
         } else {
           const ticks = clamp(Math.round(Math.max(Math.abs(step.deltaX), Math.abs(step.deltaY)) / 40), 6, 30)
           for (let i = 0; i < ticks; i++) {
             await page.mouse.wheel(step.deltaX / ticks, step.deltaY / ticks)
-            await sleep(24)
+            await pageSleep(24)
           }
         }
         for (const key of [...modifiers].reverse()) await page.keyboard.up(key)
@@ -651,10 +746,10 @@ export async function replay(
           const current = new URL(page.url())
           return current.pathname === wanted.pathname && current.search === wanted.search
         }
-        const deadline = Date.now() + 2000
+        const deadline = Date.now() + 2000 * slowdown
         while (!same() && Date.now() < deadline) await sleep(100)
         if (!same()) await page.goto(wanted.href, { waitUntil: 'load' })
-        await sleep(800)
+        await pageSleep(800)
         return
       }
       case 'command': {
@@ -674,7 +769,7 @@ export async function replay(
         return
       }
       case 'wait':
-        await sleep(step.ms)
+        await pageSleep(step.ms)
         return
     }
   }
@@ -683,8 +778,8 @@ export async function replay(
     const step = script.steps[i]
     const gap = i === 0 ? 0 : step.t - script.steps[i - 1].t
     const pause = (i === 0 ? 900 : clamp(gap * 0.45, 250, 1600)) * pace + (step.pause ?? 0)
-    await sleep(pause)
-    if (await untilLoaded()) await sleep(LOADED_BEAT_MS * pace)
+    await pageSleep(pause)
+    if (await untilLoaded()) await pageSleep(LOADED_BEAT_MS * pace)
     const label =
       'target' in step
         ? step.target.label
@@ -716,11 +811,12 @@ export async function replay(
   }
 
   await untilLoaded()
-  await sleep(1600 * pace)
+  await pageSleep(1600 * pace)
   const duration = clock()
   filming = false
   await watching
   await cdp.send('Page.stopScreencast')
+  if (pending) keep(pending)
   await Promise.all(writes)
   await browser.close()
 

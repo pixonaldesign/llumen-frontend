@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { dismissRecorder, loadSettings, startRecording } from './recorderStore'
-import { DEMO_FORMATS, type DemoSettings, type ZoomMode } from './types'
+import { DEMO_FORMATS, outputSize, type DemoSettings, type ZoomMode } from './types'
 import styles from './DemoSetupDialog.module.css'
 
 const BACKGROUNDS = [
@@ -163,7 +163,7 @@ export function DemoSetupDialog() {
         <div className={styles.body}>
           <section className={styles.section}>
             <h3 className={styles.sectionTitle}>Format</h3>
-            <Row label="Aspect" hint={`${format.width * format.scale} × ${format.height * format.scale} px at ${format.fps} fps`}>
+            <Row label="Aspect" hint={`${outputSize(format).width} × ${outputSize(format).height} px at ${format.fps} fps`}>
               <Segmented
                 label="Aspect"
                 value={presetId}
@@ -206,6 +206,7 @@ export function DemoSetupDialog() {
                 value={format.scale}
                 options={[
                   { label: '1×', value: 1 },
+                  { label: '1.33×', value: 4 / 3 },
                   { label: '2×', value: 2 },
                 ]}
                 onChange={(scale) => updateFormat({ scale })}

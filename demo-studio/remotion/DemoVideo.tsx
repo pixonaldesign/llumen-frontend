@@ -12,6 +12,7 @@ import {
   useVideoConfig,
   type CalculateMetadataFunction,
 } from 'remotion'
+import { outputSize } from '../../src/demo-recorder/types.ts'
 import type { DemoTrack, TrackEvent } from '../track.ts'
 import { buildTimeline, momentsOf, resolveZooms, type ZoomWindow } from './camera.ts'
 import type { DemoProps } from './schema.ts'
@@ -23,8 +24,7 @@ const loadTrack = () => (trackRequest ??= fetch(staticFile('track.json')).then((
 export const calculateDemoMetadata: CalculateMetadataFunction<DemoProps> = async () => {
   const track = await loadTrack()
   return {
-    width: track.format.width * track.format.scale,
-    height: track.format.height * track.format.scale,
+    ...outputSize(track.format),
     fps: track.format.fps,
     durationInFrames: Math.max(1, Math.ceil(track.duration * track.format.fps)),
   }

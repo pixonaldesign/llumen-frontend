@@ -52,8 +52,8 @@ export async function encode(name: string, frames: Frame[], duration: number, fp
 
   /* Both near-lossless: this is the master the composite is made from. */
   const codec = nvencWorks(bin, env, frames[0].file)
-    ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', '14', '-b:v', '0']
-    : ['-c:v', 'libx264', '-preset', 'fast', '-crf', '12']
+    ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', '12', '-b:v', '0']
+    : ['-c:v', 'libx264', '-preset', 'fast', '-crf', '10']
   const ffmpeg = spawn(
     bin,
     [

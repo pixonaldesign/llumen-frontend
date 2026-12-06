@@ -12,6 +12,22 @@ export type DemoFormat = {
   /** Device pixel ratio for replay; the video is `width × scale` by `height × scale`. */
   scale: number
   fps: number
+  /**
+   * How many times slower than real time the page runs while it is filmed; the footage is sped back up, so heavy screens
+   * (maps) still get every frame. Defaults to `defaultSlowdown(scale)`; 1 films in real time.
+   */
+  slowdown?: number
+}
+
+/** The video's size in pixels, rounded to even numbers as H.264 needs. */
+export function outputSize(format: Pick<DemoFormat, 'width' | 'height' | 'scale'>) {
+  const even = (px: number) => Math.round(px / 2) * 2
+  return { width: even(format.width * format.scale), height: even(format.height * format.scale) }
+}
+
+/** Maps capture around 11 fps at 1× on a fast PC and their cost grows with pixels, so this keeps them near 30 fps. */
+export function defaultSlowdown(scale: number) {
+  return Math.max(1, Math.round(3 * scale ** 1.5))
 }
 
 /**
