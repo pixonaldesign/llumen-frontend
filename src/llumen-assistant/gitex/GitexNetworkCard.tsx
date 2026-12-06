@@ -1,6 +1,6 @@
 /**
  * The dashboard's mind map of DM Mind's data flow: datasets, the story pages that read them, and the
- * views the pages feed. Each link shades from where the data comes from to where it goes. It is built
+ * map the pages feed. Each link shades from where the data comes from to where it goes. It is built
  * for touch: tapping a node traces its data in and out, tapping it again or the background lets it go.
  */
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
@@ -142,7 +142,7 @@ export function GitexNetworkCard({ play, delay }: { play: boolean; delay: number
           className={styles.svg}
           viewBox={`0 0 ${flow.width} ${flow.height}`}
           role="group"
-          aria-label="How data flows from DM's datasets through the liveability pillars to the map and dashboard"
+          aria-label="How data flows from DM's datasets through the liveability pillars to the Emirati Communities map"
         >
           <defs>
             {(Object.keys(SHADE) as FlowKind[]).map((kind) => (

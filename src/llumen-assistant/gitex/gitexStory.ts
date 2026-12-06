@@ -124,8 +124,6 @@ export const LAYER_GROUP = {
 
 const fmt = (value: number) => Math.round(value).toLocaleString('en-US')
 const pct = (part: number, whole: number, digits = 1) => (whole ? ((part / whole) * 100).toFixed(digits) : '0')
-const approx = (value: number) => (value >= 1000 ? fmt(Math.round(value / 1000) * 1000) : fmt(value))
-const millions = (value: number) => `${(Math.floor(value / 10_000) / 100).toFixed(2)} million`
 const communitiesNote = (count: number) => (count === 1 ? '1 community' : `${fmt(count)} communities`)
 const or = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words.at(-1)}` : (words[0] ?? ''))
 /** Building statuses as the summaries name them. */
@@ -173,14 +171,14 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
     parts: totals.population
       ? [
           `${who} ${filters.community === null ? 'accommodate' : 'accommodates'} `,
-          { em: [totals.population >= 1_000_000 ? `over ${millions(totals.population)} residents` : `${fmt(totals.population)} residents`] },
+          { em: [`${fmt(totals.population)} residents`] },
           ' across ',
           { em: [`${fmt(residentialUnits)} residential units`] },
           `${where}, with Emirati nationals representing `,
           { em: [`${pct(totals.local, nationals)}%`] },
           ' of the population.',
           ...(villas && residentialUnits
-            ? [' Villas account for ', { em: [`${pct(villas, residentialUnits)}%`] }, ' of the residential stock.']
+            ? [' Villas account for ', { em: [`${fmt(villas)}`] }, ' of the residential units.']
             : []),
         ]
       : [
@@ -194,7 +192,7 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
     summary,
     { id: 'population', kind: 'cell', title: 'Population', value: fmt(totals.population), note: communitiesNote(totals.communities.length) },
     { id: 'units', kind: 'cell', title: 'Total Units', value: fmt(totals.totalUnits), note: `${fmt(residentialUnits)} residential` },
-    { id: 'density', kind: 'cell', title: 'Population Density', value: fmt(density), note: `per km², over ${fmt(totals.areaKm2)} km²` },
+    { id: 'density', kind: 'cell', title: 'Population Density', value: fmt(density), note: `per km², across ${fmt(totals.areaKm2)} km²` },
     nationals
       ? {
           id: 'nationality',
@@ -300,16 +298,16 @@ function pipelineCards(filters: GitexFilters, totals: GitexAggregate): EstateCar
     kind: 'summary',
     title: 'Executive summary',
     parts: [
-      `${who} ${filters.community === null ? 'have' : 'has'} approximately `,
-      { em: [`${approx(underConstruction)} residential units under construction`] },
-      ' and a further ',
-      { em: [`${approx(notStarted)} planned`] },
+      `${who} ${filters.community === null ? 'have' : 'has'} `,
+      { em: [`${fmt(underConstruction)} residential units under construction`] },
+      ' and ',
+      { em: [`${fmt(notStarted)} not started`] },
       '.',
       ...(filters.community === null && leaders.length > 1
         ? [` ${leaders.slice(0, -1).join(', ')} and ${leaders.at(-1)} lead on build-out.`]
         : [` ${pct(totals.parcels.built, parcels)}% of its parcels are built.`]),
-      ' With around ',
-      { em: [`${approx(underConstruction + notStarted)} additional units`] },
+      ' With ',
+      { em: [`${fmt(underConstruction + notStarted)} units`] },
       ' in the pipeline, public facilities must keep pace with housing delivery.',
     ],
   }
@@ -406,10 +404,12 @@ function assetCards(filters: GitexFilters, totals: AssetAggregate): EstateCard[]
     parts: totals.total
       ? [
           filters.community === null ? `Across ${who}, ` : `In ${who}, `,
-          { em: [`${pct(overdue, totals.total)}%`] },
-          ` of assessed ${assets} have exceeded their expected useful life, with a further `,
-          { em: [`${pct(under1 + y1to5, totals.total)}%`] },
-          ' expected to reach it within five years, highlighting the need to prioritize asset rehabilitation and renewal.',
+          { em: [`${pct(overdue, totals.total, 2)}%`] },
+          ` of assessed ${assets} have exceeded their expected useful life, `,
+          { em: [`${pct(under1, totals.total, 2)}%`] },
+          ' will reach it within a year and ',
+          { em: [`${pct(y1to5, totals.total, 2)}%`] },
+          ' within one to five years, highlighting the need to prioritize asset rehabilitation and renewal.',
         ]
       : [`No public assets in ${who} match the picked categories and statuses.`],
   }
@@ -479,7 +479,6 @@ function assetView(filters: GitexFilters): GitexPageView {
 
 const FACILITIES_CAMERA: GitexCamera = { center: [55.4, 25.2], zoom: 10.9, pitch: 48, bearing: -20 }
 const FULFILMENT_BARS = 'linear-gradient(90deg, #FFF4DA, #FFC768)'
-const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 
 /** A fulfilment figure without a trailing `.0`. */
 const fulfilment = (value: number) => `${Number(value.toFixed(1))}`
@@ -493,7 +492,7 @@ function facilityCards(filters: GitexFilters, totals: FacilityAggregate): Estate
     full.length > 1
       ? [
           ', while ',
-          { em: [`${WORDS[full.length] ?? fmt(full.length)} communities`] },
+          { em: [`${fmt(full.length)} communities`] },
           `, including ${list(full.slice(0, 3).map((row) => row.community.name))}, achieve `,
           { em: ['100% fulfilment'] },
           '.',
@@ -509,7 +508,7 @@ function facilityCards(filters: GitexFilters, totals: FacilityAggregate): Estate
       filters.community !== null && best
         ? [
             `${best.community.name} meets `,
-            { em: [`${fulfilment(best.fulfilment)}%`] },
+            { em: [`${average}%`] },
             ' of its planning standards for public facilities, ',
             best.fulfilment >= 100
               ? 'with every standard facility in place.'
@@ -617,8 +616,6 @@ const BAND_COLORS = [PALETTE.blue[1], PALETTE.blue[4], '#3A4352']
 
 function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard[] {
   const essentials = totals.allEssentials.toFixed(1)
-  const minutes = totals.destinations.map((destination) => Math.round(destination.minutes))
-  const walk = `${Math.min(...minutes)} to ${Math.max(...minutes)} minutes`
   const leaders = totals.ranked.slice(0, 3)
   const summary: EstateCard = {
     id: 'summary',
@@ -631,9 +628,7 @@ function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard
             { em: [leaders[0].score.toFixed(1)] },
             ' for accessibility; ',
             { em: [`${essentials}%`] },
-            ' of its homes can reach all essential services within 800 meters, with average walking times of ',
-            { em: [walk] },
-            '.',
+            ' of its homes can reach all essential services within 800 meters.',
           ]
         : [
             `Among ${subject(filters)}, ${list(leaders.map((row) => row.community.name))} rank highest in accessibility, with scores of `,
@@ -641,8 +636,6 @@ function accessCards(filters: GitexFilters, totals: AccessAggregate): EstateCard
             leaders.length > 1 ? ', respectively.' : '.',
             ' However, access to all essential services within 800 meters stands at only ',
             { em: [`${essentials}%`] },
-            ', with average walking times ranging from ',
-            { em: [walk] },
             ', highlighting the need for better pedestrian connectivity and service distribution across underserved communities.',
           ],
   }
@@ -904,7 +897,6 @@ function residentCards(filters: GitexFilters, totals: ComplaintAggregate): Estat
   const when = filters.year === null ? '' : ` in ${filters.year}`
   const days = Math.max(1, Math.round(totals.days))
   const recurring = totals.recurring.reduce((acc, value) => acc + value, 0)
-  const odours = recurring ? Math.round((totals.recurring[0] / recurring) * 100) : 0
   const period = filters.year === null ? 'Sep 2021 to Nov 2026' : String(filters.year)
   const daily = valueAxis(Math.max(...totals.daily.map((day) => day.value)))
   const monthly = valueAxis(Math.max(...totals.voc.monthly.map((month) => month.value)))
@@ -923,10 +915,12 @@ function residentCards(filters: GitexFilters, totals: ComplaintAggregate): Estat
         ' to unpleasant odours. Despite a ',
         { em: [`${totals.compliance.toFixed(1)}%`] },
         ' SLA compliance rate and an average resolution time of ',
-        { em: [`${WORDS[days] ?? days} ${days === 1 ? 'day' : 'days'}`] },
+        { em: [`${days} ${days === 1 ? 'day' : 'days'}`] },
         ', odour issues account for ',
-        { em: [`${odours}%`] },
-        ' of recurring complaints, highlighting the need to address their root causes rather than relying solely on timely complaint resolution.',
+        { em: [fmt(totals.recurring[0])] },
+        ' of the ',
+        { em: [fmt(recurring)] },
+        ' recurring complaints, highlighting the need to address their root causes rather than relying solely on timely complaint resolution.',
       ],
     },
     { id: 'total-complaints', kind: 'cell', span: 'block', title: 'Total Complaints', value: fmt(totals.total), note: period },
@@ -1130,13 +1124,15 @@ function glanceCards(filters: GitexFilters, ids: number[]): EstateCard[] {
   }
   return toned([
     summary,
-    {
-      id: 'glance-count',
-      kind: 'cell',
-      title: 'Communities Profiled',
-      value: fmt(rows.length),
-      note: picked ? 'Tap it on the map for its deep dive' : 'Tap any on the map for its deep dive',
-    },
+    picked
+      ? {
+          id: 'glance-count',
+          kind: 'cell',
+          title: 'Liveability Rank',
+          value: fmt(place.rank),
+          note: `of ${fmt(place.of)} ${top.community.type} communities`,
+        }
+      : { id: 'glance-count', kind: 'cell', title: 'Communities Profiled', value: fmt(rows.length), note: 'Tap any on the map for its deep dive' },
     {
       id: 'glance-average',
       kind: 'cell',
@@ -1450,5 +1446,7 @@ export function communityDeepDive(id: number): CommunityDeepDive | null {
     if (card.kind !== 'cell') return [card]
     return [{ ...card, span: 'cell' as const, ...(card.id === 'average' ? { note: 'Against DM’s planning standards' } : {}) }]
   })
+  const poor = communityDetails(id, LAYER_GROUP.priority, filters)?.card
+  if (poor) cards.push({ ...poor, id: 'poor-assets' })
   return { community, index: liveabilityOf(id), ...liveabilityRank(community), cards }
 }

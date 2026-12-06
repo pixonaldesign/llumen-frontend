@@ -377,7 +377,7 @@ aside > .floatingSummary.floatingSummary {
 
 .deepDiveModal.deepDiveModal.deepDiveModal.deepDiveModal {
   width: min(1040px, calc(100vw - 48px));
-  max-height: min(860px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
 }
 
 .deepDiveMeta {
@@ -393,8 +393,9 @@ aside > .floatingSummary.floatingSummary {
 
 /*
  * Housing and recurring complaints run two rows tall down the left; the pipeline, facilities, prices and
- * accessibility figures fill the two columns beside them. Like the details card, the grid insets itself
- * from the header's rule and the right edge, leaving that edge to the scroller's thumb.
+ * accessibility figures fill the two columns beside them, and the poor assets summary runs across the
+ * foot. Like the details card, the grid insets itself from the header's rule and the right edge,
+ * leaving that edge to the scroller's thumb.
  */
 .deepDiveGrid {
   display: grid;
@@ -403,8 +404,9 @@ aside > .floatingSummary.floatingSummary {
     'units units pipeline planned'
     'units units built facilities'
     'complaints complaints sale rent'
-    'complaints complaints access access';
-  grid-auto-rows: minmax(170px, auto);
+    'complaints complaints access access'
+    'poor poor poor poor';
+  grid-template-rows: repeat(4, minmax(170px, auto)) auto;
   gap: 12px;
   margin-block-start: 20px;
   margin-inline-end: 20px;
@@ -454,6 +456,17 @@ aside > .floatingSummary.floatingSummary {
   grid-area: access;
 }
 
+.deepDiveCard[data-card='poor-assets'] {
+  grid-area: poor;
+}
+
+/* Shorter screens keep the whole deep dive in view by tightening the rows to what their cards need. */
+@media (max-height: 1040px) {
+  .deepDiveGrid {
+    grid-template-rows: repeat(4, minmax(140px, auto)) auto;
+  }
+}
+
 @media (max-width: 900px) {
   .deepDiveGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -465,6 +478,9 @@ aside > .floatingSummary.floatingSummary {
       'complaints complaints'
       'complaints complaints'
       'sale rent'
-      'access access';
+      'access access'
+      'poor poor';
+    grid-template-rows: none;
+    grid-auto-rows: minmax(170px, auto);
   }
 }

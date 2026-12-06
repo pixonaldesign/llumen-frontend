@@ -1,6 +1,6 @@
 /**
  * The dashboard's mind map of how data flows through DM Mind: the datasets DM provides, the story pages
- * that read them, the figures pages hand on to one another, and the views of the tool the pages feed.
+ * that read them, the figures pages hand on to one another, and the Emirati Communities map they all feed.
  * Every link is one the code makes: a page's module reads the dataset, imports the other page's figures,
  * or draws into the view.
  */
@@ -53,8 +53,7 @@ const NODES: readonly NodeSpec[] = [
   { id: 'afford', kind: 'page', page: 'gitex-affordability', label: 'Affordability', detail: 'Sale prices and rents per square foot' },
   { id: 'endorse', kind: 'page', page: 'gitex-resident-endorsement', label: 'Endorsement', detail: 'Complaints, resolution and SLA compliance' },
 
-  { id: 'map', kind: 'view', label: 'Map', title: 'Story map', detail: "Every pillar's layers over Dubai" },
-  { id: 'dashboard', kind: 'view', label: 'Dashboard', title: 'Dashboard', detail: "The landing's assets, under the story's opening filters" },
+  { id: 'map', kind: 'view', label: 'Emirati Communities', title: 'Emirati Communities', detail: "Every pillar's layers over Dubai's communities" },
 ]
 
 const LINKS: readonly FlowLink[] = [
@@ -83,8 +82,6 @@ const LINKS: readonly FlowLink[] = [
   { from: 'access', to: 'map' },
   { from: 'afford', to: 'map' },
   { from: 'endorse', to: 'map' },
-  { from: 'urban', to: 'dashboard' },
-  { from: 'pipeline', to: 'dashboard' },
 ]
 
 const WIDTH = 480
@@ -92,8 +89,8 @@ const HEIGHT = 420
 /** Room kept round the drawing, and under each node for its label. */
 const MARGIN = 10
 const LABEL_ROOM = 18
-/** Of the first 300 seeds, the one whose drawing crosses and overruns the fewest links. */
-const LAYOUT_SEED = 8
+/** Of the first 400 seeds, the one whose drawing crosses and overruns the fewest links. */
+const LAYOUT_SEED = 85
 const STEPS = 600
 
 type Body = { x: number; y: number; r: number; pad: number; mass: number; label: number }
