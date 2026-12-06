@@ -80,6 +80,7 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: 'mapbox', test: /[\\/]node_modules[\\/]mapbox-gl[\\/]/ },
+            { name: 'three', test: /[\\/]node_modules[\\/]three[\\/]/ },
             { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
           ],
         },

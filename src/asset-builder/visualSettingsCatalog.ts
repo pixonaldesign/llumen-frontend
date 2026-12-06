@@ -240,6 +240,8 @@ type FieldDef = {
   defaultValue?: unknown;
   editableValue?: boolean;
   visibleWhen?: VisibleWhen;
+  requiredWhen?: VisibleWhen;
+  requiredOneOf?: string;
 };
 
 const f = (
@@ -260,8 +262,10 @@ const VALUE_COLOR = { group: "Color", name: "Color Source", is: "Value" };
 const SURFACE_PLUME = { group: "Surface Style", name: "Mode", is: "Plume" as const };
 const SURFACE_SPILL = { group: "Surface Style", name: "Mode", is: "Spill" as const };
 const SURFACE_CURRENT = { group: "Surface Style", name: "Mode", is: "Current" as const };
-const SURFACE_TIMED = { group: "Surface Style", name: "Mode", is: ["Spill", "Current"] as string[] };
-
+const SURFACE_FLOOD = { group: "Surface Style", name: "Mode", is: "Flood" as const };
+const SURFACE_NOT_FLOOD = { group: "Surface Style", name: "Mode", isNot: "Flood" as const };
+const SURFACE_TINTED = { group: "Surface Style", name: "Mode", isNot: ["Spill", "Flood"] as string[] };
+const SURFACE_TIMED = { group: "Surface Style", name: "Mode", is: ["Spill", "Current", "Flood"] as string[] };
 const FIELDS: FieldDef[] = [
   /* ---- Mapping (shared + per type) ---- */
   f("X axis", "field", "Mapping", ["Vertical Bar", "Line", "Area", "Range"], {
@@ -410,7 +414,7 @@ const FIELDS: FieldDef[] = [
   f("Geometry", "field", "Mapping", ["Areas"], { required: true }),
   f("Name", "field", "Mapping", ["Areas"]),
   f("Type", "field", "Mapping", ["Areas"]),
-  f("Coordinates", "field", "Mapping", ["Heatmap", "Wind", "Water Surfaces"], { required: true }),
+  f("Coordinates", "field", "Mapping", ["Heatmap", "Wind"], { required: true }),
   f("Intensity Value Field", "field", "Mapping", ["Heatmap"]),
   f("Time field", "field", "Mapping", ["Heatmap"], {
     desc: "Optional timestamp column. Mapping it turns on Animation.",
@@ -454,8 +458,9 @@ const FIELDS: FieldDef[] = [
     },
   ),
   f("Y-axis values (ML only)", "segmented", "Mapping", ALL_CHARTS_KPIS.filter((type) => type !== "Sankey"), {
-    desc: "For ML-prediction sources: Predicted only / Actual only / Actual vs predicted.",
-    values: ["Predicted only", "Actual only", "Actual vs predicted"],
+    desc: "For ML-prediction sources: Off uses the mapped value field; otherwise Predicted only / Actual only / Actual vs predicted.",
+    values: ["Off", "Predicted only", "Actual only", "Actual vs predicted"],
+    defaultValue: "Off",
   }),
 
   /* ---- KPI Display ---- */
@@ -828,29 +833,48 @@ const FIELDS: FieldDef[] = [
     visibleWhen: { group: "Disc ring", name: "Show endpoint discs", is: "true" },
   }),
   f("Show ground disc", "toggle", "Ground disc", ["Points"]),
-  f("Fill style", "segmented", "Ground disc", ["Points"], { values: ["None", "Solid"] }),
+  f("Fill style", "segmented", "Ground disc", ["Points"], { values: ["None", "Solid"], defaultValue: "Solid" }),
   f("Disc color", "color", "Ground disc", ["Points"]),
   f("Disc radius multiplier", "slider", "Ground disc", ["Points"], { desc: "0.2–4. Default 1.2." }),
-  f("Disc fill opacity", "slider", "Ground disc", ["Points"], { desc: "0–1. Default 0.18." }),
-  f("Ground disc scaling", "repeatable", "Ground disc", ["Points"]),
-  f("Marker type", "segmented", "Marker Shape", ["Points"], { values: ["2D", "3D"] }),
-  f("2D shape", "dropdown", "Marker Shape", ["Points"], { values: ["Circle", "Square", "Diamond"] }),
-  f("3D shape", "dropdown", "Marker Shape", ["Points"], { values: ["Sphere", "Cube", "Cone"] }),
+  f("Disc fill opacity", "slider", "Ground disc", ["Points"], {
+    desc: "0–1. Default 0.18.",
+    visibleWhen: { group: "Ground disc", name: "Fill style", is: "Solid" },
+  }),
+  f("Ground disc scaling", "repeatable", "Ground disc", ["Points"], {
+    desc: "How the disc radius grows with zoom.",
+  }),
+  f("Marker type", "segmented", "Marker Shape", ["Points"], { values: ["2D", "3D"], defaultValue: "2D" }),
+  f("2D shape", "dropdown", "Marker Shape", ["Points"], {
+    values: ["Circle", "Square", "Diamond"],
+    visibleWhen: { group: "Marker Shape", name: "Marker type", is: "2D" },
+  }),
+  f("3D shape", "dropdown", "Marker Shape", ["Points"], {
+    values: ["Sphere", "Cube", "Cone", "Vehicle model"],
+    visibleWhen: { group: "Marker Shape", name: "Marker type", is: "3D" },
+  }),
   f("Empty filled shape (no icon)", "toggle", "Marker Shape", ["Points"], { def: false }),
   f("Icon mode", "segmented", "Marker Shape", ["Points"], {
     values: ["Static", "By category"],
-    visibleWhen: { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "true" },
+    visibleWhen: { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
   }),
   f("Icons", "dropdown", "Marker Shape", ["Points"], {
     values: ["MapPin", "Circle", "Warning", "Flag"],
     defaultValue: "MapPin",
-    visibleWhen: { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "true" },
+    visibleWhen: [
+      { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
+      { group: "Marker Shape", name: "Icon mode", isNot: "By category" },
+    ],
   }),
   f("Icon category field + mapping", "colorList", "Marker Shape", ["Points"], {
-    visibleWhen: { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "true" },
+    visibleWhen: [
+      { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
+      { group: "Marker Shape", name: "Icon mode", is: "By category" },
+    ],
   }),
   f("Point Size", "slider", "Marker appearance", ["Points"], { desc: "0.2–8. Default 1.2." }),
-  f("Marker size by data", "repeatable", "Marker appearance", ["Points"]),
+  f("Marker size by data", "repeatable", "Marker appearance", ["Points"], {
+    desc: "Scales each marker by its value.",
+  }),
   /* ---- Heatmap ---- */
   f("Mode", "segmented", "Heatmap Style", ["Heatmap"], {
     desc: "Cells show each cell's exact value. Soft is a smoothed sheet. Particles is a drifting point field.",
@@ -920,7 +944,7 @@ const FIELDS: FieldDef[] = [
   f("Placement", "segmented", "Heatmap Style", ["Heatmap"], {
     desc: "Flow scatters and drifts particles inside each cell. Locked sits them on a lattice.",
     values: ["Flow", "Locked"],
-    defaultValue: "Flow",
+    defaultValue: "Locked",
     visibleWhen: HEATMAP_PARTICLES,
   }),
   f("Particle size (m)", "slider", "Heatmap Style", ["Heatmap"], {
@@ -928,16 +952,16 @@ const FIELDS: FieldDef[] = [
     visibleWhen: HEATMAP_PARTICLES,
   }),
   f("Size from intensity", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "0–1. Default 0.65.",
+    desc: "0–1. Default 1.",
     visibleWhen: HEATMAP_PARTICLES,
   }),
   f("Particles per cell", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "1–8. Default 4.",
+    desc: "1–8. Default 8.",
     advanced: true,
     visibleWhen: HEATMAP_PARTICLES,
   }),
   f("Max particle size (px)", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "4–64 px. Default 28.",
+    desc: "4–64 px. Default 5.",
     advanced: true,
     visibleWhen: HEATMAP_PARTICLES,
   }),
@@ -953,7 +977,7 @@ const FIELDS: FieldDef[] = [
     advanced: true,
     visibleWhen: [HEATMAP_PARTICLES, { group: "Heatmap Style", name: "Placement", is: "Flow" }],
   }),
-  f("Opacity", "slider", "Heatmap Style", ["Heatmap"], { desc: "0.05–1. Default 0.72." }),
+  f("Opacity", "slider", "Heatmap Style", ["Heatmap"], { desc: "0.05–1. Default 0.92." }),
   f("Fill", "dropdown", "Heatmap Style", ["Heatmap"], {
     desc: "Solid wash, or a repeating stroke pattern.",
     values: ["Solid", "Diagonal", "Plus", "X", "Circle", "Dot"],
@@ -968,7 +992,7 @@ const FIELDS: FieldDef[] = [
     ],
   }),
   f("Pattern spacing (px)", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "3–28 px, step 0.5. Default 8.",
+    desc: "3–28 px, step 0.5. Default 14.5.",
     advanced: true,
     visibleWhen: [
       { group: "Heatmap Style", name: "Fill", isNot: "Solid" },
@@ -976,7 +1000,7 @@ const FIELDS: FieldDef[] = [
     ],
   }),
   f("Max thickness (px)", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "0.4–12 px, step 0.1. Default 3.",
+    desc: "0.4–12 px, step 0.1. Default 4.3.",
     advanced: true,
     visibleWhen: [
       { group: "Heatmap Style", name: "Fill", isNot: "Solid" },
@@ -988,7 +1012,7 @@ const FIELDS: FieldDef[] = [
     advanced: true,
   }),
   f("Blur (cells)", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "0–4, step 0.05. Default 1.5.",
+    desc: "0–4, step 0.05. Default 1.25.",
     advanced: true,
     visibleWhen: { group: "Heatmap Style", name: "Mode", is: ["Soft", "Particles"] },
   }),
@@ -997,16 +1021,16 @@ const FIELDS: FieldDef[] = [
     def: false,
   }),
   f("Max height (visual m)", "slider", "3D height", ["Heatmap"], {
-    desc: "1000–80000 m, step 500. Default 25000.",
+    desc: "1000–80000 m, step 500. Default 20000.",
     visibleWhen: HEIGHT_ON,
   }),
   f("Height exponent", "slider", "3D height", ["Heatmap"], {
-    desc: "0.2–2. Default 0.65.",
+    desc: "0.2–2. Default 2.",
     advanced: true,
     visibleWhen: [HEIGHT_ON, { group: "Heatmap Style", name: "Mode", is: "Particles" }],
   }),
   f("Turbulence", "slider", "3D height", ["Heatmap"], {
-    desc: "0–1. Default 0.22.",
+    desc: "0–1. Default 0.",
     advanced: true,
     visibleWhen: [HEIGHT_ON, { group: "Heatmap Style", name: "Mode", is: "Particles" }],
   }),
@@ -1019,7 +1043,7 @@ const FIELDS: FieldDef[] = [
     desc: "Fade low values so the basemap shows through. Sets each stop's opacity; edit a stop to override it.",
   }),
   f("Fade strength", "slider", "Color", ["Heatmap", "Pillars"], {
-    desc: "0–1. Default 0.85.",
+    desc: "0–1. Default 1.",
     advanced: true,
     visibleWhen: FADE_ON,
   }),
@@ -1062,13 +1086,12 @@ const FIELDS: FieldDef[] = [
   f("Data range", "repeatable", "Extrusion", ["Areas"], {
     visibleWhen: { group: "Extrusion", name: "Extrusion mode", is: "Data" },
   }),
-  f("Particle Density", "slider", "Animation", ["Wind"], { desc: "Default 16384." }),
-  f("Trail Length", "slider", "Animation", ["Wind"], { desc: "Default 0.996." }),
-  f("Animation Speed", "slider", "Animation", ["Wind"], { desc: "Default 0.20." }),
+  f("Particle Density", "slider", "Animation", ["Wind"], { desc: "2000–32000, step 1. Default 16384." }),
+  f("Trail Length", "slider", "Animation", ["Wind"], { desc: "0.9–1, step 0.001. Default 0.996." }),
+  f("Animation Speed", "slider", "Animation", ["Wind"], { desc: "0.05–0.6, step 0.01. Default 0.20." }),
   f("Highlight borders", "toggle", "Advanced", ["Areas"], { def: false }),
   f("Level of distance (zoom visibility)", "slider", "Advanced", ["Areas", "Points"], {
-    desc: "0 = off.",
-    def: false,
+    desc: "0–100. Default 0. 0 = off.",
   }),
   f("Zoom scaling", "repeatable", "Zoom Scaling", ["All Map Layers"]),
   f("Show legend in Map Data", "toggle", "Map Legend", ["All Map Layers"]),
@@ -1086,13 +1109,37 @@ const FIELDS: FieldDef[] = [
   }),
 
   /* ---- Water Surfaces ---- */
+  f("Coordinates", "field", "Mapping", ["Water Surfaces"], {
+    desc: "Where each row is. In Flood, the gauge, rain station or inflow point the reading comes from.",
+    required: true,
+  }),
   f("Value", "field", "Mapping", ["Water Surfaces"], {
     desc: "Discharge or size. Drives stem height, and radius when Radius from value is on.",
     visibleWhen: SURFACE_PLUME,
   }),
   f("Time field", "field", "Mapping", ["Water Surfaces"], {
-    desc: "Timestamp column. The time series component plays Spill and Current back.",
+    desc: "Timestamp column. The time series component plays Spill, Current and Flood back.",
     visibleWhen: SURFACE_TIMED,
+    requiredWhen: SURFACE_FLOOD,
+  }),
+  f("Water level", "field", "Mapping", ["Water Surfaces"], {
+    desc: "Meters above MHHW at a tide or surge gauge. Sets the harbor level near that gauge. Map at least one of water level, rain rate or inflow rate.",
+    visibleWhen: SURFACE_FLOOD,
+    requiredOneOf: "flood-driver",
+  }),
+  f("Rain rate", "field", "Mapping", ["Water Surfaces"], {
+    desc: "Rainfall in mm/h at a rain gauge, spread over the flood area from the nearest gauges. Map at least one of water level, rain rate or inflow rate.",
+    visibleWhen: SURFACE_FLOOD,
+    requiredOneOf: "flood-driver",
+  }),
+  f("Inflow rate", "field", "Mapping", ["Water Surfaces"], {
+    desc: "Water entering at the row's coordinates, in m³/s: a breach, an overflowing drain, a pump. Map at least one of water level, rain rate or inflow rate.",
+    visibleWhen: SURFACE_FLOOD,
+    requiredOneOf: "flood-driver",
+  }),
+  f("Source ID", "field", "Mapping", ["Water Surfaces"], {
+    desc: "Groups rows from the same gauge or inflow point, so each source plays back as its own series.",
+    visibleWhen: SURFACE_FLOOD,
   }),
   f("Particle ID", "field", "Mapping", ["Water Surfaces"], {
     desc: "Groups positions that belong to the same slick particle.",
@@ -1117,8 +1164,8 @@ const FIELDS: FieldDef[] = [
     visibleWhen: SURFACE_CURRENT,
   }),
   f("Mode", "segmented", "Surface Style", ["Water Surfaces"], {
-    desc: "Plume is a discharge source. Spill is an oil slick over time. Current is a flow field.",
-    values: ["Plume", "Spill", "Current"],
+    desc: "Plume is a discharge source. Spill is an oil slick over time. Current is a flow field. Flood simulates water spreading over streets from the mapped water level, rain and inflows.",
+    values: ["Plume", "Spill", "Current", "Flood"],
     defaultValue: "Plume",
   }),
   f("Radius", "slider", "Surface Style", ["Water Surfaces"], {
@@ -1177,22 +1224,22 @@ const FIELDS: FieldDef[] = [
     visibleWhen: [SURFACE_SPILL, { group: "Surface Style", name: "Animate sheen", is: "true" }],
   }),
   f("Trail streaks", "slider", "Surface Style", ["Water Surfaces"], {
-    desc: "0–1, step 0.01. Default 0.8.",
+    desc: "0–1, step 0.01. Default 0.74.",
     advanced: true,
     visibleWhen: SURFACE_SPILL,
   }),
   f("Trail strength", "slider", "Surface Style", ["Water Surfaces"], {
-    desc: "0–1, step 0.01. Default 0.85.",
+    desc: "0–1, step 0.01. Default 1.",
     advanced: true,
     visibleWhen: SURFACE_SPILL,
   }),
   f("Residual sheen", "slider", "Surface Style", ["Water Surfaces"], {
-    desc: "0–0.6, step 0.01. Default 0.30.",
+    desc: "0–0.6, step 0.01. Default 0.14.",
     advanced: true,
     visibleWhen: SURFACE_SPILL,
   }),
   f("Pathway opacity", "slider", "Surface Style", ["Water Surfaces"], {
-    desc: "0–1, step 0.01. Default 0.45.",
+    desc: "0–1, step 0.01. Default 0.37.",
     advanced: true,
     visibleWhen: [SURFACE_SPILL, { group: "Surface Style", name: "Show pathway", is: "true" }],
   }),
@@ -1234,6 +1281,35 @@ const FIELDS: FieldDef[] = [
   f("Opacity", "slider", "Surface Style", ["Water Surfaces"], {
     desc: "0.05–1, step 0.01. Default 1. Current starts at 0.30 until this moves.",
   }),
+  f("Show flow lines", "toggle", "Surface Style", ["Water Surfaces"], {
+    desc: "Trails that follow the water as it moves.",
+    def: true,
+    visibleWhen: SURFACE_FLOOD,
+  }),
+  f("Show harbor water", "toggle", "Surface Style", ["Water Surfaces"], {
+    desc: "Draw open water at the harbor level too.",
+    advanced: true,
+    def: true,
+    visibleWhen: SURFACE_FLOOD,
+  }),
+  f("Buildings", "dropdown", "Surface Style", ["Water Surfaces"], {
+    desc: "Footprints that block the water. Mapbox tiles match what the basemap draws.",
+    values: ["Baked + Mapbox", "Mapbox tiles", "Baked footprints"],
+    defaultValue: "Baked + Mapbox",
+    advanced: true,
+    visibleWhen: SURFACE_FLOOD,
+  }),
+  f("3D terrain", "toggle", "Surface Style", ["Water Surfaces"], {
+    desc: "Raise the map on terrain. The water then sits at its absolute level.",
+    advanced: true,
+    def: false,
+    visibleWhen: SURFACE_FLOOD,
+  }),
+  f("Terrain exaggeration", "slider", "Surface Style", ["Water Surfaces"], {
+    desc: "1–3, step 0.1. Default 1.",
+    advanced: true,
+    visibleWhen: [SURFACE_FLOOD, { group: "Surface Style", name: "3D terrain", is: "true" }],
+  }),
   f("Show stems", "toggle", "Stems", ["Water Surfaces"], {
     desc: "A line rising from the plume, or from the slick.",
     def: true,
@@ -1271,33 +1347,34 @@ const FIELDS: FieldDef[] = [
     desc: "Solid, a gradient, or steps. For a spill this is the slick body; the rim keeps the thin-film sheen.",
     values: ["Single", "Gradient", "Steps"],
     defaultValue: WATER_PLUME_PALETTE,
+    visibleWhen: SURFACE_NOT_FLOOD,
   }),
   f("Color by", "field", "Color", ["Water Surfaces"], {
     desc: "Column that drives a gradient or steps. Solid color ignores it.",
-    visibleWhen: { group: "Surface Style", name: "Mode", isNot: "Spill" },
+    visibleWhen: SURFACE_TINTED,
   }),
   f("Opacity from value", "toggle", "Color", ["Water Surfaces"], {
     desc: "Fade low values so the basemap shows through. Sets each stop's opacity; edit a stop to override it.",
-    visibleWhen: { group: "Surface Style", name: "Mode", isNot: "Spill" },
+    visibleWhen: SURFACE_TINTED,
   }),
   f("Fade strength", "slider", "Color", ["Water Surfaces"], {
     desc: "0–1. Default 0.85.",
     advanced: true,
-    visibleWhen: [FADE_ON, { group: "Surface Style", name: "Mode", isNot: "Spill" }],
+    visibleWhen: [FADE_ON, SURFACE_TINTED],
   }),
   f("Fade curve", "slider", "Color", ["Water Surfaces"], {
     desc: "0.2–2. Default 0.8. Below 1 brightens low values sooner.",
     advanced: true,
-    visibleWhen: [FADE_ON, { group: "Surface Style", name: "Mode", isNot: "Spill" }],
+    visibleWhen: [FADE_ON, SURFACE_TINTED],
   }),
   f("Clip outliers", "toggle", "Color", ["Water Surfaces"], {
     desc: "Fit the data range to the 10th–99th percentile instead of min–max.",
     advanced: true,
-    visibleWhen: { group: "Surface Style", name: "Mode", isNot: "Spill" },
+    visibleWhen: SURFACE_TINTED,
   }),
   f("Tooltip content fields", "multi", "Tooltips", ["Water Surfaces"], {
-    desc: "Plume uses name and value. Spill uses time and thickness. Current uses speed and direction.",
-    values: ["name", "value", "time", "thickness", "speed", "direction"],
+    desc: "Plume uses name and value. Spill uses time and thickness. Current uses speed and direction. Flood uses depth and speed.",
+    values: ["name", "value", "time", "thickness", "speed", "direction", "depth"],
     defaultValue: ["name", "value"],
     visibleWhen: { group: "Tooltips", name: "Show tooltips", is: "true" },
   }),
@@ -1357,16 +1434,13 @@ const FIELDS: FieldDef[] = [
   }),
   f("Segment count", "number", "Bar", ["Availability"], {
     desc: "How many rounded segments the availability track is split into.",
-    advanced: true,
     defaultValue: "48",
   }),
   f("Corner radius", "slider", "Bar", ["Availability"], {
     desc: "0–40 px. Default 24.",
-    advanced: true,
   }),
   f("Segment gap", "slider", "Bar", ["Availability"], {
     desc: "0–12 px. Default 3.",
-    advanced: true,
   }),
   f("Segment width", "slider", "Bar", ["Availability"], {
     desc: "1–12 px. Default 3.",
@@ -1768,6 +1842,8 @@ function toOpt(def: FieldDef, notionType: NotionVisualType): Opt {
     defaultValue: def.defaultValue,
     editableValue: def.editableValue,
     visibleWhen: def.visibleWhen,
+    requiredWhen: def.requiredWhen,
+    requiredOneOf: def.requiredOneOf,
   };
 }
 
@@ -2001,6 +2077,7 @@ export const FEATURE_TAB_MASTERS: Record<string, string> = {
   Tooltips: "Show tooltips",
   Annotations: "Show annotations",
   "Disc ring": "Show endpoint discs",
+  "Ground disc": "Show ground disc",
   "Map Legend": "Show legend in Map Data",
   Height: "Height Exaggeration",
   "3D height": "Extrude",
@@ -2031,7 +2108,8 @@ export type SettingsNavSection = {
 /** Tabs that only apply while another setting has a given value. */
 export const TAB_VISIBLE_WHEN: Partial<Record<string, Partial<Record<NotionVisualType, VisibleWhen>>>> = {
   Animation: { Heatmap: { group: "Mapping", name: "Time field", isNot: "" } },
-  Stems: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: "Current" } },
+  Stems: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: ["Current", "Flood"] } },
+  Color: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: "Flood" } },
 };
 
 export function isTabVisible(
@@ -2085,6 +2163,18 @@ export function isFieldVisible(o: Opt, getValByKey: (group: string, name: string
     }
   }
   return conditionsMatch(o.visibleWhen, getValByKey);
+}
+
+/** Promotes fields whose `requiredWhen` matches the current config to required. */
+export function withConditionalRequired(
+  fields: Opt[],
+  getValByKey: (group: string, name: string) => unknown,
+): Opt[] {
+  return fields.map((o) =>
+    o.requiredWhen && o.level !== "required" && conditionsMatch(o.requiredWhen, getValByKey)
+      ? { ...o, level: "required" }
+      : o,
+  );
 }
 
 function conditionMatches(

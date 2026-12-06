@@ -20,7 +20,8 @@
     "mapbox-gl": "^3.26.0",
     "ogl": "^1.0.11",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "three": "^0.185.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
@@ -29,10 +30,12 @@
     "@remotion/renderer": "^4.0.546",
     "@remotion/zod-types": "^4.0.546",
     "@tailwindcss/vite": "^4.2.2",
+    "@types/geojson": "^7946.0.16",
     "@types/mapbox-gl": "^3.4.1",
     "@types/node": "^24.12.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.185.4",
     "@vitejs/plugin-react": "^6.0.1",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.4",

@@ -4345,6 +4345,100 @@ button {
   width: 380px;
   height: 384px;
 }
+.preview--live-map {
+  position: relative;
+}
+.preview--live-map > .preview__head {
+  position: relative;
+  z-index: 1;
+}
+.preview__live-map {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+.preview__live-map .live-map-stage {
+  border-radius: 0;
+}
+.preview__live-map .live-map-stage__controls {
+  top: 76px;
+  right: var(--space-2xl);
+}
+.live-map-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  background: #0b0d12;
+}
+.live-map-stage > .live-map-stage__map {
+  position: absolute;
+  inset: 0;
+}
+.live-map-stage__map .mapboxgl-ctrl-logo,
+.live-map-stage__map .mapboxgl-ctrl-attrib {
+  display: none !important;
+}
+.live-map-stage__controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-radius: 40px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(34, 42, 42, 0.5);
+  backdrop-filter: blur(46px);
+  -webkit-backdrop-filter: blur(46px);
+}
+.live-map-stage__control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: rgba(241, 245, 249, 0.95);
+  cursor: pointer;
+}
+.live-map-stage__control:hover:not(:disabled) {
+  color: #fff;
+}
+.live-map-stage__control:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.live-map-stage__control:focus-visible {
+  outline: 2px solid rgba(109, 233, 225, 0.7);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.live-map-stage__status,
+.live-map-stage--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-lg);
+  color: var(--lc-text-secondary, #a3a9b8);
+  font-size: 12px;
+  text-align: center;
+}
+.live-map-stage__status {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.live-map-stage__status--error {
+  color: #ff8a8a;
+}
 
 /* ---------- Footer (full modal width) ---------- */
 .settings__footer {
@@ -4906,9 +5000,11 @@ button {
   border-radius: var(--radius-md);
   background: var(--lc-bg-neutral-subtle);
 }
-.ia-segmented span {
+.ia-segmented > button {
   height: 30px;
+  border: 0;
   border-radius: var(--radius-md);
+  background: transparent;
   display: grid;
   place-items: center;
   color: var(--lc-text-secondary);
@@ -4918,10 +5014,14 @@ button {
   text-align: center;
   transition: 0.14s;
 }
-.ia-segmented span:hover:not(.active) {
+.ia-segmented > button:hover:not(.active) {
   color: var(--lc-text-primary);
 }
-.ia-segmented span.active {
+.ia-segmented > button:focus-visible {
+  outline: 2px solid var(--lc-border-brand, #73adf5);
+  outline-offset: -2px;
+}
+.ia-segmented > button.active {
   background: var(--lc-bg-brand);
   color: var(--lc-text-on-brand);
 }
@@ -5459,20 +5559,24 @@ button {
   overflow: hidden;
   background: transparent;
 }
-.ia-stepper span {
+.ia-stepper > button {
   height: 100%;
   min-height: 34px;
   display: grid;
   place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
   color: var(--lc-text-tertiary);
   border-right: 1px solid var(--lc-border-control);
   cursor: pointer;
 }
-.ia-stepper span:hover {
+.ia-stepper > button:hover {
   color: var(--lc-text-primary);
   background: var(--lc-bg-neutral-subtle-hover);
 }
-.ia-stepper span:last-child {
+.ia-stepper > button:last-child {
   border-right: 0;
 }
 .ia-number .ia-help,
@@ -6836,7 +6940,16 @@ button {
   background: var(--lc-bg-brand);
 }
 .ia-rule-x {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--lc-text-tertiary);
   text-align: center;
+  cursor: pointer;
+}
+.ia-rule-x:hover {
+  color: var(--lc-text-primary);
 }
 
 /* zoom scaling (fence / map scale curve) */
@@ -14944,6 +15057,7 @@ html[data-theme="light"] .dd-component-menu {
   white-space: pre;
   overflow-wrap: normal;
   scrollbar-width: thin;
+  scrollbar-color: var(--color-neutral-600) transparent;
 }
 
 .ds-query-filter-menu {
