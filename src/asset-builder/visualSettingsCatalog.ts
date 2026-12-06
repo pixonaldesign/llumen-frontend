@@ -1800,15 +1800,16 @@ const FIELDS: FieldDef[] = [
   }),
 
   /* ---- Flags ---- */
-  f("Positive Flag", "toggle", "Flags", ["All Charts & KPIs", "All Data Tables", "All Map Layers"], {
+  /* Map layers drop Flags until the Map 3D flag aura is finished. */
+  f("Positive Flag", "toggle", "Flags", ["All Charts & KPIs", "All Data Tables"], {
     desc: "Optional positive-state flag.",
     def: false,
   }),
-  f("Neutral Flag", "toggle", "Flags", ["All Charts & KPIs", "All Data Tables", "All Map Layers"], {
+  f("Neutral Flag", "toggle", "Flags", ["All Charts & KPIs", "All Data Tables"], {
     desc: "Optional neutral-state flag.",
     def: false,
   }),
-  f("Negative Flag", "toggle", "Flags", ["All Charts & KPIs", "All Data Tables", "All Map Layers"], {
+  f("Negative Flag", "toggle", "Flags", ["All Charts & KPIs", "All Data Tables"], {
     desc: "Optional negative-state flag.",
     def: false,
   }),

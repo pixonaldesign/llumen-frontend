@@ -33,7 +33,13 @@ export type LiveMapScene = {
   config: PlaygroundConfig;
 };
 
-export const LLUMEN_DEFAULT_CONFIG: PlaygroundConfig = parseConfigJson(llumenDefault);
+const parsedDefault = parseConfigJson(llumenDefault);
+
+/** Flag aura stays off until the Map 3D flags are finished; the JSON keeps its intended look. */
+export const LLUMEN_DEFAULT_CONFIG: PlaygroundConfig = {
+  ...parsedDefault,
+  flagAura: { ...parsedDefault.flagAura, enabled: false },
+};
 
 const fieldCache = new Map<string, Opt[]>();
 function field(visualId: string, group: string, name: string): Opt | undefined {
@@ -62,11 +68,6 @@ function text(visualId: string, cfg: Cfg, group: string, name: string): string {
   const fallback = field(visualId, group, name)?.defaultValue;
   const v = cfg(group, name, fallback);
   return typeof v === "string" && v ? v : String(fallback ?? "");
-}
-
-function toggle(cfg: Cfg, group: string, name: string, fallback: boolean): boolean {
-  const v = cfg(group, name, fallback);
-  return v === true || v === "true";
 }
 
 type Explicit = Record<string, unknown>;
@@ -133,12 +134,6 @@ function colorChoice(
   return { colorMode: "value", colorProperty: valueProperty, colorRamp: paletteRamp(palette) };
 }
 
-function flagAura(cfg: Cfg, explicit: Explicit, base: PlaygroundConfig): PlaygroundConfig["flagAura"] {
-  const names = ["Positive Flag", "Neutral Flag", "Negative Flag"];
-  if (!names.some((n) => isSet(explicit, "Flags", n))) return base.flagAura;
-  return { ...base.flagAura, enabled: names.some((n) => toggle(cfg, "Flags", n, false)) };
-}
-
 function withColor(base: PlaygroundConfig, choice: ColorChoice): PlaygroundConfig {
   return {
     ...base,
@@ -183,7 +178,6 @@ function pillarsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
     pointScaleProfile: "local",
     valueProperty: "speed_kmh",
     localHeightScale: base.localHeightScale * (maxHeight / 3000),
-    flagAura: flagAura(cfg, explicit, base),
   };
   return { datasetId: config.datasetId, config };
 }
@@ -213,7 +207,6 @@ function pointsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
     valueProperty: "speed_kmh",
     localBaseScale: base.localBaseScale * (size / 1.2),
     markerLod: markerLod("points", cfg, base),
-    flagAura: flagAura(cfg, explicit, base),
   };
   return { datasetId: config.datasetId, config };
 }
