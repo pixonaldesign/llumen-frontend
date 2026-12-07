@@ -17,7 +17,6 @@ export const BUILDING_STATUSES: readonly { id: BuildingStatus; label: string }[]
   { id: 'existing', label: 'Existing Building' },
   { id: 'notBuilt', label: 'Not Built' },
   { id: 'underConstruction', label: 'Under Construction' },
-  { id: 'unknown', label: 'Unknown' },
 ]
 
 export const LAND_CATEGORIES: readonly { id: LandCategory; label: string }[] = [
