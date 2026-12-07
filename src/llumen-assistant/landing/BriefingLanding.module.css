@@ -241,7 +241,7 @@
 
 /*
  * The introduction (BriefingIntro) over the zoomed-out map: the finding, its scrims and the arrows fade,
- * and My Board leaves by the right edge. Entering, the finding rises in as the map lands on it, then the
+ * and Command Board leaves by the right edge. Entering, the finding rises in as the map lands on it, then the
  * board slides back in (INTRO_ENTER_MS).
  */
 .root[data-intro] .stage .dockLayer,
@@ -824,7 +824,7 @@
   max-width: 520px;
 }
 
-/* My Board: its title over the filters, a greeting, the statement, then More insights as bullets. */
+/* Command Board: its title over the filters, a greeting, the statement, then More insights as bullets. */
 .sideHead {
   display: flex;
   align-items: center;
@@ -1683,7 +1683,7 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* My Board's Add menu, fixed under its button (BoardAddMenu sets top and right), in the More options glass. */
+/* Command Board's Add menu, fixed under its button (BoardAddMenu sets top and right), in the More options glass. */
 .addMenu {
   position: fixed;
   left: auto;
@@ -1985,7 +1985,7 @@
   pointer-events: auto;
 }
 
-/* No taller than a 2 x 2 visual on the My Board modal's grid (2 x ROOMY_BOARD_CELL + BOARD_GAP); the plot gives way. */
+/* No taller than a 2 x 2 visual on the Command Board modal's grid (2 x ROOMY_BOARD_CELL + BOARD_GAP); the plot gives way. */
 .bubble .chart {
   width: 100%;
   max-height: calc(2 * 260px + 12px);

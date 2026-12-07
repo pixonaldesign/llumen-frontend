@@ -35,7 +35,7 @@ export function FirstResponseLoader({ steps, onDone }: { steps: string[]; onDone
   )
 }
 
-/** A My Board asset card, playing in as the container lands. */
+/** A Command Board asset card, playing in as the container lands. */
 function BoardAsset({ asset }: { asset: BriefingAsset }) {
   const [play, setPlay] = useState(false)
   useEffect(() => {

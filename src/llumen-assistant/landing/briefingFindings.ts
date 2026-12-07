@@ -25,7 +25,7 @@ export type FeedChart =
       max: number
       columns: ChartColumn[]
     }
-  /** A My Board asset (briefingAssetData), drawn as the board draws it, across the finding's width. */
+  /** A Command Board asset (briefingAssetData), drawn as the board draws it, across the finding's width. */
   | { kind: 'asset'; assetId: string }
 
 export type FeedStop = {

@@ -6,7 +6,7 @@
   margin: 4px 0 2px;
 }
 
-/* A My Board KPI card, about one board cell tall. */
+/* A Command Board KPI card, about one board cell tall. */
 .wrap .kpiAsset {
   display: flex;
   height: 200px;

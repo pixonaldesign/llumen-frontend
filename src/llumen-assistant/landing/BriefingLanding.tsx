@@ -160,7 +160,7 @@ const DM_INSIGHTS: SummaryPart[][] = [
 /** What the assets below say about it. */
 const ASSETS_DETAIL: SummaryPart[] = bySpace({ llumen: LLUMEN_DETAIL, dm: DM_DETAIL, madagascar: MDG?.MDG_DETAIL ?? [] })
 
-/** The same read-out as ASSETS_DETAIL, one insight to a bullet, under My Board's statement. */
+/** The same read-out as ASSETS_DETAIL, one insight to a bullet, under Command Board's statement. */
 const ASSETS_INSIGHTS: SummaryPart[][] = bySpace({
   llumen: LLUMEN_INSIGHTS,
   dm: DM_INSIGHTS,
@@ -239,7 +239,7 @@ const INTRO_FIRST_DELAY_MS = 350
 const INTRO_RETURN_DELAY_MS = 900
 /**
  * Entering the platform: the modal dissolves as the map flies into the first finding, which fades in as
- * the flight lands (1500ms in, BriefingLanding.module.css), then My Board slides in from the right (2100ms).
+ * the flight lands (1500ms in, BriefingLanding.module.css), then Command Board slides in from the right (2100ms).
  * The tour starts once both have settled.
  */
 const INTRO_ENTER_MS = 3400
@@ -286,7 +286,7 @@ const TOUR_STEPS: readonly TourStep[] = [
   },
   {
     target: '[data-tour="board"]',
-    title: 'My Board',
+    title: 'Command Board',
     body: 'Your live KPIs and charts across Dubai. Open it to arrange, add and explore the numbers that matter to you.',
     side: 'left',
   },
@@ -1129,7 +1129,7 @@ export function BriefingLanding({
                   autoplay &&
                   !inStudio &&
                   !covered &&
-                  /* My Board, in every style (style 8's modal too), freezes the finding under it, so
+                  /* Command Board, in every style (style 8's modal too), freezes the finding under it, so
                      closing the board returns to the finding that was there when it opened. */
                   !held &&
                   !away &&
@@ -1447,7 +1447,7 @@ function AppsSection({ sectionRef }: { sectionRef?: RefObject<HTMLElement | null
 }
 
 /**
- * My Board's Add menu, over the grid's right edge: pin an asset or an app link to the board. The menu
+ * Command Board's Add menu, over the grid's right edge: pin an asset or an app link to the board. The menu
  * portals to the body: inside the modal, under its backdrop filter, its own frost would not render.
  */
 function BoardAddMenu({ onAddAsset }: { onAddAsset: () => void }) {
@@ -1481,7 +1481,7 @@ function BoardAddMenu({ onAddAsset }: { onAddAsset: () => void }) {
               className={`${styles.filterMenu} ${styles.addMenu}`}
               style={anchor}
               role="menu"
-              aria-label="Add to My Board"
+              aria-label="Add to Command Board"
             >
               <button
                 type="button"
@@ -1568,7 +1568,7 @@ function AssetsAppsView({
               <ArrowLeft size={18} weight="regular" aria-hidden />
             </button>
           )}
-          <h2 className={styles.sideTitle}>My Board</h2>
+          <h2 className={styles.sideTitle}>Command Board</h2>
         </div>
         <AssetsFilters />
         <div ref={revealIntroScrollbar} className={styles.sideScroll}>
@@ -1590,7 +1590,7 @@ function AssetsAppsView({
         {tools ? (
           <div className={styles.sideTools}>
             <BoardAddMenu onAddAsset={tools.onAddAssets} />
-            <button type="button" className={styles.sideBack} onClick={onBack} aria-label="Close My Board">
+            <button type="button" className={styles.sideBack} onClick={onBack} aria-label="Close Command Board">
               <X size={18} weight="regular" aria-hidden />
             </button>
           </div>
@@ -2001,7 +2001,7 @@ function FeedCarousel({
 }: {
   count: number
   active: number
-  /** False while the finding is hovered or My Board is open; the fill holds its progress. */
+  /** False while the finding is hovered or Command Board is open; the fill holds its progress. */
   running: boolean
   onSelect: (index: number) => void
   onStep: (delta: number) => void

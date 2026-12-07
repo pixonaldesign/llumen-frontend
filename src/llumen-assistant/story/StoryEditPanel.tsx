@@ -617,7 +617,7 @@ function AiAssetCard() {
 
 const NO_FILTERS: StoryFilter[] = []
 
-/** The Add Assets picker on its own, on its charts (My Board's Add → Asset). */
+/** The Add Assets picker on its own, on its charts (Command Board's Add → Asset). */
 export function AssetsPickerModal({
   onClose,
   onAddCharts,
