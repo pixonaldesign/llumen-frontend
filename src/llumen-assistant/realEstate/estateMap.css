@@ -111,6 +111,13 @@
   line-height: 18px;
 }
 
+/* The label's second tier: smaller and dimmer than the figure above it. */
+.estate-label small {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+  line-height: 14px;
+}
+
 /* A tower's details, beside the pointer. */
 .estate-tip {
   position: absolute;

@@ -153,6 +153,8 @@ export type EstateLabel = {
   color: string
   title: string
   text: string
+  /** A second, smaller line under `text`: the detail that qualifies the headline figure. */
+  note?: string
   rows?: [string, string][]
   /** With `rows`: a status beside the title, as on `EstateTip`. */
   badge?: EstateTip['badge']
@@ -1242,7 +1244,7 @@ export function estateTipHtml(tip: EstateTip) {
 }
 
 /** What a roof label needs: towers that carry one, and the scene's free labels. */
-type Labelled = Pick<EstateTower, 'id' | 'at' | 'heightM' | 'color' | 'title' | 'text' | 'group'> & Pick<EstateLabel, 'rows' | 'badge' | 'flag'>
+type Labelled = Pick<EstateTower, 'id' | 'at' | 'heightM' | 'color' | 'title' | 'text' | 'group'> & Pick<EstateLabel, 'note' | 'rows' | 'badge' | 'flag'>
 
 const labelsOfScene = new WeakMap<EstateMapScene, Labelled[]>()
 
@@ -1310,7 +1312,7 @@ export class TowerLabels {
         el.setAttribute('aria-label', `${tower.title}: open details`)
         el.innerHTML = tower.rows
           ? estateTipHtml({ title: tower.title, badge: tower.badge, rows: tower.rows })
-          : `<i aria-hidden="true"></i><span><b>${escapeHtml(tower.title)}</b><span>${escapeHtml(tower.text)}</span></span>`
+          : `<i aria-hidden="true"></i><span><b>${escapeHtml(tower.title)}</b><span>${escapeHtml(tower.text)}</span>${tower.note ? `<small>${escapeHtml(tower.note)}</small>` : ''}</span>`
         if (pickable) el.addEventListener('click', () => this.onPick?.(tower.id))
         else {
           el.dataset.static = 'true'

@@ -5,6 +5,7 @@
  */
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -138,6 +139,11 @@ const GRID_CARD_SPAN = 2
 const GRID_INSET_X = 20
 const GRID_INSET_TOP = 20
 const GRID_INSET_BOTTOM = 128
+/** The Grid layout's radar grows down past its last row until its legend sits this far above the mode switch. */
+const RADAR_MODE_GAP = 24
+
+/** A `grid-area` whose row end is the grid's last line. */
+const endsOnLastRow = (area?: string) => area?.split('/')[2]?.trim() === '-1'
 
 /** Cells a card's `grid-area` covers, its `-1` ends counted to the grid's edge. */
 function areaCells(area: string, rows: number, columns: number) {
@@ -681,6 +687,7 @@ export function EstateStoryView({
     const style = {
       ...(summary ? { ...gradientVars(summaryConfig.gradient), '--summary-accent': summaryConfig.accent } : null),
       ...(grid && card.area ? { gridArea: card.area } : null),
+      ...(grid && card.kind === 'radial' && radarReach > 0 && endsOnLastRow(card.area) ? { marginBottom: -radarReach } : null),
     } as CSSProperties
     return (
       <section
@@ -788,6 +795,32 @@ export function EstateStoryView({
     observer.observe(body)
     return () => observer.disconnect()
   }, [grid])
+
+  /*
+   * Whole square rows leave up to a row unused above the bottom toolbar, more on a large display. A radar
+   * on the last row takes that space: its card grows until the legend sits RADAR_MODE_GAP above the mode
+   * switch, and the chart, sized to its box, scales with it. Measured, since the slack depends on both.
+   */
+  const modeRef = useRef<HTMLDivElement>(null)
+  const [radarReach, setRadarReach] = useState(0)
+  useLayoutEffect(() => {
+    if (!grid) return
+    const fit = () => {
+      const mode = modeRef.current
+      const legend = bodyRef.current?.querySelector<HTMLElement>(`.${cardCss.radarLegend}`)
+      if (!mode || !legend) return
+      const short = mode.getBoundingClientRect().top - RADAR_MODE_GAP - legend.getBoundingClientRect().bottom
+      if (Math.abs(short) >= 0.5) setRadarReach((reach) => Math.max(0, Math.round(reach + short)))
+    }
+    fit()
+    /* The page and the toolbar animate in; measure again once they settle. */
+    window.addEventListener('animationend', fit, true)
+    window.addEventListener('transitionend', fit, true)
+    return () => {
+      window.removeEventListener('animationend', fit, true)
+      window.removeEventListener('transitionend', fit, true)
+    }
+  }, [grid, slide.id, bodySize, gridRows, gridCell, editing])
 
   /* —— Header —— */
 
@@ -1158,7 +1191,7 @@ export function EstateStoryView({
   ) : null
 
   const modeSwitch = (
-    <div className={`${styles.modeSwitch}${editing ? ` ${styles.modeSwitchEdit}` : ''}`} role="group" aria-label="Story mode">
+    <div ref={modeRef} className={`${styles.modeSwitch}${editing ? ` ${styles.modeSwitchEdit}` : ''}`} role="group" aria-label="Story mode">
       <button
         type="button"
         className={`${styles.modeBtn}${editing ? '' : ` ${styles.modeBtnActive}`}`}

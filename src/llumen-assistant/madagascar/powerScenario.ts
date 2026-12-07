@@ -205,9 +205,9 @@ function regionTip(row: RegionRow) {
   return {
     title: row.name,
     rows: [
-      ['Outage hours per household', h(row.nov)],
-      ['Since October', signed(pct(row.nov, row.oct))],
-      ['Against the 12 h target', `+${h(row.nov - TARGET_H)}`],
+      ['Without power in November', h(row.nov)],
+      ['Since August', signed(pct(row.nov, row.aug))],
+      [`Over the ${TARGET_H} h target`, row.nov > TARGET_H ? `+${h(row.nov - TARGET_H)}` : 'On target'],
       ['Connected households', `${fmt(row.households * 1000)}`],
     ] as [string, string][],
   }
@@ -224,21 +224,24 @@ const regionAreas = (highlight?: MdgRegionId) =>
     }),
   )
 
-const label = (id: string, at: LngLat, title: string, text: string, color = '#ffffff'): EstateLabel => ({
+const label = (id: string, at: LngLat, title: string, text: string, note: string, color = '#ffffff'): EstateLabel => ({
   id,
   at,
   heightM: 0,
   color,
   title,
   text,
+  note,
   group: 'labels',
 })
 
 const NATIONAL_LABELS: EstateLabel[] = [
-  label('focus', REGION[FOCUS].center, REGION[FOCUS].name, `${h(focusNov)} · ${signed(pct(focusNov, focusAug))} since August`, STATUS.critical),
+  label('focus', REGION[FOCUS].center, REGION[FOCUS].name, `${h(focusNov)} without power in November`, `Up ${pct(focusNov, focusAug)}% since August`, STATUS.critical),
   ...FURTHEST.filter((row) => row.id !== FOCUS)
     .slice(0, 2)
-    .map((row) => label(row.id, REGION[row.id].center, row.name, `${h(row.nov)}, furthest from target`)),
+    .map((row) =>
+      label(row.id, REGION[row.id].center, row.name, `${h(row.nov)} without power in November`, `${fmt(row.nov / TARGET_H, 1)}× the ${TARGET_H} h target`),
+    ),
 ]
 
 function districtAreas(by: 'nov' | 'unplanned' = 'nov', opacity = 0.66) {
@@ -252,10 +255,10 @@ function districtAreas(by: 'nov' | 'unplanned' = 'nov', opacity = 0.66) {
       tip: {
         title: shape.name,
         rows: [
-          ['November', h(item.nov)],
-          ['August', h(item.aug)],
-          ['Scheduled cuts', h(item.scheduled)],
-          ['Unplanned failures', h(item.unplanned)],
+          ['Without power in November', h(item.nov)],
+          ['Without power in August', h(item.aug)],
+          ['Of which scheduled cuts', h(item.scheduled)],
+          ['Of which unplanned failures', h(item.unplanned)],
           ['Connected households', fmt(item.households * 1000)],
         ],
       },
@@ -297,7 +300,7 @@ const INCIDENT_POINTS: EstatePoint[] = INCIDENTS.map((item) => ({
 }))
 
 const LAYER = {
-  regions: scaleLayer('regions', 'Outage hours per household, November', EDGES, 'h'),
+  regions: scaleLayer('regions', 'Hours without power per household, November', EDGES, 'h'),
   districts: scaleLayer('districts', 'Atsinanana districts, November', EDGES, 'h'),
   grid: {
     group: 'grid',
