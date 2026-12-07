@@ -131,6 +131,56 @@ export function AssetCard({
   )
 }
 
+/**
+ * A small radar, as the Cabinet delivery story draws it: rings at every quarter, a spoke per member, a coloured
+ * wedge per member around a hole and a diamond on each value; no labels.
+ */
+function MiniRadar({ items }: { items: { value: number; color: string }[] }) {
+  const n = items.length
+  const hole = 17
+  const rim = 48
+  const at = (radius: number, index: number) => {
+    const rad = (index / n) * 2 * Math.PI
+    return [radius * Math.sin(rad), -radius * Math.cos(rad)] as const
+  }
+  const reach = (value: number) => hole + ((rim - hole) * Math.max(0, Math.min(100, value))) / 100
+  const pt = ([x, y]: readonly [number, number]) => `${x.toFixed(2)},${y.toFixed(2)}`
+  const ring = (radius: number) => items.map((_, i) => pt(at(radius, i))).join(' ')
+  const atAngle = (radius: number, index: number, offset: number) => {
+    const rad = (index / n) * 2 * Math.PI + offset / radius
+    return [radius * Math.sin(rad), -radius * Math.cos(rad)] as const
+  }
+  /* A diamond pointing along its spoke: long side outwards, as the story's are. */
+  const diamond = (value: number, index: number) => {
+    const r = reach(value)
+    const side = (Math.PI / n) * 0.9
+    return [at(r + 1.9, index), atAngle(r, index, side), at(r - 1.9, index), atAngle(r, index, -side)].map(pt).join(' ')
+  }
+  return (
+    <div className={styles.kpiRadar} aria-hidden>
+      <svg viewBox="-50 -50 100 100">
+        {[0.25, 0.5, 0.75, 1].map((share) => (
+          <polygon key={share} points={ring(hole + (rim - hole) * share)} className={styles.kpiRadarRing} />
+        ))}
+        {items.map((_, i) => (
+          <line key={i} className={styles.kpiRadarSpoke} x1={at(hole, i)[0]} y1={at(hole, i)[1]} x2={at(rim, i)[0]} y2={at(rim, i)[1]} />
+        ))}
+        <g className={styles.kpiRadarArea}>
+          {items.map((item, i) => {
+            const next = (i + 1) % n
+            const points = [at(hole, i), at(reach(item.value), i), at(reach(items[next].value), next), at(hole, next)]
+            return <polygon key={i} points={points.map(pt).join(' ')} fill={item.color} stroke={item.color} />
+          })}
+          {items.map((item, i) => (
+            <polygon key={`d${i}`} className={styles.kpiRadarDiamond} points={diamond(item.value, i)} />
+          ))}
+        </g>
+        <circle r={hole} className={styles.kpiRadarHole} />
+      </svg>
+    </div>
+  )
+}
+
 function AssetVisual({
   asset,
   play,
@@ -220,6 +270,7 @@ function AssetVisual({
             {asset.suffix}
           </p>
           <p className={`${styles.caption}${points ? '' : ` ${styles.captionFoot}`}`}>{asset.caption}</p>
+          {asset.radar ? <MiniRadar items={asset.radar} /> : null}
           {points ? (
             <Sparkline
               points={points}

@@ -1,4 +1,5 @@
 import type { SummaryPart } from '../story/StorySummaryText'
+import type { TimelineGranularity } from '../story/storyTimeline'
 import type { LngLat } from './estateGeo'
 import type { EstateMapScene } from './estateMapLayers'
 
@@ -87,13 +88,24 @@ export type EstateCard = CardBase &
     | { kind: 'summary'; parts: SummaryPart[] }
     /** A separator across the row that heads the cards after it: the title centred on a rule. */
     | { kind: 'section' }
-    | { kind: 'kpis'; tiles: { label: string; value: string; unit?: string; note?: string }[] }
+    | {
+        kind: 'kpis'
+        tiles: { label: string; value: string; unit?: string; note?: string }[]
+        /** A footer bar of how the whole splits across bands, best first, with each band's count. */
+        mix?: { title: string; parts: { label: string; value: number; color: string }[] }
+      }
     | {
         kind: 'cell'
         value: string
         note: string
         /** A sparkline under the note, oldest first. */
         spark?: number[]
+        /** A dashed reference line across the spark, such as the target, in the spark's units. */
+        sparkTarget?: number
+        /** The spark's first and last periods, read under it. */
+        sparkAxis?: [string, string]
+        /** One mark per member, met or missed, in place of a spark: a tick or a cross. */
+        marks?: { label: string; met: boolean }[]
         status?: Status
         color?: string
       }
@@ -123,7 +135,13 @@ export type EstateCard = CardBase &
         colors?: string[]
         groups: { label: string; values: number[]; dim?: boolean }[]
       }
-    | { kind: 'donut'; total: string; totalLabel: string; slices: { name: string; value: number; color?: string }[] }
+    | {
+        kind: 'donut'
+        total: string
+        totalLabel: string
+        /** `display` replaces the slice's share in the legend. */
+        slices: { name: string; value: number; color?: string; display?: string }[]
+      }
     | {
         kind: 'table'
         columns: string[]
@@ -153,12 +171,38 @@ export type EstateCard = CardBase &
         centre: { value: string; label: string }
         /** Colour by value, lowest first; the legend runs from the last stop to the first. */
         ramp: { title: string; high: string; low: string; stops: [value: number, color: string][] }
-        items: { id: string; label: string; short: string; value: number; rows: RadialRow[] }[]
+        items: { id: string; label: string; short: string; value: number; rows: RadialRow[]; detail?: RadialDetail }[]
       }
   )
 
 /** One of a radial item's measures: its value against its target, with how far along it is. */
 export type RadialRow = { label: string; value: string; target: string; pct: number }
+
+/** A step on the item's status scale, as a pill reads it. */
+export type RadialStatus = { label: string; color: string }
+
+/** What a radial item's "View more" opens: who answers for it, its priorities with their KPIs and projects, and what is owed next. */
+export type RadialDetail = {
+  /** Who answers for the item; `photo` is a portrait URL, initials stand in without one. */
+  minister: { name: string; role: string; photo?: string }
+  summary: string
+  priorities: {
+    title: string
+    value: number
+    target: number
+    /** `spark` is the share of target reached each period named in `periods`, oldest first; `scope` is where it is measured. */
+    kpis: { label: string; value: string; target: string; status: RadialStatus; spark: number[]; periods: [string, string]; scope: string }[]
+    projects: {
+      name: string
+      completion: number
+      status: RadialStatus
+      /** Delivery stages in order, each 0 to 1 done; `date` is when it finished or is due. */
+      stages: { label: string; date: string; progress: number }[]
+      note?: string
+    }[]
+  }[]
+  actions: { title: string; owner: string; due: string; status: RadialStatus }[]
+}
 
 /** A what-if state of a page: its own map and cards (which repeat the page's scenario control). */
 export type EstateScenario = { id: string; scene: EstateMapScene; cards: EstateCard[]; layers?: MapDataLayer[] }
@@ -191,12 +235,22 @@ export type EstatePage = {
   layout?: 'sidebar' | 'grid'
   /** A Policy Lab page: the first scenario shows until another is picked. */
   scenarios?: EstateScenario[]
+  /**
+   * Plays the scene's pillars and storm through their frames from a time series above Map Data, starting
+   * on its first frame; `labels` names each frame and `step` the time between them (a month when unset).
+   * Picking an option of `jumps.picker` lands it on that option's frame.
+   */
+  player?: {
+    labels: string[]
+    step?: TimelineGranularity
+    jumps?: { picker: string; frames: Record<string, number> }
+  }
 }
 
 export type EstatePlaceId = 'barsha' | 'facilities' | 'infrastructure' | MdgPlaceId
 
 /** Madagascar's places, only present in its own space. */
-export type MdgPlaceId = 'mdg-power' | 'mdg-rice' | 'mdg-cyclone' | 'mdg-water' | 'mdg-ministries'
+export type MdgPlaceId = 'mdg-power' | 'mdg-rice' | 'mdg-cyclone' | 'mdg-water' | 'mdg-ministries' | 'mdg-traffic'
 
 /** A Briefing place: where its finding's map opens, and what the map shows there. */
 export type EstatePlace = { id: EstatePlaceId; camera: EstateCamera; scene: EstateMapScene }
@@ -215,6 +269,8 @@ export type EstateAskView = {
    * comparison's two maps step together.
    */
   player?: { end: Date }
+  /** Plays the scene's pillars and storm through their frames, as the story page's time series does. */
+  timeline?: { labels: string[]; step?: TimelineGranularity }
 }
 
 export type EstateStory = {

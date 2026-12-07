@@ -26,6 +26,7 @@ import {
   MONTHS,
   REGION,
   regionOutlines,
+  RISK,
   scaled,
   scaleLayer,
   scene,
@@ -154,6 +155,21 @@ const incidentHours = INCIDENTS.reduce((sum, item) => sum + item.hours * item.ho
 const riseHours = (focusNov - focusAug) * focusHouseholds
 const incidentShare = Math.round((incidentHours / riseHours) * 100)
 const smallUnplanned = 141
+
+/* —— JIRAMA's recovery commitments on these assets —— */
+
+type Commitment = { action: string; owner: string; due: string; released: number; budget: number; status: string; dependency: string; color: string }
+
+/** Funds in MGA billions. */
+const COMMITMENTS: Commitment[] = [
+  { action: 'Replace Toamasina II transformer T2', owner: 'JIRAMA Toamasina', due: 'Oct 31', released: 2.1, budget: 6.4, status: 'Overdue 5 weeks', dependency: 'Customs clearance, Ministry of Economy and Finance', color: RISK.high },
+  { action: 'Standby line crew at Brickaville', owner: 'JIRAMA Toamasina', due: 'Nov 1', released: 0.3, budget: 0.3, status: 'Overdue 5 weeks', dependency: 'Crew transferred from Antananarivo', color: RISK.high },
+  { action: 'Re-conductor the worst 22 km of the line', owner: 'JIRAMA Transmission', due: 'Feb 27', released: 0.8, budget: 9.2, status: 'At risk', dependency: 'Right of way, Ministry of Public Works', color: RISK.watch },
+  { action: 'Clear vegetation along the line', owner: 'JIRAMA Toamasina', due: 'Sep 30', released: 0.2, budget: 0.2, status: 'Done, photos Sep 28', dependency: '—', color: RISK.done },
+]
+const overdueCommitments = COMMITMENTS.filter((item) => item.status.startsWith('Overdue')).length
+const releasedTotal = COMMITMENTS.reduce((total, item) => total + item.released, 0)
+const budgetTotal = COMMITMENTS.reduce((total, item) => total + item.budget, 0)
 
 /* —— Atsinanana's hours out, day by day through August and November —— */
 
@@ -297,6 +313,8 @@ const LAYER = {
 const regionCamera = cameraOver(REGION[FOCUS], 42)
 const LINE_CAMERA: EstateCamera = { center: [49.2, -18.5], zoom: 8.7, pitch: 45, bearing: 0 }
 const x = [...MONTHS]
+/** The sparks' twelve months, read under them; the dashed line is the service target. */
+const SPARK_AXIS: [string, string] = ['Dec 2025', 'Nov 2026']
 
 const nationalCards: EstateCard[] = toned([
   {
@@ -313,9 +331,44 @@ const nationalCards: EstateCard[] = toned([
       ' while every other region improved.',
     ],
   },
-  { id: 'national', kind: 'cell', title: 'National average', value: h(nationalNov), note: 'per connected household, November', spark: NATIONAL.map((v) => Math.round(v * 10) / 10) },
-  { id: 'target', kind: 'cell', title: 'Service target', value: `${TARGET_H} h`, note: `${regionsOnTarget} of 23 regions meet it` },
-  { id: 'declining', kind: 'cell', title: `Declining: ${REGION[FOCUS].name}`, value: h(focusNov), note: `${signed(pct(focusNov, focusAug))} since August, the only region worse`, status: 'critical' },
+  {
+    id: 'national',
+    kind: 'cell',
+    title: 'National average',
+    value: h(nationalNov),
+    note: 'per connected household, November',
+    spark: NATIONAL.map((v) => Math.round(v * 10) / 10),
+    sparkTarget: TARGET_H,
+    sparkAxis: SPARK_AXIS,
+  },
+  {
+    id: 'target',
+    kind: 'cell',
+    title: 'Service target',
+    value: `${TARGET_H} h`,
+    note: `${regionsOnTarget} of 23 regions meet it`,
+    marks: [...ROWS].sort((a, b) => a.nov - b.nov).map((row) => ({ label: `${row.name}, ${h(row.nov)}`, met: row.nov <= TARGET_H })),
+  },
+  {
+    id: 'declining',
+    kind: 'cell',
+    title: `Declining: ${REGION[FOCUS].name}`,
+    value: h(focusNov),
+    note: `${signed(pct(focusNov, focusAug))} since August, the only region worse`,
+    spark: FOCUS_MONTHS.map((v) => Math.round(v * 10) / 10),
+    sparkTarget: TARGET_H,
+    sparkAxis: SPARK_AXIS,
+    status: 'critical',
+  },
+  {
+    id: 'commitments',
+    kind: 'cell',
+    title: 'JIRAMA recovery commitments',
+    span: 'full',
+    value: `${overdueCommitments} overdue`,
+    note: `of ${COMMITMENTS.length} in ${REGION[FOCUS].name}, owners named`,
+    status: 'critical',
+  },
   {
     id: 'trend',
     kind: 'line',
@@ -465,6 +518,16 @@ const incidentCards: EstateCard[] = toned([
       ['Longest', '42 h, from Nov 4'],
     ],
   },
+  {
+    id: 'recovery',
+    kind: 'table',
+    title: 'JIRAMA recovery actions on these assets',
+    span: 'full',
+    caption: `Ar ${fmt(releasedTotal, 1)}B of ${fmt(budgetTotal, 1)}B released. The transformer waits on customs; the crew was never posted.`,
+    columns: ['Action', 'Due', 'Released', 'Status'],
+    dotColumn: 0,
+    rows: COMMITMENTS.map((item) => ({ cells: [item.action, item.due, `Ar ${fmt(item.released, 1)}B of ${fmt(item.budget, 1)}B`, item.status], color: item.color })),
+  },
 ])
 
 /** The page's what-if: which indicator the next briefing reviews. */
@@ -522,7 +585,9 @@ function decisionCards(indicator: (typeof INDICATORS)[number]): EstateCard[] {
       parts: [
         'Ask JIRAMA for a ',
         { em: ['recovery plan for Atsinanana'] },
-        ', centred on the Toamasina–Brickaville 63 kV line and the Toamasina II transformer: it is the only region getting worse, and the cause is concentrated in assets that can be fixed. Review ',
+        ', centred on the Toamasina–Brickaville 63 kV line and the Toamasina II transformer: it is the only region getting worse, and the cause is concentrated in assets that can be fixed. ',
+        { em: ['Escalate the customs clearance'] },
+        ' holding the transformer, agree dated commitments, and review ',
         { em: [indicator.phrase] },
         ' at the next briefing.',
       ],
@@ -549,7 +614,20 @@ function decisionCards(indicator: (typeof INDICATORS)[number]): EstateCard[] {
       items: [
         ['Owner', 'JIRAMA, Toamasina interregional office'],
         ['Assets', '63 kV line, Toamasina II T2'],
+        ['Escalate', 'Transformer customs clearance, to Finance'],
+        ['Funds to release', `Ar ${fmt(budgetTotal - releasedTotal, 1)}B`],
         ['Report back', 'Next briefing, December 17'],
+      ],
+    },
+    {
+      id: 'follow-up',
+      kind: 'progress',
+      title: 'Checked at follow-up',
+      span: 'full',
+      rows: [
+        { label: 'Promised improvement', value: indicator.goal, target: indicator.goalNote, pct: 0, color: RISK.watch },
+        { label: 'Actions completed with evidence', value: `${COMMITMENTS.length - 3} of ${COMMITMENTS.length}`, target: 'photos, test certificates, handover', pct: Math.round(100 / COMMITMENTS.length), color: RISK.done },
+        { label: 'Funds released', value: `Ar ${fmt(releasedTotal, 1)}B`, target: `of ${fmt(budgetTotal, 1)}B`, pct: Math.round((releasedTotal / budgetTotal) * 100), color: PALETTE.blue[3] },
       ],
     },
   ])
@@ -576,7 +654,7 @@ export const POWER_STORY: EstateStory = {
   id: 'mdg-power',
   title: 'Electricity reliability',
   description:
-    'Where households are still losing power, even as the national average improves: outage hours per connected household by region and district, split into scheduled cuts and unplanned failures, and the incidents behind a decline.',
+    'Where households are still losing power, even as the national average improves: outage hours per connected household by region and district, split into scheduled cuts and unplanned failures, the incidents behind a decline, and which JIRAMA recovery commitments are overdue.',
   place: 'mdg-power',
   pages: [
     {

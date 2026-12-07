@@ -22,6 +22,7 @@ import { fmt, RISK } from './mdgShared'
 import { MINISTRIES_BRIEFING } from './ministriesScenario'
 import { POWER_BRIEFING } from './powerScenario'
 import { RICE_BRIEFING } from './riceScenario'
+import { TRAFFIC_BRIEFING } from './trafficScenario'
 import { WATER_BRIEFING } from './waterScenario'
 
 type Response = Pick<ReplySolution, 'title' | 'summary' | 'mapNote' | 'stats' | 'actions'> & { meta: string }
@@ -208,12 +209,20 @@ const riceAlert: ExperienceBuilder = (stateId) =>
   experience({ ...riceSpec(`Tell me more about the rice price warning for ${RICE_BRIEFING.market}.`), id: 'mdg-alert-rice' }, stateId)
 
 const cyclone: ExperienceBuilder = (stateId) =>
-  experience(
+  cycloneExperience('mdg-finding-cyclone', `Where has relief still not reached people in the Gezani reconstruction, and how do we reach ${CYCLONE_BRIEFING.focus}?`, stateId)
+
+const MDG_CYCLONE_ALERT_ID = 'mdg-cyclone-alert'
+
+const cycloneAlert: ExperienceBuilder = (stateId) =>
+  cycloneExperience('mdg-alert-cyclone', 'Brief me on the Cyclone Gezani relief alert: which communities require an immediate response?', stateId)
+
+function cycloneExperience(id: string, prompt: string, stateId: Parameters<ExperienceBuilder>[0]) {
+  return experience(
     {
-      id: 'mdg-finding-cyclone',
-      prompt: `Who is still waiting for relief after Cyclone Hary, and how do we reach ${CYCLONE_BRIEFING.focus}?`,
-      read: 'Reading commune needs reports, drone surveys and depot stocks for Vatovavy and Fitovinany…',
-      search: 'Checking road closures, bridge inspections and every vehicle’s position and assignment…',
+      id,
+      prompt,
+      read: 'Reading commune needs reports, drone surveys, depot stocks and emergency fund releases for Atsinanana and Alaotra-Mangoro…',
+      search: 'Checking road closures, bridge inspections, every vehicle’s assignment and every delivery’s proof…',
       reason: 'Planning dispatch routes, flagging conflicts between districts, and mapping three responses…',
       headline: `${CYCLONE_BRIEFING.waiting} communities with ${fmt(CYCLONE_BRIEFING.waitingHouseholds)} households have a verified need and no delivery. ${CYCLONE_BRIEFING.focus} is the largest.`,
       headlineDetail: 'Three responses follow, one per impact horizon, each on its own map.',
@@ -221,11 +230,12 @@ const cyclone: ExperienceBuilder = (stateId) =>
         `Of ${fmt(CYCLONE_BRIEFING.total)} affected households, ${fmt(CYCLONE_BRIEFING.reached)} have received relief with a signed distribution list.`,
         `${fmt(CYCLONE_BRIEFING.focusHouseholds)} households in ${CYCLONE_BRIEFING.focus} have waited three days, cut off by a landslide and a bridge awaiting inspection.`,
         'Truck T-04, the only free 4×4, is requested by two districts for the same window.',
+        `${CYCLONE_BRIEFING.releasedPct}% of emergency funds are released, and one reported delivery, Anivorano Est, has no confirmation.`,
       ],
       cause: [
-        'The road from Mananjary is blocked by a landslide and a bridge that needs inspecting before loaded trucks cross.',
-        'The alternate from Fianarantsoa can leave now but arrives later, with less, and needs the same truck as Ifanadiana’s medical run.',
-        'Stock sits in three depots, and the nearest, Mananjary, holds enough for one run.',
+        'The road from Toamasina crosses the Rianila bridge at Brickaville, which needs inspecting before loaded trucks cross.',
+        'The alternate from Moramanga can leave now but crosses a landslide on the RN2, arrives later with less, and needs the same truck as Ambatondrazaka’s medical run.',
+        'Stock sits in three depots, and Moramanga, the largest, is furthest from the coast.',
       ],
       causeHeading: 'What is holding it up',
       chart: chartComponent(
@@ -238,37 +248,37 @@ const cyclone: ExperienceBuilder = (stateId) =>
           color: RISK.high,
           rows: barRows(CYCLONE_BRIEFING.byStatus.map((row) => [row.label, row.households, fmt(row.households)])),
         },
-        'Affected households in Vatovavy and Fitovinany, Day 3 of the simulation.',
+        'Affected households in Atsinanana and Alaotra-Mangoro, Day 3 of the reconstruction. Communities and figures are simulated.',
       ),
-      map: { place: 'mdg-cyclone', title: `Relief needs · Day 3`, tag: 'Vatovavy and Fitovinany', meta: `${CYCLONE_BRIEFING.waiting} communities waiting` },
+      map: { place: 'mdg-cyclone', title: `Relief needs · Day 3`, tag: 'Atsinanana', meta: `${CYCLONE_BRIEFING.waiting} communities waiting` },
       solutionsHeading: 'Three responses',
-      solutionsIntro: 'Reach Kianjavato today, settle the truck conflict without delaying the medical run, and pre-position stock before the next cyclone.',
-      solutions: responses('mdg-cyclone', 'Vatovavy and Fitovinany', {
+      solutionsIntro: `Reach ${CYCLONE_BRIEFING.focus} today, settle the truck conflict without delaying the medical run, and pre-position stock before the next cyclone.`,
+      solutions: responses('mdg-cyclone', 'Atsinanana', {
         immediate: {
-          title: 'Dispatch from Mananjary once the bridge clears',
-          summary: 'The 14:00 inspection decides it: route A reaches every household in Kianjavato by 18:00 with the full load.',
-          mapNote: 'Route A from Mananjary depot, past the landslide to the bridge.',
+          title: 'Dispatch from Toamasina once the bridge clears',
+          summary: `The 14:00 inspection decides it: route A reaches every household in ${CYCLONE_BRIEFING.focus} by 19:00 with the full load.`,
+          mapNote: 'Route A from the Toamasina depot along the RN2 to the Rianila bridge.',
           stats: [
             { label: 'Households reached', value: fmt(CYCLONE_BRIEFING.focusHouseholds) },
-            { label: 'Arrives today', value: '18:00' },
-            { label: 'Rice delivered', value: '22 t' },
+            { label: 'Arrives today', value: '19:00' },
+            { label: 'Rice delivered', value: '28 t' },
           ],
           actions: [
             { title: 'Bridge inspection, 14:00', subtitle: 'Ministry of Public Works' },
-            { title: 'Dispatch route A', subtitle: 'BNGRC Vatovavy' },
+            { title: 'Dispatch route A', subtitle: 'BNGRC Atsinanana' },
           ],
-          meta: 'Route A, arrives 18:00',
+          meta: 'Route A, arrives 19:00',
         },
         intermediate: {
           title: 'Keep T-04 on the medical run, contract a second 4×4',
-          summary: 'Ifanadiana keeps its medical run on time; a contracted truck takes route B overnight if the bridge fails.',
-          mapNote: 'Route B from Fianarantsoa and T-04’s medical run to Ifanadiana.',
+          summary: 'Ambatondrazaka keeps its medical run on time; a contracted truck takes route B overnight if the bridge fails.',
+          mapNote: 'Route B from Moramanga and T-04’s medical run to Ambatondrazaka.',
           stats: [
-            { label: 'Ifanadiana medical run', value: 'On time' },
-            { label: 'Kianjavato fallback', value: 'Day 4' },
-            { label: 'Contract', value: 'Ar 9M' },
+            { label: 'Medical run', value: 'On time' },
+            { label: `${CYCLONE_BRIEFING.focus} fallback`, value: 'Day 4' },
+            { label: 'Contract', value: 'Ar 6.4M' },
           ],
-          actions: [{ title: 'Contract a 4×4 in Fianarantsoa', subtitle: 'BNGRC national operations', detail: 'Contract and loading take 4 hours.' }],
+          actions: [{ title: 'Contract a 4×4 in Moramanga', subtitle: 'Military-Civil Operations Center', detail: 'Contract and loading take 4 hours; the Delivery Unit records the spend.' }],
           meta: 'Fallback route B',
         },
         long: {
@@ -287,6 +297,7 @@ const cyclone: ExperienceBuilder = (stateId) =>
     },
     stateId,
   )
+}
 
 const water: ExperienceBuilder = (stateId) =>
   experience(
@@ -369,58 +380,63 @@ const ministries: ExperienceBuilder = (stateId) =>
   experience(
     {
       id: 'mdg-finding-ministries',
-      prompt: 'Which ministries are furthest from their targets, and what should the Presidency do about it?',
-      read: `Reading ${MINISTRIES_BRIEFING.count * 3} KPIs across ${MINISTRIES_BRIEFING.count} ministries, January to November 2026…`,
-      search: 'Comparing each ministry’s realization by region and against last year…',
-      reason: 'Finding what the lagging ministries have in common, and weighing three responses…',
-      headline: `Ministries have realized ${MINISTRIES_BRIEFING.average}% of their KPI targets this year. ${MINISTRIES_BRIEFING.onTarget} are on target and ${MINISTRIES_BRIEFING.conflict} in conflict.`,
+      prompt: 'Which commitments in the national delivery plan need my intervention?',
+      read: `Reading this quarter’s ${MINISTRIES_BRIEFING.cabinet.due} targets, their mission-letter commitments, projects and evidence…`,
+      search: 'Tracing overdue milestones to their causes, dependencies between ministries, and funds released and spent…',
+      reason: 'Finding the decisions only the Presidency can unblock, and weighing three responses…',
+      headline: `${MINISTRIES_BRIEFING.cabinet.met} of ${MINISTRIES_BRIEFING.cabinet.due} quarterly targets are met, ${MINISTRIES_BRIEFING.cabinet.share}%. One decision needs you: two inspected health facilities are waiting for Energy to connect them.`,
       headlineDetail: 'Three responses follow, one per impact horizon, each on its own map.',
       problem: [
-        `${MINISTRIES_BRIEFING.worst.map((item) => `${item.label} ${item.value}%`).join(', ')} are furthest from their targets.`,
-        `Water (${MINISTRIES_BRIEFING.water}%), Energy (${MINISTRIES_BRIEFING.energy}%) and Agriculture (${MINISTRIES_BRIEFING.agriculture}%) lag on the KPIs this briefing covers.`,
-        'Realization is lowest in the south and west, below 60% in Androy, Melaky, Atsimo-Atsinanana and Fitovinany.',
+        `Health has ${MINISTRIES_BRIEFING.cabinet.healthOverdue} outstanding targets and Energy ${MINISTRIES_BRIEFING.cabinet.energyOverdue}; they share one blocked commitment.`,
+        'The Sakaraha and Ankazoabo health centres are staffed and inspected, but have no power, so neither can receive patients.',
+        `Health has spent ${MINISTRIES_BRIEFING.cabinet.healthSpend}% of its allocation and opened ${MINISTRIES_BRIEFING.cabinet.healthShare}% of facilities; irrigation has spent ${MINISTRIES_BRIEFING.cabinet.irrigationSpend}% of released funds.`,
       ],
       cause: [
-        'The lagging KPIs measure upkeep and service, such as repairs, prices and outage hours, rather than construction.',
-        'Budgets are released for new works; maintenance and operations get what is left.',
-        'The south and west have the fewest staff per commune and the longest supply lines.',
+        'Energy’s only two line crews in the south-west are committed to the Mandritsara substation until January.',
+        'Neither ministry owns the connection date, so it has slipped at each review.',
+        'Spending is reported against allocations, not against verified delivery, so the gap shows late.',
       ],
       chart: chartComponent(
-        'mdg-finding-ministries-ranked',
+        'mdg-finding-ministries-delivery',
         {
           type: 'bars',
-          title: 'Furthest from target',
-          value: `${MINISTRIES_BRIEFING.average}%`,
-          unit: 'average KPI realization',
+          title: 'Quarterly targets met',
+          value: `${MINISTRIES_BRIEFING.cabinet.share}%`,
+          unit: `${MINISTRIES_BRIEFING.cabinet.met} of ${MINISTRIES_BRIEFING.cabinet.due} due`,
           color: STATUS.critical,
-          rows: [...MINISTRIES_BRIEFING.ranked].reverse().slice(0, 6).map((row) => ({ label: row.label, value: row.value, display: `${row.value}%` })),
+          rows: MINISTRIES_BRIEFING.cabinet.ministries.map((row) => ({ label: row.label, value: row.share, display: `${row.met} / ${row.due}` })),
         },
-        'Share of each ministry’s KPI targets realized, 2026 to date.',
+        'Targets met out of targets due this quarter, four illustrative ministries.',
       ),
-      map: { place: 'mdg-ministries', title: 'KPI realization by region', tag: 'Madagascar', meta: `${MINISTRIES_BRIEFING.average}% average` },
-      solutionsIntro: 'Review the lagging ministries monthly now, tie budget releases to delivery, and build delivery capacity in the south and west.',
+      map: { place: 'mdg-ministries', title: 'Projects due this quarter', tag: 'Madagascar', meta: `${MINISTRIES_BRIEFING.cabinet.share}% of targets met` },
+      solutionsIntro: 'Unblock the two facilities now, reconcile spending with verified delivery, and build delivery capacity in the regions that lag.',
       solutions: responses('mdg-ministries', 'Madagascar', {
         immediate: {
-          title: 'Monthly delivery reviews for the lagging ministries',
-          summary: 'The Presidency reviews the furthest-behind ministries each month on their weakest KPI, with a named owner and a recovery date.',
-          mapNote: 'Realization by region across all ministries.',
+          title: 'Connect and open the two health facilities',
+          summary: 'Reassign the Toliara line crew to both connections; Energy owns each connection date, Health each opening date, and the Delivery Unit checks the first patient visit.',
+          mapNote: 'The two facilities, and the crew route from Toliara.',
           stats: [
-            { label: 'Ministries reviewed', value: `${MINISTRIES_BRIEFING.worst.length}` },
-            { label: 'First review', value: 'Dec 17' },
+            { label: 'Facilities open', value: 'Jan 19 · Jan 26' },
+            { label: 'Funding', value: 'Ar 0.4B' },
+            { label: 'Next review', value: 'Dec 17' },
           ],
-          actions: MINISTRIES_BRIEFING.worst.map((item) => ({ title: item.label, subtitle: `${item.value}% realized` })),
-          meta: 'All regions',
+          actions: [
+            { title: 'Confirm both connection dates', subtitle: 'Minister for Energy' },
+            { title: 'Commit to both opening dates', subtitle: 'Minister for Health' },
+          ],
+          meta: 'Decision by Dec 17',
         },
         intermediate: {
-          title: 'Tie budget releases to KPI realization',
-          summary: 'Release the second half of operating budgets against maintenance and service KPIs, not only completed works.',
-          mapNote: 'The southern and western regions where the gap is largest.',
+          title: 'Release funds against verified delivery',
+          summary: 'The Delivery Unit reconciles each initiative’s spending with verified outputs before the next release, starting with Health and Irrigation.',
+          mapNote: 'Health and Irrigation projects due this quarter.',
           stats: [
-            { label: 'Operating budgets covered', value: 'Ar 1.4T' },
-            { label: 'Starts with the budget', value: '2027' },
+            { label: 'Health, spent against open', value: `${MINISTRIES_BRIEFING.cabinet.healthSpend}% · ${MINISTRIES_BRIEFING.cabinet.healthShare}%` },
+            { label: 'Irrigation, released spent', value: `${MINISTRIES_BRIEFING.cabinet.irrigationSpend}%` },
+            { label: 'Starts', value: 'Q1 2027' },
           ],
-          actions: [{ title: 'Budget circular', subtitle: 'Ministry of Economy and Finance' }],
-          meta: 'South and west',
+          actions: [{ title: 'Release circular', subtitle: 'Ministry of Economy and Finance, with the Delivery Unit' }],
+          meta: 'Health and Irrigation',
         },
         long: {
           title: 'Regional delivery units in the south and west',
@@ -439,11 +455,91 @@ const ministries: ExperienceBuilder = (stateId) =>
     stateId,
   )
 
+const traffic: ExperienceBuilder = (stateId) =>
+  experience(
+    {
+      id: 'mdg-finding-traffic',
+      prompt: 'Why is Antananarivo’s morning traffic so slow, and what would move it?',
+      read: 'Reading six traffic cameras and taxi-be GPS on seven corridors, 05:00 to 10:00…',
+      search: 'Matching each slowdown to what the cameras see at the kerb, the junctions and the signals…',
+      reason: 'Modelling three responses against the morning peak, and mapping each one…',
+      headline: `The morning peak averages ${TRAFFIC_BRIEFING.averagePeak} km/h, ${TRAFFIC_BRIEFING.slowdown}% slower than at 05:00. ${TRAFFIC_BRIEFING.slowest.name} is the slowest at ${TRAFFIC_BRIEFING.slowest.peak} km/h.`,
+      headlineDetail: 'Three responses follow, one per impact horizon, each on its own map. Click a camera on the map for its live view.',
+      problem: [
+        `Across the seven monitored corridors traffic slows from ${TRAFFIC_BRIEFING.averageFree} km/h at 05:00 to ${TRAFFIC_BRIEFING.averagePeak} km/h between 07:00 and 09:00, against ${TRAFFIC_BRIEFING.morning.typicalPeak} on a typical weekday.`,
+        `A 24 km round trip across the centre takes ${TRAFFIC_BRIEFING.extraMin} minutes longer than in free flow.`,
+        `${TRAFFIC_BRIEFING.slowest.name} carries ${fmt(TRAFFIC_BRIEFING.slowest.volume)} vehicles an hour at ${TRAFFIC_BRIEFING.slowest.peak} km/h, and its queue reaches back past Soarano by 08:00.`,
+      ],
+      cause: [
+        'Cameras 01 and 02 count 140 taxi-be stops an hour in the traffic lane between Soarano and Analakely market.',
+        'Double-parked delivery vans and market stalls narrow the avenue to one moving lane for most of the peak.',
+        'Signals on the Anosy loop run fixed plans out of step, so platoons stop at every junction.',
+      ],
+      causeHeading: 'What is holding it up',
+      chart: chartComponent(
+        'mdg-finding-traffic-corridors',
+        {
+          type: 'bars',
+          title: 'Peak speed by corridor',
+          value: `${TRAFFIC_BRIEFING.slowest.peak} km/h`,
+          unit: TRAFFIC_BRIEFING.slowest.name,
+          color: STATUS.critical,
+          rows: barRows(TRAFFIC_BRIEFING.corridors.map((row) => [row.label, row.value, `${row.value} km/h`])),
+        },
+        'Average speed between 07:00 and 09:00 today, from cameras and taxi-be GPS. Figures are simulated.',
+      ),
+      map: { place: 'mdg-traffic', title: 'Morning peak · 07:00 to 09:00', tag: 'Antananarivo', meta: `${TRAFFIC_BRIEFING.cameras} live cameras` },
+      solutionsHeading: 'Three responses',
+      solutionsIntro: 'Clear the kerb through Analakely now, retime the signals on the Anosy loop, and give buses their own lane in from the west.',
+      solutions: responses('mdg-traffic', 'Antananarivo', {
+        immediate: {
+          title: 'Clear the Analakely kerb, 07:00 to 09:00',
+          summary: 'Move taxi-be loading into the Soarano bay and enforce no-stopping along the avenue, watched from cameras 01 and 02.',
+          mapNote: 'Avenue de l’Indépendance with the kerb cleared, and the Soarano loading bay.',
+          stats: [
+            { label: 'Peak speed', value: `${TRAFFIC_BRIEFING.slowest.peak} → 11 km/h` },
+            { label: 'Queue at 08:00', value: '640 → 250 m' },
+            { label: 'Starts', value: 'Monday' },
+          ],
+          actions: [{ title: 'No-stopping order and 12 wardens', subtitle: 'Commune urbaine d’Antananarivo, with the police' }],
+          meta: 'Soarano loading bay',
+        },
+        intermediate: {
+          title: 'Retime 14 signals on the Anosy loop',
+          summary: 'Replace the fixed plans with a coordinated green wave, adjusted from camera counts every 15 minutes.',
+          mapNote: 'The Anosy loop, with the corridors it relieves.',
+          stats: [
+            { label: 'Anosy – Mahamasina', value: '17 → 22 km/h' },
+            { label: 'Hydrocarbures', value: '14 → 19 km/h' },
+            { label: 'Cost', value: 'Ar 1.8B' },
+          ],
+          actions: [{ title: 'Signal controllers and timing study', subtitle: 'Ministry of Transport' }],
+          meta: '14 junctions',
+        },
+        long: {
+          title: 'A bus lane from Route Digue to Soarano',
+          summary: 'Give taxi-be and buses their own lane in from the west, so the busiest corridor moves people rather than cars.',
+          mapNote: 'The proposed lane along Route Digue and through Ampefiloha to Soarano.',
+          stats: [
+            { label: 'Riders an hour', value: '9,000' },
+            { label: 'Bus trip, Digue to Soarano', value: '−18 min' },
+            { label: 'Build cost', value: 'Ar 24B' },
+          ],
+          actions: [{ title: 'Design and land survey', subtitle: 'Ministry of Transport, with the Commune' }],
+          meta: '6.8 km lane',
+        },
+      }),
+    },
+    stateId,
+  )
+
 export const MDG_EXPERIENCES: Record<string, ExperienceBuilder> = {
+  'mdg-traffic': traffic,
   'mdg-power': power,
   'mdg-rice': rice,
   [MDG_RICE_ALERT_ID]: riceAlert,
   'mdg-cyclone': cyclone,
+  [MDG_CYCLONE_ALERT_ID]: cycloneAlert,
   'mdg-water': water,
   'mdg-ministries': ministries,
 }
@@ -461,4 +557,24 @@ const RICE_ALERT: FindingToastItem = {
   after: `, against ${RICE_BRIEFING.pastRise} in past lean seasons: wholesale prices are up ${RICE_BRIEFING.wholesaleRise}, against ${RICE_BRIEFING.steadiest.wholesale} in ${RICE_BRIEFING.steadiest.name}`,
 }
 
-export const MDG_ALERT: SpaceAlert = { alert: RICE_ALERT, label: 'Rice price warning', hint: `Aurora alert: ${RICE_BRIEFING.market} rice forecast to rise` }
+/** The alert the Aurora raises as Cyclone Gezani's relief stalls; Tell me more opens the needs map, the storm playing. */
+const CYCLONE_ALERT: FindingToastItem = {
+  id: MDG_CYCLONE_ALERT_ID,
+  type: 'ai',
+  severity: 'alert',
+  viewOpensAsk: true,
+  title: 'Cyclone Gezani: relief response required',
+  domain: 'Disaster Response',
+  before: 'Following Cyclone Gezani, ',
+  highlight: `${fmt(CYCLONE_BRIEFING.waitingHouseholds)} households in ${CYCLONE_BRIEFING.waiting} communities`,
+  after: ` remain without relief on Day 3. The National Office for Risk and Disaster Management (BNGRC) recommends authorizing an immediate response, beginning with ${CYCLONE_BRIEFING.focus}, which is cut off by a landslide and a bridge awaiting inspection`,
+}
+
+export const MDG_ALERTS: SpaceAlert[] = [
+  { alert: RICE_ALERT, label: 'Rice price warning', hint: `Aurora alert: ${RICE_BRIEFING.market} rice forecast to rise` },
+  {
+    alert: CYCLONE_ALERT,
+    label: 'Cyclone Gezani: relief response required',
+    hint: `Aurora alert: Cyclone Gezani, ${fmt(CYCLONE_BRIEFING.waitingHouseholds)} households still waiting for relief`,
+  },
+]

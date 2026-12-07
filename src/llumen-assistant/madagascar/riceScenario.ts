@@ -1,5 +1,5 @@
 /**
- * Anticipate risk · Rice affordability. Retail rice in Fianarantsoa still sits inside its seasonal range, but
+ * Anticipate risk · Household purchasing power, with rice as the example. Retail rice in Fianarantsoa still sits inside its seasonal range, but
  * wholesale prices are climbing and deliveries are falling as the lean season starts: Llumen flags the market
  * before shoppers feel it. Every figure is simulated; prices are local rice in ariary per kilogram.
  */
@@ -36,6 +36,14 @@ const SEASONAL_LOW = ramp(2780, 2980)
 const SEASONAL_HIGH = ramp(3000, 3260)
 
 const ar = (value: number) => `Ar ${fmt(value)}`
+
+/** A family of five's daily rice, and its share of a low-income household's spending in Haute Matsiatra. */
+const DAILY_KG = 1.6
+const DAILY_SPEND = 11_800
+const dailyNow = Math.round((DAILY_KG * retailNow) / 10) * 10
+const dailyForecast = Math.round((DAILY_KG * ((FORECAST_LOW + FORECAST_HIGH) / 2)) / 10) * 10
+const shareNow = Math.round((dailyNow / DAILY_SPEND) * 100)
+const shareForecast = Math.round((dailyForecast / DAILY_SPEND) * 100)
 
 /* —— Markets —— */
 
@@ -234,7 +242,7 @@ const alertCards: EstateCard[] = toned([
   {
     id: 'summary',
     kind: 'summary',
-    title: 'Llumen AI alert',
+    title: 'Price alert',
     parts: [
       'Retail rice in Fianarantsoa is still ',
       { em: ['inside its seasonal range'] },
@@ -248,6 +256,14 @@ const alertCards: EstateCard[] = toned([
   { id: 'retail-now', kind: 'cell', title: 'Retail, local rice', value: ar(retailNow), note: 'per kg, within the 5-year range' },
   { id: 'wholesale-now', kind: 'cell', title: 'Wholesale, 8 weeks', value: `+${wholesaleRise}%`, note: `${ar(wholesaleNow)}/kg, above its range`, status: 'critical', spark: WHOLESALE },
   { id: 'deliveries-now', kind: 'cell', title: 'Deliveries, 8 weeks', value: `−${deliveriesDrop}%`, note: `${DELIVERIES[OBSERVED - 1]} t last week`, status: 'moderate', spark: DELIVERIES },
+  {
+    id: 'affordability',
+    kind: 'cell',
+    title: 'A family’s daily rice',
+    value: ar(dailyNow),
+    note: `${shareNow}% of a low-income household’s spending; ${shareForecast}% at the forecast`,
+    status: 'moderate',
+  },
   retailCard,
   seasonsCard,
   wholesaleCard,
@@ -317,7 +333,8 @@ const SOURCES: [signal: string, source: string, updated: string, reading: string
   ['Road closures', 'Ministry of Public Works', 'Nov 28', 'Ikalamavony bridge', RISK.high],
   ['Lean season', 'Ministry of Agriculture calendar', 'Nov 15', 'Started', RISK.watch],
   ['Rainfall', 'Météo Madagascar', 'Nov 30', 'Normal', RISK.ok],
-  ['Forecast', 'Llumen price model', 'Dec 1', `+${forecastRange}`, RISK.high],
+  ['Household spending', 'INSTAT household survey', '2024', `Rice ${shareNow}% of spending`, RISK.watch],
+  ['Forecast', 'Price model', 'Dec 1', `+${forecastRange}`, RISK.high],
 ]
 
 const sourceCards: EstateCard[] = toned([
@@ -366,6 +383,7 @@ const CHECKS = [
     markets: ['fianarantsoa'],
     teams: 1,
     coverage: 31,
+    support: { tonnes: 400, cost: 1.2, days: 6 },
     note: 'Leaves Ambalavao and Manakara unwatched as the pressure spreads.',
   },
   {
@@ -375,6 +393,7 @@ const CHECKS = [
     markets: ['fianarantsoa', 'ambalavao', 'manakara'],
     teams: 3,
     coverage: 64,
+    support: { tonnes: 900, cost: 2.7, days: 8 },
     note: 'Covers the market under pressure and the two that buy from it.',
   },
   {
@@ -384,6 +403,7 @@ const CHECKS = [
     markets: MARKETS.map((market) => market.id),
     teams: 6,
     coverage: 88,
+    support: { tonnes: 1500, cost: 4.5, days: 12 },
     note: 'Adds three stable markets, at twice the teams.',
   },
 ] as const
@@ -427,6 +447,18 @@ function checkScenario(check: (typeof CHECKS)[number]): EstateScenario {
           ['Markets', check.markets.length > 3 ? 'All six southern markets' : check.markets.map((id) => MARKET[id].name).join(', ')],
         ],
       },
+      {
+        id: 'support',
+        kind: 'specs',
+        title: 'If the teams find stocks short: targeted distribution',
+        span: 'full',
+        items: [
+          ['Rice released', `${fmt(check.support.tonnes)} t from national reserve`],
+          ['Funding needed', `Ar ${check.support.cost}B, contingency line`],
+          ['Time to reach the markets', `${check.support.days} days after the decision`],
+          ['Tracked after', 'Weekly prices, deliveries and stocks against the forecast'],
+        ],
+      },
     ]),
   }
 }
@@ -436,15 +468,15 @@ const recommended = DECISIONS[1]
 
 export const RICE_STORY: EstateStory = {
   id: 'mdg-rice',
-  title: 'Rice affordability',
+  title: 'Household purchasing power',
   description:
-    'An early warning on rice prices: where retail prices still look normal but wholesale prices and deliveries say otherwise, whether the pressure is spreading, and which markets to check before shoppers feel it.',
+    'An early warning on what essential food costs households, with rice as the example: where retail prices still look normal but wholesale prices and deliveries say otherwise, whether the pressure is spreading, which markets to check, and what distribution support would cost and how fast it could arrive.',
   place: 'mdg-rice',
   pages: [
     {
       id: 'mdg-rice-alert',
       title: 'Rice Price Alert',
-      finding: `Retail rice in Fianarantsoa is inside its seasonal range, but wholesale prices are up ${wholesaleRise}% and deliveries down ${deliveriesDrop}%. Llumen forecasts retail prices ${forecastRange} higher by mid-January.`,
+      finding: `Retail rice in Fianarantsoa is inside its seasonal range, but wholesale prices are up ${wholesaleRise}% and deliveries down ${deliveriesDrop}%. Forecasts show retail prices ${forecastRange} higher by mid-January.`,
       camera: CAMERA,
       scene: ALERT_SCENE,
       filters: ['Fianarantsoa', 'Week 48, 2026'],

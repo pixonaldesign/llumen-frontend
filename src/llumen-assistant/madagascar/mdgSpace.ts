@@ -10,10 +10,11 @@ import type { EstateAskView, EstatePlace, EstateStory } from '../realEstate/esta
 import { CYCLONE_ASK_VIEWS, CYCLONE_BRIEFING, CYCLONE_PLACE, CYCLONE_STORY } from './cycloneScenario'
 import { MINISTRIES_ASK_VIEWS, MINISTRIES_BRIEFING, MINISTRIES_PLACE, MINISTRIES_STORY } from './ministriesScenario'
 import { POWER_ASK_VIEWS, POWER_BRIEFING, POWER_PLACE, POWER_STORY } from './powerScenario'
+import { TRAFFIC_ASK_VIEWS, TRAFFIC_BRIEFING, TRAFFIC_PLACE, TRAFFIC_STORY } from './trafficScenario'
 import { RICE_ASK_VIEWS, RICE_BRIEFING, RICE_PLACE, RICE_STORY } from './riceScenario'
 import { WATER_ASK_VIEWS, WATER_BRIEFING, WATER_PLACE, WATER_STORY } from './waterScenario'
 
-export { MDG_ALERT, MDG_EXPERIENCES } from './mdgExperiences'
+export { MDG_ALERTS, MDG_EXPERIENCES } from './mdgExperiences'
 
 const APPS_BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/apps`
 
@@ -21,11 +22,11 @@ type SummaryPart = { text: string; highlight?: boolean }
 
 const fmt = (value: number) => value.toLocaleString('en-US')
 
-export const MDG_STORIES: EstateStory[] = [POWER_STORY, RICE_STORY, CYCLONE_STORY, WATER_STORY, MINISTRIES_STORY]
+export const MDG_STORIES: EstateStory[] = [MINISTRIES_STORY, POWER_STORY, RICE_STORY, CYCLONE_STORY, WATER_STORY, TRAFFIC_STORY]
 
-export const MDG_PLACES: EstatePlace[] = [POWER_PLACE, RICE_PLACE, CYCLONE_PLACE, WATER_PLACE, MINISTRIES_PLACE]
+export const MDG_PLACES: EstatePlace[] = [MINISTRIES_PLACE, POWER_PLACE, RICE_PLACE, CYCLONE_PLACE, WATER_PLACE, TRAFFIC_PLACE]
 
-export const MDG_HOME_PLACE = POWER_PLACE.id
+export const MDG_HOME_PLACE = MINISTRIES_PLACE.id
 
 export const MDG_ASK_VIEWS: Record<`mdg-${string}`, EstateAskView> = {
   ...POWER_ASK_VIEWS,
@@ -33,9 +34,20 @@ export const MDG_ASK_VIEWS: Record<`mdg-${string}`, EstateAskView> = {
   ...CYCLONE_ASK_VIEWS,
   ...WATER_ASK_VIEWS,
   ...MINISTRIES_ASK_VIEWS,
+  ...TRAFFIC_ASK_VIEWS,
 }
 
 export const MDG_STOPS: FeedStop[] = [
+  {
+    id: 'mdg-ministries',
+    place: 'mdg-ministries',
+    domain: 'Cabinet Delivery',
+    title: `${MINISTRIES_BRIEFING.cabinet.share}% of quarterly targets met; one decision needs you`,
+    before: `Ministries met ${MINISTRIES_BRIEFING.cabinet.met} of ${MINISTRIES_BRIEFING.cabinet.due} targets due this quarter. Health and Energy share `,
+    highlight: 'one blocked commitment',
+    after: ': two inspected health facilities are waiting for electricity.',
+    storyId: MINISTRIES_STORY.id,
+  },
   {
     id: 'mdg-power',
     place: 'mdg-power',
@@ -51,7 +63,7 @@ export const MDG_STOPS: FeedStop[] = [
     place: 'mdg-rice',
     domain: 'Food Security',
     title: `Rice prices in ${RICE_BRIEFING.market} are about to rise`,
-    before: `Retail rice still sits inside its seasonal range, but wholesale prices are up ${RICE_BRIEFING.wholesaleRise} and deliveries down ${RICE_BRIEFING.deliveriesDrop}. Llumen forecasts `,
+    before: `Retail rice still sits inside its seasonal range, but wholesale prices are up ${RICE_BRIEFING.wholesaleRise} and deliveries down ${RICE_BRIEFING.deliveriesDrop}. Forecasts show `,
     highlight: `retail prices ${RICE_BRIEFING.forecastRange} higher by mid-January`,
     after: '.',
     storyId: RICE_STORY.id,
@@ -61,7 +73,7 @@ export const MDG_STOPS: FeedStop[] = [
     place: 'mdg-cyclone',
     domain: 'Disaster Response',
     title: `${CYCLONE_BRIEFING.focus} is still waiting for cyclone relief`,
-    before: `Three days after Cyclone Hary, ${CYCLONE_BRIEFING.waiting} communities have a verified need and no delivery, `,
+    before: `On Day 3 of the Cyclone Gezani reconstruction, ${CYCLONE_BRIEFING.waiting} communities have a verified need and no delivery, `,
     highlight: `${fmt(CYCLONE_BRIEFING.waitingHouseholds)} households`,
     after: `. ${CYCLONE_BRIEFING.focus} is the largest, cut off by a landslide and a bridge awaiting inspection.`,
     storyId: CYCLONE_STORY.id,
@@ -77,14 +89,14 @@ export const MDG_STOPS: FeedStop[] = [
     storyId: WATER_STORY.id,
   },
   {
-    id: 'mdg-ministries',
-    place: 'mdg-ministries',
-    domain: 'Government Performance',
-    title: `Ministries have realized ${MINISTRIES_BRIEFING.average}% of their KPI targets`,
-    before: `${MINISTRIES_BRIEFING.onTarget} of ${MINISTRIES_BRIEFING.count} ministries are on target; `,
-    highlight: `Water, Energy and Agriculture are at risk`,
-    after: ` on the KPIs this briefing covers, and ${MINISTRIES_BRIEFING.worst.map((item) => item.label).join(', ')} are furthest behind.`,
-    storyId: MINISTRIES_STORY.id,
+    id: 'mdg-traffic',
+    place: 'mdg-traffic',
+    domain: 'Urban Mobility',
+    title: `Antananarivo’s morning peak averages ${TRAFFIC_BRIEFING.averagePeak} km/h`,
+    before: `Traffic on the capital’s seven monitored corridors slows ${TRAFFIC_BRIEFING.slowdown}% between 07:00 and 09:00. `,
+    highlight: `${TRAFFIC_BRIEFING.slowest.name} crawls at ${TRAFFIC_BRIEFING.slowest.peak} km/h`,
+    after: ', held up by taxi-be loading in the lane and double parking through Analakely.',
+    storyId: TRAFFIC_STORY.id,
   },
 ]
 
@@ -92,8 +104,8 @@ export const MDG_APPS: AppHighlight[] = [
   {
     id: 'mdg-ministries-app',
     storyId: MINISTRIES_STORY.id,
-    title: `Ministry Performance — ${MINISTRIES_BRIEFING.average}% of KPI Targets Realized`,
-    description: `KPI realization across all ${MINISTRIES_BRIEFING.count} ministries, from on target to conflict, with each ministry's KPIs and a regional view.`,
+    title: `Cabinet Delivery — ${MINISTRIES_BRIEFING.cabinet.share}% of Quarterly Targets Met`,
+    description: `KPI realization across all ${MINISTRIES_BRIEFING.count} ministries, then this quarter's commitments by ministry, minister and project, with funds allocated, released and spent.`,
     image: `${APPS_BASE}/mdg-ministries.webp`,
     focus: 'center',
   },
@@ -108,8 +120,8 @@ export const MDG_APPS: AppHighlight[] = [
   {
     id: 'mdg-rice-app',
     storyId: RICE_STORY.id,
-    title: `Rice Affordability — Early Warning for ${RICE_BRIEFING.market}`,
-    description: 'Retail and wholesale prices against their seasonal and forecast ranges, deliveries, neighbouring markets and every signal’s source.',
+    title: `Household Purchasing Power — Rice Early Warning for ${RICE_BRIEFING.market}`,
+    description: 'Retail and wholesale rice against seasonal and forecast ranges, deliveries, what a family spends, neighbouring markets, every signal’s source, and the cost of distribution support.',
     image: `${APPS_BASE}/mdg-rice.webp`,
     focus: 'center',
   },
@@ -117,7 +129,7 @@ export const MDG_APPS: AppHighlight[] = [
     id: 'mdg-cyclone-app',
     storyId: CYCLONE_STORY.id,
     title: 'Cyclone Relief — Needs, Dispatch and Delivery Tracking',
-    description: 'Verified needs by community, two dispatch routes, a shared vehicle escalated to BNGRC, and every delivery tracked to its proof.',
+    description: 'A reconstruction framed by Cyclone Gezani: emergency funds to deliveries, verified needs, two dispatch routes, a shared vehicle escalated to the Military-Civil Operations Center, and every delivery tracked to its proof.',
     image: `${APPS_BASE}/mdg-cyclone.webp`,
     focus: 'center',
   },
@@ -138,11 +150,12 @@ const ASSETS: BriefingAsset[] = [
     visualTypeId: 'kpi-card',
     size: 'small',
     category: 'Government',
-    title: 'Govt. wide KPI realization',
+    title: 'Quarterly targets met',
     accent: '#a3d16a',
-    value: MINISTRIES_BRIEFING.average,
+    value: MINISTRIES_BRIEFING.cabinet.share,
     suffix: '%',
-    caption: `average across ${MINISTRIES_BRIEFING.count} ministries, 2026 to date`,
+    caption: `${MINISTRIES_BRIEFING.cabinet.met} of ${MINISTRIES_BRIEFING.cabinet.due} due, ${MINISTRIES_BRIEFING.cabinet.blocked} initiatives blocked`,
+    radar: MINISTRIES_BRIEFING.ranked.map((ministry) => ({ value: ministry.value, color: ministry.color })),
   },
   {
     id: 'mdg-outage-national',
@@ -221,9 +234,9 @@ export const MDG_BOARD: BriefingAsset[] = ASSETS
 export const MDG_BOARD_ORDER: readonly string[] = ASSETS.map((asset) => asset.id)
 
 export const MDG_STATEMENT: SummaryPart[] = [
-  { text: 'Ministries have realized ' },
-  { text: `${MINISTRIES_BRIEFING.average}% of their KPI targets`, highlight: true },
-  { text: '; rice, cyclone relief and rural water need decisions this week.' },
+  { text: 'Ministries met ' },
+  { text: `${MINISTRIES_BRIEFING.cabinet.share}% of this quarter’s targets`, highlight: true },
+  { text: '; two health facilities waiting on Energy need your decision, with rice, cyclone relief and rural water close behind.' },
 ]
 
 export const MDG_DETAIL: SummaryPart[] = [
@@ -252,4 +265,4 @@ export const MDG_INSIGHTS: SummaryPart[][] = [
   ],
 ]
 
-export const MDG_LOCATIONS: readonly string[] = ['Madagascar', 'Atsinanana', 'Fianarantsoa', 'Vatovavy', 'Androy']
+export const MDG_LOCATIONS: readonly string[] = ['Madagascar', 'Atsinanana', 'Fianarantsoa', 'Atsimo-Andrefana', 'Androy']

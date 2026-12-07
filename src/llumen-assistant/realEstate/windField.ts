@@ -19,12 +19,21 @@ export type EstateWind = {
   flows?: { toward: number; weight: number }[]
   /**
    * A tropical cyclone instead: eyes travel along `path` with winds spiralling into them, clockwise as in
-   * the southern hemisphere, filling a band `widthKm` either side of the track.
+   * the southern hemisphere, filling a band `widthKm` either side of the track. With `eye`, a single eye
+   * stands where the storm is at each frame of the map's player, as a fraction of the way along `path`;
+   * past 1 it carries on and fades out as the storm dies away.
    */
-  storm?: { path: LngLat[]; widthKm: number }
+  storm?: { path: LngLat[]; widthKm: number; eye?: number[]; heat?: StormHeat }
   color: string
   group: string
 }
+
+/**
+ * Draws a storm with a single eye as a swirling soft heatmap under its trails: eyewall and spiral rain
+ * bands turning with its winds, coloured by intensity. `strength` is the storm's intensity at each frame
+ * of the map's player (1 at its peak); `ramp` runs low to extreme.
+ */
+export type StormHeat = { ramp: [low: string, mid: string, high: string, extreme: string]; strength: number[] }
 
 type StormTrack = { points: [number, number][]; at: number[]; length: number; widthKm: number; eyes: number }
 
@@ -45,16 +54,52 @@ function trackOf(wind: EstateWind, storm: NonNullable<EstateWind['storm']>): Sto
   return track
 }
 
-/** The point `s` km along the track, and the track's direction there as a unit vector. */
+/** The point `s` km along the track, and the track's direction there as a unit vector; past its end it runs on straight. */
 function alongTrack(track: StormTrack, s: number): [x: number, y: number, dx: number, dy: number] {
   let i = 1
   while (i < track.at.length - 1 && track.at[i] < s) i += 1
   const [x0, y0] = track.points[i - 1]
   const [x1, y1] = track.points[i]
   const span = track.at[i] - track.at[i - 1] || 1
-  const f = Math.max(0, Math.min(1, (s - track.at[i - 1]) / span))
-  return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, (x1 - x0) / span, (y1 - y0) / span]
+  const f = Math.max(0, s - track.at[i - 1]) / span
+  const on = i === track.at.length - 1 ? f : Math.min(1, f)
+  return [x0 + (x1 - x0) * on, y0 + (y1 - y0) * on, (x1 - x0) / span, (y1 - y0) / span]
 }
+
+/** How far past the track's end a single eye has faded out, as a fraction of the track. */
+const EYE_FADE = 0.3
+/** How far from a single eye its winds reach, in storm widths; further for a storm drawn as heat, whose trails cover its clouds. */
+const EYE_REACH = 2.4
+const HEAT_REACH = 4.4
+const eyeReach = (wind: EstateWind) => (wind.storm?.heat ? HEAT_REACH : EYE_REACH)
+
+/** Where a single eye stands at `frame` of the player (null rests on the last), as a fraction along the track. */
+function eyeAt(eye: number[], frame: number | null) {
+  const last = eye.length - 1
+  const at = Math.max(0, Math.min(last, frame ?? last))
+  const low = Math.floor(at)
+  const high = Math.min(last, low + 1)
+  return eye[low] + (eye[high] - eye[low]) * (at - low)
+}
+
+/**
+ * A storm's single eye at `frame` of the map's player (null rests on the last): where it stands, the
+ * direction it travels, how far along the track it is, and how present it is (1 on the track, fading to 0
+ * as it runs past the end). Null for a storm without a single eye.
+ */
+export function stormEyeAt(wind: EstateWind, frame: number | null) {
+  const storm = wind.storm
+  if (!storm?.eye) return null
+  const track = trackOf(wind, storm)
+  const share = eyeAt(storm.eye, frame)
+  const [x, y, dx, dy] = alongTrack(track, share * track.length)
+  const kmLng = 111.32 * Math.cos(rad(wind.center[1]))
+  const at: LngLat = [wind.center[0] + x / kmLng, wind.center[1] + y / 110.57]
+  return { at, heading: [dx, dy] as [east: number, north: number], share, presence: 1 - smooth((share - 1) / EYE_FADE) }
+}
+
+/** How far a single eye runs on past the end of its track, in km, before it has faded out. */
+export const stormOverrunKm = (wind: EstateWind) => (wind.storm ? EYE_FADE * trackOf(wind, wind.storm).length : 0)
 
 /** How far `x`, `y` lies from the track, in km. */
 function offTrack(track: StormTrack, x: number, y: number) {
@@ -76,19 +121,26 @@ const EYE_GAP_S = 30
 const INFLOW = 0.3
 const DRIFT = 0.22
 
-/** The cyclone's winds at `x`, `y`: the sum of each eye's spiral, strongest at its eyewall. */
-function stormAt(track: StormTrack, x: number, y: number, t: number): [angle: number, pace: number] {
+/**
+ * The cyclone's winds at `x`, `y`: the sum of each eye's spiral, strongest at its eyewall. With `single`,
+ * a lone eye instead, and `x`, `y` are relative to it: the spiral turns in place, without drifting, so
+ * the storm's travel along its track moves the whole of it.
+ */
+function stormAt(track: StormTrack, x: number, y: number, t: number, single: boolean): [angle: number, pace: number] {
   const wall = track.widthKm * 0.42
   let east = 0
   let north = 0
-  for (let eye = 0; eye < track.eyes; eye += 1) {
+  const eyes = single ? 1 : track.eyes
+  for (let eye = 0; eye < eyes; eye += 1) {
     const s = (((eye + t / EYE_GAP_S) / track.eyes) % 1) * track.length
-    const [ex, ey, tx, ty] = alongTrack(track, s)
-    const edge = Math.min(s, track.length - s) / (0.8 * track.widthKm)
+    const [ex, ey, tx, ty] = single ? [0, 0, 0, 0] : alongTrack(track, s)
+    const edge = single ? 1 : Math.min(s, track.length - s) / (0.8 * track.widthKm)
     const dx = x - ex
     const dy = y - ey
     const r = Math.hypot(dx, dy) || 0.001
-    const strength = (r / wall) * Math.exp(1 - r / wall) * smooth(edge)
+    // Calm in the eye, strongest at the eyewall; a lone eye's winds then fall off slowly, as a real storm's do.
+    const profile = single && r > wall ? (wall / r) ** 0.5 : (r / wall) * Math.exp(1 - r / wall)
+    const strength = profile * smooth(edge)
     east += strength * (dy / r - (INFLOW * dx) / r + DRIFT * tx)
     north += strength * (-dx / r - (INFLOW * dy) / r + DRIFT * ty)
   }
@@ -96,7 +148,7 @@ function stormAt(track: StormTrack, x: number, y: number, t: number): [angle: nu
 }
 
 /** Trails in a storm run at the storm's scale, not a street's. */
-const speedScale = (wind: EstateWind) => (wind.storm ? wind.storm.widthKm * 1.3 : 1)
+const speedScale = (wind: EstateWind) => (wind.storm ? wind.storm.widthKm * (wind.storm.heat ? 3.6 : 1.3) : 1)
 
 const PARTICLES = 2400
 /** Points kept along each trail, and how often the oldest gives way to a new one. */
@@ -154,7 +206,7 @@ function edgesOf(wind: EstateWind, flows: NonNullable<EstateWind['flows']>) {
  * blows there (1 inside a flow's band, slower where two meet).
  */
 function flowAt(wind: EstateWind, x: number, y: number, t: number): [angle: number, pace: number] {
-  if (wind.storm) return stormAt(trackOf(wind, wind.storm), x, y, t)
+  if (wind.storm) return stormAt(trackOf(wind, wind.storm), x, y, t, Boolean(wind.storm.eye))
   let bearing = wind.bearing
   let pace = 1
   const flows = wind.flows
@@ -256,6 +308,8 @@ export class WindField implements mapboxgl.CustomLayerInterface {
   private last = 0
   private seed = 1
   private instances = new Float32Array(PARTICLES * (TRAIL - 1) * 6)
+  /** The map player's frame, for a storm's single eye; null rests on the last. */
+  private frame: number | null = null
 
   constructor(id: string) {
     this.id = id
@@ -268,6 +322,31 @@ export class WindField implements mapboxgl.CustomLayerInterface {
     this.grow = grow
     if (fresh) this.scatter()
     this.map?.triggerRepaint()
+  }
+
+  /** Moves a storm's single eye to `frame` of the map's player, between frames included; null rests on the last. */
+  setFrame(frame: number | null) {
+    this.frame = frame
+    this.map?.triggerRepaint()
+  }
+
+  /**
+   * Where a storm's single eye stands, km east and north of the centre, or null for eyes travelling its
+   * track. Its trails are kept relative to it, so they turn with the winds and travel with the eye.
+   */
+  private eye(): [number, number] | null {
+    const storm = this.wind?.storm
+    if (!storm?.eye) return null
+    const track = trackOf(this.wind!, storm)
+    const [x, y] = alongTrack(track, eyeAt(storm.eye, this.frame) * track.length)
+    return [x, y]
+  }
+
+  /** 1 while the single eye is on its track, fading to 0 as it runs past the end. */
+  private presence() {
+    const storm = this.wind?.storm
+    if (!storm?.eye) return 1
+    return 1 - smooth((eyeAt(storm.eye, this.frame) - 1) / EYE_FADE)
   }
 
   onAdd(map: mapboxgl.Map, gl: WebGL2RenderingContext) {
@@ -312,7 +391,8 @@ export class WindField implements mapboxgl.CustomLayerInterface {
   render(gl: WebGL2RenderingContext, matrix: number[]) {
     const wind = this.wind
     const map = this.map
-    if (!wind || !map || this.grow <= 0 || !this.program) return
+    const presence = this.presence()
+    if (!wind || !map || this.grow <= 0 || presence <= 0.01 || !this.program) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const now = performance.now() / 1000
     const dt = this.last ? Math.min(0.05, now - this.last) : 0
@@ -337,9 +417,11 @@ export class WindField implements mapboxgl.CustomLayerInterface {
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instances, 0, count * 6)
     gl.uniformMatrix4fv(gl.getUniformLocation(this.program, 'u_matrix'), false, local)
     gl.uniform2f(gl.getUniformLocation(this.program, 'u_viewport'), gl.drawingBufferWidth / 2, gl.drawingBufferHeight / 2)
-    gl.uniform1f(gl.getUniformLocation(this.program, 'u_width'), WIDTH_PX * window.devicePixelRatio)
+    // Over a storm's heatmap the trails are wider, so they read as streaks against the colour.
+    const width = WIDTH_PX * (wind.storm?.heat ? 1.35 : 1)
+    gl.uniform1f(gl.getUniformLocation(this.program, 'u_width'), width * window.devicePixelRatio)
     const [r, g, b, a] = parseColor(wind.color)
-    gl.uniform4f(gl.getUniformLocation(this.program, 'u_color'), r, g, b, a * this.grow)
+    gl.uniform4f(gl.getUniformLocation(this.program, 'u_color'), r, g, b, a * this.grow * presence)
     gl.disable(gl.DEPTH_TEST)
     gl.enable(gl.BLEND)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
@@ -367,10 +449,17 @@ export class WindField implements mapboxgl.CustomLayerInterface {
     let y = (this.random() * 2 - 1) * radius
     if (wind?.storm) {
       const track = trackOf(wind, wind.storm)
-      const [tx, ty, dx, dy] = alongTrack(track, this.random() * track.length)
-      const off = (this.random() * 2 - 1) * track.widthKm
-      x = tx - dy * off
-      y = ty + dx * off
+      if (wind.storm.eye) {
+        const angle = this.random() * Math.PI * 2
+        const r = Math.sqrt(this.random()) * track.widthKm * eyeReach(wind)
+        x = Math.cos(angle) * r
+        y = Math.sin(angle) * r
+      } else {
+        const [tx, ty, dx, dy] = alongTrack(track, this.random() * track.length)
+        const off = (this.random() * 2 - 1) * track.widthKm
+        x = tx - dy * off
+        y = ty + dx * off
+      }
     }
     const scale = wind ? speedScale(wind) : 1
     const base = index * TRAIL * 2
@@ -396,15 +485,18 @@ export class WindField implements mapboxgl.CustomLayerInterface {
     const { trails } = this
     const track = wind.storm ? trackOf(wind, wind.storm) : null
     const scale = speedScale(wind)
+    const single = Boolean(wind.storm?.eye)
     for (let index = 0; index < PARTICLES; index += 1) {
       this.ages[index] += dt
       const base = index * TRAIL * 2
       const head = base + (TRAIL - 1) * 2
       const x = trails[head]
       const y = trails[head + 1]
-      const out = track
-        ? shed && offTrack(track, x, y) > track.widthKm * 1.25
-        : Math.abs(x) > wind.radiusKm || Math.abs(y) > wind.radiusKm
+      const out = single
+        ? Math.hypot(x, y) > track!.widthKm * eyeReach(wind) * 1.1
+        : track
+          ? shed && offTrack(track, x, y) > track.widthKm * 1.25
+          : Math.abs(x) > wind.radiusKm || Math.abs(y) > wind.radiusKm
       if (this.ages[index] >= this.lives[index] || out) {
         this.spawn(index)
         continue
@@ -420,6 +512,7 @@ export class WindField implements mapboxgl.CustomLayerInterface {
   /** Writes each trail's segments, brightest at the head and faded by its age; returns how many. */
   private fill(still: boolean) {
     const { trails, instances } = this
+    const [ox, oy] = this.eye() ?? [0, 0]
     let count = 0
     for (let index = 0; index < PARTICLES; index += 1) {
       const age = this.ages[index]
@@ -428,10 +521,10 @@ export class WindField implements mapboxgl.CustomLayerInterface {
       const base = index * TRAIL * 2
       for (let point = 0; point < TRAIL - 1; point += 1) {
         const at = count * 6
-        instances[at] = trails[base + point * 2]
-        instances[at + 1] = trails[base + point * 2 + 1]
-        instances[at + 2] = trails[base + point * 2 + 2]
-        instances[at + 3] = trails[base + point * 2 + 3]
+        instances[at] = trails[base + point * 2] + ox
+        instances[at + 1] = trails[base + point * 2 + 1] + oy
+        instances[at + 2] = trails[base + point * 2 + 2] + ox
+        instances[at + 3] = trails[base + point * 2 + 3] + oy
         instances[at + 4] = HEAD_ALPHA * fade * (point / (TRAIL - 1)) ** 1.4
         instances[at + 5] = HEAD_ALPHA * fade * ((point + 1) / (TRAIL - 1)) ** 1.4
         count += 1

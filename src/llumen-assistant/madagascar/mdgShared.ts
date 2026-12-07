@@ -89,5 +89,28 @@ export function apportion(total: number, weights: number[]): number[] {
   return whole
 }
 
+/** Allocated funds, MGA billions, as donut slices: spent, released but not spent, and not yet released. */
+export function fundSlices(funds: { allocated: number; released: number; spent: number }) {
+  const bn = (value: number) => `Ar ${fmt(value, 1)}B`
+  return [
+    { name: 'Spent', value: funds.spent, color: PALETTE.teal[2], display: bn(funds.spent) },
+    { name: 'Released, not yet spent', value: funds.released - funds.spent, color: PALETTE.blue[3], display: bn(funds.released - funds.spent) },
+    { name: 'Not yet released', value: funds.allocated - funds.released, color: 'rgba(236, 240, 255, 0.22)', display: bn(funds.allocated - funds.released) },
+  ]
+}
+
+/**
+ * A delivery from `from` to `to` as an arc up off the map: the straight route in enough steps to curve smoothly,
+ * and a peak `rise` times its length high.
+ */
+export function arc(from: [number, number], to: [number, number], rise = 0.3, steps = 48): { path: [number, number][]; liftM: number } {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]]
+  const lengthM = Math.hypot(dx * 111320 * Math.cos((((from[1] + to[1]) / 2) * Math.PI) / 180), dy * 110540)
+  return {
+    path: Array.from({ length: steps + 1 }, (_, i) => [from[0] + (dx * i) / steps, from[1] + (dy * i) / steps]),
+    liftM: Math.round(lengthM * rise),
+  }
+}
+
 /** Twelve months ending in November 2026, the last complete month in these stories. */
 export const MONTHS = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'] as const

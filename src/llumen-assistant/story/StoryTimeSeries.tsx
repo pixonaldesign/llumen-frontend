@@ -88,6 +88,8 @@ export type StoryTimeSeriesProps = {
   editable: boolean
   /** Moves the dates shown by whole years, for a compared map on another period. */
   yearOffset?: number
+  /** Names a frame in place of its date: "May 2026, Water points open" shows the part after the comma in bold. */
+  frameLabel?: (frame: number) => string
 }
 
 const NO_CHARTS: TimelineChartSeries[] = []
@@ -112,6 +114,7 @@ export function StoryTimeSeries({
   editable,
   yearOffset = 0,
   end,
+  frameLabel,
 }: StoryTimeSeriesProps) {
   const cardRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -152,7 +155,7 @@ export function StoryTimeSeries({
 
   const lastFrame = frameCount - 1
   const progress = lastFrame > 0 ? frame / lastFrame : 0
-  const dateText = formatFrameDate(timelineFrameDate(granularity, frameCount, frame, yearOffset, end))
+  const dateText = frameLabel?.(frame) ?? formatFrameDate(timelineFrameDate(granularity, frameCount, frame, yearOffset, end))
   const [dateLabel, timeLabel] = dateText.split(', ')
 
   useEffect(() => {
@@ -481,7 +484,12 @@ export function StoryTimeSeries({
 
       <div className={styles.dateRow}>
         <span className={styles.date}>
-          {dateLabel}, <strong>{timeLabel}</strong>
+          {dateLabel}
+          {timeLabel ? (
+            <>
+              , <strong>{timeLabel}</strong>
+            </>
+          ) : null}
         </span>
         {onRangeChange ? (
           <button

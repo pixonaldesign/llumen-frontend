@@ -54,7 +54,16 @@ export type BriefingAsset = AssetBase &
     | { kind: 'donut'; centre: string; centreLabel: string; slices: AssetSlice[] }
     | { kind: 'pie'; slices: AssetSlice[] }
     /** Without `spark`, the value alone, its caption at the foot of the card. */
-    | { kind: 'kpi'; value: number; prefix?: string; suffix?: string; caption: string; spark?: number[] }
+    | {
+        kind: 'kpi'
+        value: number
+        prefix?: string
+        suffix?: string
+        caption: string
+        spark?: number[]
+        /** A glanceable radar beside the value, one spoke per member (0 to 100, clockwise from the top); no readouts. */
+        radar?: { value: number; color: string }[]
+      }
     | { kind: 'kpiGrid'; metrics: AssetMetric[] }
     | {
         kind: 'gauge'

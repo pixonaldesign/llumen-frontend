@@ -21,12 +21,17 @@ import {
   mountEstateLayers,
   overlayTipAt,
   resolveTowers,
+  pillarFlagHeights,
+  pillarFlags,
+  pillarFlagsHidden,
   sceneLabels,
+  setPlayerTime,
   setWaterTime,
   towerAt,
   type EstateMapScene,
 } from './estateMapLayers'
 import type { EstateCamera } from './estateTypes'
+import { CameraFeedPin, hasFeed } from './cameraFeed'
 import styles from './EstateStory.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
 
@@ -45,6 +50,8 @@ export type EstateMapHandle = {
   capture: () => Promise<StoryMapCapture | null>
   /** Hours after the scene's first water frame, between frames included; null rests on the last. */
   setWaterTime: (hours: number | null) => void
+  /** The scene's pillars at this frame of the player, between frames included; null rests on the last. */
+  setPlayerTime: (frame: number | null) => void
 }
 
 /** A tower to frame beside an open panel, with the padding that keeps it clear of the panel. */
@@ -85,6 +92,7 @@ export function EstateMap({
   onReady,
   handleRef,
   cameraLink,
+  instant = false,
 }: {
   className?: string
   camera: EstateCamera
@@ -104,18 +112,23 @@ export function EstateMap({
   onReady?: (stage: 'loaded' | 'painted') => void
   handleRef?: Ref<EstateMapHandle>
   cameraLink?: StoryCameraLink
+  /** Draws the scene at once rather than growing it in, as an off-screen thumbnail wants. */
+  instant?: boolean
 }) {
   const elRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const readyRef = useRef(false)
   const labelsRef = useRef<TowerLabels | null>(null)
+  const flagsRef = useRef<TowerLabels | null>(null)
   const drawnRef = useRef<{ scene: EstateMapScene; grow: number }>({ scene, grow: 0 })
   const latestRef = useRef({ camera, scene, hidden, padding, flat, focus })
   const tweenRef = useRef(0)
   const styleRef = useRef(styleUrl)
   const onReadyRef = useRef(onReady)
   const onClickRef = useRef(onTowerClick)
+  const instantRef = useRef(instant)
   const waterTimeRef = useRef<number | null>(null)
+  const playerTimeRef = useRef<number | null>(null)
 
   useEffect(() => {
     onReadyRef.current = onReady
@@ -148,13 +161,26 @@ export function EstateMap({
       waterTimeRef.current = hours
       if (mapRef.current) setWaterTime(mapRef.current, hours)
     },
+    setPlayerTime: (frame) => {
+      playerTimeRef.current = frame
+      if (!mapRef.current) return
+      setPlayerTime(mapRef.current, frame)
+      syncFlags(mapRef.current)
+    },
   }))
+
+  const syncFlags = (map: mapboxgl.Map) => {
+    const { scene, grow } = drawnRef.current
+    flagsRef.current?.sync(pillarFlags(scene), grow, pillarFlagsHidden(map, scene, latestRef.current.hidden))
+    flagsRef.current?.lift(pillarFlagHeights(map, scene, grow))
+  }
 
   const paint = (map: mapboxgl.Map) => {
     const drawn = drawnRef.current
     const { hidden: off, focus: focused } = latestRef.current
     drawEstateScene(map, PREFIX, drawn.scene, drawn.grow, off)
     labelsRef.current?.sync(sceneLabels(drawn.scene), drawn.grow, off, focused?.id ?? null)
+    syncFlags(map)
   }
 
   const growIn = (map: mapboxgl.Map) => {
@@ -162,7 +188,7 @@ export function EstateMap({
     window.cancelAnimationFrame(tweenRef.current)
     const begin = performance.now()
     const grow = (now: number) => {
-      const t = reduce ? 1 : Math.min(1, (now - begin) / GROW_MS)
+      const t = reduce || instantRef.current ? 1 : Math.min(1, (now - begin) / GROW_MS)
       drawnRef.current = { scene: latestRef.current.scene, grow: easeOut(t) }
       paint(map)
       if (t < 1) tweenRef.current = window.requestAnimationFrame(grow)
@@ -188,16 +214,20 @@ export function EstateMap({
     map.setPadding(start.padding)
     mapRef.current = map
     setWaterTime(map, waterTimeRef.current)
+    setPlayerTime(map, playerTimeRef.current)
     const observer = new ResizeObserver(() => map.resize())
     observer.observe(el)
     const labels = new TowerLabels(map, PREFIX, onClickRef.current ? (id) => onClickRef.current?.(id) : undefined)
     labelsRef.current = labels
+    const flags = new TowerLabels(map, `${PREFIX}-flags`)
+    flagsRef.current = flags
 
     // A new basemap drops the layers and the towers' states; put them back over it.
     map.on('style.load', () => {
       forgetTowers(map)
       mountEstateLayers(map, PREFIX, latestRef.current.scene.towers)
       labels.mount()
+      flags.mount()
       if (readyRef.current) paint(map)
     })
 
@@ -232,11 +262,18 @@ export function EstateMap({
     }
     const shownTowers = () =>
       drawnRef.current.grow < 0.5 ? [] : drawnRef.current.scene.towers.filter((tower) => !latestRef.current.hidden.has(tower.group))
+    const camera = new CameraFeedPin(map, MAPBOX_TOKEN)
     const onMove = (event: mapboxgl.MapMouseEvent) => {
       const tower = towerAt(map, event.point, shownTowers(), PREFIX)
       const overlay = tower || drawnRef.current.grow < 0.5 ? null : overlayTipAt(map, event.point, PREFIX)
       const hit = tower ? { key: tower.id, tip: tower.tip } : overlay
       if (!hit) return hideTip()
+      /* A camera whose feed is open has its card already; a second tooltip over it would only repeat it. */
+      if (hit.key === camera.openKey) {
+        hideTip()
+        map.getCanvas().style.cursor = 'pointer'
+        return
+      }
       if (hit.key !== tipKey) {
         tip.innerHTML = estateTipHtml(hit.tip)
         tipKey = hit.key
@@ -244,11 +281,18 @@ export function EstateMap({
       tip.hidden = false
       tip.style.left = `${event.point.x}px`
       tip.style.top = `${event.point.y}px`
-      map.getCanvas().style.cursor = tower && onClickRef.current ? 'pointer' : 'default'
+      map.getCanvas().style.cursor = (tower && onClickRef.current) || hasFeed(hit.tip) ? 'pointer' : 'default'
     }
     const onClick = (event: mapboxgl.MapMouseEvent) => {
       const tower = towerAt(map, event.point, shownTowers(), PREFIX)
-      if (tower) onClickRef.current?.(tower.id)
+      if (tower) return onClickRef.current?.(tower.id)
+      const overlay = drawnRef.current.grow < 0.5 ? null : overlayTipAt(map, event.point, PREFIX)
+      if (overlay && hasFeed(overlay.tip)) {
+        hideTip()
+        camera.open(overlay.key, overlay.tip, overlay.at ?? [event.lngLat.lng, event.lngLat.lat])
+        return
+      }
+      camera.close()
     }
     map.on('mousemove', onMove)
     map.on('mouseout', hideTip)
@@ -259,7 +303,9 @@ export function EstateMap({
       window.cancelAnimationFrame(tweenRef.current)
       observer.disconnect()
       tip.remove()
+      camera.dispose()
       labels.clear()
+      flags.clear()
       map.remove()
       mapRef.current = null
       readyRef.current = false

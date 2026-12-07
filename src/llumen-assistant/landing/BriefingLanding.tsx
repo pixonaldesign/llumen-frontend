@@ -74,6 +74,9 @@ const StudioView = lazy(() => import('../studio/StudioView').then((module) => ({
 type SummaryPart = { text: string; highlight?: boolean }
 
 /** What is happening now, in two lines at most. */
+/** Who the briefing greets: the head of state is addressed by title in the Madagascar space. */
+const GREETING_NAME = bySpace({ llumen: 'Omar', dm: 'Omar', madagascar: 'Your Excellency' })
+
 const ASSETS_STATEMENT: SummaryPart[] = bySpace({
   llumen: [
     { text: 'Coastal air quality crossed the sensitive\u2011groups line overnight, ' },
@@ -1568,7 +1571,7 @@ function AssetsAppsView({
         </div>
         <AssetsFilters />
         <div ref={revealIntroScrollbar} className={styles.sideScroll}>
-          <p className={styles.sideGreeting}>Good morning, Omar</p>
+          <p className={styles.sideGreeting}>Good morning, {GREETING_NAME}</p>
           <p className={styles.assetsSummary}>
             <SummaryText parts={ASSETS_STATEMENT} />
           </p>
@@ -1854,7 +1857,7 @@ function ConversationalBubble({
     >
       {askGreeting ? (
         <p className={styles.askGreeting}>
-          Good morning, Omar,
+          Good morning, {GREETING_NAME},
           <br />
           {findingsStyle === 4 ? 'what would you like to explore today?' : 'how can I help you today?'}
         </p>

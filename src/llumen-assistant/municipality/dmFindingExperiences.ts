@@ -413,13 +413,13 @@ export const FLOOD_ALERT: FindingToastItem = {
   after: `, with up to ${FLOOD_BRIEFING.worst('before')} of water at the Financial Centre Rd interchange`,
 }
 
-/** The alert ⌘K raises in this space, under Aurora; null where the space has none. */
+/** An alert ⌘K raises in this space, under Aurora. */
 export type SpaceAlert = { alert: FindingToastItem; label: string; hint: string }
 
-export const SPACE_ALERT: SpaceAlert | null = bySpace<SpaceAlert | null>({
-  llumen: null,
-  dm: { alert: FLOOD_ALERT, label: 'Potential rain flood warning', hint: 'Aurora alert: Downtown Dubai could flood by 4 PM' },
-  madagascar: MDG?.MDG_ALERT ?? null,
+export const SPACE_ALERTS: SpaceAlert[] = bySpace<SpaceAlert[]>({
+  llumen: [],
+  dm: [{ alert: FLOOD_ALERT, label: 'Potential rain flood warning', hint: 'Aurora alert: Downtown Dubai could flood by 4 PM' }],
+  madagascar: MDG?.MDG_ALERTS ?? [],
 })
 
 /** The Tell Me More experience for a Briefing finding, or null for findings without one. */

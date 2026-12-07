@@ -74,7 +74,8 @@ import { EstateBuildingPanel } from './EstateBuildingPanel'
 import { EstateCardBody } from './EstateCharts'
 import { EstateLegendGlyph } from './EstateLegendGlyph'
 import { EstateMap, type EstateMapFocus, type EstateMapHandle } from './EstateMap'
-import { cardClass, cardFootprint } from './estateCardLayout'
+import { EstatePlayer } from './EstatePlayer'
+import { cardClass, cardFootprint, gridStacks } from './estateCardLayout'
 import { ESTATE_MAP_STYLE } from './estateMapLayers'
 import { ESTATE_BUILDINGS, isBuildingId } from './estateBuildings'
 import { ESTATE_STORIES } from './estateScenario'
@@ -423,6 +424,8 @@ export function EstateStoryView({
   const scenario = page.scenarios?.find((item) => item.id === scenarioBySlide[slide.id]) ?? page.scenarios?.[0]
   const picks = picksBySlide[slide.id] ?? NO_PICKS
   const pageView = page.view?.(picks)
+  const jumps = page.player?.jumps
+  const playerJump = jumps && picks[jumps.picker] ? (jumps.frames[picks[jumps.picker]] ?? null) : null
   const pageCamera = pageView?.camera ?? page.camera
   const pageCards = scenario?.cards ?? pageView?.cards ?? page.cards
   const pageScene = scenario?.scene ?? pageView?.scene ?? page.scene
@@ -1421,7 +1424,15 @@ export function EstateStoryView({
               aria-label="Story insight"
               inert={Boolean(building)}
             >
-              {cards.map(insightCard)}
+              {gridStacks(cards).map((group) =>
+                group.cards.length > 1 ? (
+                  <div key={group.cards[0].id} className={cardCss.stack} style={{ gridArea: group.area }}>
+                    {group.cards.map(insightCard)}
+                  </div>
+                ) : (
+                  insightCard(group.cards[0])
+                ),
+              )}
               {Array.from({ length: gridEmptyCells }, (_, index) => (
                 <div key={`cell-${index}`} className={styles.gridCell} aria-hidden />
               ))}
@@ -1488,6 +1499,9 @@ export function EstateStoryView({
           className={`${styles.mapStack} ${css.diveRight}${grid ? ` ${styles.mapStackUnderGrid}` : ''}`}
           inert={Boolean(building) || grid}
         >
+          {page.player && !grid ? (
+            <EstatePlayer key={slide.id} player={page.player} mapRef={mapRef} jump={playerJump} />
+          ) : null}
           {mapData}
         </div>
 

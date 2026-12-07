@@ -43,6 +43,7 @@ import {
   type EstateFindingStageId,
 } from '../municipality/dmFindingExperiences'
 import { EstateMap, type EstateMapHandle } from '../realEstate/EstateMap'
+import { EstatePlayer } from '../realEstate/EstatePlayer'
 import { EstateLegendGlyph } from '../realEstate/EstateLegendGlyph'
 import estateStyles from '../realEstate/EstateStory.module.css'
 import type { EstateTower } from '../realEstate/estateMapLayers'
@@ -604,8 +605,10 @@ function FindingPlaceMap({
   const [waterMaps] = useState(() => [handleRef, beforeRef])
   useWaterTime(waterMaps, player.frame, player.playing, player.stepMs, playable, compare ? 'compare' : 'single')
   const range = useMemo(() => ({ id: 'storm', label: 'Storm', unit: 'hour' as const, amount: frameCount - 1 }), [frameCount])
-  const playerCard =
-    playable && stage.player ? (
+  const timeline = preview ? undefined : stage.timeline
+  const playerCard = timeline ? (
+    <EstatePlayer player={timeline} mapRef={handleRef} jump={null} />
+  ) : playable && stage.player ? (
       <StoryTimeSeries
         range={range}
         granularity={PLAYER_GRANULARITY}
@@ -711,8 +714,8 @@ export function LandingAskMap({ snapshot, ...rest }: LandingAskMapProps) {
   return <ReplyMap snapshot={snapshot} {...rest} />
 }
 
-/** After the tiles paint: long enough for the scene to finish growing in. */
-const BACKGROUND_CAPTURE_SETTLE_MS = 1700
+/** After the tiles paint: the scene is drawn at once, so only long enough for its layers to land. */
+const BACKGROUND_CAPTURE_SETTLE_MS = 350
 
 /**
  * Renders a reply's not-yet-opened finding views off screen, one at a time, so every map card has its
@@ -769,6 +772,7 @@ function QueuedCapture({
       interactive={false}
       handleRef={handleRef}
       onReady={onReady}
+      instant
     />
   )
 }

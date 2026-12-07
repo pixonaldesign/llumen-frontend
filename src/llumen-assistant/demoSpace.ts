@@ -11,7 +11,7 @@ export const DEMO_SPACE_OPTIONS: readonly { space: DemoSpaceId; label: string; h
   {
     space: 'madagascar',
     label: 'Demo space · Madagascar',
-    hint: 'Presidential briefing: electricity, rice, cyclone relief, water, ministries',
+    hint: 'Presidential briefing: cabinet delivery, electricity, purchasing power, cyclone relief, water',
   },
 ]
 

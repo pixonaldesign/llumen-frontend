@@ -86,7 +86,7 @@ import {
 import { findingReply, tellMeMorePrompt } from './landing/landingAskReplies'
 import { findingExperience } from './landing/landingFindingExperiences'
 import {
-  SPACE_ALERT,
+  SPACE_ALERTS,
   estateFindingExperience,
   isEstateFindingPlace,
 } from './municipality/dmFindingExperiences'
@@ -1360,9 +1360,13 @@ export function CompactAssistantDemo() {
     }, STAGED_AURORA_PHASE1_MS)
   }, [activeStoryId, hubStoryOpen, isHub, open])
 
-  const launchSpaceAlert = useCallback(() => {
-    if (SPACE_ALERT) launchCurrentAurora(SPACE_ALERT.alert)
-  }, [launchCurrentAurora])
+  const launchSpaceAlert = useCallback(
+    (index: number) => {
+      const spaceAlert = SPACE_ALERTS[index]
+      if (spaceAlert) launchCurrentAurora(spaceAlert.alert)
+    },
+    [launchCurrentAurora],
+  )
 
   const launchDualStateAurora = useCallback(() => {
     const notices: FindingToastInstance[] = []
@@ -3695,7 +3699,7 @@ export function CompactAssistantDemo() {
           onOpenAurora={() => onAuroraPanelOpenChange(true)}
           onCurrentAurora={launchCurrentAurora}
           onDualStateAurora={launchDualStateAurora}
-          spaceAlert={SPACE_ALERT}
+          spaceAlerts={SPACE_ALERTS}
           onSpaceAlert={launchSpaceAlert}
         />
         <ShareModal

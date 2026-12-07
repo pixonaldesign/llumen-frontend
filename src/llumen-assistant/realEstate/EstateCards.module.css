@@ -6,12 +6,12 @@
 
 /*
  * The sidebar: 184px cells in `--sidebar-columns` columns; full cards span the row. Rows size to their
- * content so a section header takes only its text's height; every card is held to whole cells.
+ * content and never shrink to fit the sidebar; charts are held to whole cells, other cards to their content.
  */
 aside.grid {
   display: grid;
   grid-template-columns: repeat(var(--sidebar-columns, 2), 184px);
-  grid-auto-rows: auto;
+  grid-auto-rows: max-content;
   grid-auto-flow: row dense;
   align-content: start;
   padding-bottom: 112px;
@@ -30,8 +30,25 @@ aside.grid > .card.card.tall3 {
   height: calc(184px * 3 + 24px);
 }
 
-aside.grid > .section {
+aside.grid > .section,
+aside.grid > .card.card.hug {
   height: auto;
+}
+
+/* Text, tables and tiles size to what they hold; only charts keep whole cells. */
+.card.card.hug > *,
+.card.card.hug .interventionFacts {
+  flex: none;
+  min-height: fit-content;
+  mask-image: none;
+}
+
+.card.card.hug .table {
+  grid-template-rows: auto auto;
+}
+
+.card.card.hug .tableScroll {
+  overflow: visible;
 }
 
 /* Heads the cards after it: its title centred on a rule across the row. */
@@ -78,9 +95,27 @@ aside.grid > .section {
   -webkit-backdrop-filter: none;
 }
 
+.card.card.card.bare:hover {
+  border-color: transparent;
+}
+
 /* The animated gradient ring is drawn over the border, outside the padding box a clip would cut it to. */
 .card.card.summary {
   overflow: visible;
+}
+
+/* Grid-layout cards sharing columns, one under the other at their own heights. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grid-gap);
+  min-width: 0;
+  pointer-events: none;
+}
+
+.stack > section {
+  flex: none;
+  pointer-events: auto;
 }
 
 .full {
@@ -111,6 +146,91 @@ aside.grid > .section {
   width: 100%;
   min-height: 24px;
   overflow: visible;
+}
+
+/* A cell's trend in the ministry modal's language: a dashed reference, an end dot and the periods under it. */
+.trend {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  margin-top: 8px;
+}
+
+.trendPlot {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 24px;
+}
+
+.trendPlot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.trendTarget {
+  stroke: rgba(255, 255, 255, 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.trendEnd {
+  position: absolute;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  box-shadow: 0 0 0 2px rgba(18, 21, 28, 0.9);
+}
+
+.trendAxis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.44);
+  font-size: 10px;
+  line-height: 12px;
+  white-space: nowrap;
+}
+
+/* Members met or missed: a small square each, a cross in red or a tick in green. */
+.marks {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin: auto 0 0;
+  padding: 10px 0 0;
+  list-style: none;
+}
+
+.marks li {
+  display: grid;
+  aspect-ratio: 1;
+  max-height: 18px;
+  place-items: center;
+  border-radius: 4px;
+  background: rgba(240, 82, 82, 0.16);
+  color: #f05252;
+}
+
+.marks li[data-met] {
+  background: rgba(63, 182, 139, 0.16);
+  color: #3fb68b;
+}
+
+.marks svg {
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .legend {
@@ -160,6 +280,62 @@ aside.grid > .section {
 
 .kpiNote {
   color: rgba(255, 255, 255, 0.48);
+}
+
+.kpiMix {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.kpiMixTitle {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.kpiMixBar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+
+.kpiMixBar i {
+  border-radius: 999px;
+}
+
+.kpiMixKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+  line-height: 14px;
+  list-style: none;
+}
+
+.kpiMixKey li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.kpiMixKey i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.kpiMixKey b {
+  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
 }
 
 .rows {
@@ -629,8 +805,16 @@ aside.grid > .section {
   line-height: 16px;
 }
 
-/* The radar fills its card: the chart centred, the chosen item's KPIs top left, the legend bottom right. */
+/* The radar fills its card: the chart centred, the chosen item read out in its middle, the legend under it. */
 .radar {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 0;
+}
+
+.radarPlot {
   position: relative;
   flex: 1;
   min-height: 0;
@@ -653,7 +837,8 @@ aside.grid > .section {
 }
 
 .radarSpoke[data-active] {
-  stroke: rgba(255, 255, 255, 0.6);
+  stroke: rgba(255, 255, 255, 0.85);
+  stroke-width: 1.5;
 }
 
 .radarPoint {
@@ -663,16 +848,14 @@ aside.grid > .section {
 
 .radarDiamond {
   fill: #d9d9d9;
-  transition:
-    fill 160ms ease,
-    scale 160ms ease;
+  transition: fill 160ms ease;
 }
 
+/* Only colour changes: a scaled diamond would leave the cursor and flicker the hover. */
 .radarPoint:hover .radarDiamond,
 .radarPoint:focus-visible .radarDiamond,
 .radarPoint[data-active] .radarDiamond {
   fill: #ffffff;
-  scale: 1.35;
 }
 
 .radarName {
@@ -721,46 +904,46 @@ aside.grid > .section {
   white-space: nowrap;
 }
 
-.radarDetail {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(280px, 26%);
-}
-
-.radarDetailName {
-  margin: 0;
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
-}
-
-.radarDetailValue {
-  margin: 0;
-  font-size: 28px;
-  font-weight: 400;
-  line-height: 32px;
-}
-
-.radarHint {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.5);
+/* Held in the layout while hidden, so the readout above it doesn't move when it shows. */
+.radarMore {
+  margin: 6px 0 0;
+  padding: 4px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
   font-size: 12px;
   line-height: 16px;
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition:
+    opacity 160ms ease,
+    background 160ms ease;
+}
+
+.radarMore[data-shown] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.radarMore:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.radarMore:focus-visible {
+  outline: 2px solid rgba(132, 177, 245, 0.8);
+  outline-offset: 2px;
 }
 
 .radarLegend {
-  position: absolute;
-  right: 0;
-  bottom: 0;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  width: 220px;
+  align-self: center;
+  width: 260px;
   color: rgba(255, 255, 255, 0.8);
   font-size: 12px;
   line-height: 16px;
@@ -769,6 +952,10 @@ aside.grid > .section {
 .radarLegendTitle {
   margin: 0;
   color: rgba(255, 255, 255, 0.5);
+}
+
+.radarLegendRamp {
+  align-self: stretch;
 }
 
 .radarLegendRamp {

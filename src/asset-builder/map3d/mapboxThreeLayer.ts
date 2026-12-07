@@ -348,6 +348,15 @@ export type ThreeLayerApi = {
   applyWaterGradient: (settings: WaterGradientSettings) => void;
   applyOilSpill: (settings: OilSpillSettings) => void;
   applyDustStorm: (settings: DustStormSettings) => void;
+  /** Re-uploads the dust field after its `fieldRgba` was rewritten in place, for a field generated live. */
+  refreshDustStorm: () => void;
+  /** Removes the dust storm, so the layer stops redrawing for it. */
+  clearDustStorm: () => void;
+  /**
+   * Off draws the soft sheet over the basemap's terrain instead of hiding where land rises above it,
+   * for a sheet that stands for the weather rather than the ground.
+   */
+  setDustDepthTest: (on: boolean) => void;
   applyFlood: (settings: FloodSettings) => void;
   seekFlood: (frame: number) => void;
   resetFloodSim: () => void;
@@ -472,6 +481,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
   let dustParticlesPerCell = DEFAULT_DUST_STORM.particlesPerCell;
   let dustPlacement = DEFAULT_DUST_STORM.placement;
   let dustSettings: DustStormSettings = { ...DEFAULT_DUST_STORM };
+  let dustDepthTest = true;
   let floodGrid: LoadedFloodGrid | null = null;
   let floodSettings: FloodSettings = { ...DEFAULT_FLOOD };
   let floodUniforms: FloodUniforms | null = null;
@@ -1267,7 +1277,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
           dustSoftFrost.captureAndBlur(renderer, dustSoftScene, camera);
           dustUniforms.uFrost.value = dustSoftFrost.texture;
           dustUniforms.uReadFrost.value = 1;
-          dustSoftMaterial.depthTest = true;
+          dustSoftMaterial.depthTest = dustDepthTest;
           dustSoftMaterial.blending = THREE.NormalBlending;
         }
       }
@@ -2489,6 +2499,20 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     getOilSpillHour: () =>
       oilBlob ? Math.min(oilFrameCount, Math.floor(oilSimFrame) + 1) : 0,
     seekOilSpill,
+    refreshDustStorm: () => {
+      if (!dustFieldTex) return;
+      dustFieldTex.needsUpdate = true;
+      map.triggerRepaint();
+    },
+    clearDustStorm: () => {
+      clearDustStorm();
+      map.triggerRepaint();
+    },
+    setDustDepthTest: (on) => {
+      dustDepthTest = on;
+      if (dustSoftMaterial) dustSoftMaterial.depthTest = on;
+      map.triggerRepaint();
+    },
     getDustStormFrame: () => (dustField ? dustFrame : 0),
     getDustStormLabel: () =>
       dustField ? dustTimestampLabel(dustField, dustFrame) : "",

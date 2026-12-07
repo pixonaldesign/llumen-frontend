@@ -11,6 +11,7 @@ import { SUMMARY_REGENERATE_MS } from '../story/storySummary'
 import { HORIZON_COLOR, HORIZON_LABEL } from '../municipality/dmShared'
 import { STATUS, TONE_ACCENT, category, type EstateCard, type Status, type Tone } from './estateTypes'
 import css from './EstateCards.module.css'
+import { RadialDetailModal } from './RadialDetailModal'
 
 type CardOf<K extends EstateCard['kind']> = Extract<EstateCard, { kind: K }>
 
@@ -51,7 +52,7 @@ function Legend({ items }: { items: { name: string; color: string; dashed?: bool
 }
 
 function Kpis({ card }: { card: CardOf<'kpis'> }) {
-  return (
+  const tiles = (
     <div
       className={css.kpis}
       style={{ '--kpi-cols': card.tiles.length } as CSSProperties}
@@ -65,6 +66,29 @@ function Kpis({ card }: { card: CardOf<'kpis'> }) {
         </div>
       ))}
     </div>
+  )
+  if (!card.mix) return tiles
+  const parts = card.mix.parts.filter((part) => part.value > 0)
+  return (
+    <>
+      {tiles}
+      <div className={css.kpiMix}>
+        <p className={css.kpiMixTitle}>{card.mix.title}</p>
+        <div className={css.kpiMixBar} role="img" aria-label={parts.map((part) => `${part.value} ${part.label}`).join(', ')}>
+          {parts.map((part) => (
+            <i key={part.label} style={{ flex: part.value, background: part.color }} />
+          ))}
+        </div>
+        <ul className={css.kpiMixKey}>
+          {parts.map((part) => (
+            <li key={part.label}>
+              <i style={{ background: part.color }} />
+              {part.label} <b>{part.value}</b>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   )
 }
 
@@ -259,6 +283,58 @@ export function Sparkline({ points, color, className = css.spark }: { points: nu
   )
 }
 
+/** The ministry modal's spark: a line over a fading fill, a dashed reference line, a dot on the latest value and the periods under it. */
+function TrendSpark({ values, color, target, axis }: { values: number[]; color: string; target?: number; axis?: [string, string] }) {
+  const id = useId()
+  const span = [...values, ...(target === undefined ? [] : [target])]
+  const pad = (Math.max(...span) - Math.min(...span)) * 0.12 || 1
+  const lo = Math.min(...span) - pad
+  const hi = Math.max(...span) + pad
+  const y = (value: number) => 40 - ((value - lo) / (hi - lo)) * 40
+  const line = values.map((value, i) => `${(i / (values.length - 1)) * 100},${y(value).toFixed(2)}`).join(' ')
+  return (
+    <div className={css.trend}>
+      <div className={css.trendPlot}>
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={color} stopOpacity="0.28" />
+              <stop offset="1" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {target === undefined ? null : (
+            <line x1="0" x2="100" y1={y(target)} y2={y(target)} className={css.trendTarget} vectorEffect="non-scaling-stroke" />
+          )}
+          <polygon points={`0,40 ${line} 100,40`} fill={`url(#${id})`} />
+          <polyline points={line} fill="none" stroke={color} strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
+        <i className={css.trendEnd} style={{ top: `${(y(values[values.length - 1]) / 40) * 100}%`, background: color }} aria-hidden />
+      </div>
+      {axis ? (
+        <p className={css.trendAxis}>
+          <span>{axis[0]}</span>
+          <span>{axis[1]}</span>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** A grid of members, each a tick when it meets the mark and a cross when it misses. */
+function Marks({ marks }: { marks: { label: string; met: boolean }[] }) {
+  return (
+    <ul className={css.marks} aria-label={`${marks.filter((mark) => mark.met).length} of ${marks.length} met`}>
+      {marks.map((mark) => (
+        <li key={mark.label} title={`${mark.label}: ${mark.met ? 'meets it' : 'misses it'}`} data-met={mark.met || undefined}>
+          <svg viewBox="0 0 10 10" aria-hidden>
+            {mark.met ? <path d="M2.2 5.2 4.2 7.2 7.8 3" /> : <path d="M3 3 7 7M7 3 3 7" />}
+          </svg>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function VBars({ card }: { card: CardOf<'vbars'> }) {
   const accent = TONE_ACCENT[toneOf(card)]
   const max = Math.max(...card.bars.map((bar) => bar.value))
@@ -397,7 +473,7 @@ function Donut({ card }: { card: CardOf<'donut'> }) {
               <i className={styles.swatchTerrestrial} style={{ background: colorAt(i) }} />
               {slice.name}
             </span>
-            <b>{(Math.round((slice.value / total) * 1000) / 10).toFixed(1)}%</b>
+            <b>{slice.display ?? `${(Math.round((slice.value / total) * 1000) / 10).toFixed(1)}%`}</b>
           </div>
         ))}
       </div>
@@ -493,6 +569,8 @@ const RADAR_HOLE = 0.35
 const RADAR_LABEL_GAP = 12
 const RADAR_LABEL_H = 40
 const RADAR_LABEL_W = 84
+/* Room kept free above and below for labels that placeLabels nudges past the rim. */
+const RADAR_LABEL_SLACK = 26
 const RADAR_DIAMOND = 11
 
 /** Clockwise from the top, in px from the centre. */
@@ -547,8 +625,8 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
   const id = useId()
   const boxRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState({ w: 0, h: 0 })
-  const [pinned, setPinned] = useState<string | null>(null)
-  const [hovered, setHovered] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
   useLayoutEffect(() => {
     const element = boxRef.current
     if (!element) return
@@ -558,7 +636,7 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
   }, [])
 
   const n = card.items.length
-  const rim = Math.max(80, Math.min(box.h / 2 - RADAR_LABEL_H - RADAR_LABEL_GAP, box.w / 2 - RADAR_LABEL_W - RADAR_LABEL_GAP))
+  const rim = Math.max(80, Math.min(box.h / 2 - RADAR_LABEL_H - RADAR_LABEL_GAP - RADAR_LABEL_SLACK, box.w / 2 - RADAR_LABEL_W - RADAR_LABEL_GAP))
   const hole = rim * RADAR_HOLE
   const reach = (value: number) => hole + ((rim - hole) * Math.max(0, Math.min(100, value))) / 100
   const points = card.items.map((item, index) => {
@@ -577,12 +655,17 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
   const ring = (radius: number) => points.map(({ deg }) => polar(radius, deg).map(f1).join(',')).join(' ')
   const holePath = `M0 ${f1(-hole)} A${f1(hole)} ${f1(hole)} 0 1 0 0 ${f1(hole)} A${f1(hole)} ${f1(hole)} 0 1 0 0 ${f1(-hole)}Z`
   const area = `M${points.map((point) => `${f1(point.x)} ${f1(point.y)}`).join(' L')}Z ${holePath}`
-  const chosen = card.items.find((item) => item.id === (hovered ?? pinned))
-  const choose = (itemId: string) => setPinned((current) => (current === itemId ? null : itemId))
+  const chosen = card.items.find((item) => item.id === selected)
+  const opened = card.items.find((item) => item.id === open && item.detail)
+  const choose = (itemId: string) => {
+    setSelected(itemId)
+    if (card.items.find((item) => item.id === itemId)?.detail) setOpen(itemId)
+  }
   const centreW = hole * 1.7
 
   return (
-    <div ref={boxRef} className={css.radar}>
+    <div className={css.radar}>
+      <div ref={boxRef} className={css.radarPlot} onPointerLeave={() => setSelected(null)}>
       {box.w > 0 ? (
         <svg
           className={css.radarSvg}
@@ -666,15 +749,13 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
               <g
                 key={point.item.id}
                 className={css.radarPoint}
-                data-active={point.item.id === pinned || undefined}
+                data-active={active || undefined}
                 role="button"
                 tabIndex={0}
-                aria-pressed={point.item.id === pinned}
+                aria-haspopup={point.item.detail ? 'dialog' : undefined}
                 aria-label={`${point.item.label}: ${point.item.value}%`}
-                onPointerEnter={() => setHovered(point.item.id)}
-                onPointerLeave={() => setHovered(null)}
-                onFocus={() => setHovered(point.item.id)}
-                onBlur={() => setHovered(null)}
+                onPointerEnter={() => setSelected(point.item.id)}
+                onFocus={() => setSelected(point.item.id)}
                 onClick={() => choose(point.item.id)}
                 onKeyDown={(event) => {
                   if (event.key !== 'Enter' && event.key !== ' ') return
@@ -714,37 +795,23 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
         >
           {chosen ? `${chosen.value}%` : `${card.centre.value} ${card.centre.label}`}
         </p>
+        {card.items.some((item) => item.detail) ? (
+          <button
+            type="button"
+            className={css.radarMore}
+            tabIndex={chosen?.detail ? 0 : -1}
+            aria-hidden={!chosen?.detail}
+            data-shown={chosen?.detail ? '' : undefined}
+            onClick={() => chosen && setOpen(chosen.id)}
+          >
+            View more
+          </button>
+        ) : null}
       </div>
-      <div className={css.radarDetail}>
-        {chosen ? (
-          <>
-            <p className={css.radarDetailName}>{chosen.label}</p>
-            <p className={css.radarDetailValue} style={{ color: rampAt(card.ramp.stops, chosen.value) }}>
-              {chosen.value}% <span className={css.muted}>realized</span>
-            </p>
-            <div className={css.rows}>
-              {chosen.rows.map((row) => (
-                <div key={row.label} className={css.progressRow}>
-                  <div className={styles.seriesRow}>
-                    <span>{row.label}</span>
-                    <b>
-                      {row.value} <span className={css.muted}>{row.target}</span>
-                    </b>
-                  </div>
-                  <div className={css.track}>
-                    <span
-                      className={css.fill}
-                      style={{ width: `${Math.min(100, row.pct)}%`, background: rampAt(card.ramp.stops, row.pct) }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        ) : (
-          <p className={css.radarHint}>Choose a point to see its KPIs.</p>
-        )}
       </div>
+      {opened ? (
+        <RadialDetailModal item={opened} color={rampAt(card.ramp.stops, opened.value)} onClose={() => setOpen(null)} />
+      ) : null}
       <div className={css.radarLegend}>
         <p className={css.radarLegendTitle}>{card.ramp.title}</p>
         <div className={css.radarLegendRamp}>
@@ -804,7 +871,16 @@ export function EstateCardBody({
           <p className={styles.kpiCellLabel}>{card.title}</p>
           <p className={styles.kpiCellValue}>{card.value}</p>
           <p className={styles.kpiCellNote}>{card.note}</p>
-          {card.spark ? (
+          {card.marks ? (
+            <Marks marks={card.marks} />
+          ) : card.spark && (card.sparkTarget !== undefined || card.sparkAxis) ? (
+            <TrendSpark
+              values={card.spark}
+              color={card.color ?? statusColor(card.status, TONE_ACCENT[toneOf(card)])}
+              target={card.sparkTarget}
+              axis={card.sparkAxis}
+            />
+          ) : card.spark ? (
             <Sparkline points={card.spark} color={card.color ?? statusColor(card.status, TONE_ACCENT[toneOf(card)])} />
           ) : null}
         </>

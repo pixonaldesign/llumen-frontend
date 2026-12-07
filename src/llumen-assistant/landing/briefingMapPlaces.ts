@@ -204,4 +204,4 @@ export const BRIEFING_PLACES: Record<BriefingPlaceId, BriefingPlace> = { ...COLU
 
 /** Where the map rests when no finding has a place of its own yet. */
 export const HOME_PLACE: BriefingPlace =
-  BRIEFING_PLACES[bySpace<BriefingPlaceId>({ llumen: 'abu-dhabi', dm: 'barsha', madagascar: 'mdg-power' })]
+  BRIEFING_PLACES[bySpace<BriefingPlaceId>({ llumen: 'abu-dhabi', dm: 'barsha', madagascar: 'mdg-ministries' })]

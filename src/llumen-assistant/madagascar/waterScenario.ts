@@ -6,7 +6,7 @@
  */
 import type { LngLat } from '../realEstate/estateGeo'
 import type { SummaryPart } from '../story/StorySummaryText'
-import type { EstatePoint } from '../realEstate/estateMapLayers'
+import type { EstatePillarFlag, EstatePillars, EstatePoint } from '../realEstate/estateMapLayers'
 import {
   PALETTE,
   type EstateAskView,
@@ -61,6 +61,15 @@ const UNFUNDED = VILLAGES.filter((village) => !village.funded)
 const KEPT = VILLAGE.ambazoa
 const LOST = VILLAGE.imongy
 
+/** November's water-quality checks; a broken pump can't be sampled. */
+const QUALITY: Record<string, 'Passed' | 'Failed, turbidity' | 'Not tested, pump broken'> = Object.fromEntries(
+  FUNDED.map((village) => [village.id, village.status === 'broken' ? 'Not tested, pump broken' : village.id === 'ambanisarika' ? 'Failed, turbidity' : 'Passed']),
+)
+const qualityPassed = Object.values(QUALITY).filter((result) => result === 'Passed').length
+
+/** Construction spent across the ten points, in MGA millions. */
+const SPENT = 820
+
 type PeriodId = 'before' | 'opening' | 'six'
 const PERIODS: { id: PeriodId; label: string; short: string }[] = [
   { id: 'before', label: 'Before construction · Oct 2025', short: 'before construction' },
@@ -79,13 +88,38 @@ const MONTH_LABELS = ['Oct 25', 'Jan', 'Apr', 'Jul', 'Nov 26']
 const OPEN_AT = 7
 const LAST = 13
 
+type Failure = {
+  /** Round trip each month, May to November. */
+  trips: number[]
+  breaking: { at: number; date: string }
+  broken?: { at: number; date: string }
+}
+
+/** The four points that failed: when each began breaking down and, for two, broke; `at` is the month from October 2025. */
+const FAILURES: Record<string, Failure> = {
+  imongy: { trips: [28, 40, 75, 95, 120, 150, 150], breaking: { at: 8, date: 'Jun 14' }, broken: { at: 12, date: 'Oct 28' } },
+  ampamata: { trips: [32, 34, 60, 85, 140, 140, 140], breaking: { at: 9, date: 'Jul 6' }, broken: { at: 11, date: 'Sep 12' } },
+  ambanisarika: { trips: [26, 27, 28, 70, 85, 92, 95], breaking: { at: 10, date: 'Aug 3' } },
+  jafaro: { trips: [29, 30, 31, 33, 75, 84, 88], breaking: { at: 11, date: 'Sep 9' } },
+}
+
 function monthly(village: Village): number[] {
   const drift = (m: number) => Math.round(village.before + Math.sin(m * 1.7 + village.households) * 2)
+  const failure = FAILURES[village.id]
   return Array.from({ length: LAST + 1 }, (_, m) => {
     if (m < OPEN_AT) return drift(m)
-    if (village.id === LOST.id) return [28, 40, 75, 95, 120, 150, 150][m - OPEN_AT]
+    if (failure) return failure.trips[m - OPEN_AT]
     return Math.round(village.opening + ((village.six - village.opening) * (m - OPEN_AT)) / (LAST - OPEN_AT))
   })
+}
+
+/** A funded village's water point in month `m`: not built before May, then as its failure, if any, unfolds. */
+function statusAt(village: Village, m: number): PointStatus | null {
+  if (!village.funded || m < OPEN_AT) return null
+  const failure = FAILURES[village.id]
+  if (failure?.broken && m >= failure.broken.at) return 'broken'
+  if (failure && m >= failure.breaking.at) return 'intermittent'
+  return 'working'
 }
 
 const averageMonthly = (items: Village[]) =>
@@ -137,13 +171,94 @@ const waterPoints = (period: PeriodId, villages = FUNDED): EstatePoint[] =>
         color: STATUS_COLOR[status],
         radius: 4,
         group: 'points',
-        tip: { title: `${village.name} water point`, rows: [['Status', STATUS_LABEL[status]], ['Type', 'Borehole, hand pump']] as [string, string][] },
+        tip: {
+          title: `${village.name} water point`,
+          rows: [['Status', STATUS_LABEL[status]], ['Type', 'Borehole, hand pump'], ...(period === 'six' ? [['Water quality, Nov', QUALITY[village.id]]] : [])] as [string, string][],
+        },
       },
     ]
   })
 
+/* —— The timeline's pillars: each village's round trip, month by month —— */
+
+const MONTHS = Array.from({ length: LAST + 1 }, (_, m) =>
+  new Date(2025, 9 + m, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
+)
+const MONTH_NOTES: Record<number, string> = { 0: 'Before construction', [OPEN_AT]: 'Water points open', [LAST]: 'Six months on' }
+for (let m = 1; m < OPEN_AT; m++) MONTH_NOTES[m] = 'Construction'
+const PLAYER_LABELS = MONTHS.map((month, m) => (MONTH_NOTES[m] ? `${month}, ${MONTH_NOTES[m]}` : month))
+const PILLAR_COMPARISON = 'rgb(196, 202, 220)'
+
+const waterPointAt = (village: Village): LngLat => [village.at[0] + 0.028, village.at[1] + 0.012]
+
+/** A failing point's callouts: breaking down from its first breakdown until it broke, then broken. */
+function failureFlags(village: Village): EstatePillarFlag[] {
+  const failure = FAILURES[village.id]
+  if (!failure) return []
+  const flag = (status: PointStatus, at: Failure['breaking'], until?: number): EstatePillarFlag => ({
+    id: status,
+    from: at.at,
+    until,
+    title: village.name,
+    badge: { label: STATUS_LABEL[status], color: STATUS_COLOR[status] },
+    rows: [
+      ['Since', at.date],
+      ['Round trip', `up from ${mins(village.opening)}`],
+    ],
+  })
+  return [flag('intermittent', failure.breaking, failure.broken?.at), ...(failure.broken ? [flag('broken', failure.broken)] : [])]
+}
+
+const PILLARS: EstatePillars = {
+  metersPerUnit: 80,
+  radiusM: 1500,
+  items: VILLAGES.map((village) => {
+    const values = monthly(village)
+    const statuses = values.map((_, m) => statusAt(village, m))
+    return {
+      id: village.id,
+      at: village.at,
+      values,
+      colors: values.map((value) => (village.funded ? scaled(value, EDGES) : PILLAR_COMPARISON)),
+      group: village.funded ? 'villages' : 'comparison',
+      tips: values.map((value, m) => ({
+        title: `${village.name}${village.funded ? '' : ' · not funded'}`,
+        rows: [
+          [`Round trip, ${MONTHS[m]}`, mins(value)],
+          ['Before construction', mins(village.before)],
+          ['Households', fmt(village.households)],
+          ...(statuses[m] ? ([['Water point', STATUS_LABEL[statuses[m]!]]] as [string, string][]) : []),
+        ] as [string, string][],
+      })),
+      mark: village.funded
+        ? {
+            at: waterPointAt(village),
+            group: 'points',
+            colors: statuses.map((status) => (status ? STATUS_COLOR[status] : null)),
+            tips: statuses.map((status, m) => ({
+              title: `${village.name} water point`,
+              rows: [
+                ['Status', status ? STATUS_LABEL[status] : 'Not built'],
+                ['Type', 'Borehole, hand pump'],
+                ...(m === LAST ? [['Water quality, Nov', QUALITY[village.id]]] : []),
+              ] as [string, string][],
+            })),
+          }
+        : undefined,
+      flags: failureFlags(village),
+    }
+  }),
+}
+
 const LAYER = {
   time: scaleLayer('villages', 'Round trip to collect water', EDGES, 'min'),
+  pillars: { ...scaleLayer('villages', 'Round trip to collect water', EDGES, 'min'), mark: 'tower' } satisfies MapDataLayer,
+  pillarComparison: {
+    group: 'comparison',
+    title: 'Comparison villages, not funded',
+    mark: 'tower',
+    color: { items: [{ label: 'Same district, similar size', color: PILLAR_COMPARISON, count: `${UNFUNDED.length}` }] },
+  } satisfies MapDataLayer,
   points: (period: PeriodId): MapDataLayer => ({
     group: 'points',
     title: 'Water points',
@@ -156,7 +271,6 @@ const LAYER = {
       })),
     },
   }),
-  comparison: { group: 'comparison', title: 'Comparison villages, not funded', mark: 'point', color: { items: [{ label: 'Same district, similar size', color: COMPARISON_COLOR, count: `${UNFUNDED.length}` }] } },
 } satisfies Record<string, MapDataLayer | ((period: PeriodId) => MapDataLayer)>
 
 const CAMERA: EstateCamera = { center: [46.08, -25.1], zoom: 9.35, pitch: 42, bearing: 0 }
@@ -164,17 +278,28 @@ const PAIR_CAMERA: EstateCamera = { center: [46.11, -25.08], zoom: 10.1, pitch: 
 
 const AREAS = [...regionOutlines(), ...shapeAreas(REGION.androy, { color: PALETTE.blue[3], opacity: 0.04, outlineWidth: 1.4, group: 'outlines' })]
 
-const periodScene = (period: PeriodId) =>
-  scene({
-    areas: AREAS,
-    points: [...VILLAGES.map((village) => villagePoint(village, period)), ...waterPoints(period)],
-    labels:
-      period === 'six'
-        ? [label('kept', KEPT.at, KEPT.name, `${mins(KEPT.six)}, kept`, RISK.done), label('lost', LOST.at, LOST.name, `${mins(LOST.six)}, back to the river`, RISK.high)]
-        : [],
-  })
+/** One scene for every period: the player, not the picked period, moves the pillars and water points. */
+const TIMELINE_SCENE = scene({ areas: AREAS, pillars: PILLARS })
 
 /* —— Page 1: the timeline —— */
+
+/** What the programme spent against the households still served, and November's water-quality checks. */
+function spendCards(period: 'opening' | 'six'): EstateCard[] {
+  const served = households(FUNDED.filter((village) => pointStatus(village, period) === 'working'))
+  return [
+    {
+      id: 'spend',
+      kind: 'cell',
+      title: 'Cost per household served',
+      value: `Ar ${fmt(Math.round((SPENT * 1000) / served))}k`,
+      note: `Ar ${SPENT}M spent · ${fmt(served)} of ${fmt(households(FUNDED))} households still served`,
+      status: period === 'six' ? 'critical' : 'good',
+    },
+    period === 'six'
+      ? { id: 'quality', kind: 'cell', title: 'Water-quality checks', value: `${qualityPassed} of 10 passed`, note: '1 failed for turbidity; 2 untested, pumps broken', status: 'moderate' }
+      : { id: 'quality', kind: 'cell', title: 'Water-quality checks', value: '10 of 10 passed', note: 'at commissioning, May', status: 'good' },
+  ]
+}
 
 function periodCards(period: PeriodId): EstateCard[] {
   const funded = weighted(FUNDED, period)
@@ -213,6 +338,7 @@ function periodCards(period: PeriodId): EstateCard[] {
         { label: 'Water points working', value: period === 'before' ? '—' : `${working} of 10`, note: period === 'before' ? 'not yet built' : 'by field checks' },
       ],
     },
+    ...(period === 'before' ? [] : spendCards(period)),
     {
       id: 'trend',
       kind: 'line',
@@ -245,7 +371,7 @@ function timelineView(picks: Readonly<Record<string, string>>): EstatePageView {
   const period = (PERIODS.find((item) => item.id === picks.period) ?? PERIODS[0]).id
   let view = views.get(period)
   if (!view) {
-    view = { camera: CAMERA, scene: periodScene(period), cards: periodCards(period), layers: [LAYER.time, LAYER.points(period), LAYER.comparison] }
+    view = { camera: CAMERA, scene: TIMELINE_SCENE, cards: periodCards(period), layers: [LAYER.pillars, LAYER.points(period), LAYER.pillarComparison] }
     views.set(period, view)
   }
   return view
@@ -450,7 +576,7 @@ export const WATER_STORY: EstateStory = {
   id: 'mdg-water',
   title: 'Rural drinking water',
   description:
-    'What a rural water investment changed: the round trip to collect water, queuing included, from before construction to six months on, whether each water point still works, and where maintenance or expansion should come next.',
+    'What a rural water investment changed: the round trip to collect water, queuing included, from before construction to six months on, whether each water point still works and passes its quality checks, what was spent per household still served, and where maintenance or expansion should come next.',
   place: 'mdg-water',
   pages: [
     {
@@ -461,6 +587,7 @@ export const WATER_STORY: EstateStory = {
       filters: ['Ambovombe-Androy'],
       pickers: PICKERS,
       view: timelineView,
+      player: { labels: PLAYER_LABELS, jumps: { picker: 'period', frames: { before: 0, opening: OPEN_AT, six: LAST } } },
     },
     {
       id: 'mdg-water-pair',
@@ -489,7 +616,7 @@ export const WATER_STORY: EstateStory = {
 export const WATER_PLACE: EstatePlace = { id: 'mdg-water', camera: CAMERA, scene: firstView.scene }
 
 export const WATER_ASK_VIEWS: Record<`mdg-${string}`, EstateAskView> = {
-  'mdg-water': { camera: CAMERA, scene: firstView.scene, layers: firstView.layers },
+  'mdg-water': { camera: CAMERA, scene: firstView.scene, layers: firstView.layers, timeline: { labels: PLAYER_LABELS } },
   'mdg-water-immediate': { camera: CAMERA, scene: PLAN_SCENARIOS[0].scene, layers: PLAN_SCENARIOS[0].layers ?? [] },
   'mdg-water-intermediate': { camera: CAMERA, scene: PLAN_SCENARIOS[2].scene, layers: PLAN_SCENARIOS[2].layers ?? [] },
   'mdg-water-long': { camera: CAMERA, scene: PLAN_SCENARIOS[1].scene, layers: PLAN_SCENARIOS[1].layers ?? [] },
