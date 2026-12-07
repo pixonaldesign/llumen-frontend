@@ -160,7 +160,6 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
   const residential = totals.units.filter((unit) => !['shops', 'offices'].includes(unit.id))
   const residentialUnits = residential.reduce((sum, unit) => sum + unit.value, 0)
   const villas = totals.units.find((unit) => unit.id === 'villa')?.value ?? 0
-  const nationals = totals.local + totals.foreign
   const statusLabel = or(BUILDING_STATUSES.filter((status) => filters.statuses.includes(status.id)).map((status) => STATUS_WORDS[status.id]))
   const categoryLabel = or(LAND_CATEGORIES.filter((category) => filters.categories.includes(category.id)).map((category) => category.label.toLowerCase()))
   const where = `${statusLabel ? ` in ${statusLabel} buildings` : ''}${categoryLabel ? ` on ${categoryLabel} land` : ''}`
@@ -174,9 +173,7 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
           { em: [`${fmt(totals.population)} residents`] },
           ' across ',
           { em: [`${fmt(residentialUnits)} residential units`] },
-          `${where}, with Emirati nationals representing `,
-          { em: [`${pct(totals.local, nationals)}%`] },
-          ' of the population.',
+          `${where}.`,
           ...(villas && residentialUnits
             ? [' Villas account for ', { em: [`${fmt(villas)}`] }, ' of the residential units.']
             : []),
@@ -193,19 +190,6 @@ function urbanCards(filters: GitexFilters, totals: GitexAggregate): EstateCard[]
     { id: 'population', kind: 'cell', title: 'Population', value: fmt(totals.population), note: communitiesNote(totals.communities.length) },
     { id: 'units', kind: 'cell', title: 'Total Units', value: fmt(totals.totalUnits), note: `${fmt(residentialUnits)} residential` },
     { id: 'density', kind: 'cell', title: 'Population Density', value: fmt(density), note: `per km², across ${fmt(totals.areaKm2)} km²` },
-    nationals
-      ? {
-          id: 'nationality',
-          kind: 'donut',
-          title: 'Population by Nationality',
-          total: fmt(nationals),
-          totalLabel: 'Total',
-          slices: [
-            { name: `Local · ${fmt(totals.local)}`, value: totals.local },
-            { name: `Foreign · ${fmt(totals.foreign)}`, value: totals.foreign },
-          ],
-        }
-      : note('nationality', 'Population by Nationality', 'No residents in the picked buildings.'),
     totals.population
       ? {
           id: 'gender',
@@ -1188,7 +1172,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
     id: 'gitex-urban-development',
     title: 'Urban Development',
     finding:
-      'Who lives in Dubai’s communities and what they live in: residents by nationality and gender, labor population, building units by type, and actual land use, narrowed by community type, building status, land category and location.',
+      'Who lives in Dubai’s communities and what they live in: residents by gender, labor population, building units by type, and actual land use, narrowed by community type, building status, land category and location.',
     camera: URBAN_CAMERA,
     pickers: ['types', 'statuses', 'categories', 'location'],
     view: urbanView,
@@ -1224,7 +1208,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
   },
   {
     id: 'gitex-accessibility',
-    title: 'Accessibility',
+    title: 'Essentials Within 20 Min',
     finding:
       'How easily residents reach everyday destinations on foot: each community’s accessibility score, the share of homes within 400 and 800 meters of mosques, malls, clinics, parks and schools, and where the essential services are.',
     camera: ACCESS_CAMERA,
