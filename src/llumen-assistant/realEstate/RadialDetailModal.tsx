@@ -1,6 +1,24 @@
 import { MeshGradient } from '@paper-design/shaders-react'
-import { X } from '@phosphor-icons/react'
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import {
+  ArrowsClockwise,
+  Briefcase,
+  Bank,
+  Bell,
+  CalendarBlank,
+  Check,
+  CheckCircle,
+  DotsThree,
+  Eye,
+  FileMagnifyingGlass,
+  Scales,
+  UserFocus,
+  UserPlus,
+  Warning,
+  X,
+  XCircle,
+  type Icon,
+} from '@phosphor-icons/react'
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { MESH_MAX_PIXEL_COUNT_DEMO_PAGE } from '../paperMeshConstants'
 import type { EstateCard, RadialDetail, RadialStatus } from './estateTypes'
@@ -32,10 +50,21 @@ function mix(a: string, b: string, t: number) {
 
 const meshOf = (tone: string) => [mix(MESH_BASE, tone, 0.5), MESH_BASE, mix(MESH_BASE, tone, 0.22), MESH_BASE]
 
+/** The glyph each step of the status scale wears in its pill; unnamed steps keep the plain dot. */
+const STATUS_ICON: Record<string, Icon> = {
+  'On Target': CheckCircle,
+  'On Track': CheckCircle,
+  Watch: Eye,
+  'At Risk': Warning,
+  Conflict: XCircle,
+  Scheduled: CalendarBlank,
+}
+
 function Pill({ status }: { status: RadialStatus }) {
+  const Glyph = STATUS_ICON[status.label]
   return (
     <span className={css.pill} style={{ '--tone': status.color } as CSSProperties}>
-      <i aria-hidden />
+      {Glyph ? <Glyph className={css.pillIcon} size={13} weight="fill" aria-hidden /> : <i aria-hidden />}
       {status.label}
     </span>
   )
@@ -195,12 +224,114 @@ function Overview({ detail, color }: { detail: RadialDetail; color: string }) {
   )
 }
 
+type DirectiveId = 'briefing' | 'summon' | 'recovery' | 'convene' | 'lead' | 'review' | 'cabinet'
+type Directive = { id: DirectiveId; label: string; done: string; icon: Icon }
+
+/** Quick asks: the everyday moves, one click each; each label breaks onto two lines. */
+const QUICK: Directive[] = [
+  { id: 'briefing', label: 'Request\nbriefing', done: 'Briefing requested from the minister', icon: Briefcase },
+  { id: 'summon', label: 'Summon\nminister', done: 'Minister summoned to the Presidency', icon: UserFocus },
+  { id: 'recovery', label: 'Recovery\nplan', done: 'Recovery plan requested', icon: ArrowsClockwise },
+]
+
+/** Interventions: rarer and weightier. */
+const ESCALATE: Directive[] = [
+  { id: 'convene', label: 'Convene the parties', done: 'Parties convened at the Presidency', icon: Scales },
+  { id: 'lead', label: 'Appoint a delivery lead', done: 'Delivery lead appointment started', icon: UserPlus },
+  { id: 'review', label: 'Commission a review', done: 'Independent review commissioned', icon: FileMagnifyingGlass },
+  { id: 'cabinet', label: 'Raise at Cabinet', done: 'Added to the next Cabinet agenda', icon: Bank },
+]
+
+function DirectiveMenu({
+  project,
+  sent,
+  onPick,
+  onClose,
+}: {
+  project: string
+  sent: DirectiveId[]
+  onPick: (directive: Directive) => void
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.querySelector('button')?.focus()
+    const onPointer = (event: PointerEvent) => {
+      if (!ref.current?.parentElement?.contains(event.target as Node)) onClose()
+    }
+    // Capture, so Escape closes the menu before it reaches the modal's own Escape.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      onClose()
+    }
+    document.addEventListener('pointerdown', onPointer)
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      window.removeEventListener('keydown', onKeyDown, true)
+    }
+  }, [onClose])
+  return (
+    <div ref={ref} className={css.menu} role="menu" aria-label={`Directives for ${project}`}>
+      <div className={css.menuQuick}>
+        {QUICK.map((directive) => {
+          const Glyph = directive.icon
+          return (
+            <button
+              key={directive.id}
+              type="button"
+              role="menuitem"
+              className={css.menuTile}
+              data-sent={sent.includes(directive.id) || undefined}
+              onClick={() => onPick(directive)}
+            >
+              <Glyph size={20} aria-hidden />
+              <span>{directive.label}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className={css.menuList}>
+        {ESCALATE.map((directive) => {
+          const Glyph = directive.icon
+          return (
+            <button
+              key={directive.id}
+              type="button"
+              role="menuitem"
+              className={css.menuItem}
+              data-sent={sent.includes(directive.id) || undefined}
+              onClick={() => onPick(directive)}
+            >
+              <Glyph className={css.menuItemIcon} size={18} aria-hidden />
+              {directive.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 function Projects({ detail }: { detail: RadialDetail }) {
   const projects = detail.priorities.flatMap((priority) => priority.projects.map((project) => ({ ...project, priority: priority.title })))
+  const [open, setOpen] = useState<string | null>(null)
+  const [followed, setFollowed] = useState<Set<string>>(() => new Set())
+  const [sent, setSent] = useState<Record<string, Directive[]>>({})
+  const close = useCallback(() => setOpen(null), [])
+  const toggleFollow = (name: string) =>
+    setFollowed((current) => {
+      const next = new Set(current)
+      if (!next.delete(name)) next.add(name)
+      return next
+    })
   return (
     <ul className={css.list}>
       {projects.map((project) => {
         const stage = currentStage(project)
+        const following = followed.has(project.name)
+        const issued = sent[project.name] ?? []
         return (
           <li key={project.name} className={css.project} style={{ '--tone': project.status.color } as CSSProperties}>
             <div className={css.listHead}>
@@ -208,7 +339,45 @@ function Projects({ detail }: { detail: RadialDetail }) {
                 <p className={css.listTitle}>{project.name}</p>
                 <p className={css.listMeta}>Delivers: {project.priority}</p>
               </div>
-              <Pill status={project.status} />
+              <div className={css.projectTools}>
+                <Pill status={project.status} />
+                <button
+                  type="button"
+                  className={css.iconButton}
+                  aria-pressed={following}
+                  aria-label={following ? `Stop following ${project.name}` : `Follow ${project.name}`}
+                  title={following ? 'Following: you’ll be alerted when its status changes' : 'Follow this project'}
+                  onClick={() => toggleFollow(project.name)}
+                >
+                  <Bell size={16} aria-hidden />
+                </button>
+                <div className={css.menuAnchor}>
+                  <button
+                    type="button"
+                    className={css.iconButton}
+                    aria-haspopup="menu"
+                    aria-expanded={open === project.name}
+                    aria-label={`Directives for ${project.name}`}
+                    onClick={() => setOpen((current) => (current === project.name ? null : project.name))}
+                  >
+                    <DotsThree size={18} weight="bold" aria-hidden />
+                  </button>
+                  {open === project.name ? (
+                    <DirectiveMenu
+                      project={project.name}
+                      sent={issued.map((directive) => directive.id)}
+                      onClose={close}
+                      onPick={(directive) => {
+                        setSent((current) => {
+                          const list = current[project.name] ?? []
+                          return list.some((entry) => entry.id === directive.id) ? current : { ...current, [project.name]: [...list, directive] }
+                        })
+                        setOpen(null)
+                      }}
+                    />
+                  ) : null}
+                </div>
+              </div>
             </div>
             <div className={css.projectRow}>
               <p className={css.projectFigure}>
@@ -233,6 +402,17 @@ function Projects({ detail }: { detail: RadialDetail }) {
               </ol>
             </div>
             {project.note ? <p className={css.projectNote}>{project.note}</p> : null}
+            {issued.length ? (
+              <ul className={css.issued} aria-label="Directives issued">
+                {issued.map((directive) => (
+                  <li key={directive.id}>
+                    <Check size={12} weight="bold" aria-hidden />
+                    {directive.done}
+                    <span>· just now</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </li>
         )
       })}
@@ -279,7 +459,7 @@ export function RadialDetailModal({ item, color, onClose }: { item: RadialItem; 
   useEffect(() => {
     closeRef.current?.focus()
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape' && !event.defaultPrevented) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
