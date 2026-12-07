@@ -59,6 +59,28 @@
   height: 30px;
 }
 
+.brandFlag {
+  display: block;
+  flex-shrink: 0;
+  width: 36px;
+  height: 24px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+  object-fit: cover;
+}
+
+.brandTitle {
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .center {
   display: flex;
   align-items: center;

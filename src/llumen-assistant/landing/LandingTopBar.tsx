@@ -106,6 +106,20 @@ export type LandingTopBarProps = {
   logoOnly?: boolean
   /** With logoOnly: the logo is a button, as to return to the introduction. */
   onLogoClick?: () => void
+  /** Studio bar with workspaceInLogo: a client's flag and title in place of the Llumen mark, past a thin rule. */
+  brand?: TopBarBrand
+}
+
+export type TopBarBrand = { flag: string; flagAlt: string; title: string }
+
+function BrandMark({ brand }: { brand: TopBarBrand }) {
+  return (
+    <>
+      <img className={styles.brandFlag} src={brand.flag} alt={brand.flagAlt} />
+      <span className={styles.logoRule} aria-hidden />
+      <span className={styles.brandTitle}>{brand.title}</span>
+    </>
+  )
 }
 
 export function LandingTopBar({
@@ -123,6 +137,7 @@ export function LandingTopBar({
   partnerLogo,
   logoOnly = false,
   onLogoClick,
+  brand,
 }: LandingTopBarProps) {
   if (variant === 'studio') {
     return (
@@ -140,6 +155,7 @@ export function LandingTopBar({
         partnerLogo={partnerLogo}
         logoOnly={logoOnly}
         onLogoClick={onLogoClick}
+        brand={brand}
       />
     )
   }
@@ -260,6 +276,7 @@ function StudioBar({
   partnerLogo,
   logoOnly,
   onLogoClick,
+  brand,
 }: {
   workspace?: string
   workspaces?: readonly WorkspaceOption[]
@@ -274,6 +291,7 @@ function StudioBar({
   partnerLogo?: { src: string; alt: string }
   logoOnly: boolean
   onLogoClick?: () => void
+  brand?: TopBarBrand
 }) {
   const workspaceOptions = workspaces ?? STUDIO_WORKSPACES
   const categoryOptions = categories ?? STUDIO_CATEGORIES
@@ -418,10 +436,16 @@ function StudioBar({
 
   const lead = (
     <div className={`${styles.lead}${logoOnly ? ` ${styles.leadCentred}` : ''}`}>
-      <a className={styles.logo} href="#top" aria-label="Llumen home">
-        <img className={home.logoMark} src={a.logoMark} alt="" />
-      </a>
-      {partnerLogo ? (
+      {brand ? (
+        <a className={styles.logo} href="#top" aria-label={`${brand.title} home`}>
+          <BrandMark brand={brand} />
+        </a>
+      ) : (
+        <a className={styles.logo} href="#top" aria-label="Llumen home">
+          <img className={home.logoMark} src={a.logoMark} alt="" />
+        </a>
+      )}
+      {partnerLogo && !brand ? (
         <>
           <span className={styles.logoRule} aria-hidden />
           <img className={styles.partnerLogo} src={partnerLogo.src} alt={partnerLogo.alt} />
@@ -440,8 +464,8 @@ function StudioBar({
           aria-label="Back to the introduction"
           onClick={onLogoClick}
         >
-          <img className={home.logoMark} src={a.logoMark} alt="" />
-          {partnerLogo ? (
+          {brand ? <BrandMark brand={brand} /> : <img className={home.logoMark} src={a.logoMark} alt="" />}
+          {partnerLogo && !brand ? (
             <>
               <span className={styles.logoRule} aria-hidden />
               <img className={styles.partnerLogo} src={partnerLogo.src} alt="" />

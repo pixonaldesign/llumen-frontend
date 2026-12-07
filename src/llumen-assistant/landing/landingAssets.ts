@@ -8,6 +8,8 @@ export const landingAssets = {
   /** The DM Mind event mark, teal and orange on transparent, for the introduction. */
   dmMindLogo: `${b}/dm-mind-logo.png`,
   wordmark: `${b}/llumen-wordmark.svg`,
+  /** Madagascar's flag, 3:2, for the Madagascar space's top bar in place of the Llumen mark. */
+  madagascarFlag: `${b}/madagascar-flag.svg`,
   userBtn: `${b}/user-btn.png`,
   slideMap: `${b}/slide-map.png`,
   recMapA: `${b}/rec-map-a.png`,

@@ -222,6 +222,16 @@ const PARTNER_LOGO = bySpace({
   dm: { src: landingAssets.dmLogo, alt: 'Dubai Municipality' },
   madagascar: undefined,
 })
+/** Madagascar's Briefing carries the national flag and its command centre's name where the Llumen mark sits. */
+const TOP_BAR_BRAND = bySpace({
+  llumen: undefined,
+  dm: undefined,
+  madagascar: {
+    flag: landingAssets.madagascarFlag,
+    flagAlt: 'Flag of Madagascar',
+    title: 'Madagascar All Domain Command Center',
+  },
+})
 const FINDING_ACTION = bySpace({
   llumen: { label: 'Tell Me More', Icon: ChatText },
   dm: { label: 'Simulate recommended actions', Icon: Sparkle },
@@ -1062,6 +1072,7 @@ export function BriefingLanding({
           view={view}
           onViewChange={changeView}
           partnerLogo={PARTNER_LOGO}
+          brand={TOP_BAR_BRAND}
           logoOnly={BRIEFING_INTRO}
           onLogoClick={BRIEFING_INTRO ? showIntro : undefined}
         />
