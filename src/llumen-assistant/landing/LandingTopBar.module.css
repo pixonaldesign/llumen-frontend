@@ -62,9 +62,9 @@
 .brandFlag {
   display: block;
   flex-shrink: 0;
-  width: 36px;
-  height: 24px;
-  border-radius: 3px;
+  width: 30px;
+  height: 20px;
+  border-radius: 2px;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
   object-fit: cover;
 }
