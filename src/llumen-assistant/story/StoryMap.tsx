@@ -554,7 +554,7 @@ function addColumnLayer(map: mapboxgl.Map, id: string) {
     type: 'fill-extrusion',
     source: id,
     paint: {
-      'fill-extrusion-emissive-strength': 1,
+      'fill-extrusion-emissive-strength': 0.8,
       'fill-extrusion-color': ['to-color', ['get', 'color']],
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': 0,

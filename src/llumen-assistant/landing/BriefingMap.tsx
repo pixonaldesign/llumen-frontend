@@ -149,7 +149,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
     type: 'fill-extrusion',
     source: 'briefing-columns',
     paint: {
-      'fill-extrusion-emissive-strength': 1,
+      'fill-extrusion-emissive-strength': 0.8,
       'fill-extrusion-color': ['to-color', ['get', 'color']],
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': 0,
