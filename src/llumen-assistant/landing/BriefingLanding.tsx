@@ -497,8 +497,6 @@ export function BriefingLanding({
   const paneled = findingsStyle === 7
   const [panelOpen, setPanelOpen] = useState(false)
   const away = (sideways && sideAssets) || (paneled && panelOpen)
-  /** Style 8's modal floats over the findings: they play on under it, wherever the pointer is. */
-  const overlaid = floating && away
   /** Styles 6 and 7 have no lower sections to scroll to. */
   const lowerless = sideways || paneled
   /** Previous and next sit beside the dots instead of at the stage's edges. */
@@ -1131,7 +1129,10 @@ export function BriefingLanding({
                   autoplay &&
                   !inStudio &&
                   !covered &&
-                  (overlaid || (!held && !away)) &&
+                  /* My Board, in every style (style 8's modal too), freezes the finding under it, so
+                     closing the board returns to the finding that was there when it opened. */
+                  !held &&
+                  !away &&
                   !assetsOpen &&
                   !alert &&
                   !findingToast &&
@@ -2000,7 +2001,7 @@ function FeedCarousel({
 }: {
   count: number
   active: number
-  /** False while the finding is hovered or Assets is open; the fill holds its progress. */
+  /** False while the finding is hovered or My Board is open; the fill holds its progress. */
   running: boolean
   onSelect: (index: number) => void
   onStep: (delta: number) => void

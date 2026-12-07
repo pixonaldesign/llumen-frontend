@@ -3,9 +3,10 @@
  * Mapbox Directions API, so its edges follow real roads instead of the shape that was drawn.
  */
 
+import { MAPBOX_TOKEN } from '../../mapbox'
+
 type Ring = [number, number][]
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 /** Directions accepts 25 coordinates; one is spent closing the loop. */
 const MAX_WAYPOINTS = 24
 /** Waypoints are spread along the outline about this far apart, so the route hugs each edge. */

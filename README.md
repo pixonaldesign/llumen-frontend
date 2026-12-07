@@ -146,9 +146,9 @@ GitHub project Pages hosts the site at `https://pixonaldesign.github.io/llumen-f
 Vite 8 defaults CSS minify to Lightning CSS, which can drop unprefixed `backdrop-filter` when a `-webkit-` fallback is also present. Chromium then loses frosted-glass surfaces in production. This project forces `build.cssMinify: 'esbuild'`. Keep that setting (or an equivalent fix) if you change the build toolchain.
 
 ### Mapbox
-The maps read their Mapbox public token from `VITE_MAPBOX_TOKEN`, committed in `.env`, so maps work locally and on Pages with no setup.
+Every map uses one token and one style, both set in `src/mapbox.ts`, so a fresh clone renders maps with no setup: no `.env` file needed.
 
-It is a public (`pk.`) token, which ships in the browser bundle by design. Keep it URL-restricted in the Mapbox dashboard. To use a different token locally, put `VITE_MAPBOX_TOKEN=...` in `.env.local` (gitignored), which overrides `.env`.
+The token is a public (`pk.`) token, which ships in the browser bundle by design. Keep it URL-restricted in the Mapbox dashboard. To use a different token locally, put `VITE_MAPBOX_TOKEN=...` in `.env.local` (gitignored), which overrides it. To change the base map everywhere, change `MAPBOX_STYLE` in that file.
 
 ---
 

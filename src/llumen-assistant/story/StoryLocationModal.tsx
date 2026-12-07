@@ -22,8 +22,8 @@ import { STORY_MAP_STYLE } from './StoryMap'
 import { traceStreets } from './storyStreetTrace'
 import styles from './StoryEditPanel.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
+import { MAPBOX_TOKEN } from '../../mapbox'
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const FIT_PADDING = 56
 /** Clicking within this many pixels of the first vertex closes the polygon. */
 const CLOSE_RADIUS_PX = 12

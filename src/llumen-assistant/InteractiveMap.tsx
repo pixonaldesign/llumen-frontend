@@ -4,9 +4,7 @@ import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import styles from './InteractiveMap.module.css'
 import { registerDemoMap } from '../demo-recorder/demoMaps'
-
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
-const MAPBOX_STYLE = 'mapbox://styles/pixonal/cmqzd3vp2003g01s7f4oy3af9'
+import { MAPBOX_STYLE, MAPBOX_TOKEN } from '../mapbox'
 
 /** Mussafah–ICAD corridor, Abu Dhabi */
 const DEFAULT_CENTER: [number, number] = [54.472, 24.355]

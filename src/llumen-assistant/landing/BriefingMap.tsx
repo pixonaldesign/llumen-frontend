@@ -22,8 +22,8 @@ import {
 } from '../realEstate/estateMapLayers'
 import styles from './BriefingLanding.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
+import { MAPBOX_TOKEN } from '../../mapbox'
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const COLUMN_RADIUS_M = 36
 const ORBIT_DEG_PER_S = 2.2
 const RESUME_AFTER_MS = 2600

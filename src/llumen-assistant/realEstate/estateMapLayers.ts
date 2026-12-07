@@ -13,10 +13,11 @@ import { WindField, type EstateWind } from './windField'
 import { CycloneHeat } from './cycloneHeat'
 import { FloodWater, type EstateWater } from './floodWater'
 import './estateMap.css'
+import { MAPBOX_STYLE } from '../../mapbox'
 
 export type { EstateWind, EstateWater }
 
-export const ESTATE_MAP_STYLE = 'mapbox://styles/pixonal/cmu15yibh003r01r16sdc7t05'
+export const ESTATE_MAP_STYLE = MAPBOX_STYLE
 
 const BASEMAP = 'basemap'
 const BUILDINGS = { featuresetId: 'buildings', importId: BASEMAP }
@@ -178,11 +179,6 @@ export type EstateMapScene = {
   water?: EstateWater
   models?: EstateModel[]
   pillars?: EstatePillars
-  /**
-   * Raises the city's buildings from the streets tileset where the basemap has footprints but no heights,
-   * as in Antananarivo: its own height where a building has one, a plausible one from its id where not.
-   */
-  cityBlocks?: boolean
 }
 
 export const EMPTY_SCENE: EstateMapScene = { towers: [], heat: [], heatRadiusM: 220, heatRamp: ['#5a2fc7', '#f6f2ff'] }
@@ -1099,8 +1095,6 @@ function stateOf(map: mapboxgl.Map) {
 /** A new style drops the feature states; the towers light again on the next draw. */
 export function forgetTowers(map: mapboxgl.Map) {
   towerState.delete(map)
-  /* A new basemap comes with its own 3D settings. */
-  basemap3d.delete(map)
 }
 
 function lightTower(map: mapboxgl.Map, tower: EstateTower, lit: boolean) {
@@ -1166,67 +1160,6 @@ export function towerAt(
 }
 
 /** Draws `scene` at `grow` (0 hidden, 1 full): the towers light up and the heat fades in. Hidden groups are left out. */
-const CITY_BLOCKS_SOURCE = 'estate-city-blocks'
-
-/** A building's height: its own, or 6 to 27 m picked from its id, with one in thirteen rising to a tower. */
-const BLOCK_HEIGHT: mapboxgl.ExpressionSpecification = [
-  'coalesce',
-  ['get', 'height'],
-  [
-    '+',
-    6,
-    ['*', 3, ['%', ['to-number', ['id'], 0], 8]],
-    ['case', ['==', ['%', ['to-number', ['id'], 0], 13], 0], 34, 0],
-  ],
-]
-
-/** Turns the basemap's own 3D trees, buildings and landmarks on or off, once per change. */
-function setBasemap3d(map: mapboxgl.Map, on: boolean) {
-  if (basemap3d.get(map) === on) return
-  basemap3d.set(map, on)
-  try {
-    map.setConfigProperty(BASEMAP, 'show3dObjects', on)
-  } catch {
-    /* A style without the Standard import has nothing to turn off. */
-  }
-}
-const basemap3d = new WeakMap<mapboxgl.Map, boolean>()
-
-function setCityBlocks(map: mapboxgl.Map, prefix: string, on: boolean, grow: number) {
-  const id = `${prefix}-city-blocks`
-  /* The blocks stand in for the basemap's buildings, and a close, steep city view of its trees and
-     models as well costs more per frame than the rest of the scene together. */
-  setBasemap3d(map, !on)
-  if (!on) {
-    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none')
-    return
-  }
-  if (!map.getSource(CITY_BLOCKS_SOURCE)) map.addSource(CITY_BLOCKS_SOURCE, { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' })
-  if (!map.getLayer(id)) {
-    map.addLayer({
-      id,
-      type: 'fill-extrusion',
-      source: CITY_BLOCKS_SOURCE,
-      'source-layer': 'building',
-      slot: 'middle',
-      minzoom: 13.5,
-      filter: ['!=', ['get', 'underground'], 'true'],
-      paint: {
-        'fill-extrusion-color': ['interpolate', ['linear'], BLOCK_HEIGHT, 6, '#232a3b', 40, '#36405a'],
-        'fill-extrusion-height': BLOCK_HEIGHT,
-        'fill-extrusion-base': 0,
-        'fill-extrusion-opacity': 0.92 * grow,
-        'fill-extrusion-vertical-gradient': true,
-        'fill-extrusion-ambient-occlusion-intensity': 0.35,
-      },
-    })
-  }
-  map.setLayoutProperty(id, 'visibility', 'visible')
-  /* The blocks fade in rather than grow: a height tied to `grow` is data-driven, so every frame of the
-     intro would rebuild every building in the city, while opacity is one uniform. */
-  map.setPaintProperty(id, 'fill-extrusion-opacity', 0.92 * grow)
-}
-
 export function drawEstateScene(
   map: mapboxgl.Map,
   prefix: string,
@@ -1234,7 +1167,6 @@ export function drawEstateScene(
   grow: number,
   hidden: ReadonlySet<string> = NO_GROUPS,
 ) {
-  setCityBlocks(map, prefix, scene.cityBlocks === true, grow)
   const states = stateOf(map)
   for (const [id, state] of states) {
     if (state.lit && !scene.towers.some((tower) => tower.id === id)) {

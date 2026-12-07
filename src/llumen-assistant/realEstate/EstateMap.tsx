@@ -34,8 +34,8 @@ import type { EstateCamera } from './estateTypes'
 import { CameraFeedPin, hasFeed } from './cameraFeed'
 import styles from './EstateStory.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
+import { MAPBOX_TOKEN } from '../../mapbox'
 
-const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN ?? ''
 const PREFIX = 'estate'
 const FLY_MS = 2600
 const SHRINK_MS = 500

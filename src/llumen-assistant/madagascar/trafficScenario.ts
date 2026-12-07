@@ -210,7 +210,6 @@ function trafficScene(speeds: Speeds = {}, extra: { lines?: EstateLine[]; labels
     lines: [...corridorLines(speeds), ...(extra.lines ?? [])],
     points: cameraPoints(speeds),
     labels: extra.labels,
-    cityBlocks: true,
   })
 }
 

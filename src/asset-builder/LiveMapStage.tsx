@@ -17,8 +17,9 @@ import { pointBevelFromConfig } from "./map3d/primitives";
 import { publicUrl } from "./map3d/publicUrl";
 import type { PlaygroundConfig, VizDataset } from "./map3d/types";
 import type { LiveMapScene } from "./liveMapScene";
+import { MAPBOX_TOKEN } from "../mapbox";
 
-const TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
+const TOKEN = MAPBOX_TOKEN;
 
 type Loaded = {
   datasetId: string;
@@ -298,7 +299,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
   if (!TOKEN) {
     return (
       <div className="live-map-stage live-map-stage--empty">
-        Add VITE_MAPBOX_TOKEN to .env.local to render the live map.
+        Set a Mapbox token in src/mapbox.ts to render the live map.
       </div>
     );
   }
