@@ -1238,7 +1238,7 @@ export const GITEX_PAGES: [GitexPage, ...GitexPage[]] = [
   },
   {
     id: 'gitex-liveability-glance',
-    title: 'Emirati Communities – Liveability at a Glance',
+    title: 'Liveability at a Glance',
     finding:
       'Every community at once, scored across all seven liveability pillars: its Liveability Index, how it ranks, and where it is strongest and weakest. Tap a community on the map for its deep dive: housing, pipeline, facilities, accessibility, prices and recurring complaints.',
     camera: GLANCE_CAMERA,
