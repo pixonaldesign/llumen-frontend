@@ -184,6 +184,7 @@ export function FeedMap({
         type: 'circle',
         source: 'story-aqi',
         paint: {
+          'circle-emissive-strength': 1,
           'circle-radius': 22,
           'circle-blur': 0.4,
           'circle-color': [
@@ -217,6 +218,7 @@ export function FeedMap({
           'icon-size': 0.9,
           'icon-allow-overlap': true,
         },
+        paint: { 'icon-emissive-strength': 1 },
       })
 
       map.addLayer({
@@ -229,6 +231,7 @@ export function FeedMap({
           'icon-size': 0.9,
           'icon-allow-overlap': true,
         },
+        paint: { 'icon-emissive-strength': 1 },
       })
 
       const vis = layersRef.current

@@ -121,6 +121,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
     type: 'circle',
     source: 'briefing-junctions',
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': metersToPixels(1.7),
       'circle-color': place.diskHalo,
       'circle-opacity': 0.22,
@@ -134,6 +135,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
     type: 'circle',
     source: 'briefing-junctions',
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': metersToPixels(1),
       'circle-color': place.diskCore,
       'circle-opacity': 0.36,
@@ -147,6 +149,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
     type: 'fill-extrusion',
     source: 'briefing-columns',
     paint: {
+      'fill-extrusion-emissive-strength': 1,
       'fill-extrusion-color': ['to-color', ['get', 'color']],
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': 0,

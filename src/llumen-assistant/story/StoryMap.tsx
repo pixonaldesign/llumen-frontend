@@ -520,6 +520,7 @@ function addJunctionLayers(map: mapboxgl.Map, id: string, state: StorySceneState
     type: 'circle',
     source: id,
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': metersToPixels(1.7),
       'circle-color': rgbString(state.diskHalo),
       'circle-opacity': ['*', JUNCTION_HALO_OPACITY, ['coalesce', ['get', 'fade'], 1]],
@@ -535,6 +536,7 @@ function addJunctionLayers(map: mapboxgl.Map, id: string, state: StorySceneState
     type: 'circle',
     source: id,
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': metersToPixels(1),
       'circle-color': rgbString(state.diskCore),
       'circle-opacity': ['*', JUNCTION_CORE_OPACITY, ['coalesce', ['get', 'fade'], 1]],
@@ -552,6 +554,7 @@ function addColumnLayer(map: mapboxgl.Map, id: string) {
     type: 'fill-extrusion',
     source: id,
     paint: {
+      'fill-extrusion-emissive-strength': 1,
       'fill-extrusion-color': ['to-color', ['get', 'color']],
       'fill-extrusion-height': ['get', 'height'],
       'fill-extrusion-base': 0,
@@ -581,33 +584,33 @@ function mountStoryLayers(map: mapboxgl.Map, frame: StoryFrame) {
     id: 'story-area',
     type: 'fill',
     source: 'story-area',
-    paint: { 'fill-color': '#70aeff', 'fill-opacity': 0.1 },
+    paint: { 'fill-emissive-strength': 1, 'fill-color': '#70aeff', 'fill-opacity': 0.1 },
   })
   map.addLayer({
     id: 'story-area-line',
     type: 'line',
     source: 'story-area',
-    paint: { 'line-color': '#70aeff', 'line-width': 1.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.9 },
+    paint: { 'line-emissive-strength': 1, 'line-color': '#70aeff', 'line-width': 1.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.9 },
   })
   map.addLayer({
     id: 'story-annotation-fill',
     type: 'fill',
     source: 'story-annotation',
-    paint: { 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } },
+    paint: { 'fill-emissive-strength': 1, 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } },
   })
   map.addLayer({
     id: 'story-annotation-glow',
     type: 'line',
     source: 'story-annotation',
     layout: { 'line-join': 'round' },
-    paint: { 'line-width': 7, 'line-blur': 5, 'line-opacity': 0, 'line-opacity-transition': { duration: 0 } },
+    paint: { 'line-emissive-strength': 1, 'line-width': 7, 'line-blur': 5, 'line-opacity': 0, 'line-opacity-transition': { duration: 0 } },
   })
   map.addLayer({
     id: 'story-annotation-line',
     type: 'line',
     source: 'story-annotation',
     layout: { 'line-join': 'round' },
-    paint: { 'line-width': 1.6, 'line-opacity': 0, 'line-opacity-transition': { duration: 0 } },
+    paint: { 'line-emissive-strength': 1, 'line-width': 1.6, 'line-opacity': 0, 'line-opacity-transition': { duration: 0 } },
   })
   addJunctionLayers(map, 'story-junctions', frame.state)
   addJunctionLayers(map, 'story-region-junctions', frame.state)

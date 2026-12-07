@@ -198,7 +198,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
       type: 'fill',
       source: SOURCE,
       filter: kindIs('area'),
-      paint: { 'fill-color': '#000', 'fill-opacity': 0 },
+      paint: { 'fill-emissive-strength': 1, 'fill-color': '#000', 'fill-opacity': 0 },
     },
     areaBefore,
   )
@@ -209,7 +209,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
       source: SOURCE,
       filter: ['all', ['get', 'selected'], kindIs('line', 'area')],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ['get', 'color'], 'line-width': 10, 'line-opacity': ['*', alpha, 0.3], 'line-blur': 2 },
+      paint: { 'line-emissive-strength': 1, 'line-color': ['get', 'color'], 'line-width': 10, 'line-opacity': ['*', alpha, 0.3], 'line-blur': 2 },
     },
     areaBefore,
   )
@@ -220,7 +220,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
       source: SOURCE,
       filter: kindIs('area'),
       layout: { 'line-join': 'round' },
-      paint: { 'line-color': ['get', 'color'], 'line-width': GROUND_WIDTH, 'line-opacity': groundOpacity(lift) },
+      paint: { 'line-emissive-strength': 1, 'line-color': ['get', 'color'], 'line-width': GROUND_WIDTH, 'line-opacity': groundOpacity(lift) },
     },
     areaBefore,
   )
@@ -230,7 +230,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
     source: SOURCE,
     filter: kindIs('line'),
     layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': ['get', 'color'], 'line-width': GROUND_WIDTH, 'line-opacity': groundOpacity(lift) },
+    paint: { 'line-emissive-strength': 1, 'line-color': ['get', 'color'], 'line-width': GROUND_WIDTH, 'line-opacity': groundOpacity(lift) },
   })
   map.addLayer({
     id: 'story-user-annotation-head',
@@ -238,7 +238,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
     source: SOURCE,
     filter: kindIs('head'),
     layout: headLayout(['concat', 'story-user-annotation-head-', ['downcase', ['get', 'color']]]),
-    paint: { 'icon-opacity': alpha },
+    paint: { 'icon-emissive-strength': 1, 'icon-opacity': alpha },
   })
   const draftColor: mapboxgl.ExpressionSpecification = ['coalesce', ['get', 'color'], DRAFT_COLOR]
   for (const solid of [false, true]) {
@@ -249,6 +249,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
       filter: ['all', ['!=', ['geometry-type'], 'Point'], solid ? ['==', ['get', 'solid'], true] : ['!=', ['get', 'solid'], true]],
       layout: { 'line-join': 'round', 'line-cap': solid ? 'round' : 'butt' },
       paint: {
+        'line-emissive-strength': 1,
         'line-color': draftColor,
         'line-width': solid ? GROUND_WIDTH : 2.5,
         ...(solid ? {} : { 'line-dasharray': [2, 1.4] }),
@@ -261,6 +262,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
     source: DRAFT_SOURCE,
     filter: kindIs('head'),
     layout: headLayout(['concat', 'story-user-annotation-head-', ['downcase', ['to-string', draftColor]]]),
+    paint: { 'icon-emissive-strength': 1 },
   })
   map.addLayer({
     id: 'story-user-annotation-draft-halo',
@@ -273,6 +275,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
       ['any', ['==', ['get', 'role'], 'first'], ['get', 'active']],
     ],
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': ['case', ['get', 'active'], 17, 13],
       'circle-color': ['match', ['get', 'role'], 'first', FIRST_POINT_COLOR, draftColor],
       'circle-opacity': ['case', ['get', 'active'], 0.4, 0.22],
@@ -285,6 +288,7 @@ export function mountAnnotationLayers(map: mapboxgl.Map, lift: number) {
     source: DRAFT_SOURCE,
     filter: ['all', ['==', ['geometry-type'], 'Point'], ['!=', ['get', 'kind'], 'head']],
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': [
         'match',
         ['get', 'role'],

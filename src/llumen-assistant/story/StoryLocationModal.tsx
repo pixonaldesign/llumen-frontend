@@ -232,51 +232,51 @@ function addLayers(map: mapboxgl.Map) {
     id: 'location-options-fill',
     type: 'fill',
     source: 'location-options',
-    paint: { 'fill-color': '#ffffff', 'fill-opacity': ['case', ['get', 'outlined'], 0.03, 0] },
+    paint: { 'fill-emissive-strength': 1, 'fill-color': '#ffffff', 'fill-opacity': ['case', ['get', 'outlined'], 0.03, 0] },
   })
   map.addLayer({
     id: 'location-options-line',
     type: 'line',
     source: 'location-options',
     filter: ['==', ['get', 'outlined'], true],
-    paint: { 'line-color': '#ffffff', 'line-width': 1, 'line-opacity': 0.28 },
+    paint: { 'line-emissive-strength': 1, 'line-color': '#ffffff', 'line-width': 1, 'line-opacity': 0.28 },
   })
   map.addLayer({
     id: 'location-hover-fill',
     type: 'fill',
     source: 'location-hover',
-    paint: { 'fill-color': LOCATION_ANNOTATION_COLOR, 'fill-opacity': 0.1 },
+    paint: { 'fill-emissive-strength': 1, 'fill-color': LOCATION_ANNOTATION_COLOR, 'fill-opacity': 0.1 },
   })
   map.addLayer({
     id: 'location-hover-line',
     type: 'line',
     source: 'location-hover',
-    paint: { 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 1.5, 'line-opacity': 0.85 },
+    paint: { 'line-emissive-strength': 1, 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 1.5, 'line-opacity': 0.85 },
   })
   map.addLayer({
     id: 'location-selected-fill',
     type: 'fill',
     source: 'location-selected',
-    paint: { 'fill-color': LOCATION_ANNOTATION_COLOR, 'fill-opacity': 0.16 },
+    paint: { 'fill-emissive-strength': 1, 'fill-color': LOCATION_ANNOTATION_COLOR, 'fill-opacity': 0.16 },
   })
   map.addLayer({
     id: 'location-selected-line',
     type: 'line',
     source: 'location-selected',
-    paint: { 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 2 },
+    paint: { 'line-emissive-strength': 1, 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 2 },
   })
   map.addLayer({
     id: 'location-pending-line',
     type: 'line',
     source: 'location-pending',
-    paint: { 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 1.5, 'line-opacity': 0.6, 'line-dasharray': [1.5, 1.5] },
+    paint: { 'line-emissive-strength': 1, 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 1.5, 'line-opacity': 0.6, 'line-dasharray': [1.5, 1.5] },
   })
   map.addLayer({
     id: 'location-draft-line',
     type: 'line',
     source: 'location-draft',
     filter: ['==', ['geometry-type'], 'LineString'],
-    paint: { 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 2, 'line-dasharray': [1.5, 1.5] },
+    paint: { 'line-emissive-strength': 1, 'line-color': LOCATION_ANNOTATION_COLOR, 'line-width': 2, 'line-dasharray': [1.5, 1.5] },
   })
   map.addLayer({
     id: 'location-draft-points',
@@ -284,6 +284,7 @@ function addLayers(map: mapboxgl.Map) {
     source: 'location-draft',
     filter: ['==', ['geometry-type'], 'Point'],
     paint: {
+      'circle-emissive-strength': 1,
       'circle-radius': ['case', ['get', 'first'], 6, 4],
       'circle-color': '#ffffff',
       'circle-stroke-color': LOCATION_ANNOTATION_COLOR,
