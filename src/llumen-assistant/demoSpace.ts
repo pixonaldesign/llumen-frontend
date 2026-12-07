@@ -12,7 +12,7 @@ export const DEMO_SPACE_OPTIONS: readonly { space: DemoSpaceId; label: string; h
 
 const SPACE_PARAM = 'space'
 const SPACE_KEY = 'llumen.demoSpace'
-const DEFAULT_SPACE: DemoSpaceId = 'llumen'
+const DEFAULT_SPACE: DemoSpaceId = 'dm' // Municipality branch: opens in Dubai Municipality; ?space=llumen for the Llumen space
 
 function isDemoSpace(value: string | null): value is DemoSpaceId {
   return DEMO_SPACE_OPTIONS.some((option) => option.space === value)
