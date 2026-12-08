@@ -80,7 +80,7 @@ export default function HelpApp() {
             </a>
           ))}
         </nav>
-        <button type="button" className="search-btn" onClick={() => setSearchOpen(true)}>
+        <button type="button" className="search-btn" aria-label="Search help" onClick={() => setSearchOpen(true)}>
           <MagnifyingGlass size={18} weight="regular" aria-hidden />
           <span className="lbl">Search help</span>
           <kbd>Ctrl K</kbd>

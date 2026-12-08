@@ -93,6 +93,25 @@ const md: Marked = new Marked({
       if (parts.length && parts.every((t) => t.type === 'image')) return parts.map((t) => figure(t as Img)).join('')
       return `<p>${this.parser.parseInline(tokens)}</p>\n`
     },
+    // Tight list items hold their content as block `text`; a screenshot there still gets a figure.
+    text(token) {
+      const inner = (token as Tokens.Text).tokens
+      if (!inner?.some((t) => t.type === 'image')) return false as unknown as string
+      let html = ''
+      let run: Token[] = []
+      const flush = () => {
+        if (run.some((t) => !isBlank(t) && !isBr(t))) html += `<p>${this.parser.parseInline(run)}</p>`
+        run = []
+      }
+      for (const t of inner) {
+        if (t.type === 'image') {
+          flush()
+          html += figure(t as Img)
+        } else run.push(t)
+      }
+      flush()
+      return html
+    },
     image(token) {
       return `<img class="inline" src="${esc(imgSrc(token.href))}" alt="${esc(token.text || '')}" loading="lazy">`
     },
@@ -160,7 +179,7 @@ function toParts(tokens: Token[], section: string): Part[] {
   const parts: Part[] = []
   let run: Token[] = []
   const flush = () => {
-    if (!run.length) return
+    if (run.every((t) => t.type === 'space')) return void (run = [])
     const html = md.parser(run as never).replace(/<table>/g, '<div class="tbl"><table>').replace(/<\/table>/g, '</table></div>')
     parts.push({ kind: 'html', html })
     run = []

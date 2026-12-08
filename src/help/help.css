@@ -258,6 +258,9 @@
   .rail ol::-webkit-scrollbar {
     display: none;
   }
+  .rail li {
+    flex: none;
+  }
   .rail a {
     display: block;
     white-space: nowrap;
