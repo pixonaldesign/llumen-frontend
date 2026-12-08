@@ -345,17 +345,7 @@ export function CommandPalette({
 
   const activeIndex = Math.min(cursor, Math.max(0, filtered.length - 1))
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        if (event.repeat) return
-        event.preventDefault()
-        onOpenChange(!open)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onOpenChange, open])
+  // Madagascar client branch: no ⌘K shortcut, so the palette never opens.
 
   useEffect(() => {
     if (!open) return

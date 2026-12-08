@@ -33,8 +33,8 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 - Sessions, in-chat search, share, and data-profile and visualization panels
 
 ### Demo spaces and prototype switches
-- `?space=dm` switches every surface to the Dubai Municipality demo (the default is the Abu Dhabi `llumen` space)
-- **⌘K** opens the command palette, which switches landing variants, top bar, chat entry model, findings and Studio styles, data states and alert demos. Each switch is mirrored in the URL (`landing`, `bar`, `ux`, `findings`, `studio`, `shader`, `comparison`), so a link opens the same setup
+- On the `Madagascar` client branch every surface is pinned to the Madagascar demo; `?space=` is ignored and there is no space switching
+- **⌘K** is disabled on this branch, so the command palette never opens. The prototype switches it set are still read from the URL (`landing`, `bar`, `ux`, `findings`, `studio`, `shader`, `comparison`)
 
 ---
 
