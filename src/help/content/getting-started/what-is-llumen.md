@@ -33,16 +33,8 @@ Switch between them with the **Findings | Studio** switch in the header. See [Na
 
 ## How it fits together
 
-```
-Platform Settings (administrators)
-  ├── Sources     the data you connect
-  ├── Assets      charts, KPIs, and maps built on that data
-  ├── Filters     saved slices of data
-  └── AI Models   what the AI assistant runs on
-
-Studio (your workspace)
-  └── Apps        pages of maps and cards built from assets
-        └── shared with people, groups, or a workspace
+```diagram
+how-it-fits
 ```
 
 An administrator connects a source. Assets turn its data into charts, KPIs and maps. You build an app from those assets, then share it so others can open it.

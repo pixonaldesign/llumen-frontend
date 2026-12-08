@@ -11,6 +11,7 @@ export type Chapter = {
   title: string
   description: string
   who: string
+  /** Screenshot under public/help/, shown on the chapter's mesh. */
   thumb: string
   mesh: string
   pages: string[]
@@ -23,7 +24,7 @@ export const CHAPTERS: Chapter[] = [
     title: 'Get started',
     description: 'Sign in, navigation and your profile.',
     who: 'Everyone',
-    thumb: 'th-getstarted.jpg',
+    thumb: 'img/main/guide-nav-3-profile-menu.png',
     mesh: 'mesh-01-dusk.jpg',
     pages: [
       'getting-started/what-is-llumen',
@@ -40,7 +41,7 @@ export const CHAPTERS: Chapter[] = [
     title: 'Findings and Ask Llumen',
     description: 'Findings, the Command Board and the assistant.',
     who: 'Viewers',
-    thumb: 'th-findings.jpg',
+    thumb: 'img/main/thumb-briefings.png',
     mesh: 'mesh-04-tide.jpg',
     pages: ['findings/findings-and-my-board', 'findings/ask-llumen'],
   },
@@ -50,7 +51,7 @@ export const CHAPTERS: Chapter[] = [
     title: 'Studio',
     description: 'Workspaces, apps, assets and filters.',
     who: 'Authors',
-    thumb: 'th-studio.jpg',
+    thumb: 'img/main/thumb-studio.png',
     mesh: 'mesh-03-ember.jpg',
     pages: [
       'studio/overview',

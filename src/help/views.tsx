@@ -22,7 +22,9 @@ import {
 import { CHAPTERS, type Chapter } from './chapters'
 import { TYPE_LABEL, chapterPages, getPage, neighbours, type Page, type PageType } from './content'
 import { renderPage, type Part } from './render'
-import { brandImg, helpHref } from './routes'
+import { assetHref, brandImg, helpHref } from './routes'
+import { Diagram } from './Diagram'
+import { Shot } from './Shot'
 import { Walkthrough } from './Walkthrough'
 import { SearchResults } from './search'
 
@@ -173,8 +175,8 @@ export function HomeView() {
             <div className="chs">
               {CHAPTERS.map((c) => (
                 <a className="ch" key={c.id} href={helpHref(c.id)}>
-                  <div className="th">
-                    <img src={brandImg(c.thumb)} alt="" />
+                  <div className="th" style={{ backgroundImage: `url(${brandImg(c.mesh)})` }}>
+                    <img src={assetHref(c.thumb)} alt="" />
                   </div>
                   <div className="row">
                     <h3>{c.title}</h3>
@@ -224,10 +226,12 @@ export function ChapterView({ chapter }: { chapter: Chapter }) {
                 <li key={p.id}>
                   <a href={helpHref(p.id)}>
                     <span className="c">{String(k + 1).padStart(2, '0')}</span>
-                    <span className="tt">{p.title}</span>
+                    <span className="hd">
+                      <span className="tt">{p.title}</span>
+                      <span className="meta micro">{TYPE_LABEL[p.type]}</span>
+                    </span>
                     <span className="d">{p.summary}</span>
                     <span className="ar">→</span>
-                    <span className="meta micro">{TYPE_LABEL[p.type]}</span>
                   </a>
                 </li>
               ))}
@@ -247,6 +251,10 @@ function Parts({ parts }: { parts: Part[] }) {
       {parts.map((part, k) =>
         part.kind === 'html' ? (
           <div key={k} className="prose" dangerouslySetInnerHTML={{ __html: part.html }} />
+        ) : part.kind === 'shot' ? (
+          <Shot key={k} data={part.data} />
+        ) : part.kind === 'diagram' ? (
+          <Diagram key={k} name={part.name} />
         ) : (
           <Walkthrough key={k} data={part.data} />
         ),
@@ -363,7 +371,7 @@ export function ArticleView({ page }: { page: Page }) {
       const fig = img.closest('figure')
       if (fig && !fig.classList.contains('missing')) {
         fig.classList.add('missing')
-        img.closest('.frame')?.setAttribute('data-src', img.getAttribute('src') ?? '')
+        img.closest('.frame, .scr')?.setAttribute('data-src', img.getAttribute('src') ?? '')
       }
       if (import.meta.env.DEV) console.warn(`[help] ${page.id}: missing image`, img.src)
     }
@@ -400,7 +408,11 @@ export function ArticleView({ page }: { page: Page }) {
 
       <div className={`wrap body${items.length ? '' : ' no-rail'}`}>
         <Rail items={items} active={active} />
-        <div className="content" ref={content}>
+        <div
+          className="content"
+          ref={content}
+          style={{ ['--plate' as string]: `url(${brandImg(page.chapter.mesh)})` }}
+        >
           {r.intro.length ? (
             <section className="sec intro">
               <Parts parts={r.intro} />

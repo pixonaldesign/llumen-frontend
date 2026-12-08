@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight } from '@phosphor-icons/react'
-import type { WalkthroughData } from './render'
-import { assetHref } from './routes'
+import { imgSrc, toMark, useActiveMark } from './marks'
+import { inline, type WalkthroughData } from './render'
+import { Legend, MarkLayer, Screen } from './Shot'
 
 /**
  * Swiss walkthrough: the screenshot on the left drives the module; the step list beside it scrolls inside
@@ -13,14 +14,23 @@ export function Walkthrough({ data }: { data: WalkthroughData }) {
   const [fade, setFade] = useState({ t: false, b: false })
   const listRef = useRef<HTMLOListElement>(null)
   const step = steps[i]
-  const src = (img: string) => assetHref(`img/${img}`)
+  const ids = useId()
+  const st = useActiveMark()
+  const marks = step.p.map(toMark)
+  // The plate keeps one shape for every step: the tallest screenshot's, or the crop ratio of older walkthroughs.
+  const sized = steps.filter((s) => s.w && s.h)
+  const ratio =
+    data.ratio ?? (sized.length ? `${Math.min(...sized.map((s) => s.w! / s.h!)).toFixed(4)}` : '780 / 690')
 
-  const show = (k: number) => setI(Math.max(0, Math.min(steps.length - 1, k)))
+  const show = (k: number) => {
+    st.set(null)
+    setI(Math.max(0, Math.min(steps.length - 1, k)))
+  }
 
   useEffect(() => {
     steps.forEach((s) => {
       const im = new Image()
-      im.src = src(s.img)
+      im.src = imgSrc(s.img)
     })
   }, [steps])
 
@@ -63,13 +73,10 @@ export function Walkthrough({ data }: { data: WalkthroughData }) {
       }}
     >
       <figure className="main" aria-live="polite">
-        <div className="fr" style={{ aspectRatio: data.ratio ?? '780 / 690' }}>
-          <img src={src(step.img)} alt={`Screen: ${step.t}`} />
-          {step.p.map(([x, y], n) => (
-            <span key={n} className="pin" style={{ left: `${x}%`, top: `${y}%` }}>
-              {n + 1}
-            </span>
-          ))}
+        <div className="plate" style={{ aspectRatio: ratio }}>
+          <Screen img={step.img} alt={`Screen: ${step.t}`} w={step.w} h={step.h} fill>
+            <MarkLayer marks={marks} {...st} ids={ids} />
+          </Screen>
         </div>
         <div className="nav2">
           <span className="cnt">
@@ -82,14 +89,11 @@ export function Walkthrough({ data }: { data: WalkthroughData }) {
             <ArrowRight size={20} weight="regular" />
           </button>
         </div>
-        <figcaption className="leg">
-          {step.p.map(([, , text], n) => (
-            <p key={n}>
-              <span>{n + 1}</span>
-              {text}
-            </p>
-          ))}
-        </figcaption>
+        {marks.length ? (
+          <figcaption>
+            <Legend marks={marks} {...st} className="leg" />
+          </figcaption>
+        ) : null}
       </figure>
       <div className="side">
         <ol ref={listRef} className={`lst${fade.t ? ' fade-t' : ''}${fade.b ? ' fade-b' : ''}`} aria-label="Steps">
@@ -101,7 +105,7 @@ export function Walkthrough({ data }: { data: WalkthroughData }) {
                   {s.t}
                   {s.o ? <em>Optional</em> : null}
                 </span>
-                <span className="d">{s.d}</span>
+                <span className="d" dangerouslySetInnerHTML={{ __html: inline(s.d) }} />
               </button>
             </li>
           ))}

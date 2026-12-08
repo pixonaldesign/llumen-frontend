@@ -7,21 +7,37 @@ import { assetHref, helpHref, oldHelpTarget } from './routes'
  * text before the first `##` is the intro. A ```walkthrough fence (JSON) becomes the walkthrough component.
  */
 
+/**
+ * A mark on a screenshot, in % of the image: a box `b: [x, y, w, h]` or a point `x, y`.
+ * `t` is the legend text (inline markdown).
+ */
+export type Mark = { b?: [number, number, number, number]; x?: number; y?: number; t: string }
+
 export type WalkthroughStep = {
   /** Step title. */
   t: string
-  /** One-line description. */
+  /** One-line description (inline markdown). */
   d: string
   /** Image file under public/help/img/. */
   img: string
+  /** Image size in px, so the frame keeps its shape before the image loads. */
+  w?: number
+  h?: number
   /** Optional step. */
   o?: boolean
-  /** Markers: x %, y % of the image, and the legend text. */
-  p: [number, number, string][]
+  /** Marks. The older `[x, y, text]` point form is still read. */
+  p: (Mark | [number, number, string])[]
 }
 export type WalkthroughData = { label?: string; ratio?: string; steps: WalkthroughStep[] }
 
-export type Part = { kind: 'html'; html: string } | { kind: 'walkthrough'; data: WalkthroughData }
+/** One annotated screenshot: the image with its marks, and the legend beside it. */
+export type ShotData = { img: string; alt?: string; w: number; h: number; p: Mark[]; cap?: string }
+
+export type Part =
+  | { kind: 'html'; html: string }
+  | { kind: 'walkthrough'; data: WalkthroughData }
+  | { kind: 'shot'; data: ShotData }
+  | { kind: 'diagram'; name: string }
 export type Section = { id: string; title: string; subs: { id: string; title: string }[]; parts: Part[] }
 export type Rendered = { intro: Part[]; sections: Section[]; brokenLinks: string[] }
 
@@ -74,7 +90,7 @@ function figure(img: Img) {
   const src = imgSrc(img.href)
   const alt = esc(img.text || '')
   const cap = img.caption ? `<figcaption>${esc(img.caption)}</figcaption>` : ''
-  return `<figure class="fig"><a class="frame" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Open image full size"><img src="${esc(src)}" alt="${alt}" loading="lazy" decoding="async"></a>${cap}</figure>`
+  return `<figure class="fig"><a class="plate" href="${esc(src)}" target="_blank" rel="noreferrer" aria-label="Open image full size"><span class="frame"><img src="${esc(src)}" alt="${alt}" loading="lazy" decoding="async"></span></a>${cap}</figure>`
 }
 
 const isBlank = (t: Token) => t.type === 'text' && !(t as Tokens.Text).text.trim()
@@ -153,6 +169,11 @@ const md: Marked = new Marked({
   },
 })
 
+/** Inline markdown (legend and step text) → HTML, with the same link handling as the body. */
+export function inline(text: string) {
+  return md.parseInline(text) as string
+}
+
 /** Image paragraph followed by a paragraph repeating its alt text (the old site's captions) → one figure with a caption. */
 function mergeCaptions(tokens: Token[]) {
   const out: Token[] = []
@@ -185,12 +206,19 @@ function toParts(tokens: Token[], section: string): Part[] {
     run = []
   }
   for (const t of tokens) {
-    if (t.type === 'code' && (t as Tokens.Code).lang === 'walkthrough') {
+    const lang = t.type === 'code' ? (t as Tokens.Code).lang : ''
+    if (lang === 'diagram') {
+      flush()
+      parts.push({ kind: 'diagram', name: (t as Tokens.Code).text.trim() })
+      continue
+    }
+    if (lang === 'walkthrough' || lang === 'shot') {
       flush()
       try {
-        parts.push({ kind: 'walkthrough', data: JSON.parse((t as Tokens.Code).text) })
+        const data = JSON.parse((t as Tokens.Code).text)
+        parts.push(lang === 'shot' ? { kind: 'shot', data } : { kind: 'walkthrough', data })
       } catch (e) {
-        parts.push({ kind: 'html', html: `<pre class="err">Walkthrough JSON error: ${esc(String(e))}</pre>` })
+        parts.push({ kind: 'html', html: `<pre class="err">${lang} JSON error: ${esc(String(e))}</pre>` })
       }
       continue
     }

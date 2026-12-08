@@ -20,13 +20,21 @@ source: https://staging.llumen.io/help/studio/filters
 
 Open **Studio** and select **Filters**. The tab lists the filters of the workspace you are in and those available to the whole organization.
 
-![The Filters tab with its search box, Create Filter button, three filters, and sort menu](/help/img/guide-filters-1-tab.png)
-
-1. **Search filters...** finds a filter by name as you type.
-2. **Create Filter** starts the wizard.
-3. **Category** narrows the list to one kind of filter. **Type** does the same for the subtype.
-4. **Scope** narrows the list to **Global**, **Workspace** or **Private** filters.
-5. The sort menu sorts by **Filter**, **Category**, **Type**, **Scope** or **Last Updated**, in both directions.
+```shot
+{
+  "img": "guide-filters-1-tab.png",
+  "alt": "The Filters tab with its search box, Create Filter button, filter menus and sort menu",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [66.32, 16.22, 18.47, 3.78], "t": "**Search filters...** finds a filter by name as you type."},
+    {"b": [87.15, 15.33, 10.56, 5.56], "t": "**Create Filter** starts the wizard."},
+    {"b": [2.29, 23.0, 14.4, 5.56], "t": "**Category** narrows the list to one kind of filter. **Type** does the same for the subtype."},
+    {"b": [17.08, 23.0, 7.22, 5.56], "t": "**Scope** narrows the list to **Global**, **Workspace** or **Private** filters."},
+    {"b": [87.85, 23.0, 9.86, 5.56], "t": "The sort menu sorts by **Filter**, **Category**, **Type**, **Scope** or **Last Updated**, in both directions."}
+  ]
+}
+```
 
 ## Kinds of filter
 
@@ -42,22 +50,71 @@ Open **Studio** and select **Filters**. The tab lists the filters of the workspa
 
 A **Text** filter with the **Text input** subtype needs no data source. The wizard shows the step count and a **Filter Preview** that updates as you go.
 
-1. On the **Filters** tab, select **Create Filter**. The **Create Filter** card on the Overview tab does the same.
-2. On **Filter Type**, select **Text**, then **Text input**, then **Next**.
-
-   ![Filter Type step with the Text category and Text input subtype selected](/help/img/guide-filters-2-type.png)
-
-3. On **Text Configuration**, read how the filter matches, then select **Next**.
-
-   ![Text Configuration step explaining how a text filter matches](/help/img/guide-filters-3-text-config.png)
-
-4. On **Scope**, choose who can use the filter: **Global** (the whole organization), **Workspace** (only the current workspace) or **Private** (only you, in your private workspace). Select **Next**.
-
-   ![Scope step with Global, Workspace, and Private options](/help/img/guide-filters-4-scope.png)
-
-5. On **General Information**, type a **Filter Title** and, optionally, a **Description**. Select **Create Filter**.
-
-   ![General Information step with the title and description filled in](/help/img/guide-filters-5-general.png)
+```walkthrough
+{
+  "label": "Create a text filter",
+  "steps": [
+    {
+      "t": "Open the wizard",
+      "d": "On the **Filters** tab, select **Create Filter**. The **Create Filter** card on the Overview tab does the same.",
+      "img": "guide-filters-1-tab.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [87.15, 15.33, 10.56, 5.56], "t": "**Create Filter**"}
+      ]
+    },
+    {
+      "t": "Filter Type",
+      "d": "Select **Text**, then **Text input**, then **Next**.",
+      "img": "guide-filters-2-type.png",
+      "w": 1440,
+      "h": 1100,
+      "p": [
+        {"b": [3.89, 48.64, 22.01, 11.45], "t": "**Text** category"},
+        {"b": [3.89, 63.73, 22.01, 7.82], "t": "**Text input** subtype"},
+        {"b": [41.39, 89.45, 7.29, 4.18], "t": "**Next**"}
+      ]
+    },
+    {
+      "t": "Text Configuration",
+      "d": "Read how the filter matches, then select **Next**.",
+      "img": "guide-filters-3-text-config.png",
+      "w": 1440,
+      "h": 1100,
+      "p": [
+        {"b": [3.96, 22.82, 7.5, 2.55], "t": "**Text Matching**: values that contain the typed text, ignoring capital letters"},
+        {"b": [41.39, 89.45, 7.29, 4.18], "t": "**Next**"}
+      ]
+    },
+    {
+      "t": "Scope",
+      "d": "Choose who can use the filter, then select **Next**.",
+      "img": "guide-filters-4-scope.png",
+      "w": 1440,
+      "h": 1100,
+      "p": [
+        {"b": [3.89, 28.27, 44.24, 7.0], "t": "**Global**: the whole organization"},
+        {"b": [3.89, 35.36, 44.24, 6.73], "t": "**Workspace**: only the current workspace"},
+        {"b": [3.89, 42.27, 44.24, 7.0], "t": "**Private**: only you, in your private workspace"},
+        {"b": [41.39, 89.45, 7.29, 4.18], "t": "**Next**"}
+      ]
+    },
+    {
+      "t": "General Information",
+      "d": "Type a **Filter Title** and, optionally, a **Description**. Select **Create Filter**.",
+      "img": "guide-filters-5-general.png",
+      "w": 1440,
+      "h": 1100,
+      "p": [
+        {"b": [3.89, 29.82, 44.24, 4.55], "t": "**Filter Title**"},
+        {"b": [3.89, 38.0, 44.24, 8.18], "t": "**Description**, optional"},
+        {"b": [39.51, 89.45, 9.17, 4.18], "t": "**Create Filter**"}
+      ]
+    }
+  ]
+}
+```
 
 A **Filter Created** message confirms the save, and the filter appears in the list.
 
@@ -78,7 +135,19 @@ The other kinds use the same wizard with different middle steps:
 2. Select the **⋮** at the end of its row.
 3. Choose **Edit Filter**, **Duplicate Filter** or **Delete Filter**.
 
-![A filter&#39;s row menu with Edit Filter, Duplicate Filter and Delete Filter](/help/img/guide-filters-6-row-menu.png)
+```shot
+{
+  "img": "guide-filters-6-row-menu.png",
+  "alt": "A filter's row menu with Edit Filter, Duplicate Filter and Delete Filter",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [2.43, 33.67, 95.14, 10.4], "t": "The filter's row"},
+    {"b": [95.2, 37.2, 2.4, 3.6], "t": "**⋮** opens the row menu"},
+    {"b": [86.3, 41.3, 10.9, 12.9], "t": "**Edit Filter**, **Duplicate Filter**, **Delete Filter**"}
+  ]
+}
+```
 
 **Edit Filter** reopens the wizard. **Duplicate Filter** makes a copy with the same settings, to start a new filter from an existing one.
 
