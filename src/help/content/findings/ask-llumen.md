@@ -13,9 +13,20 @@ source: https://staging.llumen.io/help/findings/ask-llumen
 
 **Ask Llumen** is the assistant you can talk to from almost any screen. It answers in text and, when it helps, with tables, charts, KPIs and maps.
 
-![The Ask Llumen bar open, with the text box, Add context, Past sessions, and Send numbered](/help/img/guide-nav-5-assistant-bar.png)
-
-1 the text box, 2 **Add context**, 3 **Past sessions**, 4 **Send**.
+```shot
+{
+  "img": "main/guide-nav-5-assistant-bar.png",
+  "alt": "The Ask Llumen bar open, with the text box, Add context, Past sessions and Send",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [28.68, 84.78, 42.92, 4.89], "t": "The text box, for your question."},
+    {"b": [30.9, 89.67, 7.6, 4.0], "t": "**Add context** attaches items the assistant reads first."},
+    {"b": [66.6, 89.67, 2.5, 4.0], "t": "**Past sessions** returns to an earlier conversation."},
+    {"b": [69.1, 89.67, 2.5, 4.0], "t": "**Send** sends your question."}
+  ]
+}
+```
 
 ## Ask a question
 

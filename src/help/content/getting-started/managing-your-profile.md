@@ -18,14 +18,38 @@ source: https://staging.llumen.io/help/getting-started/managing-your-profile
 
 ## Change your name
 
-1. Under **Personal Information**, edit **First Name** and **Last Name**. Llumen shows them together as your display name.
-2. Select **Save Changes**.
+```walkthrough
+{
+  "label": "Change your name",
+  "steps": [
+    {
+      "t": "Edit your name",
+      "d": "Under **Personal Information**, edit **First Name** and **Last Name**. Llumen shows them together as your display name. **Email** and **Role** are read-only.",
+      "img": "guide-profile-1-account-settings.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [24.03, 29.67, 25.76, 9.2], "t": "**First Name**"},
+        {"b": [50.28, 29.67, 25.69, 9.2], "t": "**Last Name**"},
+        {"b": [24.03, 46.44, 51.94, 9.3], "t": "**Email**, read-only"},
+        {"b": [24.03, 60.44, 51.94, 9.3], "t": "**Role**, read-only"}
+      ]
+    },
+    {
+      "t": "Save",
+      "d": "Scroll down and select **Save Changes**.",
+      "img": "guide-profile-2-agent-settings.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [24.03, 68.89, 37.08, 6.0], "t": "**Save Changes**"}
+      ]
+    }
+  ]
+}
+```
 
-![The top of Account Settings, with First Name, Last Name, Email, and Role numbered](/help/img/guide-profile-1-account-settings.png)
-
-1 **First Name**, 2 **Last Name**, 3 **Email**, 4 **Role**.
-
-**Email** (3) and **Role** (4), under **Account Information**, are read-only:
+**Email** and **Role**, under **Account Information**, are read-only:
 
 - **Email** cannot be changed in the app. The page tells you to contact support.
 - **Role** decides what you can do. An administrator changes it.
@@ -38,9 +62,18 @@ The **Two-Factor Sign-In** section lists the authenticator apps you use for sign
 2. In **Add an authenticator app**, scan the QR code with an authenticator app, such as Microsoft Authenticator, Google Authenticator or 1Password. If you cannot scan it, type the key shown instead.
 3. Type the six-digit code the app shows and select **Verify and turn on**. The page says "Authenticator app added. You can use it the next time you sign in."
 
-![Account Settings with the Two-Factor Sign-In section and Add authenticator app numbered](/help/img/guide-profile-4-two-factor.png)
-
-1 the **Two-Factor Sign-In** section, 2 **Add authenticator app**.
+```shot
+{
+  "img": "guide-profile-4-two-factor.png",
+  "alt": "Account Settings with the Two-Factor Sign-In section and Add authenticator app",
+  "w": 1440,
+  "h": 1300,
+  "p": [
+    {"b": [24.03, 52.54, 51.94, 13.5], "t": "The **Two-Factor Sign-In** section lists your authenticator apps."},
+    {"b": [24.03, 67.08, 11.18, 3.85], "t": "**Add authenticator app** opens **Add an authenticator app**."}
+  ]
+}
+```
 
 ## Remove an authenticator app
 
@@ -62,9 +95,21 @@ If your administrator requires two-factor sign-in and you remove your last app, 
 3. Use the **Technical details** switch to choose whether the assistant's answers may include technical details. It is on by default.
 4. Select **Save Changes**.
 
-![Agent Settings with the section title, the Technical Details switch, Save Changes, and Reset Password numbered](/help/img/guide-profile-2-agent-settings.png)
-
-1 **Agent Settings**, 2 **Technical details**, 3 **Save Changes**, 4 **Reset Password**.
+```shot
+{
+  "img": "guide-profile-2-agent-settings.png",
+  "alt": "Agent Settings with the Context box, Upload files, the Technical details switch and Save Changes",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [24.03, 12.67, 51.94, 4.22], "t": "**Agent Settings** holds what the AI assistant should know about you."},
+    {"b": [24.5, 18.4, 51.0, 30.0], "t": "**Context**: describe yourself in your own words."},
+    {"b": [26.2, 49.9, 29.7, 3.7], "t": "**Upload files** adds a document instead."},
+    {"b": [24.03, 57.6, 51.94, 3.9], "t": "**Technical details** lets answers include technical details."},
+    {"b": [24.03, 68.89, 37.08, 6.0], "t": "**Save Changes** saves your name, context and **Technical details**."}
+  ]
+}
+```
 
 > [!WARNING]
 > **Your context goes into every conversation**
@@ -74,15 +119,46 @@ If your administrator requires two-factor sign-in and you remove your last app, 
 
 You do not need your old password. Signed in, you set a new one directly.
 
-1. At the bottom of Account Settings, select **Reset Password**.
-2. Type the new password in **New Password**.
-3. Type it again in **Confirm Password**. The eye icons show or hide what you typed.
-4. Check the conditions under the fields: the minimum length your administrator set (8 characters by default), a special character if your administrator requires one, and **Passwords must match**.
-5. Select **Reset Password** in the dialog, or **Cancel** to leave without changing it.
-
-![The Reset Password dialog with New Password, Confirm Password, and the Reset Password button numbered](/help/img/guide-profile-3-reset-password.png)
-
-1 **New Password**, 2 **Confirm Password**, 3 **Reset Password**.
+```walkthrough
+{
+  "label": "Change your password",
+  "steps": [
+    {
+      "t": "Open the dialog",
+      "d": "At the bottom of Account Settings, select **Reset Password**.",
+      "img": "guide-profile-2-agent-settings.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [61.25, 68.89, 8.82, 5.11], "t": "**Reset Password**"}
+      ]
+    },
+    {
+      "t": "Type the new password",
+      "d": "Type the new password in **New Password**, then again in **Confirm Password**. The eye icons show or hide what you typed. Check the conditions under the fields: the minimum length your administrator set (8 characters by default), a special character if your administrator requires one, and **Passwords must match**.",
+      "img": "guide-profile-3-reset-password.png",
+      "w": 512,
+      "h": 462,
+      "p": [
+        {"b": [6.45, 29.44, 87.11, 12.12], "t": "**New Password**"},
+        {"b": [6.45, 48.05, 87.11, 12.12], "t": "**Confirm Password**"},
+        {"b": [7.8, 62.1, 39.8, 14.5], "t": "The conditions"}
+      ]
+    },
+    {
+      "t": "Confirm",
+      "d": "Select **Reset Password** in the dialog, or **Cancel** to leave without changing it.",
+      "img": "guide-profile-3-reset-password.png",
+      "w": 512,
+      "h": 462,
+      "p": [
+        {"b": [63.87, 81.17, 29.69, 11.69], "t": "**Reset Password**"},
+        {"b": [41.8, 82.7, 21.9, 8.7], "t": "**Cancel**"}
+      ]
+    }
+  ]
+}
+```
 
 If you cannot sign in at all, use **Forgot password?** on the sign-in page. See [Logging in](/help/getting-started/logging-in#reset-a-forgotten-password).
 

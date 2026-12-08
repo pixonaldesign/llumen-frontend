@@ -29,26 +29,57 @@ Shared workspaces appear below the first two entries, in the order an administra
 2. Select the workspace button at the left of the tab row. It is labelled **Private** until you pick another.
 3. Choose **Private**, **Shared with me**, or the name of a shared workspace.
 
-![The workspace picker open on Studio, listing Private, Shared with me, and a shared workspace](/help/img/guide-workspaces-10-picker.png)
+```shot
+{
+  "img": "guide-workspaces-10-picker.png",
+  "alt": "The workspace picker open on Studio, listing Private, Shared with me, and a shared workspace",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [29.51, 8.33, 7.08, 4.67], "t": "The **workspace button**"},
+    {"b": [30.0, 13.89, 9.65, 4.0], "t": "**Private**"},
+    {"b": [30.0, 17.89, 9.65, 4.0], "t": "**Shared with me**"},
+    {"b": [30.0, 21.89, 9.65, 4.0], "t": "A shared workspace"}
+  ]
+}
+```
 
 Studio stays on the tab you were using when the new workspace offers it, and opens **Overview** when it does not. The address contains the workspace, so a copied link opens the same workspace.
 
 Inside a shared workspace you see:
 
-1. The **workspace button**, now showing the workspace name.
-2. The **tabs** your role allows (see [What each role can do](#what-each-role-can-do)).
-3. A **gear** (**Workspace settings**). It opens a menu with **Workspace Info** and **Members** for every member. The private workspace and **Shared with me** have no gear.
-
-![A shared workspace in Studio, with the workspace button, the tab row, and the settings gear](/help/img/guide-workspaces-11-workspace.png)
+```shot
+{
+  "img": "guide-workspaces-11-workspace.png",
+  "alt": "A shared workspace in Studio, with the workspace button, the tab row, and the settings gear",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [25.07, 7.89, 12.01, 5.33], "t": "The **workspace button**, now showing the workspace name."},
+    {"b": [37.29, 7.89, 33.82, 5.33], "t": "The **tabs** your role allows (see [What each role can do](#what-each-role-can-do))."},
+    {"b": [71.32, 7.89, 3.33, 5.33], "t": "A **gear** (**Workspace settings**). It opens a menu with **Workspace Info** and **Members** for every member. The private workspace and **Shared with me** have no gear."}
+  ]
+}
+```
 
 ## Choose where a new app goes
 
 - From a shared workspace, **Create → App** starts the new app in that workspace straight away.
 - From **Private** or **Shared with me**, **Create → App** first opens **Select Workspace For App**. Choose **Private Workspace** (only you can view and edit it) or one of your shared workspaces, then select **Continue**.
 
-![The Select Workspace For App dialog with Private Workspace and shared workspaces](/help/img/guide-workspaces-13-select-workspace.png)
-
-1 your private workspace, 2 a shared workspace, 3 Continue.
+```shot
+{
+  "img": "guide-workspaces-13-select-workspace.png",
+  "alt": "The Select Workspace For App dialog with Private Workspace and a shared workspace",
+  "w": 532,
+  "h": 436,
+  "p": [
+    {"b": [6.2, 36.47, 85.9, 17.43], "t": "**Private Workspace**: only you can view and edit it."},
+    {"b": [6.2, 55.5, 85.9, 18.35], "t": "A shared workspace."},
+    {"b": [70.11, 80.05, 23.68, 12.39], "t": "**Continue**"}
+  ]
+}
+```
 
 ## What each role can do
 
@@ -76,27 +107,58 @@ Some platform-wide roles reach into every workspace without being a member:
 > **Platform administrators only**
 > Anyone else who opens the dialog sees "Workspace creation is restricted".
 
-1. Open **Platform Settings → Workspaces**, then select **Create Workspace**.
-2. In **Workspace Name**, type a name. Names can be up to 100 characters and must be unique, so a name that is already taken is refused as you type.
-3. Tick **Make this workspace public** if every user should be able to access it; leave it unticked for a private workspace. Select **Next**.
-4. On **Team**, select the people who should be members. They join as viewers. You can skip this and add members later. Select **Next**.
-5. On **Sources**, optionally pick existing sources for the workspace, or select **New Source**. Then select **Create Workspace**.
-
-![The Create Workspace button on the Workspace Management page](/help/img/guide-workspaces-1-create-button.png)
-
-Workspace Management: 1 Create Workspace (step 1).
-
-![Basic Info step with the Workspace Name field, the public checkbox, and Next](/help/img/guide-workspaces-2-basic-info.png)
-
-Basic Info: 1 the name, 2 the public checkbox, 3 Next (steps 2 and 3).
-
-![Team step with the search box, one person selected, and Next](/help/img/guide-workspaces-3-team.png)
-
-Team: 1 search the list, 2 select a person, 3 Next (step 4).
-
-![Sources step with the New Source and Create Workspace buttons](/help/img/guide-workspaces-4-sources.png)
-
-Sources: 1 New Source, 2 Create Workspace (step 5).
+```walkthrough
+{
+  "label": "Create a shared workspace",
+  "steps": [
+    {
+      "t": "Open Create Workspace",
+      "d": "Open **Platform Settings → Workspaces**, then select **Create Workspace**.",
+      "img": "guide-workspaces-1-create-button.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [85.42, 20.0, 13.4, 5.56], "t": "**Create Workspace**"}
+      ]
+    },
+    {
+      "t": "Basic Info",
+      "d": "In **Workspace Name**, type a name. Names can be up to 100 characters and must be unique, so a name that is already taken is refused as you type. Tick **Make this workspace public** if every user should be able to access it; leave it unticked for a private workspace. Select **Next**.",
+      "img": "guide-workspaces-2-basic-info.png",
+      "w": 1184,
+      "h": 673,
+      "p": [
+        {"b": [4.81, 57.06, 90.37, 8.32], "t": "**Workspace Name**"},
+        {"b": [5.07, 70.88, 18.66, 4.46], "t": "**Make this workspace public**"},
+        {"b": [84.54, 82.91, 10.64, 8.62], "t": "**Next**"}
+      ]
+    },
+    {
+      "t": "Team",
+      "d": "Select the people who should be members. They join as viewers. You can skip this and add members later. Select **Next**.",
+      "img": "guide-workspaces-3-team.png",
+      "w": 1184,
+      "h": 912,
+      "p": [
+        {"b": [5.49, 40.35, 26.52, 3.73], "t": "**Search users...**"},
+        {"b": [5.49, 66.67, 89.02, 7.89], "t": "A person"},
+        {"b": [84.54, 90.57, 10.64, 6.36], "t": "**Next**"}
+      ]
+    },
+    {
+      "t": "Sources",
+      "d": "Optionally pick existing sources for the workspace, or select **New Source**. Then select **Create Workspace**.",
+      "img": "guide-workspaces-4-sources.png",
+      "w": 1184,
+      "h": 827,
+      "p": [
+        {"b": [4.81, 32.89, 10.22, 6.05], "t": "**New Source**"},
+        {"b": [79.39, 86.09, 15.79, 7.01], "t": "**Create Workspace**"}
+      ]
+    }
+  ]
+}
+```
 
 You become a **Workspace Admin** of the workspace you create. The new workspace appears in the list with its **Status**, **Members**, **Created** and **Last Activity**.
 
@@ -105,31 +167,71 @@ You become a **Workspace Admin** of the workspace you create. The new workspace 
 
 ## Add members and change roles
 
-1. In **Platform Settings → Workspaces**, select the **⋮** at the end of the workspace's row, then choose **Manage Members**.
-2. In **Edit Workspace**, the **Members** list shows each person and a role badge such as **WORKSPACE\_ADMIN**, **EDITOR** or **VIEWER**. Select **Add Members**.
-3. In **Add Members To Workspace**, choose a **Workspace Role**: **Viewer**, **Contributor** or **Editor**. Select the people to add, then select **Add Members**.
-4. To change a role, select a person's row. Two buttons appear beside **Add Members**: a trash can to remove, and a role button to change the role.
-5. Select the role button. In **Change Role**, choose **Workspace Admin**, **Editor**, **Contributor** or **Viewer**, then select **Change Role**.
-
-![The Manage Members entry in a workspace row&#39;s menu](/help/img/guide-workspaces-5-row-menu.png)
-
-The row menu: 1 the ⋮ button, 2 Manage Members (step 1).
-
-![The Edit Workspace dialog on the Members list](/help/img/guide-workspaces-6-members.png)
-
-Members: 1 the Members section, 2 a member and their role badge, 3 Add Members (step 2).
-
-![Add Members To Workspace with the Editor role and one person selected](/help/img/guide-workspaces-7-add-members.png)
-
-Adding people: 1 the role, 2 the person, 3 Add Members (step 3).
-
-![A selected member with the role and remove buttons beside Add Members](/help/img/guide-workspaces-8-change-role.png)
-
-With a member selected: 1 the member, 2 change role, 3 remove (step 4).
-
-![The Change Role dialog with four roles](/help/img/guide-workspaces-9-role-dialog.png)
-
-Change Role: 1 pick a role, 2 Change Role (step 5).
+```walkthrough
+{
+  "label": "Add members and change roles",
+  "steps": [
+    {
+      "t": "Open Manage Members",
+      "d": "In **Platform Settings → Workspaces**, select the **⋮** at the end of the workspace's row, then choose **Manage Members**.",
+      "img": "guide-workspaces-5-row-menu.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [96.32, 40.56, 2.36, 3.78], "t": "**⋮**"},
+        {"b": [86.04, 56.67, 12.29, 5.11], "t": "**Manage Members**"}
+      ]
+    },
+    {
+      "t": "Members",
+      "d": "In **Edit Workspace**, the **Members** list shows each person and a role badge such as **WORKSPACE\\_ADMIN**, **EDITOR** or **VIEWER**. Select **Add Members**.",
+      "img": "guide-workspaces-6-members.png",
+      "w": 1184,
+      "h": 752,
+      "p": [
+        {"b": [3.8, 23.67, 19.34, 7.45], "t": "**Members**"},
+        {"b": [27.87, 42.95, 64.61, 7.98], "t": "A member and their role badge"},
+        {"b": [83.36, 19.55, 11.15, 6.12], "t": "**Add Members**"}
+      ]
+    },
+    {
+      "t": "Add Members To Workspace",
+      "d": "Choose a **Workspace Role**: **Viewer**, **Contributor** or **Editor**. Select the people to add, then select **Add Members**.",
+      "img": "guide-workspaces-7-add-members.png",
+      "w": 732,
+      "h": 632,
+      "p": [
+        {"b": [63.93, 31.8, 28.28, 15.19], "t": "**Workspace Role**"},
+        {"b": [9.56, 63.29, 81.69, 11.08], "t": "A person"},
+        {"b": [73.36, 82.44, 18.85, 8.54], "t": "**Add Members**"}
+      ]
+    },
+    {
+      "t": "Select a member",
+      "d": "To change a role, select a person's row. Two buttons appear beside **Add Members**: a trash can to remove, and a role button to change the role.",
+      "img": "guide-workspaces-8-change-role.png",
+      "w": 1184,
+      "h": 752,
+      "p": [
+        {"b": [27.87, 42.82, 64.61, 9.04], "t": "The selected member"},
+        {"b": [86.99, 19.95, 3.21, 5.32], "t": "Remove"},
+        {"b": [90.71, 19.95, 3.21, 5.32], "t": "Change role"}
+      ]
+    },
+    {
+      "t": "Change Role",
+      "d": "Select the role button. In **Change Role**, choose **Workspace Admin**, **Editor**, **Contributor** or **Viewer**, then select **Change Role**.",
+      "img": "guide-workspaces-9-role-dialog.png",
+      "w": 532,
+      "h": 715,
+      "p": [
+        {"b": [10.71, 57.2, 78.57, 12.17], "t": "A role, here **Contributor**"},
+        {"b": [65.04, 84.62, 24.25, 7.55], "t": "**Change Role**"}
+      ]
+    }
+  ]
+}
+```
 
 Removing a member asks you to confirm first. You can select several people and add, change or remove them in one go.
 
@@ -141,11 +243,22 @@ Members are chosen from the people who already have an account. To add someone n
 
 ## Change workspace settings in Studio
 
-In a shared workspace, the gear opens a menu whose entries depend on your role.
+In a shared workspace, the gear opens a menu whose entries depend on your role. The picture shows it as a System Admin sees it.
 
-![The workspace settings menu with Workspace Info, Members, and Delete Workspace](/help/img/guide-workspaces-12-settings-menu.png)
-
-The gear menu as a System Admin sees it: 1 Workspace Info, 2 Members, 3 Delete Workspace.
+```shot
+{
+  "img": "guide-workspaces-12-settings-menu.png",
+  "alt": "The workspace settings menu as a System Admin sees it, with Workspace Info, Members, Assets, Source and Delete Workspace",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [63.89, 13.89, 10.42, 4.0], "t": "**Workspace Info**"},
+    {"b": [63.89, 17.89, 10.42, 4.0], "t": "**Members**"},
+    {"b": [63.89, 21.89, 10.42, 8.0], "t": "**Assets** and **Source**"},
+    {"b": [63.89, 29.89, 10.42, 4.0], "t": "**Delete Workspace**"}
+  ]
+}
+```
 
 - **Workspace Info** (Edit Workspace → **General**) shows the **Workspace Name** and **Description**. A **Workspace Admin** (or a System Admin or Data Admin) sees a pencil beside each to change it. Every member also sees **Default workspace**; see [Choose the workspace Studio opens on](/help/studio/overview#choose-the-workspace-studio-opens-on).
 - **Members** shows the member list. Only a **Workspace Admin** (or a System Admin or Security Admin) can add, remove or change roles. Everyone else sees the list read-only.

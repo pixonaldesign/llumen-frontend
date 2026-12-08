@@ -14,20 +14,28 @@ source: https://staging.llumen.io/help/studio/overview
 
 Open Studio from the **Studio** button at the top of the screen. The **Findings** button next to it takes you back to your AI findings.
 
-![The Recent assets row of the Overview tab, showing asset cards drawn with sample data](/help/img/showcase-overview-recent.png)
+![The Recent assets row of the Overview tab, showing asset cards drawn with sample data](/help/img/main/showcase-overview-recent.png)
 
 ## The Studio header
 
 Every Studio screen has the same controls at the top.
 
-![The Studio header and tab row with six numbered marks](/help/img/studio-header-annotated.png)
-
-1. **Findings | Studio** switches between your AI findings and your workspace.
-2. **Create** opens a menu to start a new **Asset**, **App** or **Flow**.
-3. The **bell** shows your notifications.
-4. The **person icon** opens your profile.
-5. The **workspace button** chooses which workspace Studio shows. It is labelled **Private** at first, or with your default workspace if you set one. See [Workspaces](/help/studio/workspaces).
-6. The **tabs** choose what Studio shows for that workspace.
+```shot
+{
+  "img": "studio-header-annotated.png",
+  "alt": "The Studio header and tab row",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [41.81, 0.67, 16.46, 5.33], "t": "**Findings | Studio** switches between your AI findings and your workspace."},
+    {"b": [84.58, 0.67, 7.78, 5.33], "t": "**Create** opens a menu to start a new **Asset**, **App** or **Flow**."},
+    {"b": [92.43, 0.67, 3.26, 5.33], "t": "The **bell** shows your notifications."},
+    {"b": [95.83, 0.67, 3.19, 5.33], "t": "The **person icon** opens your profile."},
+    {"b": [29.31, 8.0, 7.36, 5.11], "t": "The **workspace button** chooses which workspace Studio shows. It is labelled **Private** at first, or with your default workspace if you set one. See [Workspaces](/help/studio/workspaces)."},
+    {"b": [37.01, 8.0, 33.68, 5.11], "t": "The **tabs** choose what Studio shows for that workspace."}
+  ]
+}
+```
 
 ## The Studio tabs
 

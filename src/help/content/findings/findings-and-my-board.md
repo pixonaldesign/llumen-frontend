@@ -13,9 +13,22 @@ source: https://staging.llumen.io/help/findings/findings-and-my-board
 
 **Findings** is the start page. It shows one AI finding at a time over a full-screen map: a short, plain-language headline about your data, with its key figure picked out. A finding is written by AI after a Flow finishes a run. The **Command Board** waits at the right edge of the same screen.
 
-![The Findings start screen with a 3D column layer behind a finding headline](/help/img/showcase-findings-3d-geo.png)
-
-1 the finding's map layer (3D columns), 2 the headline, 3 **Tell Me More**, 4 previous finding, 5 next finding, 6 the edge of the Command Board.
+```shot
+{
+  "img": "main/showcase-findings-3d-geo.png",
+  "alt": "The Findings start screen with a 3D column layer behind a finding headline",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [20.1, 6.9, 72.9, 52.2], "t": "The finding's map layer (3D columns)."},
+    {"b": [22.2, 69.6, 51.2, 8.0], "t": "The headline, with its key figure picked out."},
+    {"b": [22.3, 78.4, 10.0, 4.4], "t": "**Tell Me More** opens the Ask Llumen chat on this finding."},
+    {"b": [62.7, 78.6, 2.5, 4.0], "t": "**Previous finding**."},
+    {"b": [75.1, 78.6, 2.5, 4.0], "t": "**Next finding**."},
+    {"b": [93.2, 18.3, 6.8, 68.3], "t": "The edge of the **Command Board**. Select it to open the board."}
+  ]
+}
+```
 
 ## Read your findings
 
@@ -24,9 +37,21 @@ source: https://staging.llumen.io/help/findings/findings-and-my-board
 3. Look at the map behind it. If the finding has a map layer of its own, the camera moves to that layer and the map turns slowly. If the finding belongs to an app or to slides that have a map, the map is the one from that page. A finding with no map shows a blurred base map.
 4. If the finding comes with a chart or a KPI, it appears above the headline.
 
-![A finding with a chart above its headline and the three buttons under it](/help/img/showcase-finding-chart.png)
-
-1 the finding's chart, 2 the headline, 3 **Tell Me More**, 4 **Show more like this**, 5 **Not interested**.
+```shot
+{
+  "img": "main/showcase-finding-chart.png",
+  "alt": "A finding with a chart above its headline and the three buttons under it",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [22.5, 35.7, 55.0, 28.8], "t": "The finding's chart."},
+    {"b": [22.3, 69.6, 54.6, 8.0], "t": "The headline."},
+    {"b": [22.3, 78.4, 10.0, 4.4], "t": "**Tell Me More** opens the Ask Llumen chat on this finding."},
+    {"b": [32.8, 78.4, 2.7, 4.4], "t": "**Show more like this** (thumbs up) records that you like it."},
+    {"b": [36.0, 78.4, 2.7, 4.4], "t": "**Not interested** (thumbs down) removes it."}
+  ]
+}
+```
 
 ## Move between findings
 
@@ -59,9 +84,21 @@ The Command Board is your own sheet of assets, filters and links to apps.
 2. The board slides in over Findings. The page behind it is dimmed and cannot be used while the board is open.
 3. To close it, select **Close Command Board** (the **×** at the top), press **Esc**, or select the dimmed area outside the board.
 
-![Command Board open, showing two number cards and a card that links to an app](/help/img/showcase-myboard-geo.png)
-
-1 **Add**, 2 **Close Command Board**, 3 and 4 cards with a headline number and a trend line, 5 **View** on an app link card, which opens the app.
+```shot
+{
+  "img": "main/showcase-myboard-geo.png",
+  "alt": "Command Board open, showing two number cards and a card that links to an app",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [87.7, 12.6, 7.0, 4.0], "t": "**Add** puts assets, filters and app links on the board."},
+    {"b": [95.6, 12.6, 2.4, 4.0], "t": "**Close Command Board**."},
+    {"b": [61.1, 18.4, 36.9, 28.7], "t": "A card with a headline number and a trend line."},
+    {"b": [61.1, 48.7, 18.1, 28.8], "t": "Another card with a headline number and a trend line."},
+    {"b": [81.2, 71.8, 6.0, 4.0], "t": "**View** on an app link card opens the app."}
+  ]
+}
+```
 
 ### What the board holds
 

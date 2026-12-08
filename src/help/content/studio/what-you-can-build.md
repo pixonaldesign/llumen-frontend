@@ -11,19 +11,27 @@ related:
 source: https://staging.llumen.io/help/studio/what-you-can-build
 ---
 
-Each section has a picture with numbered marks and a list of what each mark points at. Every picture shows sample data: the names, places and figures are examples.
+Each section has a picture with numbered marks and a legend of what each mark points at. Every picture shows sample data: the names, places and figures are examples.
 
 ## Assets: KPIs and charts
 
 An **asset** is one chart, KPI or map layer that you make once and reuse in many apps. The **Assets** tab in Studio lists assets as cards, each drawn with its data.
 
-![A grid of five asset cards: a line chart, a donut chart, a headline number with a trend, a bar chart, and a split bar](/help/img/showcase-assets-gallery.png)
-
-1. A line chart with a dashed line for a plan.
-2. A donut chart with its legend.
-3. A headline number with a trend drawn under it.
-4. A headline total over a bar chart.
-5. A headline number over a bar split into shares, with a legend.
+```shot
+{
+  "img": "main/showcase-assets-gallery.png",
+  "alt": "Asset cards on the Assets tab: a line chart, a donut chart, a headline number with a trend, a bar chart, and a split bar",
+  "w": 1380,
+  "h": 560,
+  "p": [
+    {"b": [0.8, 1.79, 31.88, 46.43], "t": "A line chart with a dashed line for a plan."},
+    {"b": [34.06, 1.79, 31.81, 46.43], "t": "A donut chart with its legend."},
+    {"b": [67.25, 1.79, 31.88, 46.43], "t": "A headline number with a trend drawn under it."},
+    {"b": [0.8, 51.79, 31.88, 46.43], "t": "A headline total over a bar chart."},
+    {"b": [34.06, 51.79, 31.81, 46.43], "t": "A headline number over a bar split into shares, with a legend."}
+  ]
+}
+```
 
 The creation wizard's visualization picker groups its choices like this:
 
@@ -39,11 +47,19 @@ To make an asset, see [Assets](/help/studio/assets). To put one on a page, see [
 
 An **app** is an ordered set of pages. Each page holds cards (KPIs, charts, text, images) and can show a map behind them. The **Apps** tab lists each app as a card with a thumbnail. Existing slides and dashboards in the workspace are listed there too (see [Existing slides and dashboards](/help/studio/existing-slides)).
 
-![Three app cards: a page of KPI cards and charts, a page of cards around a map, and a page of cards around a heat map](/help/img/showcase-apps-gallery.png)
-
-1. A page made of KPI cards and charts.
-2. A page with a map in the middle and cards around it.
-3. A page of KPI cards around a map that draws a heat layer.
+```shot
+{
+  "img": "main/showcase-apps-gallery.png",
+  "alt": "Three app cards: a page of KPI cards and charts, a page of cards around a map, and a page of cards around a heat map",
+  "w": 1380,
+  "h": 410,
+  "p": [
+    {"b": [0.8, 2.44, 31.88, 95.12], "t": "A page made of KPI cards and charts."},
+    {"b": [34.06, 2.44, 31.81, 95.12], "t": "A page with a map in the middle and cards around it."},
+    {"b": [67.25, 2.44, 31.88, 95.12], "t": "A page of KPI cards around a map that draws a heat layer."}
+  ]
+}
+```
 
 To build an app, see [Build an app](/help/studio/apps), [Pages and layouts](/help/studio/pages-and-layouts) and [Map and background](/help/studio/map-and-background).
 
@@ -58,44 +74,76 @@ A map layer draws your data on a map. The visualization picker describes the mai
 - **Area**: shaded polygons.
 - **Heatmap**: the density of features.
 
-![An app page with KPI cards at the left and a map with 3D columns and shaded areas](/help/img/showcase-app-map-layers-geo.png)
-
-1. A column of KPI cards at the left of the page.
-2. 3D columns on the map, taller where the value is higher.
-3. Shaded areas drawn on the map.
+```shot
+{
+  "img": "main/showcase-app-map-layers-geo.png",
+  "alt": "An app page with KPI cards at the left and a map with 3D columns and shaded areas",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [1.39, 19.44, 26.39, 80.0], "t": "A column of KPI cards at the left of the page."},
+    {"b": [28.47, 45.0, 48.0, 44.5], "t": "3D columns on the map, taller where the value is higher."},
+    {"b": [39.51, 40.56, 20.0, 5.0], "t": "Shaded areas drawn on the map."}
+  ]
+}
+```
 
 ## Findings and the Command Board
 
 **Findings** is the start screen. It shows one finding at a time over a full-screen map: a headline with its key figure picked out, and sometimes a chart. The **Command Board** waits at the right edge of the screen and holds the assets, filters and app links you choose to keep in view.
 
-![The Findings start screen with a 3D column layer behind a finding headline](/help/img/showcase-findings-3d-geo.png)
-
-1. The map layer behind the finding: 3D columns.
-2. The finding's headline.
-3. **Tell Me More**, which opens a chat about the finding.
-4. The arrow to the previous finding.
-5. The arrow to the next finding.
-6. The edge of the Command Board.
+```shot
+{
+  "img": "main/showcase-findings-3d-geo.png",
+  "alt": "The Findings start screen with a 3D column layer behind a finding headline",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [20.14, 6.89, 72.92, 53.11], "t": "The map layer behind the finding: 3D columns."},
+    {"b": [22.22, 69.67, 51.39, 7.78], "t": "The finding's headline."},
+    {"b": [22.36, 78.44, 10.0, 4.44], "t": "**Tell Me More** opens a chat about the finding."},
+    {"b": [62.5, 78.67, 2.64, 4.0], "t": "The arrow to the previous finding."},
+    {"b": [75.0, 78.67, 2.64, 4.0], "t": "The arrow to the next finding."},
+    {"b": [93.26, 18.33, 6.74, 68.33], "t": "The edge of the Command Board."}
+  ]
+}
+```
 
 A finding can carry a chart above its headline. When a finding has something to open, such as an app, a **View** button appears beside **Tell Me More**.
 
-![A finding with a chart above its headline and the three buttons under it](/help/img/showcase-finding-chart.png)
-
-1. The chart that belongs to the finding.
-2. The headline.
-3. **Tell Me More**.
-4. **Show more like this**, which records your vote on the finding.
-5. **Not interested**, which records your vote on the finding.
+```shot
+{
+  "img": "main/showcase-finding-chart.png",
+  "alt": "A finding with a chart above its headline and the buttons under it",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [22.5, 35.67, 55.0, 28.78], "t": "The chart that belongs to the finding."},
+    {"b": [22.36, 69.78, 54.44, 7.44], "t": "The headline."},
+    {"b": [22.36, 78.44, 10.0, 4.44], "t": "**Tell Me More**."},
+    {"b": [32.78, 78.44, 2.78, 4.44], "t": "**Show more like this** records your vote on the finding."},
+    {"b": [35.97, 78.44, 2.78, 4.44], "t": "**Not interested** records your vote on the finding."}
+  ]
+}
+```
 
 Select the edge of the Command Board to open it. **Add** offers **Assets & Filters** and **App Links**.
 
-![Command Board open, showing two number cards and a card that links to an app](/help/img/showcase-myboard-geo.png)
-
-1. **Add**.
-2. The close button.
-3. A card with a headline number and a trend line.
-4. Another card with a headline number and a trend line.
-5. **View**, on a card that links to an app. It opens the app.
+```shot
+{
+  "img": "main/showcase-myboard-geo.png",
+  "alt": "Command Board open, showing two number cards and a card that links to an app",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [87.64, 12.56, 7.22, 4.44], "t": "**Add**."},
+    {"b": [95.56, 12.56, 3.06, 4.44], "t": "The close button."},
+    {"b": [61.11, 18.33, 36.94, 28.89], "t": "A card with a headline number and a trend line."},
+    {"b": [61.11, 48.56, 18.06, 28.89], "t": "Another card with a headline number and a trend line."},
+    {"b": [81.11, 71.67, 6.25, 4.44], "t": "**View**, on a card that links to an app. It opens the app."}
+  ]
+}
+```
 
 See [Findings and the Command Board](/help/findings/findings-and-my-board).
 
@@ -103,11 +151,19 @@ See [Findings and the Command Board](/help/findings/findings-and-my-board).
 
 Charts, KPIs and maps read from **Sources**. A source can be a database, an API, a machine-learning model, an uploaded file, or an ETL Flow (a data pipeline). An API source is a collection of requests, and each request shows its method, such as GET or POST.
 
-![The API sources list with two collections, each listing its requests](/help/img/showcase-sources-apis.png)
-
-1. The search box.
-2. A collection, which groups requests.
-3. The method of one request.
+```shot
+{
+  "img": "main/showcase-sources-apis.png",
+  "alt": "The API sources list with collections, each listing its requests",
+  "w": 1440,
+  "h": 660,
+  "p": [
+    {"b": [63.68, 1.52, 20.83, 5.3], "t": "The search box."},
+    {"b": [5.21, 29.24, 15.28, 6.82], "t": "A collection, which groups requests."},
+    {"b": [6.53, 52.12, 2.92, 3.64], "t": "The method of one request."}
+  ]
+}
+```
 
 For the source types and how to connect each one, see [Sources](/help/platform-settings/sources).
 
@@ -115,11 +171,19 @@ For the source types and how to connect each one, see [Sources](/help/platform-s
 
 A **Flow** is a set of steps that AI agents run for you. The **Flows** tab lists Flows as cards that draw their steps as a row of icons. See [Flows](/help/workflows/overview).
 
-![The Flows tab with Flow cards, each drawing its steps as a row of icons](/help/img/showcase-flows.png)
-
-1. **Executions**, which switches the tab to the runs.
-2. A Flow card, with its steps drawn as icons.
-3. **Execute**, which runs the Flow.
+```shot
+{
+  "img": "main/showcase-flows.png",
+  "alt": "The Flows tab with Flow cards, each drawing its steps as a row of icons",
+  "w": 1440,
+  "h": 660,
+  "p": [
+    {"b": [11.67, 1.82, 6.67, 4.7], "t": "**Executions** switches the tab to the runs."},
+    {"b": [2.78, 23.03, 30.76, 33.64], "t": "A Flow card, with its steps drawn as icons."},
+    {"b": [25.83, 49.85, 6.53, 4.09], "t": "**Execute** runs the Flow."}
+  ]
+}
+```
 
 ## Key behaviors
 

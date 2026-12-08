@@ -19,15 +19,24 @@ An app opens in view mode unless you ask for the editor. Open it from:
 - A notification: **App shared with you** has an **Open app** button.
 - A share link someone sent you.
 
-![An app in view mode with the back button, description, share button, page tabs, and the view and edit buttons](/help/img/guide-viewing-1-view-mode.png)
+```shot
+{
+  "img": "main/guide-viewing-1-view-mode.png",
+  "alt": "An app in view mode with the page tabs at the top and the dock at the bottom",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [1.11, 3.44, 3.06, 4.89], "t": "**Back** returns to where you came from."},
+    {"b": [12.03, 1.22, 2.78, 4.44], "t": "The **description** button shows the app's description, when it has one."},
+    {"b": [14.67, 1.22, 2.78, 4.44], "t": "The **share** button appears when you may share the app (see [Share an app](/help/studio/sharing-an-app))."},
+    {"b": [4.79, 5.22, 47.25, 4.67], "t": "The **page tabs** list the pages. Pages an author has hidden are left out for viewers."},
+    {"b": [48.89, 93.11, 5.69, 4.89], "t": "**View mode** (eye) and **Edit mode** (pencil) appear when you can edit the app."},
+    {"b": [45.35, 93.11, 3.06, 4.89], "t": "The assistant button opens the Llumen assistant."}
+  ]
+}
+```
 
-1. **Back** returns to where you came from.
-2. The **description** button shows the app's description, when it has one.
-3. The **share** button appears when you may share the app (see [Share an app](/help/studio/sharing-an-app)).
-4. The **page tabs** list the pages. Pages an author has hidden are left out for viewers.
-5. **View mode** (eye) and **Edit mode** (pencil) appear when you can edit the app.
-
-The assistant button at the bottom opens the Llumen assistant. When others have the app open, a chip at the top right says how many ("1 other here").
+When others have the app open, a chip at the top right says how many ("1 other here").
 
 ### Find an app on the Apps tab
 
@@ -52,9 +61,32 @@ How visitors move between pages is set by the author:
 
 In a **Sequential** app the dock has **Previous page**, the page position (for example **1/2**), **Next page**, and **Start auto-play** when autoplay is on. Select the page position to open the **Pages Configuration** list and jump to a page.
 
-![The dock of a sequential app with previous, page position, next, and play buttons](/help/img/guide-viewing-3-sequential.png)
+```shot
+{
+  "img": "guide-viewing-3-sequential.png",
+  "alt": "A sequential app in view mode with the page title at the top and the page controls in the dock",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [41.67, 93.11, 2.78, 5.11], "t": "**Previous page**"},
+    {"b": [44.51, 93.11, 5.1, 5.11], "t": "The page position opens the **Pages Configuration** list."},
+    {"b": [49.65, 93.11, 2.78, 5.11], "t": "**Next page**"},
+    {"b": [52.5, 93.11, 2.85, 5.11], "t": "**Start auto-play**, when autoplay is on"}
+  ]
+}
+```
 
-![The Pages Configuration list showing two pages](/help/img/guide-viewing-4-pages-list.png)
+```shot
+{
+  "img": "guide-viewing-4-pages-list.png",
+  "alt": "The Pages Configuration list showing two pages",
+  "w": 792,
+  "h": 432,
+  "p": [
+    {"b": [4.17, 34.72, 91.67, 25.46], "t": "Select a page to jump to it."}
+  ]
+}
+```
 
 The **Left** and **Right** arrow keys also change page, in view mode only and not while typing in a field. On a right-to-left page the keys swap direction.
 
@@ -72,7 +104,20 @@ You need to be able to edit the app. For adding and arranging pages, see [Pages 
 4. Under **Navigation mode**, choose **Tabbed** or **Sequential**.
 5. Select **Confirm**.
 
-![The App Configuration dialog with autoplay on, seconds per page, and Sequential selected](/help/img/guide-viewing-2-configure.png)
+```shot
+{
+  "img": "guide-viewing-2-configure.png",
+  "alt": "The App Configuration dialog with autoplay on and Sequential selected",
+  "w": 792,
+  "h": 726,
+  "p": [
+    {"b": [4.17, 54.55, 91.67, 5.79], "t": "**Enable Autoplay Button** adds a play button for viewers."},
+    {"b": [81.94, 61.71, 13.89, 7.71], "t": "**Seconds per page**, 3 or more"},
+    {"b": [49.62, 74.1, 46.21, 11.85], "t": "**Navigation mode**: **Sequential** is chosen here."},
+    {"b": [84.85, 89.67, 11.49, 6.89], "t": "**Confirm**"}
+  ]
+}
+```
 
 ## Play the pages automatically
 

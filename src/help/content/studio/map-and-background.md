@@ -22,12 +22,57 @@ Mapbox is the map provider Llumen draws maps with.
 
 ## Choose a background
 
-1. Select **Background**. Where it is depends on the layout:
-   - Grid page: lower right, in the **Grid Background** panel.
-   - Sidebar page: in the **Map Data** panel.
-   - Comparison page: in the upper map's **Map Data** panel.
-2. In **Background Configuration**, pick a tab: **Basemap**, **Media** or **Color**.
-3. Make your choice and select **Apply Background**. **Cancel** or the **×** closes the dialog without changing the page.
+```walkthrough
+{
+  "label": "Choose a background",
+  "steps": [
+    {
+      "t": "Open Background",
+      "d": "Select **Background**. Where it is depends on the layout: on a Grid page, lower right in the **Grid Background** panel; on a Sidebar page, in the **Map Data** panel; on a Comparison page, in the upper map's **Map Data** panel.",
+      "img": "main/guide-background-6-sidebar-map.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [89.6, 43.3, 8.3, 3.8], "t": "**Background**, in the **Map Data** panel of a Sidebar page"}
+      ]
+    },
+    {
+      "t": "Pick a tab",
+      "d": "In **Background Configuration**, pick a tab: **Basemap**, **Media** or **Color**.",
+      "img": "main/guide-background-1-media.png",
+      "w": 964,
+      "h": 760,
+      "p": [
+        {"b": [2.3, 10.5, 22.8, 4.2], "t": "**Basemap**, **Media**, **Color**"}
+      ]
+    },
+    {
+      "t": "Make your choice",
+      "d": "On the **Media** tab, for example, choose **Image** or **Video**, then select a preset or **Upload** a file.",
+      "img": "main/guide-background-1-media.png",
+      "w": 964,
+      "h": 760,
+      "p": [
+        {"b": [79.1, 16.8, 18.7, 5.3], "t": "**Image** or **Video**"},
+        {"b": [2.3, 76.3, 79.5, 12.1], "t": "Presets"},
+        {"b": [82.8, 76.3, 15.0, 12.1], "t": "**Upload**"}
+      ]
+    },
+    {
+      "t": "Apply",
+      "d": "Select **Apply Background**. **Cancel** or the **×** closes the dialog without changing the page.",
+      "img": "main/guide-background-1-media.png",
+      "w": 964,
+      "h": 760,
+      "p": [
+        {"b": [82.8, 92.9, 15.0, 4.7], "t": "**Apply Background**"},
+        {"b": [74.5, 92.9, 7.5, 4.7], "t": "**Cancel**"},
+        {"b": [94.6, 2.4, 3.0, 3.7], "t": "**×**"}
+      ]
+    }
+  ]
+}
+```
 
 ### Basemap
 
@@ -41,10 +86,6 @@ Choosing a basemap later switches the page back to a map.
 2. Select one of the presets, upload a file with **Upload**, or paste a link and select **Use link**.
 3. Select **Apply Background**.
 
-![The Media tab of Background Configuration with the Media tab, the Video choice, a preset, and Apply Background marked](/help/img/guide-background-1-media.png)
-
-1 Media, 2 the Video choice, 3 the Light trails preset, 4 Apply Background.
-
 The image presets are **Default sky**, **Light trails**, **Blue folds**, **Frosted slate** and **Violet flow**. The video presets are **Night bridge**, **Blue haze**, **Red wave**, **Green swirl** and **Ember bloom**. An uploaded image can be up to 20 MB and a video up to 50 MB.
 
 > [!NOTE]
@@ -53,12 +94,20 @@ The image presets are **Default sky**, **Light trails**, **Blue folds**, **Frost
 
 After you apply an image, the panel in the lower right is titled **Image Background**:
 
-![The Image Background panel with Change, Fit, Crop zoom, and Dim marked](/help/img/guide-background-2-media-settings.png)
-
-1. **Change** opens the dialog again.
-2. **Fit** is **Fill** or **Fit**.
-3. **Crop zoom** zooms in on the image.
-4. **Dim** darkens it so cards stand out (25% at first).
+```shot
+{
+  "img": "guide-background-2-media-settings.png",
+  "alt": "The Image Background panel with Change, Fit, Crop zoom and Dim",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [91.04, 70.44, 6.67, 4.0], "t": "**Change** opens the dialog again."},
+    {"b": [78.68, 77.78, 19.03, 4.67], "t": "**Fit** is **Fill** or **Fit**."},
+    {"b": [78.7, 85.89, 18.7, 4.22], "t": "**Crop zoom** zooms in on the image."},
+    {"b": [78.7, 93.67, 18.7, 4.22], "t": "**Dim** darkens it so cards stand out (25% at first)."}
+  ]
+}
+```
 
 A video adds **Trim**, **Loop**, **Sound** and **Speed** controls.
 
@@ -68,18 +117,38 @@ A video adds **Trim**, **Loop**, **Sound** and **Speed** controls.
 2. Select a swatch from the rows **Dark**, **Neutral**, **Pastel**, **Vibrant**, **Ocean** and **Earth**, or use **Custom color** to enter a value as **HEX**, **RGB** or **HSL**.
 3. Select **Apply Background**.
 
-![The Color tab with the Color tab, one swatch, and Apply Background marked](/help/img/guide-background-3-color.png)
-
-1 Color, 2 the Ocean swatch #0A3D62, 3 Apply Background.
+```shot
+{
+  "img": "main/guide-background-3-color.png",
+  "alt": "The Color tab of Background Configuration with the swatch rows, Custom color and Apply Background",
+  "w": 964,
+  "h": 760,
+  "p": [
+    {"b": [18.6, 10.5, 6.3, 4.2], "t": "**Color** tab"},
+    {"b": [2.3, 21.6, 38.6, 27.1], "t": "Swatches in the rows **Dark**, **Neutral**, **Pastel**, **Vibrant**, **Ocean** and **Earth**"},
+    {"b": [44.9, 21.7, 52.9, 58.0], "t": "**Custom color**, entered as **HEX**, **RGB** or **HSL**"},
+    {"b": [82.8, 92.9, 15.0, 4.7], "t": "**Apply Background** sets the color."}
+  ]
+}
+```
 
 The panel then reads **Color Background**. Its **Fill type** is **Solid**, **Gradient** or **Shader**:
 
 - A gradient has a **Type** (**Linear** or **Radial**), two colors (**From** and **To**), and for a linear gradient an **Angle**.
 - A shader has a **Preset** (**Aurora**, **Waves** or **Plasma**), two colors (**Base** and **Glow**) and a **Speed**.
 
-![The Color Background panel with the Fill type choice and the Background button marked](/help/img/guide-background-4-color-settings.png)
-
-1 Fill type (Solid, Gradient, Shader), 2 Background, to change it again.
+```shot
+{
+  "img": "guide-background-4-color-settings.png",
+  "alt": "The Color Background panel with the Fill type choice and the Background button",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [78.68, 75.67, 19.03, 4.67], "t": "**Fill type**: **Solid**, **Gradient** or **Shader**."},
+    {"b": [89.72, 70.11, 8.54, 4.0], "t": "**Background** opens the dialog to change it again."}
+  ]
+}
+```
 
 ## Save the map's camera
 
@@ -94,15 +163,45 @@ Map controls (reset orientation, zoom in, zoom out) are grouped in one pill.
 
 A map layer is an asset that draws on the map, for example points, shapes or a heatmap. You choose its shape and colors when you create the asset (see [Assets](/help/studio/assets)); in an app you only choose which map it joins.
 
-1. On a Sidebar page, find the **Map Data** panel in the lower right. It lists the page's layers.
-2. Select **Map layer**. **Add Asset** opens with only the **Map Layers** tab.
-3. **Map layers go on** names the map that will take the layers (**Page map**, or **Upper map** and **Lower map** on a Comparison page). Select layers, then **Add Selected**.
-
-![A sidebar page with the Map Data panel, Background, and Map layer marked](/help/img/guide-background-6-sidebar-map.png)
-
-![The layer picker with the target map, the Map Layers tab, and Add Selected marked](/help/img/guide-background-7-map-layer-picker.png)
-
-1 the map the layers will join (Page map), 2 the Map Layers tab, 3 Add Selected. The dialog says "No assets found." until someone has created a map layer asset.
+```walkthrough
+{
+  "label": "Add map layers",
+  "steps": [
+    {
+      "t": "Find Map Data",
+      "d": "On a Sidebar page, find the **Map Data** panel in the lower right. It lists the page's layers.",
+      "img": "main/guide-background-6-sidebar-map.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [77.8, 42.7, 20.8, 55.1], "t": "**Map Data** panel"}
+      ]
+    },
+    {
+      "t": "Open the layer picker",
+      "d": "Select **Map layer**. **Add Asset** opens with only the **Map Layers** tab.",
+      "img": "main/guide-background-6-sidebar-map.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [78.5, 92.9, 19.4, 4.0], "t": "**Map layer**"}
+      ]
+    },
+    {
+      "t": "Choose layers",
+      "d": "**Map layers go on** names the map that will take the layers (**Page map**, or **Upper map** and **Lower map** on a Comparison page). Select layers, then **Add Selected**. The dialog says \"No assets found.\" until someone has created a map layer asset.",
+      "img": "guide-background-7-map-layer-picker.png",
+      "w": 1212,
+      "h": 632,
+      "p": [
+        {"b": [46.2, 4.75, 9.57, 6.65], "t": "**Map Layers** tab"},
+        {"b": [12.71, 14.87, 10.48, 6.65], "t": "**Page map**, the map the layers will join"},
+        {"b": [88.78, 89.08, 8.83, 6.96], "t": "**Add Selected**"}
+      ]
+    }
+  ]
+}
+```
 
 You can also add layers from the **Assets** dialog on the **Map Layers** tab (see [Add cards to a page](/help/studio/assets-in-apps#add-a-map-layer)). On a Comparison page each map has its own **Add map layers** button and **Map Data** panel. A map card from **Tools** (**Add map**, on Grid pages) holds layers of its own.
 

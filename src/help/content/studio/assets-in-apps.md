@@ -26,13 +26,35 @@ Cards are what a page shows. KPIs and charts come from your **Assets** through t
 
 You can also drag a tile from the dialog onto the page.
 
-![The Add Asset dialog with the KPIs, Charts, Map Layers, and Filters tabs and the search box marked](/help/img/guide-assets-in-apps-1-add-asset.png)
+```shot
+{
+  "img": "guide-assets-in-apps-1-add-asset.png",
+  "alt": "The Add Asset dialog with the KPIs, Charts, Map Layers and Filters tabs and the search box",
+  "w": 1212,
+  "h": 632,
+  "p": [
+    {"b": [36.4, 5.4, 5.5, 5.2], "t": "**KPIs**"},
+    {"b": [42.3, 5.4, 6.8, 5.2], "t": "**Charts**"},
+    {"b": [49.5, 5.4, 9.2, 5.2], "t": "**Map Layers**"},
+    {"b": [59.1, 5.4, 6.6, 5.2], "t": "**Filters**"},
+    {"b": [81.3, 5.2, 12.1, 5.7], "t": "**Search assets...** finds an asset by name."}
+  ]
+}
+```
 
-1 KPIs, 2 Charts, 3 Map Layers, 4 Filters, 5 Search assets.
-
-![The Add Asset dialog with the KPI tile selected and Add Selected ready](/help/img/guide-assets-in-apps-2-select-kpi.png)
-
-1 the KPI tile, 2 the Selected list, 3 Add Selected.
+```shot
+{
+  "img": "guide-assets-in-apps-2-select-kpi.png",
+  "alt": "The Add Asset dialog with the KPI tile selected and Add Selected ready",
+  "w": 1212,
+  "h": 632,
+  "p": [
+    {"b": [19.3, 24.6, 19.9, 29.8], "t": "The **KPI** tile, selected."},
+    {"b": [81.4, 23.4, 17.0, 13.0], "t": "**Selected** lists the chosen assets."},
+    {"b": [88.53, 88.61, 9.32, 7.91], "t": "**Add Selected** adds them to the page."}
+  ]
+}
+```
 
 | Part of the dialog | What it shows |
 | --- | --- |
@@ -67,9 +89,19 @@ The **Filters** tab of **Add Asset** binds a saved filter to the page. It does n
 2. Search with **Search custom assets...**, or narrow the list with **All**, **Text**, **Media** and **Misc**.
 3. Select an item to add it to the page.
 
-![The Tools menu with the search box, the All and Text tabs, and Block Quote marked](/help/img/guide-assets-in-apps-3-tools-menu.png)
-
-1 Search custom assets, 2 All, 3 Text, 4 Block Quote.
+```shot
+{
+  "img": "guide-assets-in-apps-3-tools-menu.png",
+  "alt": "The Tools menu with the search box, the All, Text, Media and Misc tabs, and its items",
+  "w": 608,
+  "h": 518,
+  "p": [
+    {"b": [5.6, 6.6, 89.5, 6.6], "t": "**Search custom assets...** finds an item by name."},
+    {"b": [4.8, 15.6, 37.0, 7.0], "t": "**All**, **Text**, **Media** and **Misc** narrow the list."},
+    {"b": [4.77, 37.26, 90.46, 8.11], "t": "**Block Quote**, one of the items. Select an item to add it."}
+  ]
+}
+```
 
 | Item | What it adds |
 | --- | --- |
@@ -95,9 +127,18 @@ Hover over a card in edit mode to see its controls.
 - **Resize:** drag the handle at the card's bottom-right corner (**Resize card**).
 - **Remove:** open the card's menu and choose **Delete**. A separator has a trash button instead (**Delete separator**).
 
-![A KPI card with its bottom-right resize handle marked](/help/img/guide-assets-in-apps-6-move-resize.png)
-
-1 the KPI card, 2 its Resize card handle. Here the card was narrowed from 3 columns to 2.
+```shot
+{
+  "img": "guide-assets-in-apps-6-move-resize.png",
+  "alt": "A KPI card with its bottom-right resize handle",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [1.25, 24.33, 24.17, 38.67], "t": "The KPI card. Drag it to move it. Here it was narrowed from 3 columns to 2."},
+    {"b": [22.9, 58.8, 2.4, 3.6], "t": "**Resize card**, the handle at the bottom-right corner."}
+  ]
+}
+```
 
 ## Change how a card looks
 
@@ -113,22 +154,44 @@ Hover over a card in edit mode to see its controls.
 | **Auto Height** | For Text and Executive Summary cards. In view mode the card shrinks to fit its content. |
 | **Delete** | Removes the card from the page. |
 
-![A card menu open with Configure, Hide Card, Show Border, Show Outline, and Delete marked](/help/img/guide-assets-in-apps-4-card-menu.png)
-
-1 More options, 2 Configure, 3 Hide Card, 4 Show Border, 5 Show Outline, 6 Delete.
+```shot
+{
+  "img": "guide-assets-in-apps-4-card-menu.png",
+  "alt": "A card menu open with Configure, Hide Card, Show Border, Show Outline and Delete",
+  "w": 1440,
+  "h": 900,
+  "p": [
+    {"b": [32.6, 25.8, 1.9, 3.8], "t": "**Add to chat**"},
+    {"b": [34.44, 25.67, 2.36, 3.78], "t": "**More options** opens the menu."},
+    {"b": [26.8, 30.4, 9.5, 3.8], "t": "**Configure** opens the card's settings."},
+    {"b": [26.8, 34.4, 9.5, 3.8], "t": "**Hide Card** turns the background panel off."},
+    {"b": [26.8, 38.4, 9.5, 3.8], "t": "**Show Border** adds an accent border along the top."},
+    {"b": [26.8, 42.4, 9.5, 3.8], "t": "**Show Outline** adds an outline around the card."},
+    {"b": [26.8, 46.4, 9.5, 3.8], "t": "**Delete** removes the card from the page."}
+  ]
+}
+```
 
 ### Configure a KPI card
 
-Choose **Configure** on a KPI card to open **Configure KPI**:
+Choose **Configure** on a KPI card to open **Configure KPI**, fill in the fields, and select **Save**.
 
-1. **Label** is the small title above the number.
-2. **Number** is the value shown.
-3. **Unit**, for example %, is added after the number.
-4. **Footer** is the small line under the number.
-5. **Height (px)** fixes the height; the default is **Auto**. **Transparent Background** removes the card's fill.
-6. Select **Save**.
-
-![The Configure KPI dialog with Label, Number, Unit, Footer, and Save marked](/help/img/guide-assets-in-apps-5-configure-kpi.png)
+```shot
+{
+  "img": "guide-assets-in-apps-5-configure-kpi.png",
+  "alt": "The Configure KPI dialog with Label, Number, Unit, Footer, Height, Transparent Background and Save",
+  "w": 632,
+  "h": 752,
+  "p": [
+    {"b": [9.02, 21.41, 81.96, 7.45], "t": "**Label** is the small title above the number."},
+    {"b": [9.02, 33.38, 81.96, 7.45], "t": "**Number** is the value shown."},
+    {"b": [9.02, 45.35, 81.96, 7.45], "t": "**Unit**, for example %, is added after the number."},
+    {"b": [9.02, 57.31, 81.96, 7.45], "t": "**Footer** is the small line under the number."},
+    {"b": [9.5, 67.3, 80.5, 15.0], "t": "**Height (px)** fixes the height; the default is **Auto**. **Transparent Background** removes the card's fill."},
+    {"b": [71.04, 86.17, 19.94, 7.18], "t": "**Save** applies the changes."}
+  ]
+}
+```
 
 Viewers see the finished cards without the editing controls:
 

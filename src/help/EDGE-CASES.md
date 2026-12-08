@@ -58,25 +58,21 @@ Links that point at pages not built yet:
 - **"Where" for Logging in** says "Your organization's Llumen address". The old text names no login route.
 - **First-time organization setup** stays in Get started until Administration is built (the mockup's breadcrumb says Administration). Its related links to admin pages wait for that chapter.
 
-## Walkthrough candidates
+## Screenshots and annotations
 
-Runs of step screenshots that would read better as a walkthrough. None are converted yet.
+Marks are drawn in code (`shot` and `walkthrough` fences). Images come from main captures (`img/main/`, data in `captures.json`) where main has the screen and the elements the text describes, and from the old website images otherwise. The help text was not changed to match main.
 
-| Page | Screenshots |
-| --- | --- |
-| studio/workspaces: create a shared workspace | `guide-workspaces-1` to `-4` |
-| studio/workspaces: add members and change roles | `guide-workspaces-5` to `-9` |
-| studio/filters: create a text filter | `guide-filters-2` to `-5` (wizard, 1440×1100) |
-| studio/sharing-an-app | `guide-sharing-1`, `-3`, `-4`, `-5` (sender to recipient) |
-| studio/apps: create an app | `guide-create-app-1` to `-3`, plus `guide-apps-1`/`-2` |
-| getting-started/navigating-the-platform | `guide-nav-1` to `-6` (UI tour; would also fix the 1440×93 strip) |
-| getting-started/managing-your-profile | `guide-profile-1`, `-4`, `-2`, `-3` |
-| getting-started/logging-in | `guide-login-1-form`, forgot-password, reset-password |
-| studio/filters-in-apps | `guide-app-filters-1` to `-4` |
-| studio/map-and-background | `guide-background-1` to `-4` (two branches, so a weaker candidate) |
-| findings/findings-and-my-board | three showcase shots (weak: not sequential) |
+- **Walkthroughs built:** logging-in (sign in), managing-your-profile (change name, change password), workspaces (create, add members), filters (create a text filter), filters-in-apps (add a filter to a page), sharing-an-app (share), apps (create an app), map-and-background (choose a background, add map layers). navigating-the-platform and findings-and-my-board stay as annotated shots: they are not sequences.
+- **Website fallbacks, because main lacks what the text describes:** Filters Scope menu; Hide page and page Confirm/Cancel; Seconds per page; the Add Asset tabs, Tools menu items and Configure KPI; app filter pills (drag grip, remove); Map Layers tab and target-map picker; Create → App (Soon in main) and the new-app flow; Platform Settings and Logout in the profile menu; Private and Shared with me in the workspace picker; workspace settings menu (main has a dialog with Archive); the share dialog (main's re-shoot has no recipient search, tags or Permission); asset wizard step names (main: Visualization & Mapping, Deep Dive, Access, General Info).
+- **Main vs text, kept as text:** main says Story/Slide, Briefings, "Filters" for **Add Filters**; has a Context tab, Search button and settings gear in the header; "You're all caught up." without "!"; pages list rows read "Sidebar · Large sidebar · Focus off" and show no hidden rows; asset card menu has only Duplicate, Deactivate, Delete; Media tab has no link field; Add Asset reads "Add selected".
+- **Cleaned fallbacks worth retaking** (red-box eraser left smudges; the drawn boxes cover most): `guide-app-filters-4-defaults` (worst), `guide-app-filters-2-pill`, `guide-layouts-2-page-menu` (tab end behind the old badge), `guide-login-1-form`, `guide-nav-3-profile-menu`, `guide-profile-1`/`-2`, `guide-workspaces-2`/`-3`/`-6`/`-7`/`-8`/`-10`, `guide-sharing-3`/`-4`, `guide-create-app-2`/`-3`, `guide-viewing-2`, `guide-layouts-3`, `guide-assets-in-apps-3`, `guide-assets-2`.
+- **Name in main captures.** Main greets the signed-in user as "Omar" (e.g. `showcase-myboard-geo`). Confirm it is a demo persona; the website captures use "Omar Riverside".
+- **Close marks.** Where boxes sit a row apart (workspace picker items), the number tags overlap. Hover and the legend still pick each one.
+- **Thumbnails.** Get started and Studio chapter thumbnails both show the Studio header and look alike.
 
 ## Departures from the mockups
+
+- **Shots and walkthroughs widen** into the two empty right columns from 1100px, so the legend sits beside the screen.
 
 - **Home role cards.** The Admins card is replaced by "Everyone: Get started" until Administration exists. With only one built page it would have a single link.
 - **Header nav** lists only the three built chapters. The home page shows three chapter cards.

@@ -20,18 +20,46 @@ Llumen runs in a web browser. There is nothing to install.
 
 ## Sign in
 
-1. Open your organization's Llumen address. If you are not signed in, you land on the sign-in page.
-2. Type your **Email**.
-3. Type your **Password**. It must be at least 8 characters and is case-sensitive. The eye icon at the end of the field shows or hides what you typed.
-4. Select **Sign in**. The button stays disabled until both fields are valid.
-
-![The sign-in page with the Email field, the Password field, the Sign in button, and Forgot password? numbered](/help/img/guide-login-1-form.png)
-
-1 **Email**, 2 **Password**, 3 **Sign in**, 4 **Forgot password?**.
+```walkthrough
+{
+  "label": "Sign in",
+  "steps": [
+    {
+      "t": "Email",
+      "d": "Open your organization's Llumen address. If you are not signed in, you land on the sign-in page. Type your **Email**.",
+      "img": "guide-login-1-form.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [37.36, 50.56, 25.28, 5.89], "t": "**Email**"}
+      ]
+    },
+    {
+      "t": "Password",
+      "d": "Type your **Password**. It must be at least 8 characters and is case-sensitive. The eye icon at the end of the field shows or hides what you typed.",
+      "img": "guide-login-1-form.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [37.36, 59.22, 25.28, 5.89], "t": "**Password**"}
+      ]
+    },
+    {
+      "t": "Sign in",
+      "d": "Select **Sign in**. The button stays disabled until both fields are valid. Forgot your password? Select **Forgot password?** and see [Reset a forgotten password](#reset-a-forgotten-password).",
+      "img": "guide-login-1-form.png",
+      "w": 1440,
+      "h": 900,
+      "p": [
+        {"b": [37.36, 65.33, 25.28, 5.6], "t": "**Sign in**"},
+        {"b": [37.9, 71.0, 9.6, 3.8], "t": "**Forgot password?**"}
+      ]
+    }
+  ]
+}
+```
 
 You land on **Findings**, the start page. If you opened a shared link before you signed in, Llumen takes you to that link instead.
-
-Forgot your password? Select **Forgot password?** (4) and see [Reset a forgotten password](#reset-a-forgotten-password).
 
 ## Sign in with your organization's account
 
