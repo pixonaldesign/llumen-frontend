@@ -1,74 +1,80 @@
 ---
-title: "Logging In"
-section: "Getting Started"
+title: "Logging in"
+summary: "Sign in to Llumen in your browser, with a password, single sign-on or a two-factor code, and reset a forgotten password."
+type: task
+for: "Everyone"
+where: "Your organization's Llumen address, in a web browser"
+related:
+  - getting-started/navigating-the-platform
+  - getting-started/managing-your-profile
+  - getting-started/onboarding
 source: https://staging.llumen.io/help/getting-started/logging-in
-description: "Llumen runs in a web browser. There is nothing to install. Your administrator gives you the address of your organization's Llumen and invites you to create an account."
 ---
 
-# Logging In
+Llumen runs in a web browser. There is nothing to install.
 
-Llumen runs in a web browser. There is nothing to install. Your administrator gives you the address of your organization's Llumen and invites you to create an account.
+## Before you start
+
+- **An invitation** from your administrator. Accounts are by invitation; there is no public sign-up link. You set up your account from the invitation, and if your organization requires two-factor sign-in, Llumen asks you to set up an authenticator app after you choose your password.
+- **Your organization's Llumen address**, from your administrator.
 
 ## Sign in
 
-1.  Open your organization's Llumen address in your browser. If you are not signed in, you land on the sign-in page.
-2.  Type your **Email**.
-3.  Type your **Password**. It must be at least 8 characters, and it is case-sensitive. Click the eye icon at the end of the field to show or hide what you typed.
-4.  Click **Sign in**. The button stays disabled until both fields are valid.
-
-If you forgot your password, click **Forgot password?** (4) and follow the steps in [Reset a forgotten password](#reset-a-forgotten-password).
+1. Open your organization's Llumen address. If you are not signed in, you land on the sign-in page.
+2. Type your **Email**.
+3. Type your **Password**. It must be at least 8 characters and is case-sensitive. The eye icon at the end of the field shows or hides what you typed.
+4. Select **Sign in**. The button stays disabled until both fields are valid.
 
 ![The sign-in page with the Email field, the Password field, the Sign in button, and Forgot password? numbered](/help/img/guide-login-1-form.png)
 
-The sign-in page. The numbers match the steps above.
+1 **Email**, 2 **Password**, 3 **Sign in**, 4 **Forgot password?**.
+
+You land on **Findings**, the start page. If you opened a shared link before you signed in, Llumen takes you to that link instead.
+
+Forgot your password? Select **Forgot password?** (4) and see [Reset a forgotten password](#reset-a-forgotten-password).
 
 ## Sign in with your organization's account
 
-If your administrator has set up single sign-on, extra buttons appear under **Sign in**, such as **Sign in with** followed by the name of your identity provider. Click one to sign in through that provider instead of typing a password.
+If your administrator has set up single sign-on, extra buttons appear under **Sign in**, such as **Sign in with** followed by the name of your identity provider. Select one to sign in through that provider instead of typing a password.
 
-There can be several of these buttons, under **or continue with**. An administrator can rename a button or give it a logo and a colour. Administrators turn them on under **Platform Settings → Security**. If you expect a single sign-on button and do not see one, ask your administrator.
+There can be several of these buttons, under **or continue with**. An administrator can rename a button or give it a logo and a colour, and turns them on under **Platform Settings → Security**. If you expect a single sign-on button and do not see one, ask your administrator.
 
-## Two-factor sign-in
+## Enter a two-factor code
 
-If you use an authenticator app, or your administrator requires two-factor sign-in for password users, Llumen asks for a code after your password.
+Llumen asks for a code after your password if you use an authenticator app, or if your administrator requires two-factor sign-in for password users.
 
-1.  Sign in with your **Email** and **Password** as usual.
-2.  On the **Two-factor sign-in** page, open your authenticator app and type the six-digit code it shows for Llumen into **Code from your authenticator app**.
-3.  Click **Verify**.
+1. Sign in with your **Email** and **Password** as usual.
+2. On the **Two-factor sign-in** page, open your authenticator app and type the six-digit code it shows for Llumen into **Code from your authenticator app**.
+3. Select **Verify**.
 
-If you do not have an authenticator app yet, the page is called **Set up two-factor sign-in**. Scan the QR code with an authenticator app, such as Microsoft Authenticator, Google Authenticator or 1Password. If you cannot scan it, type the key shown under the code instead. Then enter the six-digit code and click **Verify and turn on**.
+If you do not have an authenticator app yet, the page is called **Set up two-factor sign-in**:
 
-**Sign out** on this page returns you to the sign-in page. People who sign in with a single sign-on button are not asked for a code by Llumen, because their identity provider handles that step. If you reset a forgotten password from the email link, Llumen asks for your code first and then lets you choose the new password.
+1. Scan the QR code with an authenticator app, such as Microsoft Authenticator, Google Authenticator or 1Password. If you cannot scan it, type the key shown under the code instead.
+2. Enter the six-digit code and select **Verify and turn on**.
 
-You can add or remove authenticator apps on your account page. See [Managing Your Profile](/getting-started/managing-your-profile#set-up-two-factor-sign-in).
+**Sign out** on this page returns you to the sign-in page. To add or remove authenticator apps later, see [Managing your profile](/help/getting-started/managing-your-profile#set-up-two-factor-sign-in).
 
-## After you sign in
-
-You land on **Findings**, the start page. If you opened a link that was shared with you before you signed in, Llumen takes you to that link instead.
-
-## Getting an account
-
-Llumen accounts are by invitation. An administrator invites you, and you set up your account from the invitation. There is no public sign-up link on the sign-in page. After you choose your password from the invitation, Llumen asks you to set up an authenticator app first if your organization requires two-factor sign-in. See [Two-factor sign-in](#two-factor-sign-in).
+> [!NOTE]
+> **Single sign-on skips the Llumen code**
+> People who sign in with a single sign-on button are not asked for a code by Llumen. Their identity provider handles that step.
 
 ## Reset a forgotten password
 
-1.  On the sign-in page, click **Forgot password?**.
-2.  Enter your email address and click **Send reset link**. Llumen sends you an email with a link, when email delivery is set up for your organization. **Back to Sign in** returns you to the sign-in page.
-3.  Open the link in the email and choose a new password.
-
-If your organization requires two-factor sign-in, Llumen asks for a code from your authenticator app before it lets you choose the new password, and then brings you back to the new-password page. If you have not set up an app yet, it shows the setup screen first.
+1. On the sign-in page, select **Forgot password?**.
+2. Enter your email address and select **Send reset link**. Llumen emails you a link, when email delivery is set up for your organization. **Back to Sign in** returns you to the sign-in page.
+3. Open the link in the email and choose a new password.
 
 ![The Forgot password page](/help/img/forgot-password-view.png)
 
-The Forgot password page.
+If your organization requires two-factor sign-in, Llumen asks for a code from your authenticator app before you choose the new password, then brings you back to the new-password page. If you have not set up an app yet, it shows the setup screen first.
+
+If a reset link is invalid or has expired, the **Invalid Reset Link** page appears. Select **Request New Reset Link** to ask for another one.
 
 ![The Invalid Reset Link page with the Request New Reset Link and Back to Sign In buttons](/help/img/reset-password-view.png)
 
-If a reset link is invalid or has expired, this page appears. Click Request New Reset Link to ask for another one.
+Already signed in and only want to change your password? Use **Reset Password** on your account page. See [Managing your profile](/help/getting-started/managing-your-profile#change-your-password).
 
-If you are already signed in and only want to change your password, use **Reset Password** on your account page instead. See **[Managing Your Profile](/getting-started/managing-your-profile)**.
-
-## Common sign-in problems
+## Fix sign-in problems
 
 | Problem | What to do |
 | --- | --- |
@@ -76,18 +82,13 @@ If you are already signed in and only want to change your password, use **Reset 
 | The password field shows an error | A password must be at least 8 characters. |
 | A single sign-on button leads to an error page | Tell your administrator. The provider's settings may need a check. |
 | Your account is not recognized | Ask your administrator to invite you. |
-| No reset email arrives | Check your spam folder. Password-reset emails are sent through the mail server your Llumen installation was set up with. If none arrive, ask your administrator or IT team to check it. |
-| You are sent back to the sign-in page without clicking Logout | Your session ended: you signed out in another tab, your account was deactivated, or your organization upgraded Llumen. Sign in again. |
-| The two-factor code is refused | Open your authenticator app and type the code it shows at that moment. |
-| You lost the phone with your authenticator app | Ask a system or security administrator to reset your two-factor sign-in. See [Users, Groups, and Teams](/platform-settings/users-groups-teams). |
+| No reset email arrives | Check your spam folder. Reset emails go through the mail server your Llumen installation was set up with. If none arrive, ask your administrator or IT team to check it. |
+| You are sent back to the sign-in page without selecting Logout | Your session ended: you signed out in another tab, your account was deactivated, or your organization upgraded Llumen. Sign in again. |
+| The two-factor code is refused | Type the code your authenticator app shows at that moment. |
+| You lost the phone with your authenticator app | Ask a system or security administrator to reset your two-factor sign-in. See [Users, Groups, and Teams](/help/platform-settings/users-groups-teams). |
 
-## Key Behaviors
+## Key behaviors
 
--   Signing out is under **Logout** in the profile menu.
--   When you sign out, Llumen clears what this browser remembered for you, so the next person who signs in on the same computer starts clean. Your board and account settings are kept with your account. After you sign out, and when your session ends in another way, Llumen shows the plain sign-in page. On a shared computer, use **Logout** when you are done.
--   After your password, Llumen may ask for a six-digit code from an authenticator app.
--   Single sign-on buttons appear only when an administrator has turned them on.
-
-## Notes / Limitations
-
--   Some options vary with how your organization has set up Llumen.
+- **Signing out clears this browser.** **Logout** is in the profile menu. It clears what this browser remembered for you, so the next person on the same computer starts clean. Your board and account settings are kept with your account. On a shared computer, use **Logout** when you are done.
+- **Plain sign-in page after a session ends.** After you sign out, or when your session ends another way, Llumen shows the plain sign-in page.
+- **Options vary by organization.** Single sign-on buttons and two-factor sign-in appear only when an administrator has turned them on.

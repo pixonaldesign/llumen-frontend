@@ -1,127 +1,68 @@
 ---
-title: "First-Time Organization Setup"
-section: "Getting Started"
+title: "First-time organization setup"
+summary: "Administrators complete the onboarding wizard before anyone else signs in. It sets up the admin account, email, license, workspaces, users, AI models and maps."
+type: tutorial
+for: "System administrators"
+where: "`/onboarding`"
+skipIf: "Pixonal set up your organization"
+related:
+  - getting-started/logging-in
+  - getting-started/navigating-the-platform
 source: https://staging.llumen.io/help/getting-started/onboarding
-description: "This page helps you complete this part of your Llumen setup confidently so you can keep moving without guesswork."
 ---
 
-# First-Time Organization Setup
+## Before you start
 
-This page helps you complete this part of your Llumen setup confidently so you can keep moving without guesswork.
+- **License file or key** (self-hosted and keyed editions).
+- **SMTP server details**: host, port, username, password.
+- **Mapbox access token**.
+- **API key** for at least one AI model provider.
 
-## Overview
+## Run the wizard
 
-When Llumen is installed for a **new organization** (or you are joining a **greenfield** tenant), administrators complete an **onboarding wizard** at `/onboarding`. The wizard collects license material, SMTP settings, Mapbox defaults, and other controls needed before everyday authors sign in.
+Select a step to see its screen. Optional steps have a **Skip** button and can be completed later in Platform settings.
+
+```walkthrough
+{
+  "label": "Onboarding wizard walkthrough",
+  "ratio": "780 / 690",
+  "steps": [
+    { "t": "Open the wizard", "d": "Go to /onboarding, or use the link from your installer.", "img": "walkthrough/wz-wizard-view.jpg", "p": [[50, 70.3, "Select Get Started. To restore instead, select Or restore from backup below it."]] },
+    { "t": "Admin account", "d": "Create the first system administrator.", "img": "walkthrough/wz-step-01-create-admin.jpg", "p": [[78.1, 85.7, "Select Create Admin Account."]] },
+    { "t": "Organization", "d": "Name the organization shown across Llumen. Logo is optional.", "img": "walkthrough/wz-step-02-organization.jpg", "p": [[80.8, 85.9, "Select Save & Continue."]] },
+    { "t": "SMTP", "o": true, "d": "Outbound email for invitations and share notifications.", "img": "walkthrough/wz-step-03-smtp.jpg", "p": [[79.1, 87.8, "Select Save SMTP Settings."], [61.3, 87.8, "Skip if you do not have the details. Invitations are not sent until SMTP is set."]] },
+    { "t": "License", "o": true, "d": "Upload a license file or paste the key.", "img": "walkthrough/wz-step-04-license.jpg", "p": [[50, 54.2, "Drop the license file here, or switch to Manual Input."], [64.5, 85.8, "Skip if your edition does not need a license."]] },
+    { "t": "Workspaces", "o": true, "d": "Create the first workspaces: teams, departments or projects.", "img": "walkthrough/wz-step-05-workspaces.jpg", "p": [[79.2, 85.7, "Select Create Workspaces."]] },
+    { "t": "Invite users", "o": true, "d": "Send invitations to colleagues, with a role for each.", "img": "walkthrough/wz-step-06-invite-users.jpg", "p": [[80.5, 86.5, "Select Send Invitations. It is enabled after you add a user."]] },
+    { "t": "Groups", "o": true, "d": "Create directory groups for access management.", "img": "walkthrough/wz-step-07-groups.jpg", "p": [[81.4, 88.6, "Select Create Groups."]] },
+    { "t": "AI models", "o": true, "d": "Add provider keys and assign models to agent groups.", "img": "walkthrough/wz-step-08-ai-models.jpg", "p": [[83.8, 94.5, "Select Continue."]] },
+    { "t": "Mapbox", "o": true, "d": "Mapbox token, default style and map position.", "img": "walkthrough/wz-step-09-mapbox.jpg", "p": [[78.2, 85.7, "Select Save Mapbox Settings."]] },
+    { "t": "Geography", "o": true, "d": "Countries used for boundary data and scoped analysis.", "img": "walkthrough/wz-step-10-geography.jpg", "p": [[80.5, 86.5, "Select the countries, then Import Countries."]] },
+    { "t": "Complete", "d": "Confirms the organization is ready for sign-ins.", "img": "walkthrough/wz-step-12-complete.jpg", "p": [[80.4, 85.7, "Select Go To Dashboard."]] }
+  ]
+}
+```
+
+> [!WARNING]
+> **Some steps are validated by the server**
+> Next stays disabled until the server accepts the values. Check what you entered if a step does not advance.
+
+## Restore from a backup
+
+Use this for disaster recovery or migration. On the welcome screen, select **Or restore from backup**, upload the encrypted backup, review the entities, resolve collisions and confirm.
 
 > [!NOTE]
-> If your organization was provisioned for you by Pixonal, onboarding may already be finished—you can skip this page unless you are rebuilding a self-hosted instance.
+> **A safety backup is created first**
+> The restore can create a backup of the current data before it applies the imported data. The confirm screen shows the default for your version.
 
-## How to Use
+Full details: [Backup and restore](/help/platform-settings/backup-and-restore).
 
-### Start the wizard
+## Key behaviors
 
-1.  Navigate to **`/onboarding`** in the browser (or follow the link your installer provides).
-2.  On the welcome screen, click **Get Started** for a new platform, or the **Or restore from backup** link underneath it:
-    -   **Get Started** walks through creating the first admin, organization profile, email delivery, license, workspaces, invites, groups, AI model assignments, Mapbox keys, geography scope, and a completion screen.
-    -   **Restore from backup** guides you through uploading an encrypted backup, reviewing entities, resolving collisions, confirming restore, and viewing results—intended for disaster recovery or migration.
+- **License gating.** Without a valid license (when required), advanced features stay locked after onboarding.
+- **SMTP dependency.** Invitation emails are not delivered until SMTP works. Test with a real mailbox. Password reset emails use the same mail settings.
+- **Single sign-on.** Email changes for the first admin go through the sign-in service or your identity provider. Onboarding cannot bypass SSO if it is enforced later.
 
-You should see a screen like this at this stage:
-
-![Onboarding Wizard View](/help/img/onboarding-wizard-view.png)
-
-Onboarding Wizard View
-
-### Fresh path (typical order)
-
-| Step | Purpose |
-| --- | --- |
-| Admin account | Create the first **system administrator** user. |
-| Organization | Name the tenant that appears across the UI. |
-| SMTP | Configure outbound email for invitations and share notifications. |
-| License | Upload a license file or paste key material (self-hosted / keyed editions). |
-| Workspaces | Seed initial workspaces (teams, departments, or projects). |
-| Invite users | Send invitations to colleagues. |
-| Groups | Create directory groups for easier access management. |
-| AI models | Register provider keys and map models to platform agent groups. |
-| Mapbox | Provide your Mapbox token and default map viewport. |
-| Geography | Select countries used for boundary datasets and scoped analysis. |
-| Complete | Confirms the tenant is ready for sign-ins. |
-
-Step 1 starts with creating your first administrator account:
-
-![Onboarding step 1: Create Admin Account](/help/img/onboarding-step-01-create-admin.png)
-
-Onboarding step 1: Create Admin Account
-
-Step 2 captures your organization profile details:
-
-![Onboarding step 2: Organization Setup](/help/img/onboarding-step-02-organization.png)
-
-Onboarding step 2: Organization Setup
-
-Step 3 configures SMTP so invitations and share notifications can be delivered:
-
-![Onboarding step 3: SMTP Configuration](/help/img/onboarding-step-03-smtp.png)
-
-Onboarding step 3: SMTP Configuration
-
-Step 4 applies your license details:
-
-![Onboarding step 4: License Configuration](/help/img/onboarding-step-04-license.png)
-
-Onboarding step 4: License Configuration
-
-Step 5 creates your initial workspace structure:
-
-![Onboarding step 5: Create Workspaces](/help/img/onboarding-step-05-workspaces.png)
-
-Onboarding step 5: Create Workspaces
-
-Step 6 sends invitations to your first users:
-
-![Onboarding step 6: Invite Users](/help/img/onboarding-step-06-invite-users.png)
-
-Onboarding step 6: Invite Users
-
-Step 7 defines groups for access management:
-
-![Onboarding step 7: Create Groups](/help/img/onboarding-step-07-groups.png)
-
-Onboarding step 7: Create Groups
-
-Step 8 connects and maps your AI models:
-
-![Onboarding step 8: AI Models Configuration](/help/img/onboarding-step-08-ai-models.png)
-
-Onboarding step 8: AI Models Configuration
-
-Step 9 sets your default Mapbox settings:
-
-![Onboarding step 9: Mapbox Configuration](/help/img/onboarding-step-09-mapbox.png)
-
-Onboarding step 9: Mapbox Configuration
-
-Step 10 sets geography scope for boundary data:
-
-![Onboarding step 10: Geography Configuration](/help/img/onboarding-step-10-geography.png)
-
-Onboarding step 10: Geography Configuration
-
-The last step confirms setup completion and platform readiness:
-
-![Onboarding: Setup Complete](/help/img/onboarding-step-12-complete.png)
-
-Onboarding: Setup Complete
-
-Use **Back** and **Next** carefully—some steps validate with the server before advancing.
-
-## Key Behaviors
-
--   **License gating:** Without a valid license (when required), advanced features may remain locked even after onboarding UI completes.
--   **SMTP dependency:** Until SMTP succeeds, invitation emails are not delivered—test with a real mailbox. Password reset emails use your installation's own mail settings.
--   **Restore safety:** The restore branch can create a **safety backup** before applying imported data (wording on the confirm screen explains the default for your version).
-
-## Notes / Limitations
-
--   **Email changes** for the first admin still go through the platform's sign-in service or your IdP rules—onboarding cannot bypass corporate SSO if it is enforced later.
--   **Detailed backup format** documentation lives with **[Backup & Restore](/platform-settings/backup-and-restore)**; onboarding restore is the subset needed for first boot.
+> [!TIP]
+> **Every step can be changed later**
+> Each wizard step has a matching page in Platform settings.

@@ -1,51 +1,42 @@
 ---
-title: "Existing slides and dashboards"
-section: "Studio & Apps"
+title: "Slides and dashboards in the Apps list"
+summary: "How existing slides and dashboards appear on the Apps tab next to apps, how they open, and what their menus offer."
+type: concept
+for: "Anyone who finds slides or a dashboard among their apps"
+where: "Studio → Apps"
+skipIf: "Your workspace's Apps tab shows only apps"
+related:
+  - studio/apps
+  - studio/viewing-and-presenting
+  - studio/sharing-an-app
 source: https://staging.llumen.io/help/studio/existing-slides
-description: "The Apps tab in Studio lists apps together with any slides and dashboards in the workspace. This page tells you how slides and dashboards appear in the list and how they open. It is for people who find a slides or a dashboard next to their apps and wonder what it is."
 ---
-
-# Existing slides and dashboards
-
-The **Apps** tab in Studio lists apps together with any slides and dashboards in the workspace. This page tells you how slides and dashboards appear in the list and how they open. It is for people who find a slides or a dashboard next to their apps and wonder what it is.
 
 ## Where they appear
 
-Open Studio and choose the **Apps** tab. Every item is a card (or a row in list view) with a label that says what it is: **App**, **Slides**, or **Dashboard**. The **Type** filter narrows the list to one of these, and it offers only the types the list contains. A workspace that holds only apps shows just **App** there.
+On the **Apps** tab, every item has a label that says what it is: **App**, **Slides** or **Dashboard**. The **Type** filter narrows the list to one of these, and offers only the types the list contains.
 
-The **Create** menu does not offer slides or dashboards. It offers **Asset**, **App**, and **Flow**. Pages of maps and cards are built as apps (see [Building an app](/studio/apps)).
+The **Create** menu offers **Asset**, **App** and **Flow**, not slides or dashboards. Pages of maps and cards are built as apps (see [Build an app](/help/studio/apps)).
 
 ## How they open
 
-Click a card to open the item. What opens depends on its label:
+Select a card to open it. Each label opens its own viewer, and its **⋮** (More options) menu has different entries:
 
-| Label | What opens |
-| --- | --- |
-| **App** | The app, in view mode. See [Building an app](/studio/apps). |
-| **Slides** | The slides viewer. |
-| **Dashboard** | The dashboard viewer. |
+| Label | Opens in | Menu entries |
+| --- | --- | --- |
+| **App** | The app, in view mode | **Open App**, **Share App**, **Configure App**, **Delete App** |
+| **Slides** | The slides viewer | **Open Slides**, **Share Slides**, **Configure Slides**, **Delete Slides** |
+| **Dashboard** | The dashboard viewer | **Delete Dashboard** |
 
-Each card also has a **⋮** (More options) menu. The entries differ by label:
+The share, configure and delete entries are shown only to people who can author content in that workspace.
 
-| Label | Menu entries |
-| --- | --- |
-| **App** | **Open App**, **Share App**, **Configure App**, **Delete App** |
-| **Slides** | **Open Slides**, **Share Slides**, **Configure Slides**, **Delete Slides** |
-| **Dashboard** | **Delete Dashboard** |
+## Editing them
 
-The sharing, configuring, and deleting entries are shown only to people who can author content in that workspace.
+The slides and dashboard viewers have the same **Edit mode** and **View mode** buttons in their bottom dock as apps. Slides opened through a view-only link have no such buttons.
 
-## Editing
+Their editors are separate from the app editor, with their own controls, so [Pages and layouts](/help/studio/pages-and-layouts) and [Add cards to a page](/help/studio/assets-in-apps) do not describe them.
 
-The slides viewer and the dashboard viewer each have **Edit mode** and **View mode** buttons in their bottom dock, the same pair that apps have. A slides opened through a view-only link has no such buttons.
+## Key behaviors
 
-The slides and dashboards screens are their own editors, with their own controls. They are not the app editor, so the pages [Pages and layouts](/studio/pages-and-layouts) and [Assets in an app](/studio/assets-in-apps) do not describe them.
-
-## Key Behaviors
-
--   Slides and dashboards share the **Apps** list with apps and sort with them.
--   A card's label tells you which viewer it opens in.
-
-## Notes / Limitations
-
--   Only apps are created from the **Create** menu.
+- **One list for all three.** Slides and dashboards share the **Apps** list with apps and sort with them.
+- **Only apps can be created.** The **Create** menu has no entry for slides or dashboards.
