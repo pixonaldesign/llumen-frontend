@@ -224,13 +224,13 @@ function Overview({ detail, color }: { detail: RadialDetail; color: string }) {
   )
 }
 
-type DirectiveId = 'briefing' | 'summon' | 'recovery' | 'convene' | 'lead' | 'review' | 'cabinet'
-type Directive = { id: DirectiveId; label: string; done: string; icon: Icon }
+export type DirectiveId = 'briefing' | 'contact' | 'recovery' | 'convene' | 'lead' | 'review' | 'cabinet'
+export type Directive ={ id: DirectiveId; label: string; done: string; icon: Icon }
 
 /** Quick asks: the everyday moves, one click each; each label breaks onto two lines. */
 const QUICK: Directive[] = [
   { id: 'briefing', label: 'Request\nbriefing', done: 'Briefing requested from the minister', icon: Briefcase },
-  { id: 'summon', label: 'Summon\nminister', done: 'Minister summoned to the Presidency', icon: UserFocus },
+  { id: 'contact', label: 'Contact\nminister', done: 'Minister contacted', icon: UserFocus },
   { id: 'recovery', label: 'Recovery\nplan', done: 'Recovery plan requested', icon: ArrowsClockwise },
 ]
 
@@ -242,7 +242,7 @@ const ESCALATE: Directive[] = [
   { id: 'cabinet', label: 'Raise at Cabinet', done: 'Added to the next Cabinet agenda', icon: Bank },
 ]
 
-function DirectiveMenu({
+export function DirectiveMenu({
   project,
   sent,
   onPick,

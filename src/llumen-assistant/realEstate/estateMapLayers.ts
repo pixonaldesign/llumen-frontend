@@ -33,6 +33,8 @@ export type EstateTip = {
   rows?: [string, string][]
   /** A camera at the place: clicking it pins the camera's feed open over the map. */
   feed?: CameraFeed
+  /** Clicking the place pins its tooltip open with an Actions button for the president's directives. */
+  actions?: boolean
 }
 
 export type EstateTower = {
@@ -181,6 +183,8 @@ export type EstateMapScene = {
   water?: EstateWater
   models?: EstateModel[]
   pillars?: EstatePillars
+  /** `stacked`: tooltip rows read each label above its value, in the text face, with only figures in mono. */
+  tipStyle?: 'stacked'
 }
 
 export const EMPTY_SCENE: EstateMapScene = { towers: [], heat: [], heatRadiusM: 220, heatRamp: ['#5a2fc7', '#f6f2ff'] }
@@ -1231,15 +1235,26 @@ function escapeHtml(text: string) {
 }
 
 /** A tooltip's markup: the title, then label and value rows. */
+/** A value with its figures in their own span, so a stacked tooltip can set only them in mono. */
+const figured = (value: string) =>
+  value
+    .split(/(\d+(?:[.,:]\d+)*%?)/)
+    .map((part, i) => (i % 2 ? `<span class="estate-tip-num">${escapeHtml(part)}</span>` : escapeHtml(part)))
+    .join('')
+
 export function estateTipHtml(tip: EstateTip) {
   const rows = (tip.rows ?? [])
-    .map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`)
+    .map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${figured(value)}</dd></div>`)
     .join('')
   const title = `<p class="estate-tip-title">${escapeHtml(tip.title)}</p>`
   const head = tip.badge
     ? `<div class="estate-tip-head">${title}<span class="estate-tip-badge" style="--badge: ${escapeHtml(tip.badge.color)}">${escapeHtml(tip.badge.label)}</span></div>`
     : title
-  const hint = tip.feed ? `<p class="estate-tip-hint">Click to open ${escapeHtml(tip.feed.code)}’s live view</p>` : ''
+  const hint = tip.feed
+    ? `<p class="estate-tip-hint">Click to open ${escapeHtml(tip.feed.code)}’s live view</p>`
+    : tip.actions
+      ? '<p class="estate-tip-hint">Click for actions</p>'
+      : ''
   return `${head}${rows ? `<dl class="estate-tip-rows">${rows}</dl>` : ''}${hint}`
 }
 

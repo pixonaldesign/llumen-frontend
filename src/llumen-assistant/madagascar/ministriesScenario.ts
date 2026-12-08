@@ -504,6 +504,7 @@ function sitePoint(item: Initiative, s: Site, dim: boolean): EstatePoint {
     group: 'sites',
     tip: {
       title: s.name,
+      actions: true,
       rows: [
         ['Initiative', `${item.name} · ${item.ministry}`],
         ['Status', SITE_LABEL[s.status]],
@@ -802,7 +803,7 @@ function blockedScenario(option: (typeof OPTIONS)[number]): EstateScenario {
       color: option.id === 'wait' ? RISK.high : RISK.watch,
       radius: 11,
       group: 'sites',
-      tip: { title: s.name, rows: [['Status', 'Staffed and inspected'], ['Opens', option.id === 'crew' ? (s === SAKARAHA ? 'Jan 19' : 'Jan 26') : option.open.split(' · ')[0]], ['Power', option.id === 'solar' ? 'Interim solar kit' : 'Grid']] as [string, string][] },
+      tip: { title: s.name, actions: true, rows: [['Status', 'Staffed and inspected'], ['Opens', option.id === 'crew' ? (s === SAKARAHA ? 'Jan 19' : 'Jan 26') : option.open.split(' · ')[0]], ['Power', option.id === 'solar' ? 'Interim solar kit' : 'Grid']] as [string, string][] },
     })),
     { id: 'crew-base', at: CREW_BASE, color: PALETTE.blue[3], radius: 8, group: 'plan', tip: { title: 'Energy line crew, Toliara', rows: [['Crews', '2, both on Mandritsara until Jan'], ['Distance', '190 km to Sakaraha']] } },
   ]

@@ -4,6 +4,9 @@ import { parseAst } from 'rolldown/parseAst'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { demoStudio } from './demo-studio/vitePlugin.ts'
+import { copyFileSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { helpRoutes } from './src/help/chapters.ts'
 
 const ASSET_BUILDER_SCOPE = '.ab-scope'
 
@@ -46,12 +49,35 @@ function phosphorWeights(): Plugin {
   }
 }
 
+/**
+ * GitHub Pages has no SPA fallback, so each help route gets its own copy of index.html.
+ * The app reads the path and renders the help page itself.
+ */
+function helpRoutePages(): Plugin {
+  let outDir = 'dist'
+  return {
+    name: 'help-route-pages',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir
+    },
+    closeBundle() {
+      const index = join(outDir, 'index.html')
+      for (const route of helpRoutes()) {
+        const dir = join(outDir, 'help', route)
+        mkdirSync(dir, { recursive: true })
+        copyFileSync(index, join(dir, 'index.html'))
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // Project Pages site: https://pixonaldesign.github.io/llumen-frontend/
   // PR previews are built under /llumen-frontend/preview/<branch>/ (see deploy-pages.yml).
   base: process.env.VITE_BASE || '/llumen-frontend/',
-  plugins: [react(), tailwindcss(), demoStudio(), phosphorWeights()],
+  plugins: [react(), tailwindcss(), demoStudio(), phosphorWeights(), helpRoutePages()],
   css: {
     postcss: {
       plugins: [

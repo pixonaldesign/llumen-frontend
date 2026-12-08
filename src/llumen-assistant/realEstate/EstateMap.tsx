@@ -4,7 +4,7 @@
  * clicking one (or its roof label) opens its details; the camera then turns to frame it beside them.
  * Used by the story and Tell Me More.
  */
-import { useEffect, useImperativeHandle, useRef, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { MapControls } from '../InteractiveMap'
@@ -32,6 +32,7 @@ import {
 } from './estateMapLayers'
 import type { EstateCamera } from './estateTypes'
 import { CameraFeedPin, hasFeed } from './cameraFeed'
+import { PinnedTip, type TipPin } from './PinnedTip'
 import styles from './EstateStory.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
 import { MAPBOX_TOKEN } from '../../mapbox'
@@ -128,6 +129,10 @@ export function EstateMap({
   const onClickRef = useRef(onTowerClick)
   const instantRef = useRef(instant)
   const waterTimeRef = useRef<number | null>(null)
+  const [pin, setPin] = useState<TipPin | null>(null)
+  const pinKeyRef = useRef<string | null>(null)
+  pinKeyRef.current = pin?.key ?? null
+  const closePin = useCallback(() => setPin(null), [])
   const playerTimeRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -269,7 +274,7 @@ export function EstateMap({
       const hit = tower ? { key: tower.id, tip: tower.tip } : overlay
       if (!hit) return hideTip()
       /* A camera whose feed is open has its card already; a second tooltip over it would only repeat it. */
-      if (hit.key === camera.openKey) {
+      if (hit.key === camera.openKey || hit.key === pinKeyRef.current) {
         hideTip()
         map.getCanvas().style.cursor = 'pointer'
         return
@@ -281,7 +286,7 @@ export function EstateMap({
       tip.hidden = false
       tip.style.left = `${event.point.x}px`
       tip.style.top = `${event.point.y}px`
-      map.getCanvas().style.cursor = (tower && onClickRef.current) || hasFeed(hit.tip) ? 'pointer' : 'default'
+      map.getCanvas().style.cursor = (tower && onClickRef.current) || hasFeed(hit.tip) || hit.tip.actions ? 'pointer' : 'default'
     }
     const onClick = (event: mapboxgl.MapMouseEvent) => {
       const tower = towerAt(map, event.point, shownTowers(), PREFIX)
@@ -289,10 +294,17 @@ export function EstateMap({
       const overlay = drawnRef.current.grow < 0.5 ? null : overlayTipAt(map, event.point, PREFIX)
       if (overlay && hasFeed(overlay.tip)) {
         hideTip()
+        setPin(null)
         camera.open(overlay.key, overlay.tip, overlay.at ?? [event.lngLat.lng, event.lngLat.lat])
         return
       }
       camera.close()
+      if (overlay?.tip.actions) {
+        hideTip()
+        setPin({ key: overlay.key, tip: overlay.tip, at: overlay.at ?? [event.lngLat.lng, event.lngLat.lat] })
+        return
+      }
+      setPin(null)
     }
     map.on('mousemove', onMove)
     map.on('mouseout', hideTip)
@@ -357,6 +369,7 @@ export function EstateMap({
     if (!map || !readyRef.current) return
     const moved = previous.camera !== camera
     const swapped = drawnRef.current.scene !== scene
+    if (swapped) setPin(null)
     if (!moved && !swapped) {
       paint(map)
       return
@@ -440,7 +453,8 @@ export function EstateMap({
 
   return (
     <>
-      <div ref={elRef} className={[styles.mapFill, className].filter(Boolean).join(' ')} />
+      <div ref={elRef} className={[styles.mapFill, className].filter(Boolean).join(' ')} data-tips={scene.tipStyle} />
+      <PinnedTip map={mapRef.current} container={elRef.current} pin={pin} onClose={closePin} />
       {controls ? (
         <MapControls
           className={[styles.controls, controlsClassName].filter(Boolean).join(' ')}

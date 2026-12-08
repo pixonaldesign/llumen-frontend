@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   Bell,
+  GearSix,
+  Question,
   CaretDown,
   ChartDonut,
   ChartPieSlice,
@@ -236,6 +238,58 @@ function CreateMenu({ triggerClassName }: { triggerClassName: string }) {
   )
 }
 
+/** Account menu on the user icon. Help is a full page load, so the help bundle never mixes with the app's. */
+function AccountMenu({ triggerClassName }: { triggerClassName: string }) {
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointer = (event: PointerEvent) => {
+      if (menuRef.current?.contains(event.target as Node)) return
+      setMenuOpen(false)
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointer)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onPointer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [menuOpen])
+
+  return (
+    <div className={styles.workspaceWrap} ref={menuRef}>
+      <button
+        type="button"
+        className={triggerClassName}
+        aria-label="Account"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen((value) => !value)}
+      >
+        <User size={20} weight="regular" />
+      </button>
+      {menuOpen ? (
+        <div className={`${styles.menu} ${styles.createMenu}`} role="menu" aria-label="Account">
+          <button type="button" role="menuitem" className={styles.menuItem} disabled>
+            <GearSix size={20} weight="regular" aria-hidden />
+            Account settings
+            <span className={styles.soon}>Soon</span>
+          </button>
+          <div className={styles.menuRule} role="separator" />
+          <a role="menuitem" className={styles.menuItem} href={`${import.meta.env.BASE_URL}help`}>
+            <Question size={20} weight="regular" aria-hidden />
+            Help
+          </a>
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
 function CurrentBar() {
   return (
     <div className={home.navTop}>
@@ -254,9 +308,7 @@ function CurrentBar() {
         </button>
         <CreateMenu triggerClassName={home.pillBtn} />
         <NotificationsMenu triggerClassName={home.iconBtn} />
-        <button type="button" className={home.iconBtn} aria-label="Account">
-          <User size={20} weight="regular" />
-        </button>
+        <AccountMenu triggerClassName={home.iconBtn} />
       </div>
     </div>
   )
@@ -545,9 +597,7 @@ function StudioBar({
           />
         ) : null}
         <NotificationsMenu triggerClassName={styles.icon} />
-        <button type="button" className={styles.icon} aria-label="Account">
-          <User size={20} weight="regular" />
-        </button>
+        <AccountMenu triggerClassName={styles.icon} />
       </div>
     </div>
   )

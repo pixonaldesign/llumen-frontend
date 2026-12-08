@@ -36,7 +36,7 @@ export function shapeAreas(
 }
 
 export function scene(parts: Partial<EstateMapScene>): EstateMapScene {
-  return { towers: [], heat: [], heatRadiusM: 4000, heatRamp: [PALETTE.purple[0], PALETTE.purple[5]], ...parts }
+  return { towers: [], heat: [], heatRadiusM: 4000, heatRamp: [PALETTE.purple[0], PALETTE.purple[5]], tipStyle: 'stacked', ...parts }
 }
 
 /** Good to bad, for measures where lower is better: on target in blue, far off it in red. */

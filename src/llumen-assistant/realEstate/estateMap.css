@@ -195,6 +195,128 @@
   line-height: 14px;
 }
 
+/* Stacked rows (Madagascar): each label above its value, the value in the text face with only its figures in mono. */
+[data-tips='stacked'] .estate-tip-rows {
+  gap: 8px;
+}
+
+[data-tips='stacked'] .estate-tip-rows div {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+[data-tips='stacked'] .estate-tip-rows dt {
+  white-space: normal;
+}
+
+[data-tips='stacked'] .estate-tip-rows dd {
+  font-family: inherit;
+  text-align: left;
+}
+
+.estate-tip-num {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* A tooltip pinned open by a click, with its actions. */
+.estate-tip-pinned {
+  z-index: 105;
+  padding-right: 32px;
+  background: rgba(26, 26, 26, 0.72);
+  pointer-events: auto;
+}
+
+.estate-tip-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.56);
+  cursor: pointer;
+}
+
+.estate-tip-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.estate-tip-actions {
+  position: relative;
+  display: flex;
+  margin: 10px -20px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.estate-tip-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.estate-tip-action:hover,
+.estate-tip-action[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.estate-tip-close:focus-visible,
+.estate-tip-action:focus-visible {
+  outline: 2px solid rgba(132, 177, 245, 0.8);
+  outline-offset: 2px;
+}
+
+/* The directives menu drops from the button's left edge, over the map. */
+.estate-tip-actions > [role='menu'] {
+  right: auto;
+  left: 0;
+  white-space: normal;
+}
+
+.estate-tip-issued {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.estate-tip-issued li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+}
+
+.estate-tip-issued svg {
+  flex: none;
+  color: #6fd3a4;
+}
+
+.estate-tip-issued span {
+  color: rgba(255, 255, 255, 0.5);
+}
+
 /* A camera's feed pinned over its place: the picture with its live overlays, then the tooltip's rows. */
 .estate-cam {
   position: absolute;
