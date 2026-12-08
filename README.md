@@ -34,6 +34,7 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 
 ### Demo spaces and prototype switches
 - On the `Madagascar` client branch every surface is pinned to the Madagascar demo; `?space=` is ignored and there is no space switching
+- Every prompt typed to the assistant is answered with the closest Madagascar briefing finding (power, rice, cyclone relief, water, traffic, cabinet delivery; cabinet delivery when nothing matches), and the composer does not auto-type demo prompts. Finding toasts and ⌘⌥⇧A alerts come from the Madagascar briefing only
 - **⌘K** is disabled on this branch, so the command palette never opens. The prototype switches it set are still read from the URL (`landing`, `bar`, `ux`, `findings`, `studio`, `shader`, `comparison`)
 
 ---

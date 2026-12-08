@@ -91,6 +91,8 @@ import {
   isEstateFindingPlace,
 } from './municipality/dmFindingExperiences'
 import { bySpace } from './demoSpace'
+import { MDG } from './madagascar/mdgLoad'
+import { MDG_NOTICE_POOL, mdgFindingFor } from './madagascar/mdgAsk'
 import { CommandPalette } from './CommandPalette'
 import {
   persistComparisonSplit,
@@ -219,6 +221,11 @@ const BRIEFING_CHAT_BAR = bySpace({ llumen: true, dm: false, madagascar: true })
 /** Dubai Municipality's AI panel shows Conversations and New conversation without letting either be clicked. */
 const ASK_SESSIONS_LOCKED = bySpace({ llumen: false, dm: true, madagascar: false })
 /** Where an answer's map is when nothing narrower names it. */
+/** Madagascar client branch: finding toasts and alerts come from the Madagascar briefing only. */
+const nextNotice = (index: number) =>
+  MDG_NOTICE_POOL.length > 0 ? MDG_NOTICE_POOL[index % MDG_NOTICE_POOL.length] : nextFindingFromPool(index)
+const MDG_ALERT_POOL = MDG ? SPACE_ALERTS.map((item) => item.alert) : []
+
 const SPACE_PLACE = bySpace({ llumen: 'Abu Dhabi', dm: 'Dubai', madagascar: 'Madagascar' })
 
 type ChatMessage = SavedChatMessage
@@ -1065,7 +1072,7 @@ export function CompactAssistantDemo() {
     const count = seeding ? FINDING_TOAST_SEED_COUNT : 1
     const batch: FindingToastInstance[] = []
     for (let i = 0; i < count; i++) {
-      const template = nextFindingFromPool(findingPoolIndexRef.current)
+      const template = nextNotice(findingPoolIndexRef.current)
       findingPoolIndexRef.current += 1
       batch.push({ ...template, severity: 'notice', instanceId: uid() })
     }
@@ -1080,7 +1087,7 @@ export function CompactAssistantDemo() {
   const pushAlert = useCallback(() => {
     const template = nextAlertFromPool(
       alertPoolIndexRef.current,
-      alertCentreRef.current ? ENVIRONMENT_ALERT_POOL : ALERT_FINDING_POOL,
+      MDG_ALERT_POOL.length > 0 ? MDG_ALERT_POOL : alertCentreRef.current ? ENVIRONMENT_ALERT_POOL : ALERT_FINDING_POOL,
     )
     alertPoolIndexRef.current += 1
     const instance: FindingToastInstance = { ...template, severity: 'alert', instanceId: uid() }
@@ -1289,7 +1296,11 @@ export function CompactAssistantDemo() {
   /** Raises `chosen`, or the next alert from the pool. */
   const launchCurrentAurora = useCallback((chosen?: FindingToastItem) => {
     const template =
-      chosen ?? nextAlertFromPool(alertPoolIndexRef.current, alertCentreRef.current ? ENVIRONMENT_ALERT_POOL : ALERT_FINDING_POOL)
+      chosen ??
+      nextAlertFromPool(
+        alertPoolIndexRef.current,
+        MDG_ALERT_POOL.length > 0 ? MDG_ALERT_POOL : alertCentreRef.current ? ENVIRONMENT_ALERT_POOL : ALERT_FINDING_POOL,
+      )
     if (!chosen) alertPoolIndexRef.current += 1
     const alert: FindingToastInstance = { ...template, severity: 'alert', instanceId: uid() }
     const show = (borderCue = true) => {
@@ -1371,7 +1382,7 @@ export function CompactAssistantDemo() {
   const launchDualStateAurora = useCallback(() => {
     const notices: FindingToastInstance[] = []
     for (let i = 0; i < 4; i++) {
-      const template = nextFindingFromPool(findingPoolIndexRef.current)
+      const template = nextNotice(findingPoolIndexRef.current)
       findingPoolIndexRef.current += 1
       notices.push({ ...template, severity: 'notice', instanceId: uid() })
     }
@@ -1495,6 +1506,26 @@ export function CompactAssistantDemo() {
         cueThenShowFindings()
         return
       }
+      if (MDG) {
+        // Madagascar client branch: every prompt gets the Madagascar finding it is closest to.
+        setDraft('')
+        const plan = planLandingAsk({ finding: mdgFindingFor(t) })
+        if (!titleEditedRef.current && !messages.some((msg) => msg.role === 'assistant')) {
+          setChatTitle(truncateTitle(t))
+        }
+        setActiveConversationId((id) => id ?? uid())
+        setMessages((m) => [...m, { id: uid(), role: 'user', text: t }])
+        const messageId = startAssistantReply(plan.reply)
+        if (landingAsk && plan.map) {
+          setActiveMapStateId(plan.stateId)
+          if (plan.map.open) {
+            setLandingAskMap({ open: true, snapshot: plan.map.snapshot, capture: { stateId: plan.stateId, delay: plan.map.captureDelay } })
+          } else {
+            landingAskPendingRef.current = { messageId, stateId: plan.stateId, ...plan.map }
+          }
+        }
+        return
+      }
       const demo = parseFirstResponseCommand(t)
       if (demo) {
         const response = firstResponseFor(demo.kind, demo.rest || undefined)
@@ -1545,7 +1576,7 @@ export function CompactAssistantDemo() {
       setMessages((m) => [...m, { id: uid(), role: 'user', text: t }])
       startAssistantReply(reply)
     },
-    [streaming, messages, startAssistantReply, cueThenShowFindings],
+    [streaming, messages, startAssistantReply, cueThenShowFindings, landingAsk],
   )
 
   /** Attach a hovered chart card to the open chat panel's composer, or else to the story chatbox. */
@@ -2522,9 +2553,11 @@ export function CompactAssistantDemo() {
 
   /** Runs a landing ask: the reply streams in and the annotated map slides in alongside it. */
   const runLandingAsk = useCallback(
-    (prompt: string, subject: LandingAskSubject) => {
+    (prompt: string, subject: LandingAskSubject, keepPrompt = false) => {
       const finding = subject && 'finding' in subject ? subject.finding : null
       const plan = planLandingAsk(subject)
+      // A typed question stays as typed; Tell Me More shows the finding's own wording.
+      if (keepPrompt) plan.prompt = undefined
       const { reply, stateId, map } = plan
       resetConversation()
       openLandingAsk()
@@ -2690,6 +2723,34 @@ export function CompactAssistantDemo() {
         cueThenShowFindings()
         return
       }
+      if (MDG) {
+        // Madagascar client branch: no first-response demos; the prompt opens the closest Madagascar finding.
+        const typed = text.trim()
+        const asked =
+          typed ||
+          (chips.length === 1
+            ? `Tell me more about ${chips[0].label}`
+            : chips.length > 1
+              ? 'Tell me more about these findings'
+              : '')
+        if (!asked) return
+        setLandingChips([])
+        if (landingTakeover && !landingAsk) {
+          const subject = [typed, ...chips.map((chip) => `${chip.domain ?? ''} ${chip.label}`)].join(' ')
+          runLandingAsk(asked, { finding: mdgFindingFor(subject) }, true)
+          return
+        }
+        if (landingTakeover) {
+          openLandingAsk()
+        } else {
+          setHubRailMode('thread')
+          setSessionsOpen(false)
+          setOpen(true)
+          setExpanded(false)
+        }
+        sendText(asked)
+        return
+      }
       const slash = parseSlashCommand(text)
       if (landingTakeover && chips.length === 0) {
         const prompt = text.trim()
@@ -2781,6 +2842,8 @@ export function CompactAssistantDemo() {
       openLandingAsk,
       firstResponse,
       openFirstResponse,
+      landingAsk,
+      runLandingAsk,
     ],
   )
 
@@ -3441,7 +3504,8 @@ export function CompactAssistantDemo() {
                 onSubmitComponents={submitStoryComponents}
                 onSubmitLocation={storyActive && !streaming ? submitHubLocation : undefined}
                 demoPrompt={
-                  !landingTakeover
+                  // Madagascar client branch: no presenter auto-typing; the client types their own question.
+                  MDG || !landingTakeover
                     ? undefined
                     : firstResponse
                       ? FOLLOW_UP_PROMPTS[firstResponse.response.kind]
