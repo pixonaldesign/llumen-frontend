@@ -26,12 +26,11 @@ export function PinnedTip({
   onClose: () => void
 }) {
   const [sent, setSent] = useState<Record<string, Directive[]>>({})
-  const [menuOpen, setMenuOpen] = useState(false)
+  /* The pin whose menu is open, so a new pin opens with its menu closed. */
+  const [menuFor, setMenuFor] = useState<string | null>(null)
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
   const cardRef = useRef<HTMLDivElement>(null)
-  const closeMenu = useCallback(() => setMenuOpen(false), [])
-
-  useEffect(() => setMenuOpen(false), [pin?.key])
+  const closeMenu = useCallback(() => setMenuFor(null), [])
 
   useLayoutEffect(() => {
     if (!map || !pin) return
@@ -67,6 +66,7 @@ export function PinnedTip({
 
   if (!map || !container || !pin || !point) return null
   const issued = sent[pin.key] ?? []
+  const menuOpen = menuFor === pin.key
   return createPortal(
     <div
       ref={cardRef}
@@ -96,7 +96,7 @@ export function PinnedTip({
           className="estate-tip-action"
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => setMenuFor(menuOpen ? null : pin.key)}
         >
           Actions
           <CaretDown size={12} weight="bold" aria-hidden />
@@ -111,7 +111,7 @@ export function PinnedTip({
                 const list = current[pin.key] ?? []
                 return list.some((entry) => entry.id === directive.id) ? current : { ...current, [pin.key]: [...list, directive] }
               })
-              setMenuOpen(false)
+              setMenuFor(null)
             }}
           />
         ) : null}
