@@ -244,14 +244,22 @@ const FINDING_ACTION = bySpace({
 })
 
 /**
- * The introduction's map: Dubai from the Palm to Downtown, or for Madagascar the whole globe, turning slowly
- * (BriefingMap spins the globe below zoom 3), no scene on either.
+ * The introduction's map: Dubai from the Palm to Downtown, or for Madagascar a tilted hemisphere whose horizon
+ * arcs across the screen, turning slowly (BriefingMap spins the globe below zoom 3), no scene on either.
  */
 const INTRO_PLACE: BriefingPlace = bySpace<BriefingPlace>({
   llumen: { ...ESTATE_PLACES.barsha, camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 }, scene: EMPTY_SCENE },
   dm: { ...ESTATE_PLACES.barsha, camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 }, scene: EMPTY_SCENE },
-  madagascar: { ...HOME_PLACE, camera: { center: [62, 2], zoom: 1.75, pitch: 0, bearing: 0 }, scene: EMPTY_SCENE },
+  madagascar: { ...HOME_PLACE, camera: { center: [60, -5], zoom: 2.6, pitch: 55, bearing: 0 }, scene: EMPTY_SCENE },
 } as Record<'llumen' | 'dm' | 'madagascar', BriefingPlace>)
+/**
+ * Madagascar's second intro slide: south-east Africa and the western Indian Ocean, short of the country itself,
+ * with Madagascar in the open right of the screen, clear of the left-aligned statement.
+ */
+const INTRO_REGION_PLACE = {
+  ...INTRO_PLACE,
+  camera: { center: [34, -16], zoom: 3.6, pitch: 40, bearing: 0 },
+} as BriefingPlace
 /** The modal waits for the map's first frames on load, and for it to start zooming out on the way back. */
 const INTRO_FIRST_DELAY_MS = 350
 const INTRO_RETURN_DELAY_MS = 900
@@ -266,8 +274,15 @@ const INTRO_ENTER_MS = 3400
  * sessionStorage so a demo replay, which restores the take's storage, starts past it like the take did.
  */
 const INTRO_SEEN_KEY = 'llumen.briefingIntroSeen'
+/**
+ * Madagascar's client build opens on the introduction at every page load: past it is remembered in memory only,
+ * so coming back from a story still skips it but a reload shows it again.
+ */
+const INTRO_EVERY_LOAD = bySpace({ llumen: false, dm: false, madagascar: true })
+let introSeenThisLoad = false
 
 function readIntroSeen() {
+  if (INTRO_EVERY_LOAD) return introSeenThisLoad
   try {
     return window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1'
   } catch {
@@ -276,6 +291,8 @@ function readIntroSeen() {
 }
 
 function markIntroSeen() {
+  introSeenThisLoad = true
+  if (INTRO_EVERY_LOAD) return
   try {
     window.sessionStorage.setItem(INTRO_SEEN_KEY, '1')
   } catch {
@@ -478,6 +495,8 @@ export function BriefingLanding({
   const [intro, setIntro] = useState<'shown' | 'entering' | null>(() =>
     !BRIEFING_INTRO || readIntroSeen() || storyReturn || storyRelease ? null : 'shown',
   )
+  /** Madagascar's intro slide, which picks the map behind it. */
+  const [introSlide, setIntroSlide] = useState(0)
   /** Remounts the introduction each time the logo brings it back, so it opens on its first view. */
   const [introEpoch, setIntroEpoch] = useState(0)
   const [touring, setTouring] = useState(false)
@@ -601,13 +620,13 @@ export function BriefingLanding({
   const opening = storyFlight !== null && !storyRelease && !returnHeld
   const mapPlace = useMemo(() => {
     if (opening || returnHeld) return storyOpening.place
-    if (intro === 'shown') return INTRO_PLACE
+    if (intro === 'shown') return introSlide === 1 ? INTRO_REGION_PLACE : INTRO_PLACE
     for (let index = active; index >= 0; index -= 1) {
       const place = FEED_STOPS[index].place
       if (place) return BRIEFING_PLACES[place]
     }
     return HOME_PLACE
-  }, [active, opening, returnHeld, storyOpening, intro])
+  }, [active, opening, returnHeld, storyOpening, intro, introSlide])
 
   const enterStory = useCallback(
     (storyId: string) => {
@@ -1265,6 +1284,7 @@ export function BriefingLanding({
             shown={introShown}
             delay={introEpoch > 0 ? INTRO_RETURN_DELAY_MS : INTRO_FIRST_DELAY_MS}
             onEnter={enterPlatform}
+            onSlideChange={setIntroSlide}
           />
         ) : (
           <BriefingIntro

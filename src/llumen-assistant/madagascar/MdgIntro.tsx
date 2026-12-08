@@ -36,8 +36,23 @@ const CLIENTS = [
  * command centre over Pixonal's facts, the second shows who Pixonal works for; Launch product hands over to the
  * Briefing (`onEnter`), the map flying into Madagascar's first finding.
  */
-export function MdgIntro({ shown, delay, onEnter }: { shown: boolean; delay: number; onEnter: () => void }) {
+export function MdgIntro({
+  shown,
+  delay,
+  onEnter,
+  onSlideChange,
+}: {
+  shown: boolean
+  delay: number
+  onEnter: () => void
+  /** The map follows the slide: the turning hemisphere on the first, the Madagascar region on the second. */
+  onSlideChange?: (slide: number) => void
+}) {
   const [slide, setSlide] = useState(0)
+
+  useEffect(() => {
+    onSlideChange?.(slide)
+  }, [slide, onSlideChange])
 
   useEffect(() => {
     if (!shown) return
