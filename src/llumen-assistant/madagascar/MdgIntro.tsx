@@ -4,23 +4,17 @@ import styles from './MdgIntro.module.css'
 
 const ASSETS = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/intro`
 const logo = (name: string) => `${ASSETS}/${name}.png`
+const partner = (name: string) => `${ASSETS}/partners/${name}.svg`
 
-type Fact = { label: string; value?: string; logos?: { name: string; alt: string }[] }
-
-const FACTS: Fact[] = [
-  { label: 'Founded', value: '2016' },
-  { label: 'Team', value: '40+' },
-  { label: 'Born', value: 'United Arab Emirates' },
-  {
-    label: 'Trusted by',
-    logos: [
-      { name: 'deloitte', alt: 'Deloitte' },
-      { name: 'pwc', alt: 'PwC' },
-      { name: 'wef', alt: 'World Economic Forum' },
-    ],
-  },
-  { label: 'Partnerships', value: 'TomTom, Aimsun, Microsoft Azure' },
-  { label: 'Awards', value: 'Red Dot award winner' },
+/** White marks, sourced from Wikimedia Commons and recoloured. */
+const PARTNERS = [
+  { name: 'deloitte', alt: 'Deloitte' },
+  { name: 'pwc', alt: 'PwC' },
+  { name: 'wsp', alt: 'WSP' },
+  { name: 'ptv', alt: 'PTV Group' },
+  { name: 'vodafone', alt: 'Vodafone' },
+  { name: 'tomtom', alt: 'TomTom' },
+  { name: 'wef', alt: 'World Economic Forum' },
 ]
 
 const CLIENTS = [
@@ -31,10 +25,12 @@ const CLIENTS = [
   { name: 'abu-dhabi-government', alt: 'Government of Abu Dhabi' },
 ]
 
+const LAST_SLIDE = 2
+
 /**
- * Madagascar client branch: two slides over the slowly turning globe before the Briefing. The first names the
- * command centre over Pixonal's facts, the second shows who Pixonal works for; Launch product hands over to the
- * Briefing (`onEnter`), the map flying into Madagascar's first finding.
+ * Madagascar client branch: three slides over the map before the Briefing. Pixonal and its partners over the
+ * turning globe, then who Pixonal works for over the region, then the command centre's name as the map flies over
+ * Madagascar; next from there hands over to the Briefing (`onEnter`), its page fading in over the map.
  */
 export function MdgIntro({
   shown,
@@ -45,7 +41,7 @@ export function MdgIntro({
   shown: boolean
   delay: number
   onEnter: () => void
-  /** The map follows the slide: the turning hemisphere on the first, the Madagascar region on the second. */
+  /** The map follows the slide: the turning hemisphere, the Madagascar region, then the island itself. */
   onSlideChange?: (slide: number) => void
 }) {
   const [slide, setSlide] = useState(0)
@@ -58,55 +54,66 @@ export function MdgIntro({
     if (!shown) return
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
-      if (event.key === 'ArrowRight') setSlide(1)
-      else if (event.key === 'ArrowLeft') setSlide(0)
+      if (event.key === 'ArrowRight') {
+        if (slide === LAST_SLIDE) onEnter()
+        else setSlide(slide + 1)
+      } else if (event.key === 'ArrowLeft') setSlide(Math.max(0, slide - 1))
       else return
       event.preventDefault()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [shown])
+  }, [shown, slide, onEnter])
+
+  /** Each slide keeps its own buttons, so the outgoing one fades out as it was. */
+  const nav = (at: number) => (
+    <div className={styles.actions}>
+      {at > 0 ? (
+        <button type="button" className={styles.round} aria-label="Back" onClick={() => setSlide(at - 1)}>
+          <ArrowLeft size={20} weight="regular" aria-hidden />
+        </button>
+      ) : null}
+      <button
+        type="button"
+        className={styles.round}
+        aria-label={at === LAST_SLIDE ? 'Enter' : 'Next'}
+        onClick={() => (at === LAST_SLIDE ? onEnter() : setSlide(at + 1))}
+      >
+        <ArrowRight size={20} weight="regular" aria-hidden />
+      </button>
+    </div>
+  )
 
   return (
     <div
       className={styles.layer}
       data-shown={shown}
+      data-slide={slide}
       inert={!shown}
       style={{ ['--intro-delay' as string]: `${delay}ms` } as CSSProperties}
     >
       <div className={styles.shade} aria-hidden />
-      {/* The first slide carries its own logo, centred over the headline; this one tops the second slide. */}
-      <img className={styles.pixonal} src={logo('pixonal')} alt="Pixonal" data-active={slide === 1} />
+      {/* The first slide carries its own logo, centred over the headline; this one tops the others. */}
+      <img className={styles.pixonal} src={logo('pixonal')} alt="Pixonal" data-active={slide > 0} />
 
-      <section className={styles.slide} data-active={slide === 0} inert={slide !== 0} aria-label="Introduction">
+      <section className={styles.slide} data-active={slide === 0} inert={slide !== 0} aria-label="Pixonal">
         <div className={styles.hero}>
           <img className={styles.heroLogo} src={logo('pixonal')} alt="Pixonal" />
-          <h1 className={styles.title}>
-            <span>Madagascar Presidential</span> <span>All Domain Command Center</span>
-          </h1>
+          <h1 className={styles.title}>Command room for world leaders</h1>
         </div>
         <div className={styles.footer}>
-          <dl className={styles.facts}>
-            {FACTS.map((fact) => (
-              <div key={fact.label} className={styles.fact}>
-                <dt className={styles.factLabel}>{fact.label}</dt>
-                <dd className={styles.factValue}>
-                  {fact.logos ? (
-                    <span className={styles.trusted}>
-                      {fact.logos.map((item) => (
-                        <img key={item.name} className={styles.trustedLogo} data-logo={item.name} src={logo(item.name)} alt={item.alt} />
-                      ))}
-                    </span>
-                  ) : (
-                    fact.value
-                  )}
-                </dd>
-              </div>
+          <ul className={styles.partners} aria-label="Partners">
+            {PARTNERS.map((item) => (
+              <li key={item.name}>
+                <img className={styles.partnerLogo} data-logo={item.name} src={partner(item.name)} alt={item.alt} />
+              </li>
             ))}
-          </dl>
-          <button type="button" className={styles.round} aria-label="Next" onClick={() => setSlide(1)}>
-            <ArrowRight size={20} weight="regular" aria-hidden />
-          </button>
+          </ul>
+          <div className={styles.legal}>
+            <small className={styles.copyright}>© {new Date().getFullYear()} Pixonal. All rights reserved.</small>
+            {nav(0)}
+            <span aria-hidden />
+          </div>
         </div>
       </section>
 
@@ -124,15 +131,16 @@ export function MdgIntro({
             ))}
           </ul>
         </div>
-        <div className={styles.actions}>
-          <button type="button" className={styles.round} aria-label="Back" onClick={() => setSlide(0)}>
-            <ArrowLeft size={20} weight="regular" aria-hidden />
-          </button>
-          <button type="button" className={styles.launch} onClick={onEnter}>
-            Launch product
-            <ArrowRight size={18} weight="regular" aria-hidden />
-          </button>
+        {nav(1)}
+      </section>
+
+      <section className={styles.slide} data-active={slide === 2} inert={slide !== 2} aria-label="Madagascar">
+        <div className={styles.hero}>
+          <h1 className={styles.title}>
+            <span>Madagascar Presidential</span> <span>All Domain Command Center</span>
+          </h1>
         </div>
+        {nav(2)}
       </section>
     </div>
   )

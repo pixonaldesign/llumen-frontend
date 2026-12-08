@@ -260,6 +260,15 @@ const INTRO_REGION_PLACE = {
   ...INTRO_PLACE,
   camera: { center: [34, -16], zoom: 3.6, pitch: 40, bearing: 0 },
 } as BriefingPlace
+/**
+ * Madagascar's third slide: low over the island, pitched toward the horizon; past zoom 3 BriefingMap orbits the
+ * camera, so the map keeps flying around the country under the command centre's name.
+ */
+const INTRO_ISLAND_PLACE = {
+  ...INTRO_PLACE,
+  camera: { center: [46.9, -19.4], zoom: 5.7, pitch: 62, bearing: -24 },
+} as BriefingPlace
+const INTRO_SLIDE_PLACES = [INTRO_PLACE, INTRO_REGION_PLACE, INTRO_ISLAND_PLACE]
 /** The modal waits for the map's first frames on load, and for it to start zooming out on the way back. */
 const INTRO_FIRST_DELAY_MS = 350
 const INTRO_RETURN_DELAY_MS = 900
@@ -495,7 +504,7 @@ export function BriefingLanding({
   const [intro, setIntro] = useState<'shown' | 'entering' | null>(() =>
     !BRIEFING_INTRO || readIntroSeen() || storyReturn || storyRelease ? null : 'shown',
   )
-  /** Madagascar's intro slide, which picks the map behind it. */
+  /** Madagascar's intro slide, which picks the map behind it (globe, region, island). */
   const [introSlide, setIntroSlide] = useState(0)
   /** Remounts the introduction each time the logo brings it back, so it opens on its first view. */
   const [introEpoch, setIntroEpoch] = useState(0)
@@ -620,7 +629,7 @@ export function BriefingLanding({
   const opening = storyFlight !== null && !storyRelease && !returnHeld
   const mapPlace = useMemo(() => {
     if (opening || returnHeld) return storyOpening.place
-    if (intro === 'shown') return introSlide === 1 ? INTRO_REGION_PLACE : INTRO_PLACE
+    if (intro === 'shown') return INTRO_SLIDE_PLACES[introSlide] ?? INTRO_PLACE
     for (let index = active; index >= 0; index -= 1) {
       const place = FEED_STOPS[index].place
       if (place) return BRIEFING_PLACES[place]
