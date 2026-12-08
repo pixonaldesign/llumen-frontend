@@ -6,7 +6,7 @@
  */
 import { CaretDown, Check, X } from '@phosphor-icons/react'
 import type { Map as MapboxMap } from 'mapbox-gl'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { LngLat } from './estateGeo'
 import { estateTipHtml, type EstateTip } from './estateMapLayers'
@@ -29,7 +29,6 @@ export function PinnedTip({
   /* The pin whose menu is open, so a new pin opens with its menu closed. */
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
   const closeMenu = useCallback(() => setMenuFor(null), [])
 
   useLayoutEffect(() => {
@@ -52,24 +51,17 @@ export function PinnedTip({
     return () => window.removeEventListener('keydown', onKey)
   }, [pin, onClose])
 
-  /* The map under the card would otherwise read its clicks, drags and wheel. */
-  useEffect(() => {
-    const card = cardRef.current
-    if (!card) return
-    const stop = (event: Event) => event.stopPropagation()
-    const types = ['mousedown', 'click', 'dblclick', 'wheel', 'touchstart'] as const
-    for (const type of types) card.addEventListener(type, stop)
-    return () => {
-      for (const type of types) card.removeEventListener(type, stop)
-    }
-  })
+  /*
+   * No native stopPropagation on the card: it would keep clicks from React's root listener, so its buttons
+   * would never fire. The map doesn't need it either: Mapbox listens on its canvas container, a sibling of
+   * the card, so the card's clicks, drags and wheel never reach it.
+   */
 
   if (!map || !container || !pin || !point) return null
   const issued = sent[pin.key] ?? []
   const menuOpen = menuFor === pin.key
   return createPortal(
     <div
-      ref={cardRef}
       className="estate-tip estate-tip-pinned"
       role="dialog"
       aria-label={pin.tip.title}
