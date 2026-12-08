@@ -75,12 +75,16 @@ export function MdgIntro({
       style={{ ['--intro-delay' as string]: `${delay}ms` } as CSSProperties}
     >
       <div className={styles.shade} aria-hidden />
-      <img className={styles.pixonal} src={logo('pixonal')} alt="Pixonal" />
+      {/* The first slide carries its own logo, centred over the headline; this one tops the second slide. */}
+      <img className={styles.pixonal} src={logo('pixonal')} alt="Pixonal" data-active={slide === 1} />
 
       <section className={styles.slide} data-active={slide === 0} inert={slide !== 0} aria-label="Introduction">
-        <h1 className={styles.title}>
-          <span>Madagascar Presidential</span> <span>All Domain Command Center</span>
-        </h1>
+        <div className={styles.hero}>
+          <img className={styles.heroLogo} src={logo('pixonal')} alt="Pixonal" />
+          <h1 className={styles.title}>
+            <span>Madagascar Presidential</span> <span>All Domain Command Center</span>
+          </h1>
+        </div>
         <div className={styles.footer}>
           <dl className={styles.facts}>
             {FACTS.map((fact) => (

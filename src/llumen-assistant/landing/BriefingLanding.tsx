@@ -244,13 +244,13 @@ const FINDING_ACTION = bySpace({
 })
 
 /**
- * The introduction's map: Dubai from the Palm to Downtown, or for Madagascar a tilted hemisphere whose horizon
- * arcs across the screen, turning slowly (BriefingMap spins the globe below zoom 3), no scene on either.
+ * The introduction's map: Dubai from the Palm to Downtown, or for Madagascar a tilted northern hemisphere whose
+ * horizon arcs across the screen, turning slowly (BriefingMap spins the globe below zoom 3), no scene on either.
  */
 const INTRO_PLACE: BriefingPlace = bySpace<BriefingPlace>({
   llumen: { ...ESTATE_PLACES.barsha, camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 }, scene: EMPTY_SCENE },
   dm: { ...ESTATE_PLACES.barsha, camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 }, scene: EMPTY_SCENE },
-  madagascar: { ...HOME_PLACE, camera: { center: [60, -5], zoom: 2.6, pitch: 55, bearing: 0 }, scene: EMPTY_SCENE },
+  madagascar: { ...HOME_PLACE, camera: { center: [60, 38], zoom: 2.6, pitch: 55, bearing: 0 }, scene: EMPTY_SCENE },
 } as Record<'llumen' | 'dm' | 'madagascar', BriefingPlace>)
 /**
  * Madagascar's second intro slide: south-east Africa and the western Indian Ocean, short of the country itself,

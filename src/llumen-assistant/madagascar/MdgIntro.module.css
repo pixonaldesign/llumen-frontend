@@ -45,7 +45,7 @@
     translate 900ms var(--intro-ease);
 }
 
-.layer[data-shown='true'] .pixonal {
+.layer[data-shown='true'] .pixonal[data-active='true'] {
   opacity: 1;
   translate: 0 0;
   transition-delay: var(--intro-delay, 0ms);
@@ -83,8 +83,21 @@
   transition-delay: var(--intro-delay, 0ms);
 }
 
-.title {
+/* The first slide's logo sits centred just above the headline, the pair centred on the screen. */
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: clamp(20px, 3.4vh, 36px);
   margin: auto;
+}
+
+.heroLogo {
+  height: clamp(28px, 3.8vh, 40px);
+  width: auto;
+}
+
+.title {
+  margin: 0;
   font-size: clamp(40px, 5.6vw, 104px);
   font-weight: 400;
   line-height: 1.04;
