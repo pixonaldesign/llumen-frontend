@@ -1,0 +1,616 @@
+{
+  "sidebar": [
+    {
+      "href": "/help/",
+      "label": "Welcome to Llumen"
+    },
+    {
+      "href": "/help/getting-started/what-is-llumen",
+      "label": "Getting Started"
+    },
+    {
+      "href": "/help/getting-started/what-is-llumen",
+      "label": "What is Llumen?"
+    },
+    {
+      "href": "/help/getting-started/onboarding",
+      "label": "First-Time Organization Setup"
+    },
+    {
+      "href": "/help/getting-started/logging-in",
+      "label": "Logging In"
+    },
+    {
+      "href": "/help/getting-started/navigating-the-platform",
+      "label": "Navigating the Platform"
+    },
+    {
+      "href": "/help/getting-started/managing-your-profile",
+      "label": "Managing Your Profile"
+    },
+    {
+      "href": "/help/contact",
+      "label": "Contact support"
+    },
+    {
+      "href": "/help/findings/findings-and-my-board",
+      "label": "Findings & Ask Llumen"
+    },
+    {
+      "href": "/help/findings/findings-and-my-board",
+      "label": "Findings and My Board"
+    },
+    {
+      "href": "/help/findings/ask-llumen",
+      "label": "Ask Llumen"
+    },
+    {
+      "href": "/help/studio/overview",
+      "label": "Studio & Apps"
+    },
+    {
+      "href": "/help/studio/overview",
+      "label": "Studio"
+    },
+    {
+      "href": "/help/studio/what-you-can-build",
+      "label": "What you can build"
+    },
+    {
+      "href": "/help/studio/workspaces",
+      "label": "Workspaces"
+    },
+    {
+      "href": "/help/studio/apps",
+      "label": "Building an app"
+    },
+    {
+      "href": "/help/studio/pages-and-layouts",
+      "label": "Pages and layouts"
+    },
+    {
+      "href": "/help/studio/assets-in-apps",
+      "label": "Assets in an app"
+    },
+    {
+      "href": "/help/studio/map-and-background",
+      "label": "Map and background"
+    },
+    {
+      "href": "/help/studio/filters-in-apps",
+      "label": "Filters in an app"
+    },
+    {
+      "href": "/help/studio/assets",
+      "label": "Assets"
+    },
+    {
+      "href": "/help/studio/filters",
+      "label": "Filters"
+    },
+    {
+      "href": "/help/studio/sharing-an-app",
+      "label": "Sharing an app"
+    },
+    {
+      "href": "/help/studio/viewing-and-presenting",
+      "label": "Viewing and presenting an app"
+    },
+    {
+      "href": "/help/studio/existing-slides",
+      "label": "Existing slides and dashboards"
+    },
+    {
+      "href": "/help/uploads/formats",
+      "label": "Uploads"
+    },
+    {
+      "href": "/help/workflows/overview",
+      "label": "Flows"
+    },
+    {
+      "href": "/help/admin/overview",
+      "label": "Admin Controls"
+    },
+    {
+      "href": "/help/admin/overview",
+      "label": "Admin Controls Overview"
+    },
+    {
+      "href": "/help/platform-settings/overview",
+      "label": "Platform Settings Overview"
+    },
+    {
+      "href": "/help/admin/how-data-moves-through-llumen",
+      "label": "How Data Moves Through Llumen"
+    },
+    {
+      "href": "/help/platform-settings/organization",
+      "label": "Organization"
+    },
+    {
+      "href": "/help/platform-settings/domain-context",
+      "label": "Domain Context"
+    },
+    {
+      "href": "/help/platform-settings/components",
+      "label": "Assets"
+    },
+    {
+      "href": "/help/platform-settings/filters",
+      "label": "Filters"
+    },
+    {
+      "href": "/help/platform-settings/events",
+      "label": "Events"
+    },
+    {
+      "href": "/help/platform-settings/ai-models-and-agents",
+      "label": "AI Models"
+    },
+    {
+      "href": "/help/platform-settings/sources",
+      "label": "Sources"
+    },
+    {
+      "href": "/help/platform-settings/data-flows",
+      "label": "ETL Flows"
+    },
+    {
+      "href": "/help/platform-settings/marketplace",
+      "label": "Marketplace"
+    },
+    {
+      "href": "/help/platform-settings/workspaces",
+      "label": "Workspaces"
+    },
+    {
+      "href": "/help/platform-settings/users-groups-teams",
+      "label": "Users, Groups, and Teams"
+    },
+    {
+      "href": "/help/platform-settings/security",
+      "label": "Security"
+    },
+    {
+      "href": "/help/platform-settings/data-protection-guardrail",
+      "label": "Data Protection Guardrail"
+    },
+    {
+      "href": "/help/platform-settings/reporting",
+      "label": "Reporting"
+    },
+    {
+      "href": "/help/platform-settings/scheduled-queries",
+      "label": "Scheduler"
+    },
+    {
+      "href": "/help/platform-settings/backup-and-restore",
+      "label": "Backup & Restore"
+    },
+    {
+      "href": "/help/platform-settings/deployment",
+      "label": "Deployment"
+    },
+    {
+      "href": "/help/platform-settings/storage",
+      "label": "Storage"
+    },
+    {
+      "href": "/help/platform-settings/monitoring",
+      "label": "Monitoring"
+    },
+    {
+      "href": "/help/platform-settings/theme",
+      "label": "Theme"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "admin/how-data-moves-through-llumen",
+      "title": "How Data Moves Through Llumen",
+      "section": "Admin Controls",
+      "words": 684,
+      "images": 1
+    },
+    {
+      "slug": "admin/overview",
+      "title": "Admin Controls Overview",
+      "section": "Admin Controls",
+      "words": 503,
+      "images": 0
+    },
+    {
+      "slug": "contact",
+      "title": "Contact support",
+      "section": "Getting Started",
+      "words": 307,
+      "images": 0
+    },
+    {
+      "slug": "findings/ask-llumen",
+      "title": "Ask Llumen",
+      "section": "Findings & Ask Llumen",
+      "words": 1490,
+      "images": 1
+    },
+    {
+      "slug": "findings/findings-and-my-board",
+      "title": "Findings and My Board",
+      "section": "Findings & Ask Llumen",
+      "words": 1784,
+      "images": 3
+    },
+    {
+      "slug": "getting-started/logging-in",
+      "title": "Logging In",
+      "section": "Getting Started",
+      "words": 1038,
+      "images": 3
+    },
+    {
+      "slug": "getting-started/managing-your-profile",
+      "title": "Managing Your Profile",
+      "section": "Getting Started",
+      "words": 911,
+      "images": 4
+    },
+    {
+      "slug": "getting-started/navigating-the-platform",
+      "title": "Navigating the Platform",
+      "section": "Getting Started",
+      "words": 1170,
+      "images": 6
+    },
+    {
+      "slug": "getting-started/onboarding",
+      "title": "First-Time Organization Setup",
+      "section": "Getting Started",
+      "words": 685,
+      "images": 12
+    },
+    {
+      "slug": "getting-started/what-is-llumen",
+      "title": "What is Llumen?",
+      "section": "Getting Started",
+      "words": 508,
+      "images": 0
+    },
+    {
+      "slug": "platform-settings/ai-models-and-agents",
+      "title": "AI Models",
+      "section": "Admin Controls",
+      "words": 2101,
+      "images": 3
+    },
+    {
+      "slug": "platform-settings/backup-and-restore",
+      "title": "Backup & Restore",
+      "section": "Admin Controls",
+      "words": 885,
+      "images": 5
+    },
+    {
+      "slug": "platform-settings/components",
+      "title": "Assets",
+      "section": "Admin Controls",
+      "words": 1156,
+      "images": 6
+    },
+    {
+      "slug": "platform-settings/data-flows",
+      "title": "ETL Flows",
+      "section": "Admin Controls",
+      "words": 361,
+      "images": 0
+    },
+    {
+      "slug": "platform-settings/data-protection-guardrail",
+      "title": "Data Protection Guardrail",
+      "section": "Admin Controls",
+      "words": 561,
+      "images": 0
+    },
+    {
+      "slug": "platform-settings/deployment",
+      "title": "Deployment",
+      "section": "Admin Controls",
+      "words": 643,
+      "images": 0
+    },
+    {
+      "slug": "platform-settings/domain-context",
+      "title": "Domain Context",
+      "section": "Admin Controls",
+      "words": 468,
+      "images": 2
+    },
+    {
+      "slug": "platform-settings/events",
+      "title": "Events",
+      "section": "Admin Controls",
+      "words": 682,
+      "images": 3
+    },
+    {
+      "slug": "platform-settings/filters",
+      "title": "Filters",
+      "section": "Admin Controls",
+      "words": 1339,
+      "images": 4
+    },
+    {
+      "slug": "platform-settings/marketplace",
+      "title": "Marketplace",
+      "section": "Admin Controls",
+      "words": 556,
+      "images": 2
+    },
+    {
+      "slug": "platform-settings/monitoring",
+      "title": "Monitoring",
+      "section": "Admin Controls",
+      "words": 744,
+      "images": 1
+    },
+    {
+      "slug": "platform-settings/organization",
+      "title": "Organization",
+      "section": "Admin Controls",
+      "words": 1017,
+      "images": 2
+    },
+    {
+      "slug": "platform-settings/overview",
+      "title": "Platform Settings Overview",
+      "section": "Admin Controls",
+      "words": 673,
+      "images": 2
+    },
+    {
+      "slug": "platform-settings/reporting",
+      "title": "Reporting",
+      "section": "Admin Controls",
+      "words": 884,
+      "images": 4
+    },
+    {
+      "slug": "platform-settings/scheduled-queries",
+      "title": "Scheduler",
+      "section": "Admin Controls",
+      "words": 874,
+      "images": 4
+    },
+    {
+      "slug": "platform-settings/security",
+      "title": "Security",
+      "section": "Admin Controls",
+      "words": 1401,
+      "images": 5
+    },
+    {
+      "slug": "platform-settings/sources",
+      "title": "Sources",
+      "section": "Admin Controls",
+      "words": 7204,
+      "images": 8
+    },
+    {
+      "slug": "platform-settings/storage",
+      "title": "Storage",
+      "section": "Admin Controls",
+      "words": 710,
+      "images": 3
+    },
+    {
+      "slug": "platform-settings/theme",
+      "title": "Theme",
+      "section": "Admin Controls",
+      "words": 590,
+      "images": 4
+    },
+    {
+      "slug": "platform-settings/users-groups-teams",
+      "title": "Users, Groups, and Teams",
+      "section": "Admin Controls",
+      "words": 1153,
+      "images": 5
+    },
+    {
+      "slug": "platform-settings/workspaces",
+      "title": "Workspaces",
+      "section": "Admin Controls",
+      "words": 603,
+      "images": 4
+    },
+    {
+      "slug": "studio/apps",
+      "title": "Building an app",
+      "section": "Studio & Apps",
+      "words": 1366,
+      "images": 10
+    },
+    {
+      "slug": "studio/assets",
+      "title": "Assets",
+      "section": "Studio & Apps",
+      "words": 1245,
+      "images": 5
+    },
+    {
+      "slug": "studio/assets-in-apps",
+      "title": "Assets in an app",
+      "section": "Studio & Apps",
+      "words": 1709,
+      "images": 8
+    },
+    {
+      "slug": "studio/existing-slides",
+      "title": "Existing slides and dashboards",
+      "section": "Studio & Apps",
+      "words": 389,
+      "images": 0
+    },
+    {
+      "slug": "studio/filters",
+      "title": "Filters",
+      "section": "Studio & Apps",
+      "words": 1091,
+      "images": 6
+    },
+    {
+      "slug": "studio/filters-in-apps",
+      "title": "Filters in an app",
+      "section": "Studio & Apps",
+      "words": 943,
+      "images": 5
+    },
+    {
+      "slug": "studio/map-and-background",
+      "title": "Map and background",
+      "section": "Studio & Apps",
+      "words": 1439,
+      "images": 8
+    },
+    {
+      "slug": "studio/overview",
+      "title": "Studio",
+      "section": "Studio & Apps",
+      "words": 878,
+      "images": 5
+    },
+    {
+      "slug": "studio/pages-and-layouts",
+      "title": "Pages and layouts",
+      "section": "Studio & Apps",
+      "words": 1514,
+      "images": 12
+    },
+    {
+      "slug": "studio/sharing-an-app",
+      "title": "Sharing an app",
+      "section": "Studio & Apps",
+      "words": 918,
+      "images": 6
+    },
+    {
+      "slug": "studio/viewing-and-presenting",
+      "title": "Viewing and presenting an app",
+      "section": "Studio & Apps",
+      "words": 1149,
+      "images": 4
+    },
+    {
+      "slug": "studio/what-you-can-build",
+      "title": "What you can build",
+      "section": "Studio & Apps",
+      "words": 1216,
+      "images": 8
+    },
+    {
+      "slug": "studio/workspaces",
+      "title": "Workspaces",
+      "section": "Studio & Apps",
+      "words": 1659,
+      "images": 13
+    },
+    {
+      "slug": "uploads/formats",
+      "title": "Supported file formats",
+      "section": "Uploads",
+      "words": 1836,
+      "images": 1
+    },
+    {
+      "slug": "workflows/builder-layout",
+      "title": "The Flow editor",
+      "section": "Flows",
+      "words": 1120,
+      "images": 3
+    },
+    {
+      "slug": "workflows/configuring-a-node",
+      "title": "Configuring a node",
+      "section": "Flows",
+      "words": 958,
+      "images": 2
+    },
+    {
+      "slug": "workflows/creating-a-workflow",
+      "title": "Creating a Flow",
+      "section": "Flows",
+      "words": 730,
+      "images": 5
+    },
+    {
+      "slug": "workflows/executions",
+      "title": "Executions",
+      "section": "Flows",
+      "words": 838,
+      "images": 2
+    },
+    {
+      "slug": "workflows/flows-tab",
+      "title": "The Flows tab",
+      "section": "Flows",
+      "words": 844,
+      "images": 4
+    },
+    {
+      "slug": "workflows/nodes",
+      "title": "Nodes",
+      "section": "Flows",
+      "words": 1599,
+      "images": 5
+    },
+    {
+      "slug": "workflows/overview",
+      "title": "Flows overview",
+      "section": "Flows",
+      "words": 829,
+      "images": 0
+    },
+    {
+      "slug": "workflows/publishing-and-versions",
+      "title": "Publishing and versions",
+      "section": "Flows",
+      "words": 878,
+      "images": 4
+    },
+    {
+      "slug": "workflows/running-a-workflow",
+      "title": "Running a Flow",
+      "section": "Flows",
+      "words": 789,
+      "images": 3
+    },
+    {
+      "slug": "workflows/testing-and-debugging",
+      "title": "Testing and debugging a Flow",
+      "section": "Flows",
+      "words": 859,
+      "images": 4
+    },
+    {
+      "slug": "workflows/triggers",
+      "title": "Triggers",
+      "section": "Flows",
+      "words": 990,
+      "images": 5
+    },
+    {
+      "slug": "workflows/workflow-chat",
+      "title": "Flow chat",
+      "section": "Flows",
+      "words": 505,
+      "images": 1
+    },
+    {
+      "slug": "index",
+      "title": "Welcome to Llumen",
+      "section": "Welcome to Llumen",
+      "words": 180,
+      "images": 0
+    }
+  ]
+}
