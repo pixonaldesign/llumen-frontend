@@ -629,6 +629,7 @@ export function CompactAssistantDemo() {
   const [studioShader, setStudioShader] = useState<StudioShader>(() => readStudioShader())
   const [comparisonSplit, setComparisonSplit] = useState<ComparisonSplit>(() => readComparisonSplit())
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [briefingIntro, setBriefingIntro] = useState<'shown' | 'entering' | null>(null)
   const composerDockRef = useRef<HTMLDivElement>(null)
   /** The Briefing page rests on its findings rather than Assets or below (where the composer docks at the bottom). */
   const [briefingAtFindings, setBriefingAtFindings] = useState(true)
@@ -3217,6 +3218,7 @@ export function CompactAssistantDemo() {
         onStudioAskBarChange={setStudioAskBar}
         covered={pageCovered}
         onMapFillsView={setBriefingMapFills}
+        onIntroChange={setBriefingIntro}
       />
     ) : landingVariant === 'briefing-2' ? (
       <Briefing2Landing
@@ -3391,6 +3393,7 @@ export function CompactAssistantDemo() {
             data-ask={landingAsk ? 'true' : undefined}
             data-story-flight={storyHandoff === 'flight' ? 'true' : undefined}
             data-story-return={storyRelease ? 'true' : undefined}
+            data-intro={!storyActive && !inStudio && landingVariant === 'briefing' ? (briefingIntro ?? undefined) : undefined}
           >
             {toastOverHub && !toastInFindings ? noticeToast(true) : null}
             {storyActive && storyWorkflow ? (

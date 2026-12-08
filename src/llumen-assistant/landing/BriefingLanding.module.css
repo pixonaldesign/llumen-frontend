@@ -284,6 +284,25 @@
   transition: translate 1100ms cubic-bezier(0.16, 1, 0.3, 1) 2100ms;
 }
 
+/* Madagascar's introduction (MdgIntro) also clears the top bar; it comes back down with the finding. */
+.root[data-intro-bar='hidden'][data-intro] .bar {
+  transition:
+    opacity 420ms ease,
+    translate 420ms ease;
+}
+
+.root[data-intro-bar='hidden'][data-intro='shown'] .bar {
+  opacity: 0;
+  translate: 0 -16px;
+  pointer-events: none;
+}
+
+.root[data-intro-bar='hidden'][data-intro='entering'] .bar {
+  transition:
+    opacity 900ms ease 1500ms,
+    translate 1100ms cubic-bezier(0.16, 1, 0.3, 1) 1500ms;
+}
+
 .findingMain,
 .findingCopy {
   display: flex;

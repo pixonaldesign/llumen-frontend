@@ -40,6 +40,7 @@ import { AssetCard, BriefingAssetGrid } from './BriefingAssets'
 import { BOARD_ASSETS, DEFAULT_BOARD_ORDER } from './briefingAssetData'
 import { FEED_STOPS, type FeedChart, type FeedStop } from './briefingFindings'
 import { BriefingIntro } from './BriefingIntro'
+import { MdgIntro } from '../madagascar/MdgIntro'
 import { BriefingMap, type BriefingMapEnter } from './BriefingMap'
 import { BriefingTour, type TourStep } from './BriefingTour'
 import { BRIEFING_PLACES, HOME_PLACE, type BriefingPlace } from './briefingMapPlaces'
@@ -216,7 +217,11 @@ const storyOpeningFor = (storyId: string) => STORY_OPENINGS[storyId] ?? COLUMN_S
  * Dubai Municipality's Briefing opens on the DM Mind introduction and a guided tour after it, under a top
  * bar of just the two logos, which brings the introduction back.
  */
-const BRIEFING_INTRO = bySpace({ llumen: false, dm: true, madagascar: false })
+const BRIEFING_INTRO = bySpace({ llumen: false, dm: true, madagascar: true })
+/** DM's introduction keeps its logo up as the way back and tours the page after; Madagascar's hides the bar. */
+const INTRO_LOGO_ONLY = bySpace({ llumen: false, dm: true, madagascar: false })
+const INTRO_TOUR = bySpace({ llumen: false, dm: true, madagascar: false })
+const INTRO_HIDES_BAR = bySpace({ llumen: false, dm: false, madagascar: true })
 const PARTNER_LOGO = bySpace({
   llumen: undefined,
   dm: { src: landingAssets.dmLogo, alt: 'Dubai Municipality' },
@@ -238,12 +243,15 @@ const FINDING_ACTION = bySpace({
   madagascar: { label: 'Tell Me More', Icon: ChatText },
 })
 
-/** The introduction's map: Dubai from the Palm to Downtown, no scene on it. */
-const INTRO_PLACE: BriefingPlace = {
-  ...ESTATE_PLACES.barsha,
-  camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 },
-  scene: EMPTY_SCENE,
-}
+/**
+ * The introduction's map: Dubai from the Palm to Downtown, or for Madagascar the whole globe, turning slowly
+ * (BriefingMap spins the globe below zoom 3), no scene on either.
+ */
+const INTRO_PLACE: BriefingPlace = bySpace<BriefingPlace>({
+  llumen: { ...ESTATE_PLACES.barsha, camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 }, scene: EMPTY_SCENE },
+  dm: { ...ESTATE_PLACES.barsha, camera: { center: [55.235, 25.14], zoom: 10.5, pitch: 48, bearing: -18 }, scene: EMPTY_SCENE },
+  madagascar: { ...HOME_PLACE, camera: { center: [62, 2], zoom: 1.75, pitch: 0, bearing: 0 }, scene: EMPTY_SCENE },
+} as Record<'llumen' | 'dm' | 'madagascar', BriefingPlace>)
 /** The modal waits for the map's first frames on load, and for it to start zooming out on the way back. */
 const INTRO_FIRST_DELAY_MS = 350
 const INTRO_RETURN_DELAY_MS = 900
@@ -429,6 +437,8 @@ export type BriefingLandingProps = {
   covered?: boolean
   /** Whether the opaque map fills the viewport, hiding whatever is painted beneath the page. */
   onMapFillsView?: (fills: boolean) => void
+  /** The introduction's state, so the page around the Briefing (the AI bar) can step aside with it. */
+  onIntroChange?: (intro: 'shown' | 'entering' | null) => void
 }
 
 export function BriefingLanding({
@@ -454,6 +464,7 @@ export function BriefingLanding({
   onStudioAskBarChange,
   covered = false,
   onMapFillsView,
+  onIntroChange,
 }: BriefingLandingProps) {
   const [ownView, setOwnView] = useState<TopBarView>('briefing')
   const view = viewProp ?? ownView
@@ -1015,7 +1026,7 @@ export function BriefingLanding({
     window.clearTimeout(introTimerRef.current)
     introTimerRef.current = window.setTimeout(() => {
       setIntro(null)
-      setTouring(true)
+      if (INTRO_TOUR) setTouring(true)
     }, INTRO_ENTER_MS)
   }, [])
 
@@ -1032,6 +1043,9 @@ export function BriefingLanding({
   useEffect(() => () => window.clearTimeout(introTimerRef.current), [])
 
   const introShown = intro === 'shown'
+  useEffect(() => {
+    onIntroChange?.(intro)
+  }, [intro, onIntroChange])
   const blurred = !stop.place || !!findingToast
   const mapBlurred = blurred && !opening && !returnHeld && !introShown
   const storyState = storyRelease
@@ -1052,6 +1066,7 @@ export function BriefingLanding({
       data-alert={alert}
       data-story={storyState}
       data-intro={intro ?? undefined}
+      data-intro-bar={INTRO_HIDES_BAR ? 'hidden' : undefined}
       inert={opening || returnHeld}
       style={{
         ['--feed-pad' as string]: reserveComposer ? '106px' : '48px',
@@ -1073,8 +1088,8 @@ export function BriefingLanding({
           onViewChange={changeView}
           partnerLogo={PARTNER_LOGO}
           brand={TOP_BAR_BRAND}
-          logoOnly={BRIEFING_INTRO}
-          onLogoClick={BRIEFING_INTRO ? showIntro : undefined}
+          logoOnly={INTRO_LOGO_ONLY}
+          onLogoClick={INTRO_LOGO_ONLY ? showIntro : undefined}
         />
       </header>
       {inStudio ? (
@@ -1244,12 +1259,21 @@ export function BriefingLanding({
         )}
       </div>
       {intro !== null || introEpoch > 0 ? (
-        <BriefingIntro
-          key={introEpoch}
-          shown={introShown}
-          delay={introEpoch > 0 ? INTRO_RETURN_DELAY_MS : INTRO_FIRST_DELAY_MS}
-          onEnter={enterPlatform}
-        />
+        INTRO_HIDES_BAR ? (
+          <MdgIntro
+            key={introEpoch}
+            shown={introShown}
+            delay={introEpoch > 0 ? INTRO_RETURN_DELAY_MS : INTRO_FIRST_DELAY_MS}
+            onEnter={enterPlatform}
+          />
+        ) : (
+          <BriefingIntro
+            key={introEpoch}
+            shown={introShown}
+            delay={introEpoch > 0 ? INTRO_RETURN_DELAY_MS : INTRO_FIRST_DELAY_MS}
+            onEnter={enterPlatform}
+          />
+        )
       ) : null}
       {touring ? <BriefingTour rootRef={rootRef} steps={TOUR_STEPS} onClose={() => setTouring(false)} /> : null}
     </div>

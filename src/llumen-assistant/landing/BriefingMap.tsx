@@ -26,6 +26,9 @@ import { MAPBOX_TOKEN } from '../../mapbox'
 
 const COLUMN_RADIUS_M = 36
 const ORBIT_DEG_PER_S = 2.2
+/** Below this zoom the map shows the whole globe, and the orbit turns the Earth west to east. */
+const GLOBE_ZOOM = 3
+const GLOBE_DEG_PER_S = 3
 const RESUME_AFTER_MS = 2600
 const FLY_MS = 2800
 const SHRINK_MS = 700
@@ -443,7 +446,13 @@ export function BriefingMap({
         !document.hidden &&
         now > holdUntilRef.current
       ) {
-        map.setBearing(map.getBearing() + (ORBIT_DEG_PER_S * dt) / 1000)
+        if (map.getZoom() < GLOBE_ZOOM) {
+          // Zoomed out to the globe (Madagascar's introduction): the Earth turns instead of the camera orbiting.
+          const center = map.getCenter()
+          map.setCenter([center.lng - (GLOBE_DEG_PER_S * dt) / 1000, center.lat])
+        } else {
+          map.setBearing(map.getBearing() + (ORBIT_DEG_PER_S * dt) / 1000)
+        }
       }
       frame = window.requestAnimationFrame(orbit)
     }
