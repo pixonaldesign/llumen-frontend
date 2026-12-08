@@ -102,17 +102,19 @@ export function MdgIntro({
           <h1 className={styles.title}>Command room for world leaders</h1>
         </div>
         <div className={styles.footer}>
-          <ul className={styles.partners} aria-label="Partners">
-            {PARTNERS.map((item) => (
-              <li key={item.name}>
-                <img className={styles.partnerLogo} data-logo={item.name} src={partner(item.name)} alt={item.alt} />
-              </li>
-            ))}
-          </ul>
+          <div className={styles.partnerBlock}>
+            <p className={styles.partnersLabel}>Trusted partners</p>
+            <ul className={styles.partners} aria-label="Trusted partners">
+              {PARTNERS.map((item) => (
+                <li key={item.name}>
+                  <img className={styles.partnerLogo} data-logo={item.name} src={partner(item.name)} alt={item.alt} />
+                </li>
+              ))}
+            </ul>
+          </div>
           <div className={styles.legal}>
             <small className={styles.copyright}>© {new Date().getFullYear()} Pixonal. All rights reserved.</small>
             {nav(0)}
-            <span aria-hidden />
           </div>
         </div>
       </section>

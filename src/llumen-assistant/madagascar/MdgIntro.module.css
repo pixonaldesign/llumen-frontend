@@ -120,7 +120,24 @@
 .footer {
   display: grid;
   justify-items: center;
-  gap: clamp(32px, 6vh, 64px);
+  gap: clamp(56px, 11vh, 120px);
+}
+
+/* A small centred label over the partner logos. */
+.partnerBlock {
+  display: grid;
+  justify-items: center;
+  gap: clamp(20px, 3.2vh, 32px);
+  width: 100%;
+}
+
+.partnersLabel {
+  margin: 0;
+  font-family: var(--lc-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
 }
 
 /* Partners: one row of white marks, sized to a shared optical height. */
@@ -166,12 +183,11 @@
   height: clamp(34px, 3.3vw, 56px);
 }
 
-/* Copyright at the left, the slide's buttons centred. */
+/* The copyright sits centred just above the slide's buttons. */
 .legal {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  width: 100%;
+  justify-items: center;
+  gap: 18px;
 }
 
 .copyright {
