@@ -2,11 +2,13 @@ name: Deploy to GitHub Pages
 
 # main is published at the site root. Each open pull request from this repo gets
 # a preview at preview/<branch>/, updated on every push and removed when it closes.
+# The Madagascar client branch is published on every push at preview/madagascar/,
+# without the help pages (help is on main only).
 # GitHub Pages serves the gh-pages branch (Settings → Pages → Deploy from a branch).
 
 on:
   push:
-    branches: [main]
+    branches: [main, Madagascar]
   pull_request:
     types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
@@ -33,9 +35,9 @@ jobs:
 
       - name: Pick site path
         id: target
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         env:
-          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REF: ${{ github.head_ref || github.ref_name }}
         run: |
           slug="$(bash .github/scripts/publish-pages.sh slug "$HEAD_REF")"
           echo "slug=$slug" >> "$GITHUB_OUTPUT"
@@ -53,6 +55,10 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Leave out the help
+        if: github.ref_name == 'Madagascar' || github.head_ref == 'Madagascar'
+        run: rm -rf dist/help
+
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
@@ -64,6 +70,7 @@ jobs:
     needs: build
     if: >-
       (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/Madagascar') ||
       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
@@ -77,13 +84,13 @@ jobs:
           path: site
 
       - name: Publish main
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish-pages.sh main site
 
       - name: Publish preview
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash .github/scripts/publish-pages.sh preview site "${{ needs.build.outputs.slug }}"

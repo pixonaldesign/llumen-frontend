@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type CSSP
 import {
   Bell,
   GearSix,
-  Question,
   CaretDown,
   ChartDonut,
   ChartPieSlice,
@@ -238,7 +237,7 @@ function CreateMenu({ triggerClassName }: { triggerClassName: string }) {
   )
 }
 
-/** Account menu on the user icon. Help is a full page load, so the help bundle never mixes with the app's. */
+/** Account menu on the user icon. The Madagascar client branch has no Help entry; help is on main only. */
 function AccountMenu({ triggerClassName }: { triggerClassName: string }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -279,11 +278,6 @@ function AccountMenu({ triggerClassName }: { triggerClassName: string }) {
             Account settings
             <span className={styles.soon}>Soon</span>
           </button>
-          <div className={styles.menuRule} role="separator" />
-          <a role="menuitem" className={styles.menuItem} href={`${import.meta.env.BASE_URL}help`}>
-            <Question size={20} weight="regular" aria-hidden />
-            Help
-          </a>
         </div>
       ) : null}
     </div>
