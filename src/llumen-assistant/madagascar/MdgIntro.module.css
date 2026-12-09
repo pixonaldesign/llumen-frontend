@@ -41,7 +41,10 @@
 .pixonal {
   position: absolute;
   top: clamp(24px, 4.4vh, 48px);
-  left: clamp(24px, 3.4vw, 64px);
+  /* Centred across the top on every slide after the first. */
+  left: 0;
+  right: 0;
+  margin-inline: auto;
   height: clamp(24px, 3.2vh, 34px);
   width: auto;
   opacity: 0;
@@ -226,7 +229,7 @@
   outline-offset: 3px;
 }
 
-/* Slide two: the statement and the clients, centred as one block. */
+/* Slide two: the statement centred over the clients. */
 .clientsBody {
   display: grid;
   gap: clamp(48px, 9vh, 104px);
@@ -235,8 +238,9 @@
 }
 
 .statement {
-  margin: 0;
+  margin: 0 auto;
   max-width: 30ch;
+  text-align: center;
   font-size: clamp(30px, 3.5vw, 64px);
   font-weight: 400;
   line-height: 1.12;

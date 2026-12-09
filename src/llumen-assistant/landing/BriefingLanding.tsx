@@ -234,7 +234,7 @@ const TOP_BAR_BRAND = bySpace({
   madagascar: {
     flag: landingAssets.madagascarFlag,
     flagAlt: 'Flag of Madagascar',
-    title: 'Madagascar All Domain Command Center',
+    title: 'Madagascar Presidential Multi-Domain Command Center',
   },
 })
 const FINDING_ACTION = bySpace({
