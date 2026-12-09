@@ -11,9 +11,9 @@ const PARTNERS = [
   { name: 'deloitte', alt: 'Deloitte' },
   { name: 'pwc', alt: 'PwC' },
   { name: 'wsp', alt: 'WSP' },
-  { name: 'ptv', alt: 'PTV Group' },
-  { name: 'vodafone', alt: 'Vodafone' },
   { name: 'tomtom', alt: 'TomTom' },
+  { name: 'vodafone', alt: 'Vodafone' },
+  { name: 'ptv', alt: 'PTV Group' },
   { name: 'wef', alt: 'World Economic Forum' },
 ]
 

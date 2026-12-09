@@ -168,7 +168,8 @@
 }
 
 .partnerLogo[data-logo='wsp'] {
-  height: clamp(24px, 2.3vw, 38px);
+  height: clamp(32px, 3vw, 50px);
+  opacity: 1;
 }
 
 .partnerLogo[data-logo='ptv'] {
