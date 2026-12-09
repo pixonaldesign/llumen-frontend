@@ -1,7 +1,7 @@
 /** Reading, defaulting and formatting the values of a visual's settings fields. */
 import type { Opt } from "./chartModel";
 import { defaultGradientAxisForVisual, isFieldVisible } from "./visualSettingsCatalog";
-import type { PaletteCardinalityEdgeCase } from "./ColorPalette";
+import type { PaletteCardinalityEdgeCase } from "./colorPaletteModel";
 import { WATER_CURRENT_PALETTE, WATER_PLUME_PALETTE, WATER_SPILL_PALETTE } from "./waterPalettes";
 import { allColumnNames, uniqueValues } from "./mockDataset";
 import { BRAND, PALETTE, DEFAULT_COLOR_MODE, DEFAULT_GRADIENT, DEFAULT_REPEATABLE, DEFAULT_ZOOM_SCALING, asColorMode } from "./previewTheme";

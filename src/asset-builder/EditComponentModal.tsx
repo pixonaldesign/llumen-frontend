@@ -38,11 +38,8 @@ import { liveMapScene, type LiveMapScene } from "./liveMapScene";
 import DataSourceQueryPreview from "./DataSourceQueryPreview";
 import DataSourceDataProfile from "./DataSourceDataProfile";
 import HighlightedSourceSql from "./HighlightedSourceSql";
-import {
-  ColorPaletteProvider,
-  type PaletteCardinalityEdgeCase,
-  type PaletteTypeSet,
-} from "./ColorPalette";
+import { ColorPaletteProvider } from "./ColorPalette";
+import type { PaletteCardinalityEdgeCase, PaletteTypeSet } from "./colorPaletteModel";
 import { getSettingsTabIcon } from "./visualIcons";
 import { derivePreviewSeries, mappedMeasureColumn } from "./derivePreviewSeries";
 import { heatmapSettings, valueFade } from "./heatmapSettings";

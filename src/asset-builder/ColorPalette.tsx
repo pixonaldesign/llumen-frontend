@@ -10,7 +10,6 @@ import { portalRoot } from "./host";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import Dropdown from "./Dropdown";
-import { MULTI_HUE_PALETTES } from "./heatmapPalettes";
 import {
   ChevronDownIcon,
   ContrastIcon,
@@ -35,119 +34,53 @@ import {
   stripHexAlpha,
   withOpacity,
   type ColorModeConfig,
-  type ColorStop,
   type PaletteFamily,
   type PaletteStyle,
   type RepeatableRow,
   type ValueOpacity,
   applyValueOpacity,
 } from "./previewTheme";
-
-type PaletteType = "Sequential" | "Categorical" | "Diverging";
-type SequentialMode = "Shades" | "Opacity" | "Multi-hue";
-
-interface Stop {
-  id: number;
-  value: number;
-  color: string;
-  opacity: number;
-  opacityPinned?: boolean;
-  label?: string;
-}
-
-interface PalettePreset {
-  name: string;
-  type: PaletteType;
-  colors: string[];
-  sequentialMode?: SequentialMode;
-}
-
-const OPACITY_LEVELS = ["ff", "d9", "b3", "8c", "66", "40", "1a"];
-const opacityPalette = (baseColor: string) =>
-  OPACITY_LEVELS.map((alpha, index) =>
-    index === 0 ? baseColor : `${baseColor}${alpha}`,
-  );
-
-const LLUX_CATEGORICAL = [
-  "#6a9ef0",
-  "#bdb6f4",
-  "#26ada0",
-  "#7ad488",
-  "#fceed6",
-  "#f38666",
-  "#cac5f6",
-  "#ed7986",
-  "#534d8f",
-  "#a8ded9",
-];
-
-const PRESETS: PalettePreset[] = [
-  { name: "Blue → White", type: "Sequential", sequentialMode: "Shades", colors: ["#2b61f5", "#356eea", "#4f86ea", "#6a9ef3", "#a8c9fa", "#d8e6fd", "#f7f9ff"] },
-  { name: "Purple → White", type: "Sequential", sequentialMode: "Shades", colors: ["#5a2fc7", "#764fd8", "#9673e8", "#b899f5", "#d6c2fb", "#e9ddff", "#f6f2ff"] },
-  { name: "Teal → White", type: "Sequential", sequentialMode: "Shades", colors: ["#159a7d", "#23b899", "#45cdb9", "#94e8dc", "#b8f0e6", "#d5f8f2", "#eefcfa"] },
-  { name: "Red → White", type: "Sequential", sequentialMode: "Shades", colors: ["#c62828", "#f56b6b", "#ff9292", "#ffbbbb", "#ffd5d5", "#ffe7e7", "#fff7f7"] },
-  { name: "Gold → White", type: "Sequential", sequentialMode: "Shades", colors: ["#f59e0b", "#fbbf24", "#fcd34d", "#fde68a", "#fef3c7", "#fef7d6", "#fffbeb"] },
-  // Every categorical palette, including its last-to-first wrap, is validated
-  // at ΔE2000 >= 20.2 and WCAG contrast >= 1.51.
-  { name: "Default", type: "Categorical", colors: LLUX_CATEGORICAL },
-  { name: "Deep", type: "Categorical", colors: ["#557ec0", "#4a438b", "#329d93", "#24502a", "#90651d", "#f9c3b3", "#405f90", "#f19ba4", "#8b81ee", "#3ec4b8"] },
-  { name: "Ember", type: "Categorical", colors: ["#823864", "#f06840", "#aa4073", "#f6bcc3", "#6f67be", "#604313", "#47a155", "#25766e", "#ecd09f", "#7b6fe8"] },
-  { name: "Earth", type: "Categorical", colors: ["#cac5f6", "#47a155", "#38345f", "#90651d", "#572642", "#25766e", "#ed7986", "#a66e0d", "#a6c5f6", "#aa4073"] },
-  { name: "Spectrum", type: "Categorical", colors: ["#47a155", "#f6bcc3", "#c08626", "#0f4540", "#7b6fe8", "#65d0c6", "#ae4b85", "#c3d8f9", "#dd73a6", "#533706"] },
-  { name: "Red → White → Blue", type: "Diverging", colors: ["#9f1d1d", "#df3f3f", "#f7a0a0", "#f3f4f6", "#cce4fb", "#68b1ee", "#1565c0"] },
-  { name: "Purple → White → Teal", type: "Diverging", colors: ["#6b21a8", "#9333c9", "#c084fc", "#f3e8ff", "#99f6e4", "#2dd4bf", "#0f766e"] },
-  { name: "Purple → White → Green", type: "Diverging", colors: ["#8e00a8", "#bd00d3", "#ed75e7", "#f7f7f7", "#8bdc84", "#2dbb25", "#18851f"] },
-  { name: "Blue → White → Lime", type: "Diverging", colors: ["#002cd4", "#245eeb", "#7b79f2", "#f7f7f7", "#e5e676", "#c9ca2d", "#9c9d1c"] },
-];
-
-const OPACITY_PRESETS: PalettePreset[] = [
-  { name: "Blue → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#2b61f5") },
-  { name: "Purple → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#5a2fc7") },
-  { name: "Teal → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#159a7d") },
-  { name: "Red → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#c62828") },
-  { name: "Gold → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#f59e0b") },
-];
-
-const MULTI_HUE_PRESETS: PalettePreset[] = MULTI_HUE_PALETTES.map((palette) => ({
-  ...palette,
-  type: "Sequential",
-  sequentialMode: "Multi-hue",
-}));
-
-function sequentialModeForSelection(name: string, colors: string[]): SequentialMode {
-  if (MULTI_HUE_PRESETS.some((preset) => preset.name === name)) return "Multi-hue";
-  return colors.some((color) => /^#[0-9a-f]{8}$/i.test(color))
-    ? "Opacity"
-    : "Shades";
-}
-
-const toHex = (c: string) => (c.startsWith("#") ? c : "#2b61f5");
-
-function sameHex(a: string, b: string) {
-  return toHex(a).toLowerCase() === toHex(b).toLowerCase();
-}
-
-function swatchCheckColor(color: string) {
-  const [red, green, blue] = hexToRgb(toHex(color));
-  const luminance =
-    (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
-  return luminance > 0.62 ? "#111318" : "#ffffff";
-}
-
-type PaletteSelection = {
-  name: string;
-  type: PaletteType;
-  colors: string[];
-};
-
-const DEFAULT_PRESET = PRESETS[0];
-const DEFAULT_SELECTION: PaletteSelection = {
-  name: DEFAULT_PRESET.name,
-  type: DEFAULT_PRESET.type,
-  colors: DEFAULT_PRESET.colors,
-};
-
-type DataRange = { min: number; max: number };
+import {
+  clamp,
+  type ColorFormat,
+  type DataRange,
+  DEFAULT_SELECTION,
+  DISTRIBUTION_OPTIONS,
+  dragPercent,
+  formatRangeNum,
+  gradientStops,
+  hslToHex,
+  hsvToHex,
+  isPlaceholderStops,
+  knobLeft,
+  markAlign,
+  MULTI_HUE_PRESETS,
+  nextId,
+  niceNum,
+  OPACITY_PRESETS,
+  PALETTE_TYPE_SETS,
+  type PaletteCardinalityEdgeCase,
+  type PalettePreset,
+  type PaletteSelection,
+  type PaletteType,
+  type PaletteTypeSet,
+  persistable,
+  PRESETS,
+  redistributeStops,
+  remapStopValues,
+  rgbToHslColor,
+  rgbToHsvColor,
+  sameHex,
+  type SequentialMode,
+  sequentialModeForSelection,
+  stepStops,
+  type Stop,
+  stopPercent,
+  swatchCheckColor,
+  toHex,
+  toUiStops,
+  validHex,
+} from "./colorPaletteModel";
 
 const PaletteContext = createContext<{
   selection: PaletteSelection;
@@ -157,22 +90,8 @@ const PaletteContext = createContext<{
 const DataRangeContext = createContext<DataRange | null>(null);
 const PaletteCategoriesContext = createContext<string[]>([]);
 const ValueOpacityContext = createContext<ValueOpacity | null | undefined>(undefined);
-export type PaletteCardinalityEdgeCase =
-  | "more-values"
-  | "fewer-values"
-  | null;
 const PaletteEdgeCaseContext =
   createContext<PaletteCardinalityEdgeCase>(null);
-/**
- * Which palette types the full palette offers (For Dev only). `all` is the 2×2 grid of four; the
- * other two sit in one row: `no-category` drops Per Category, `category-steps` keeps only those two.
- */
-export type PaletteTypeSet = "all" | "no-category" | "category-steps";
-const PALETTE_TYPE_SETS: Record<PaletteTypeSet, PaletteStyle[]> = {
-  all: ["Single", "Per Category", "Gradient", "Steps"],
-  "no-category": ["Single", "Gradient", "Steps"],
-  "category-steps": ["Per Category", "Steps"],
-};
 const PaletteTypeSetContext = createContext<PaletteTypeSet>("all");
 
 export function ColorPaletteProvider({
@@ -227,166 +146,6 @@ function usePaletteSelection(): [PaletteSelection, (preset: PalettePreset) => vo
   ];
 }
 
-let uid = 0;
-const nextId = () => ++uid;
-
-const DISTRIBUTION_OPTIONS = ["Linear", "Exponential"] as const;
-
-function niceNum(n: number, span: number): number {
-  if (!Number.isFinite(n)) return 0;
-  if (span >= 10) return Math.round(n);
-  return Number(n.toFixed(2));
-}
-
-function unitAlong(i: number, count: number, distribution: string): number {
-  if (count <= 1) return 0;
-  const t = i / (count - 1);
-  if (!distribution.toLowerCase().startsWith("exp")) return t;
-  const k = 2.2;
-  return (Math.exp(k * t) - 1) / (Math.exp(k) - 1);
-}
-
-function redistributeStops(stops: Stop[], min: number, max: number, distribution: string): Stop[] {
-  const ordered = [...stops].sort((a, b) => a.value - b.value);
-  const span = max - min;
-  return ordered.map((s, i) => ({
-    ...s,
-    value: niceNum(min + unitAlong(i, ordered.length, distribution) * span, span),
-  }));
-}
-
-function formatRangeNum(n: number): string {
-  if (!Number.isFinite(n)) return "0";
-  if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
-  return String(Number(n.toFixed(2)));
-}
-
-function isPlaceholderStops(stops: { value: number }[]): boolean {
-  if (!stops.length) return true;
-  const lo = Math.min(...stops.map((s) => s.value));
-  const hi = Math.max(...stops.map((s) => s.value));
-  return lo === 194 && hi === 600;
-}
-
-function remapStopValues(stops: Stop[], min: number, max: number): Stop[] {
-  if (!stops.length) return spreadStops(["#eff5fe", "#2b61f5"], min, max, 2);
-  const span = max - min;
-  const lo = Math.min(...stops.map((s) => s.value));
-  const hi = Math.max(...stops.map((s) => s.value));
-  if (Math.abs(hi - lo) < 1e-6) {
-    return stops.map((s, i) => ({
-      ...s,
-      value: niceNum(min + (stops.length === 1 ? 0 : i / (stops.length - 1)) * span, span),
-    }));
-  }
-  return stops.map((s) => ({
-    ...s,
-    value: niceNum(min + ((s.value - lo) / (hi - lo)) * span, span),
-  }));
-}
-
-function spreadStops(
-  colors: string[],
-  min: number,
-  max: number,
-  count: number,
-  distribution = "Linear",
-): Stop[] {
-  const ramp = colors.length ? colors : ["#eff5fe", "#2b61f5"];
-  const n = Math.max(2, count);
-  const span = max - min;
-  return Array.from({ length: n }, (_, i) => {
-    const t = unitAlong(i, n, distribution);
-    const colorIndex = Math.round((n === 1 ? 0 : i / (n - 1)) * (ramp.length - 1));
-    const assigned = paletteColorAt(
-      [ramp[Math.min(colorIndex, ramp.length - 1)]],
-      0,
-    );
-    return {
-      id: nextId(),
-      value: niceNum(min + t * span, span),
-      color: assigned.color,
-      opacity: assigned.opacity,
-    };
-  });
-}
-
-const MULTI_HUE_RAMPS = new Set(MULTI_HUE_PALETTES.map((p) => p.colors.join()));
-const MULTI_HUE_STOP_COUNT = 5;
-
-function isMultiHueRamp(colors: string[]): boolean {
-  return MULTI_HUE_RAMPS.has(colors.join());
-}
-
-function gradientStops(
-  colors: string[],
-  min = 0,
-  max = 100,
-  distribution = "Linear",
-  count?: number,
-): Stop[] {
-  const ramp = colors.length ? colors : DEFAULT_COLOR_MODE.colors;
-  const multiHue = isMultiHueRamp(ramp);
-  const stopCount = Math.max(2, count ?? (multiHue ? MULTI_HUE_STOP_COUNT : 2));
-  const sequentialColors =
-    stopCount === 2
-      ? [ramp[0], ramp[ramp.length - 1]]
-      : multiHue
-        ? Array.from(
-            { length: stopCount },
-            (_, i) => ramp[Math.round((i / (stopCount - 1)) * (ramp.length - 1))],
-          )
-        : [
-          ramp[0],
-          ...Array.from(
-            { length: stopCount - 2 },
-            (_, index) => ramp[(index + 1) % ramp.length],
-          ),
-          ramp[ramp.length - 1],
-        ];
-  return spreadStops(
-    sequentialColors,
-    min,
-    max,
-    stopCount,
-    distribution,
-  );
-}
-
-function toUiStops(list: ColorStop[]): Stop[] {
-  return list.map((s) => ({
-    id: nextId(),
-    value: s.value,
-    color: s.color,
-    opacity: s.opacity,
-    ...(s.opacityPinned ? { opacityPinned: true } : {}),
-  }));
-}
-
-function persistable(list: Stop[]): ColorStop[] {
-  return list.map(({ value, color, opacity, opacityPinned }) => ({
-    value,
-    color,
-    opacity,
-    ...(opacityPinned ? { opacityPinned: true } : {}),
-  }));
-}
-
-function stepStops(colors: string[], min = 0, max = 100): Stop[] {
-  const ramp = colors.length ? colors : DEFAULT_COLOR_MODE.colors;
-  const stops = spreadStops(
-    [ramp[0], ramp[Math.min(1, ramp.length - 1)]],
-    min,
-    max,
-    2,
-  );
-  stops[1] = {
-    ...stops[1],
-    value: niceNum(min + (max - min) / 2, max - min),
-  };
-  return stops;
-}
-
 function Field({
   label,
   children,
@@ -402,94 +161,6 @@ function Field({
       {children}
     </div>
   );
-}
-
-type HsvColor = { h: number; s: number; v: number };
-type HslColor = { h: number; s: number; l: number };
-type ColorFormat = "HEX" | "RGB" | "HSL";
-
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
-}
-
-function validHex(value: string) {
-  const trimmed = value.trim();
-  if (!/^#?[0-9a-f]{6}$/i.test(trimmed)) return null;
-  return `#${trimmed.replace("#", "").toLowerCase()}`;
-}
-
-function rgbToHsvColor(r: number, g: number, b: number): HsvColor {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const delta = max - min;
-  let h = 0;
-  if (delta) {
-    if (max === rn) h = 60 * (((gn - bn) / delta) % 6);
-    else if (max === gn) h = 60 * ((bn - rn) / delta + 2);
-    else h = 60 * ((rn - gn) / delta + 4);
-  }
-  if (h < 0) h += 360;
-  return { h, s: max === 0 ? 0 : delta / max, v: max };
-}
-
-function hsvToHex({ h, s, v }: HsvColor) {
-  const c = v * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = v - c;
-  const [r, g, b] =
-    h < 60
-      ? [c, x, 0]
-      : h < 120
-        ? [x, c, 0]
-        : h < 180
-          ? [0, c, x]
-          : h < 240
-            ? [0, x, c]
-            : h < 300
-              ? [x, 0, c]
-              : [c, 0, x];
-  return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
-}
-
-function rgbToHslColor(r: number, g: number, b: number): HslColor {
-  const rn = r / 255;
-  const gn = g / 255;
-  const bn = b / 255;
-  const max = Math.max(rn, gn, bn);
-  const min = Math.min(rn, gn, bn);
-  const delta = max - min;
-  const l = (max + min) / 2;
-  let h = 0;
-  if (delta) {
-    if (max === rn) h = 60 * (((gn - bn) / delta) % 6);
-    else if (max === gn) h = 60 * ((bn - rn) / delta + 2);
-    else h = 60 * ((rn - gn) / delta + 4);
-  }
-  if (h < 0) h += 360;
-  const s = delta === 0 ? 0 : delta / (1 - Math.abs(2 * l - 1));
-  return { h, s, l };
-}
-
-function hslToHex({ h, s, l }: HslColor) {
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
-  const m = l - c / 2;
-  const [r, g, b] =
-    h < 60
-      ? [c, x, 0]
-      : h < 120
-        ? [x, c, 0]
-        : h < 180
-          ? [0, c, x]
-          : h < 240
-            ? [0, x, c]
-            : h < 300
-              ? [x, 0, c]
-              : [c, 0, x];
-  return rgbToHex((r + m) * 255, (g + m) * 255, (b + m) * 255);
 }
 
 function CustomColorSelector({
@@ -1315,29 +986,6 @@ function StopRow({
       )}
     </div>
   );
-}
-
-function stopPercent(value: number, min: number, span: number) {
-  return ((value - min) / span) * 100;
-}
-
-const TRACK_KNOB = 16;
-
-function knobLeft(pct: number) {
-  const t = Math.max(0, Math.min(100, pct));
-  return `calc(${TRACK_KNOB / 2}px + ${t} * (100% - ${TRACK_KNOB}px) / 100)`;
-}
-
-function dragPercent(clientX: number, rect: DOMRect) {
-  const inset = TRACK_KNOB / 2;
-  const usable = Math.max(1, rect.width - TRACK_KNOB);
-  return Math.max(0, Math.min(1, (clientX - rect.left - inset) / usable));
-}
-
-function markAlign(index: number, count: number): "start" | "center" | "end" {
-  if (index === 0) return "start";
-  if (index === count - 1) return "end";
-  return "center";
 }
 
 function DataRangeEditor({
