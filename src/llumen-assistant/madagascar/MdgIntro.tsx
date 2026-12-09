@@ -99,7 +99,7 @@ export function MdgIntro({
       <section className={styles.slide} data-active={slide === 0} inert={slide !== 0} aria-label="Pixonal">
         <div className={styles.hero}>
           <img className={styles.heroLogo} src={logo('pixonal')} alt="Pixonal" />
-          <h1 className={styles.title}>Command room for world leaders</h1>
+          <h1 className={styles.title}>Command Rooms for World Leaders</h1>
         </div>
         <div className={styles.footer}>
           <div className={styles.partnerBlock}>
