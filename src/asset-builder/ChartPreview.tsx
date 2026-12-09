@@ -472,13 +472,13 @@ function Legend({
   items: { label: string; color: string; value?: number }[];
   box: ReturnType<typeof plotBox>;
 }) {
+  const { W, H, P } = usePlot();
   if (!box.legend || !items.length) return null;
   const content = asStringArray(cfg("Legend", "Content", []));
   const showLabels = !content.length || listHas(content, "Show labels");
   const showValues = listHas(content, "Show values");
   const showPct = listHas(content, "Show percentages");
   const total = items.reduce((a, b) => a + (b.value ?? 0), 0) || 1;
-  const { W, H, P } = usePlot();
   const pos = box.legendPos;
   const shown = items.slice(0, 4);
   const side = pos === "Left" || pos === "Right";
@@ -899,7 +899,12 @@ function PieDonut({ cfg, chartId, minimal, compact, series, decorate, setHover, 
   const cy = H / 2 + (decorate && !sideLegend ? 4 : 0);
   const rO = Math.min(W, H) * (sideLegend ? 0.28 : 0.32);
   const rI = isDonut ? rO * 0.54 : 0;
-  let cursor = -90;
+  // Each slice starts where the previous one ended, from 12 o'clock.
+  const starts: number[] = [];
+  data.reduce((cursor, d) => {
+    starts.push(cursor);
+    return cursor + (d / total) * 360;
+  }, -90);
   const showLabels = !minimal && !compact && bool(cfg("Layout & visibility", "Show data labels", false), false);
   const max = Math.max(...data, 1);
 
@@ -907,9 +912,8 @@ function PieDonut({ cfg, chartId, minimal, compact, series, decorate, setHover, 
     <>
       {data.map((d, i) => {
         const sweep = (d / total) * 360;
-        const a0 = cursor + 1;
-        const a1 = cursor + sweep - 1;
-        cursor += sweep;
+        const a0 = starts[i] + 1;
+        const a1 = starts[i] + sweep - 1;
         const colorCategory = series?.colorCategories?.[i] ?? labels[i];
         const color = colorMode(cfg, i, d, max, colorCategory, data.length, axisAlong(i, data.length, d, 0, max));
         const [lx, ly] = polar(cx, cy, (rO + rI) / 2 + 2, (a0 + a1) / 2);

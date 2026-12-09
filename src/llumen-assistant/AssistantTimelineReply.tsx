@@ -18,6 +18,7 @@ import {
 } from '@phosphor-icons/react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { countWords, splitWordSpaceSegments } from './wordSegments'
 import type {
   AgentResponseBlock,
   AssistantReplyPayload,
@@ -83,25 +84,10 @@ function usePrefersReducedMotion() {
   return useSyncExternalStore(subscribeReducedMotion, prefersReducedMotionSnapshot, () => false)
 }
 
-/** Splits text into alternating word / whitespace runs (preserves spaces and line breaks). */
-function splitWordSpaceSegments(text: string): { text: string; isWord: boolean }[] {
-  const segments: { text: string; isWord: boolean }[] = []
-  const re = /\S+|\s+/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(text)) !== null) {
-    segments.push({ text: m[0], isWord: /\S/.test(m[0]) })
-  }
-  return segments
-}
-
 const WORD_REVEAL_STAGGER_MS = 16
 const WORD_REVEAL_DURATION_MS = 300
 const BLOCK_GAP_MS = 100
 const VISUAL_BLOCK_ENTER_MS = 360
-
-function countWords(text: string) {
-  return splitWordSpaceSegments(text).filter((seg) => seg.isWord).length
-}
 
 function AnimatedWordsParagraph({
   text,
@@ -152,7 +138,6 @@ function AnimatedWordsParagraph({
   }
 
   const segments = splitWordSpaceSegments(text)
-  let wordIndex = 0
 
   return (
     <p className={className}>
@@ -176,8 +161,7 @@ function AnimatedWordsParagraph({
           )
         }
 
-        const delay = wordIndex * WORD_REVEAL_STAGGER_MS
-        wordIndex += 1
+        const delay = seg.wordIndex * WORD_REVEAL_STAGGER_MS
         return (
           <span
             key={`w-${idx}-${seg.text.slice(0, 24)}`}

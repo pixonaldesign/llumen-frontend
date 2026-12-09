@@ -17,6 +17,7 @@ import {
   type FindingAuroraSettings,
 } from './findingAuroraSettings'
 import { relatedStoryId, type FindingToastInstance } from './findingDemoData'
+import { countWords, splitWordSpaceSegments } from '../wordSegments'
 import styles from './FindingReveal.module.css'
 
 /** Top of the Briefing findings section, under the top bar; keep in step with FindingReveal.module.css. */
@@ -76,16 +77,6 @@ function visibleChatTop(skipRailComposer: boolean): number | null {
   return null
 }
 
-function splitWordSpaceSegments(text: string): { text: string; isWord: boolean }[] {
-  const segments: { text: string; isWord: boolean }[] = []
-  const re = /\S+|\s+/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(text)) !== null) {
-    segments.push({ text: m[0], isWord: /\S/.test(m[0]) })
-  }
-  return segments
-}
-
 function FindingSentence({
   item,
   reduceMotion,
@@ -100,8 +91,9 @@ function FindingSentence({
     { text: item.highlight, highlight: true },
     { text: item.after, highlight: false },
   ]
-  const beforeWords = splitWordSpaceSegments(item.before).filter((seg) => seg.isWord).length
-  const highlightWords = splitWordSpaceSegments(item.highlight).filter((seg) => seg.isWord).length
+  const beforeWords = countWords(item.before)
+  const highlightWords = countWords(item.highlight)
+  const firstWords = [0, beforeWords, beforeWords + highlightWords]
   const underlineAt = highlightWords === 0 ? 0 : (beforeWords + highlightWords - 1) * staggerMs + 440
   const [underlined, setUnderlined] = useState(reduceMotion || highlightWords === 0)
 
@@ -125,16 +117,14 @@ function FindingSentence({
     )
   }
 
-  let wordIndex = 0
   return (
     <p className={styles.finding}>
       {parts.map((part, partIndex) => {
-        const nodes = splitWordSpaceSegments(part.text).map((seg, segIndex) => {
+        const nodes = splitWordSpaceSegments(part.text, firstWords[partIndex]).map((seg, segIndex) => {
           if (!seg.isWord) {
             return <span key={`sp-${partIndex}-${segIndex}`}>{seg.text}</span>
           }
-          const delay = wordIndex * staggerMs
-          wordIndex += 1
+          const delay = seg.wordIndex * staggerMs
           return (
             <span
               key={`w-${partIndex}-${segIndex}`}

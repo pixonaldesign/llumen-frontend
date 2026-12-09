@@ -38,6 +38,7 @@ import {
 import panelStyles from '../compact-assistant.module.css'
 import type { LandingContextChip } from './LandingChatbox'
 import styles from './HubChatbox.module.css'
+import { splitWordSpaceSegments } from '../wordSegments'
 
 type HubFileChip = {
   id: string
@@ -98,16 +99,6 @@ function editorFreeText(root: HTMLElement): string {
 /** Same stagger as transcript answer copy (`AssistantTimelineReply`). */
 const WORD_REVEAL_STAGGER_MS = 48
 
-function splitWordSpaceSegments(text: string): { text: string; isWord: boolean }[] {
-  const segments: { text: string; isWord: boolean }[] = []
-  const re = /\S+|\s+/g
-  let m: RegExpExecArray | null
-  while ((m = re.exec(text)) !== null) {
-    segments.push({ text: m[0], isWord: /\S/.test(m[0]) })
-  }
-  return segments
-}
-
 function ToastMessage({ text, reduceMotion }: { text: string; reduceMotion: boolean }) {
   if (reduceMotion || !text) {
     return (
@@ -118,7 +109,6 @@ function ToastMessage({ text, reduceMotion }: { text: string; reduceMotion: bool
   }
 
   const segments = splitWordSpaceSegments(text)
-  let wordIndex = 0
 
   return (
     <p className={styles.toastMessage} aria-live="polite">
@@ -126,8 +116,7 @@ function ToastMessage({ text, reduceMotion }: { text: string; reduceMotion: bool
         if (!seg.isWord) {
           return <span key={`sp-${idx}`}>{seg.text}</span>
         }
-        const delay = wordIndex * WORD_REVEAL_STAGGER_MS
-        wordIndex += 1
+        const delay = seg.wordIndex * WORD_REVEAL_STAGGER_MS
         return (
           <span
             key={`w-${idx}-${seg.text.slice(0, 24)}`}
