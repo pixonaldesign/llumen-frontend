@@ -13,7 +13,7 @@ import { assetHref, helpHref, oldHelpTarget } from './routes'
  */
 export type Mark = { b?: [number, number, number, number]; x?: number; y?: number; t: string }
 
-export type WalkthroughStep = {
+type WalkthroughStep = {
   /** Step title. */
   t: string
   /** One-line description (inline markdown). */
@@ -38,10 +38,10 @@ export type Part =
   | { kind: 'walkthrough'; data: WalkthroughData }
   | { kind: 'shot'; data: ShotData }
   | { kind: 'diagram'; name: string }
-export type Section = { id: string; title: string; subs: { id: string; title: string }[]; parts: Part[] }
+type Section = { id: string; title: string; subs: { id: string; title: string }[]; parts: Part[] }
 export type Rendered = { intro: Part[]; sections: Section[]; brokenLinks: string[] }
 
-export function slugify(text: string) {
+function slugify(text: string) {
   return (
     text
       .toLowerCase()

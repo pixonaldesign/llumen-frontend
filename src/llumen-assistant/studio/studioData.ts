@@ -1,7 +1,7 @@
 /** Vendored Figma thumbnails under public/llumen-assets/studio (not MCP URLs). */
 const b = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/studio`
 
-export const STUDIO_IMAGES = {
+const STUDIO_IMAGES = {
   mapPinsGreen: `${b}/map-pins-green.jpg`,
   mapPinsRed: `${b}/map-pins-red.jpg`,
   mapTerrain: `${b}/map-terrain.jpg`,
@@ -88,7 +88,7 @@ const CATEGORY_SOURCE: Record<string, string> = {
   'Real Estate': 'Property transactions',
 }
 
-export const NO_SOURCE = 'None'
+const NO_SOURCE = 'None'
 
 export function assetSource(asset: StudioAsset) {
   return asset.source ?? CATEGORY_SOURCE[asset.category] ?? NO_SOURCE
@@ -1086,7 +1086,7 @@ export const STUDIO_APPS: StudioApp[] = [
 ]
 
 /** How a workflow's card draws it: a chain of step icons, or its node graph. */
-export type WorkflowShape = 'chain' | 'graph'
+type WorkflowShape = 'chain' | 'graph'
 
 export type StudioWorkflow = {
   id: string

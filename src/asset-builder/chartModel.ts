@@ -3,7 +3,7 @@
  * Field definitions live in visualSettingsCatalog.ts (Notion remap).
  */
 
-export type Level = "required" | "core" | "advanced" | "conditional";
+type Level = "required" | "core" | "advanced" | "conditional";
 
 export type ControlType =
   | "field"

@@ -5,7 +5,7 @@
 import { DEMO_COLUMNS, DEMO_JUNCTIONS } from './storyDemoMapData'
 import { sceneAtPhase, type StoryScene } from './storyDemoScenes'
 
-export type TimelineChartColumn = {
+type TimelineChartColumn = {
   id: string
   label: string
   value: (scene: StoryScene) => number
@@ -26,7 +26,7 @@ export type TimelineChartSeries = {
   visible: boolean
 }
 
-export const TIMELINE_CHART_COLORS = ['#70aeff', '#3fd3c6', '#f5b84a', '#ff7ac8', '#a78bfa', '#7ee081']
+const TIMELINE_CHART_COLORS = ['#70aeff', '#3fd3c6', '#f5b84a', '#ff7ac8', '#a78bfa', '#7ee081']
 
 const formatCount = (value: number) => Math.round(value).toLocaleString('en-US')
 const formatMeters = (value: number) => `${Math.round(value).toLocaleString('en-US')} m`

@@ -4,10 +4,10 @@ import { floodFloatTarget, runOffscreen } from "./floodSim";
 import { FLOOD_DISPLAY_FRAGMENT, FLOOD_DISPLAY_VERTEX } from "./shaders/floodSurface";
 
 /** Seconds for the drawn outline to settle most of the way onto a new sim state. */
-export const FLOOD_EDGE_SETTLE_SECONDS = 0.35;
+const FLOOD_EDGE_SETTLE_SECONDS = 0.35;
 
 /** Inputs that change the display field; the sim state is redrawn every frame anyway. */
-export function floodDisplayKey(uniforms: FloodUniforms, smoothing: number): string {
+function floodDisplayKey(uniforms: FloodUniforms, smoothing: number): string {
   const buildings = uniforms.uBuildings.value;
   return [
     uniforms.uSource.value,
@@ -22,7 +22,7 @@ export function floodDisplayKey(uniforms: FloodUniforms, smoothing: number): str
 }
 
 /** Share of the new coverage to take this frame; 1 when there is no motion to ease. */
-export function floodEdgeBlend(frameSeconds: number, settleSeconds = FLOOD_EDGE_SETTLE_SECONDS): number {
+function floodEdgeBlend(frameSeconds: number, settleSeconds = FLOOD_EDGE_SETTLE_SECONDS): number {
   if (!(frameSeconds > 0) || !(settleSeconds > 0)) return 1;
   return 1 - Math.exp(-frameSeconds / settleSeconds);
 }

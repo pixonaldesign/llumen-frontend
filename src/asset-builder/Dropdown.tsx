@@ -10,7 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
 
-export type DropdownOption = {
+type DropdownOption = {
   value: string;
   label: string;
   dataType?: string;

@@ -10,8 +10,6 @@ export { toned } from '../municipality/dmShared'
 
 export const REGION = Object.fromEntries(MDG_REGIONS.map((region) => [region.id, region])) as Record<MdgRegionId, MdgRegion>
 
-export const districtsOf = (region: MdgRegionId): MdgDistrict[] => MDG_DISTRICTS.filter((district) => district.region === region)
-
 export function district(id: string): MdgDistrict {
   const found = MDG_DISTRICTS.find((item) => item.id === id)
   if (!found) throw new Error(`No district ${id}`)
@@ -40,7 +38,7 @@ export function scene(parts: Partial<EstateMapScene>): EstateMapScene {
 }
 
 /** Good to bad, for measures where lower is better: on target in blue, far off it in red. */
-export const SCALE = [PALETTE.blue[3], PALETTE.blue[4], '#fceed6', PALETTE.categorical[5], STATUS.critical] as const
+const SCALE = [PALETTE.blue[3], PALETTE.blue[4], '#fceed6', PALETTE.categorical[5], STATUS.critical] as const
 
 /** The scale's colour for `value`, with `edges` the four upper bounds of its first four steps. */
 export function scaled(value: number, edges: readonly [number, number, number, number]): string {
@@ -74,20 +72,6 @@ export const RISK = { high: STATUS.critical, watch: '#ffcf6b', ok: PALETTE.blue[
 
 export const fmt = (value: number, digits = 0) =>
   value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-
-/** Shares `total` out by `weights` in whole numbers that still add up to it. */
-export function apportion(total: number, weights: number[]): number[] {
-  const sum = weights.reduce((a, b) => a + b, 0)
-  const exact = weights.map((weight) => (total * weight) / sum)
-  const whole = exact.map(Math.floor)
-  let left = total - whole.reduce((a, b) => a + b, 0)
-  for (const index of exact.map((_, i) => i).sort((a, b) => exact[b] - whole[b] - (exact[a] - whole[a]))) {
-    if (left <= 0) break
-    whole[index] += 1
-    left -= 1
-  }
-  return whole
-}
 
 /** Allocated funds, MGA billions, as donut slices: spent, released but not spent, and not yet released. */
 export function fundSlices(funds: { allocated: number; released: number; spent: number }) {

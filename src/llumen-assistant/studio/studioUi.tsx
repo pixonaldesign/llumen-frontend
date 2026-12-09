@@ -223,7 +223,7 @@ export function Dropdown({
  * A multi-select filter, as the Figma drop-down's multi-select type: a checkbox menu that stays open,
  * the first two picks previewed in the trigger with a count of the rest, and an X that clears them.
  */
-export function FilterMenu({
+function FilterMenu({
   label,
   options,
   value,

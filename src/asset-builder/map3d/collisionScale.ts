@@ -24,7 +24,7 @@ export type CollisionScaleItem = {
  * Largest uniform scale at which two oriented ground boxes stay disjoint.
  * Uses 2D SAT on the box axes; already-overlapping pairs return < 1.
  */
-export function pairUniformScaleCap(
+function pairUniformScaleCap(
   a: CollisionScaleItem,
   b: CollisionScaleItem,
 ): number {

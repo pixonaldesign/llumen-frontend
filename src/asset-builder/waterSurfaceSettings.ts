@@ -17,9 +17,9 @@ import { WATER_CURRENT_PALETTE, WATER_PLUME_PALETTE, WATER_SPILL_PALETTE } from 
 
 type Cfg = (group: string, name: string, fallback: unknown) => unknown;
 
-export type WaterSurfaceMode = "Plume" | "Spill" | "Current" | "Flood";
+type WaterSurfaceMode = "Plume" | "Spill" | "Current" | "Flood";
 
-export type FloodBuildings = "Baked + Mapbox" | "Mapbox tiles" | "Baked footprints";
+type FloodBuildings = "Baked + Mapbox" | "Mapbox tiles" | "Baked footprints";
 
 export type WaterSurfaceSettings = {
   mode: WaterSurfaceMode;
@@ -276,27 +276,11 @@ export type MapOilSpillConfig = {
   stemColor: string;
 };
 
-/** Staging `waterCurrent*` option keys. Direction is the toward convention. */
-export type WaterCurrentOptions = {
-  waterCurrentColorPaletteType: "solid" | "gradient" | "steps";
-  waterCurrentSelectedSolidColor: string;
-  waterCurrentSolidOpacity: number;
-  waterCurrentColorRamp: string[];
-  waterCurrentOpacity: number;
-  waterCurrentFadeOpacity: number;
-  waterCurrentNumParticles: number;
-  waterCurrentSpeedFactor: number;
-  waterCurrentDropRate: number;
-  waterCurrentParticleSize: number;
-  waterCurrentColorDataField: string;
-  clipToWater: true;
-};
-
 /**
  * Columns that drive the Map 3D flood sim, one reading per row. Unmapped
  * drivers are empty. Each row's time places it in the time series playback.
  */
-export type FloodForcingMapping = {
+type FloodForcingMapping = {
   timeField: string;
   /** Gauge, rain station or inflow point of each row. */
   locationField: string;
@@ -440,24 +424,5 @@ export function oilSpillConfigFromSettings(cfg: Cfg): MapOilSpillConfig {
     stemFadeStart: s.stems.fadeStartZoom,
     stemFadeEnd: s.stems.fadeEndZoom,
     stemColor: s.stems.color,
-  };
-}
-
-export function waterCurrentOptionsFromSettings(cfg: Cfg): WaterCurrentOptions {
-  const s = waterSurfaceSettings(cfg);
-  const style = s.palette.style === "Steps" ? "steps" : s.palette.style === "Gradient" ? "gradient" : "solid";
-  return {
-    waterCurrentColorPaletteType: style,
-    waterCurrentSelectedSolidColor: s.palette.color,
-    waterCurrentSolidOpacity: Math.round(s.opacity * 100),
-    waterCurrentColorRamp: s.palette.colors,
-    waterCurrentOpacity: s.opacity,
-    waterCurrentFadeOpacity: s.current.trailLength,
-    waterCurrentNumParticles: s.current.particleDensity,
-    waterCurrentSpeedFactor: s.current.animationSpeed,
-    waterCurrentDropRate: s.current.resetRate,
-    waterCurrentParticleSize: s.current.particleSize,
-    waterCurrentColorDataField: s.colorBy,
-    clipToWater: true,
   };
 }

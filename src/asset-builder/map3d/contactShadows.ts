@@ -37,7 +37,7 @@ export type ContactShadowSettings = {
   groundOffset: number;
 };
 
-export type ContactShadowTier = "off" | "low" | "medium" | "high";
+type ContactShadowTier = "off" | "low" | "medium" | "high";
 
 export type ContactShadowStats = {
   averageMs: number;
@@ -50,7 +50,7 @@ export type ContactShadowStats = {
   timing: "gpu" | "cpu";
 };
 
-export function resolveContactShadowTier(
+function resolveContactShadowTier(
   quality: ContactShadowQuality,
   moving: boolean,
   averageMs: number,
@@ -60,7 +60,7 @@ export function resolveContactShadowTier(
   return "medium";
 }
 
-export function resolutionForContactShadowTier(
+function resolutionForContactShadowTier(
   tier: Exclude<ContactShadowTier, "off">,
   configuredResolution: number,
 ): number {
@@ -735,4 +735,4 @@ export class ContactShadowAtlas {
 }
 
 /** @deprecated Use ContactShadowAtlas. */
-export { ContactShadowAtlas as ContactShadowGround };
+;

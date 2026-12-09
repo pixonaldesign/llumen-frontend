@@ -16,7 +16,7 @@ export type BuildingFootprint = {
   height: number;
 };
 
-export type BuildingSource = { source: string; sourceLayer: string };
+type BuildingSource = { source: string; sourceLayer: string };
 
 const BUILDING_LAYER = "building";
 
@@ -26,7 +26,7 @@ function mercatorY(lat: number): number {
 }
 
 /** Fractional column/row of a coordinate. Row 0 is the south edge, rows are mercator-uniform. */
-export function lngLatToGridCell(
+function lngLatToGridCell(
   grid: BuildingGrid,
   lng: number,
   lat: number,
@@ -135,7 +135,7 @@ function fillFootprints(
 }
 
 /** Vector sources that carry a `building` source-layer in the active style. */
-export function discoverBuildingSources(map: MapboxMap): BuildingSource[] {
+function discoverBuildingSources(map: MapboxMap): BuildingSource[] {
   const style = map.getStyle();
   const seen = new Set<string>();
   const found: BuildingSource[] = [];

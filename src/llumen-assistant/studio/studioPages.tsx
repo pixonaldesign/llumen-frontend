@@ -1124,7 +1124,7 @@ export function RoomsPage() {
 const CHAIN_STEPS = [Database, FunnelSimple, ImageIcon, GearSix]
 
 /** A workflow drawn on its card: a pill of its steps, or its node graph, over a dotted canvas. */
-export function WorkflowArt({ shape, compact = false }: { shape: StudioWorkflow['shape']; compact?: boolean }) {
+function WorkflowArt({ shape, compact = false }: { shape: StudioWorkflow['shape']; compact?: boolean }) {
   return (
     <div className={styles.workflowArt} data-compact={compact || undefined}>
       {shape === 'chain' ? (

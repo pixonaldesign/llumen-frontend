@@ -230,7 +230,7 @@ void main() {
  * derivatives only antialias the edge.
  * uPattern: 0 solid, 1 diagonal, 2 plus, 3 x, 4 circle, 5 dot.
  */
-export const DUST_PATTERN_GLSL = /* glsl */ `
+const DUST_PATTERN_GLSL = /* glsl */ `
 uniform float uPattern;
 uniform float uPatternSpacing;
 uniform float uPatternStroke;
@@ -289,7 +289,7 @@ float dustPattern(vec2 localMeters, float intensity) {
  * than a few line widths they fade out instead of merging into a solid.
  * uContourStyle: 0 auto, 1 darker, 2 lighter, 3 custom.
  */
-export const DUST_CONTOUR_GLSL = /* glsl */ `
+const DUST_CONTOUR_GLSL = /* glsl */ `
 uniform float uContourOn;
 uniform float uContourLog;
 uniform float uContourStep;

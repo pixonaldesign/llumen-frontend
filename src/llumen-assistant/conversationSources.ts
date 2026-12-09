@@ -7,7 +7,7 @@ export type ConversationSource = {
 }
 
 /** Seeded sources for the air-quality demo conversation. */
-export const DEMO_CONVERSATION_SOURCES: ConversationSource[] = [
+const DEMO_CONVERSATION_SOURCES: ConversationSource[] = [
   { id: 'db-aq-stations', label: 'Air Quality Stations', categoryId: 'database' },
   { id: 'db-emissions', label: 'Industrial Emissions Registry', categoryId: 'database' },
   { id: 'db-population', label: 'Population Census', categoryId: 'database' },

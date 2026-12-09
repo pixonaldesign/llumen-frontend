@@ -155,7 +155,7 @@ export function TickGauge({
 }
 
 /** Hours, minutes and seconds as three two-digit fields; arrow keys step them. */
-export function DurationFields({
+function DurationFields({
   value,
   compact,
   onChange,

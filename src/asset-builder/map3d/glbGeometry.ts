@@ -67,16 +67,11 @@ function finalizeGrounded(
   geometry.computeBoundingSphere();
 }
 
-/** Center on XZ, sit on y=0, and normalize the longest axis to 1. */
-function normalizeUnitGrounded(geometry: THREE.BufferGeometry): void {
-  finalizeGrounded(geometry, unitGroundMatrix(geometry));
-}
-
 /**
  * Ground every level with the detailed mesh's size so a coarser LOD does not
  * grow to fill the unit box after its wingtips disappear.
  */
-export function groundMarkerLods(
+function groundMarkerLods(
   sources: readonly THREE.BufferGeometry[],
 ): THREE.BufferGeometry[] {
   if (!sources.length) return [];
@@ -118,16 +113,6 @@ function mergedSceneGeometry(
   return merged;
 }
 
-/** Merge a GLB scene into one grounded unit mesh with imported materials removed. */
-export function markerGeometryFromScene(
-  scene: THREE.Object3D,
-  yawAlign = 0,
-): THREE.BufferGeometry {
-  const merged = mergedSceneGeometry(scene, yawAlign);
-  normalizeUnitGrounded(merged);
-  return merged;
-}
-
 async function loadPrototype(
   url: string,
   yawAlign: number,
@@ -158,19 +143,6 @@ async function loadPrototype(
     prototypeCache.delete(cacheKey);
     throw error;
   }
-}
-
-/** Returns a disposable clone of the cached unit marker geometry. */
-export async function loadMarkerModelGeometry(
-  id: PrimitiveType,
-): Promise<THREE.BufferGeometry> {
-  const levels = await loadMarkerModelLods(id);
-  const detailed = levels[0];
-  if (!detailed) {
-    throw new Error(`Model "${id}" did not produce a mesh`);
-  }
-  for (let i = 1; i < levels.length; i++) levels[i]?.dispose();
-  return detailed;
 }
 
 /**

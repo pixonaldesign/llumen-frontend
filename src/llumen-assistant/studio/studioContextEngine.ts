@@ -70,8 +70,8 @@ function rankWeight(rank: number | undefined) {
   return rank === undefined ? 1 : 1 - smoothstep(RANK_FULL, RANK_FADE_END, rank)
 }
 
-export const MIN_K = 0.25
-export const MAX_K = 4
+const MIN_K = 0.25
+const MAX_K = 4
 /** How far a closed group's members sit from its centre, as a share of their open spread. */
 const MINI = 0.34
 /** A group opens by itself once its halo is this wide on screen. */

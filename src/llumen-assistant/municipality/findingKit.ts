@@ -80,7 +80,7 @@ export function mapComponent(id: string, map: EstateFindingMap, analysis?: strin
   }
 }
 
-export function visual(component: CreatedComponent): AgentResponseBlock {
+function visual(component: CreatedComponent): AgentResponseBlock {
   return {
     type: 'visual',
     componentId: component.id,

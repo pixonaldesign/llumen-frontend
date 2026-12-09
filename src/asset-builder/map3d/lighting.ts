@@ -82,7 +82,7 @@ export type SceneLights = {
 
 const _dir = new THREE.Vector3();
 
-export function directionFromAzimuthElevation(
+function directionFromAzimuthElevation(
   azimuthDeg: number,
   elevationDeg: number,
   target = new THREE.Vector3(),

@@ -4,7 +4,7 @@ import type { ColorMode } from "./types";
 export const DEFAULT_COLOR_RAMP = ["#1b9e77", "#d95f02", "#7570b3"] as const;
 
 /** Tableau 10 — historical categorical assignment for 3D markers / areas. */
-export const DEFAULT_CATEGORY_PALETTE = [
+const DEFAULT_CATEGORY_PALETTE = [
   "#4e79a7",
   "#f28e2b",
   "#e15759",
@@ -17,13 +17,13 @@ export const DEFAULT_CATEGORY_PALETTE = [
   "#bab0ab",
 ] as const;
 
-export type ColorRampPreset = {
+type ColorRampPreset = {
   id: string;
   label: string;
   stops: string[];
 };
 
-export const COLOR_RAMP_PRESETS: ColorRampPreset[] = [
+const COLOR_RAMP_PRESETS: ColorRampPreset[] = [
   {
     id: "default",
     label: "Teal – Orange – Purple",
@@ -51,7 +51,7 @@ export const COLOR_RAMP_PRESETS: ColorRampPreset[] = [
   },
 ];
 
-export const CATEGORY_PALETTE_PRESETS: ColorRampPreset[] = [
+const CATEGORY_PALETTE_PRESETS: ColorRampPreset[] = [
   {
     id: "tableau",
     label: "Tableau 10",
@@ -101,14 +101,12 @@ export const CATEGORY_PALETTE_PRESETS: ColorRampPreset[] = [
   },
 ];
 
-const ALL_PRESETS = [...COLOR_RAMP_PRESETS, ...CATEGORY_PALETTE_PRESETS];
-
 function stopsKey(stops: readonly string[]): string {
   return stops.map((s) => s.toLowerCase()).join("|");
 }
 
 /** Palettes shown for the active color mode. */
-export function palettesForMode(mode: ColorMode): ColorRampPreset[] {
+function palettesForMode(mode: ColorMode): ColorRampPreset[] {
   return mode === "categorical" ? CATEGORY_PALETTE_PRESETS : COLOR_RAMP_PRESETS;
 }
 
@@ -124,10 +122,6 @@ export function ensurePaletteForMode(
   return [...presets[0]!.stops];
 }
 
-export function findPalettePreset(id: string): ColorRampPreset | undefined {
-  return ALL_PRESETS.find((preset) => preset.id === id);
-}
-
 /** Stops used when assigning category colors to 3D objects. */
 export function categoryPaletteStops(stops: string[]): string[] {
   return stops.length >= 2 ? stops : [...DEFAULT_CATEGORY_PALETTE];
@@ -141,19 +135,4 @@ export function sanitizeColorRamp(value: unknown): string[] {
   );
   if (stops.length < 2) return [...DEFAULT_COLOR_RAMP];
   return stops;
-}
-
-export function colorRampCss(stops: string[]): string {
-  if (stops.length === 0) return "transparent";
-  if (stops.length === 1) return stops[0]!;
-  return `linear-gradient(to right, ${stops.join(", ")})`;
-}
-
-/** Match a ramp to a known preset id, or null if custom. */
-export function matchColorRampPreset(stops: string[]): string | null {
-  const key = stopsKey(stops);
-  for (const preset of ALL_PRESETS) {
-    if (stopsKey(preset.stops) === key) return preset.id;
-  }
-  return null;
 }

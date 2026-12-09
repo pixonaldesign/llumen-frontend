@@ -38,7 +38,7 @@ import { INFRASTRUCTURE_BRIEFING, INFRASTRUCTURE_SOLUTIONS } from './infrastruct
 import { ESTATE_ASK_VIEWS, isAskView } from '../realEstate/estateScenario'
 import { STATUS, type EstateAskView, type Horizon } from '../realEstate/estateTypes'
 
-export type { EstateFindingExperience, EstateFindingMap, EstateFindingStageId }
+export type { EstateFindingExperience,  EstateFindingStageId }
 
 export const isEstateFindingPlace = isAskView
 
@@ -401,7 +401,7 @@ function floodSolution(horizon: Horizon): SolutionSpec {
 }
 
 /** The alert the Aurora raises for the flood forecast; Tell me more and View both open the flood map. */
-export const FLOOD_ALERT: FindingToastItem = {
+const FLOOD_ALERT: FindingToastItem = {
   id: FLOOD_ALERT_ID,
   type: 'ai',
   severity: 'alert',

@@ -1,6 +1,4 @@
-/** Pure dust-storm field math. The shader repeats these formulas. */
 
-export type NormalizationMode = "percentile-power" | "log";
 
 export type PercentileTable = {
   levels: number[];
@@ -8,17 +6,6 @@ export type PercentileTable = {
 };
 
 export type DustSignal = "pm10" | "pm25" | "coarse";
-
-export function clamp01(value: number): number {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(1, Math.max(0, value));
-}
-
-/** Coarse particulate mass. Not a mineral-dust measurement. */
-export function coarsePm(pm10: number, pm25: number): number {
-  if (!Number.isFinite(pm10) || !Number.isFinite(pm25)) return 0;
-  return Math.max(pm10 - pm25, 0);
-}
 
 export function percentileValue(
   table: PercentileTable,
@@ -44,79 +31,10 @@ export function percentileValue(
 }
 
 /**
- * Map a raw concentration into 0..1.
- * Percentile mode clips to [clipLow, clipHigh]. Log mode uses the same
- * window in log space so a few spikes do not flatten the field.
- */
-export function normalizeIntensity(
-  raw: number,
-  clipLow: number,
-  clipHigh: number,
-  mode: NormalizationMode,
-): number {
-  if (!Number.isFinite(raw)) return 0;
-  const hi = Math.max(clipHigh, clipLow + 1e-4);
-  if (mode === "log") {
-    const lo = Math.log(Math.max(clipLow, 1e-3));
-    const high = Math.log(Math.max(hi, Math.exp(lo) + 1e-3));
-    const span = high - lo;
-    if (span <= 0) return 0;
-    return clamp01((Math.log(Math.max(raw, 1e-3)) - lo) / span);
-  }
-  return clamp01((raw - clipLow) / (hi - clipLow));
-}
-
-/** Visual height in scene meters. The exponent lifts mid values into the wall. */
-export function heightFromIntensity(
-  normalized: number,
-  exponent: number,
-  maxHeightMeters: number,
-): number {
-  const curve = Number.isFinite(exponent) ? exponent : 1;
-  return Math.pow(clamp01(normalized), curve) * Math.max(0, maxHeightMeters);
-}
-
-export function windComponents(degrees: number): { sin: number; cos: number } {
-  const radians = (degrees * Math.PI) / 180;
-  return { sin: Math.sin(radians), cos: Math.cos(radians) };
-}
-
-/**
- * Mix two wind directions as vectors so 359° → 1° stays near north.
- * The result is renormalized. Degrees are clockwise from north.
- */
-export function mixWindVectors(
-  aSin: number,
-  aCos: number,
-  bSin: number,
-  bCos: number,
-  t: number,
-): { sin: number; cos: number; degrees: number } {
-  const mix = Math.min(1, Math.max(0, t));
-  const s = aSin * (1 - mix) + bSin * mix;
-  const c = aCos * (1 - mix) + bCos * mix;
-  const len = Math.hypot(s, c);
-  const sin = len > 1e-8 ? s / len : 0;
-  const cos = len > 1e-8 ? c / len : 1;
-  let degrees = (Math.atan2(sin, cos) * 180) / Math.PI;
-  if (degrees < 0) degrees += 360;
-  return { sin, cos, degrees };
-}
-
-/** Meteorological "from" is the opposite of the direction particles drift toward. */
-export function windTravelVector(
-  sin: number,
-  cos: number,
-  convention: "from" | "to",
-): { sin: number; cos: number } {
-  return convention === "from" ? { sin: -sin, cos: -cos } : { sin, cos };
-}
-
-/**
  * A filled rectangle. 8 particles are 4×2, not a 3×3 with a hole.
  * A count that cannot tile (5, 7) steps up to the next square so no slot is empty.
  */
-export function latticeShape(count: number): { columns: number; rows: number } {
+function latticeShape(count: number): { columns: number; rows: number } {
   const n = Math.max(1, Math.round(count));
   let columns = 1;
   let rows = n;
@@ -176,17 +94,4 @@ export function hexToUnitRgba(
     (rgb & 255) / 255,
     Math.min(1, Math.max(0, alpha)),
   ];
-}
-
-/** IEEE binary16 → number. Used to check the baked frame stack. */
-export function decodeHalf(bits: number): number {
-  const sign = bits & 0x8000 ? -1 : 1;
-  const exp = (bits >> 10) & 0x1f;
-  const frac = bits & 0x3ff;
-  if (exp === 0) {
-    if (frac === 0) return sign * 0;
-    return sign * 2 ** -14 * (frac / 1024);
-  }
-  if (exp === 31) return frac === 0 ? sign * Infinity : Number.NaN;
-  return sign * 2 ** (exp - 15) * (1 + frac / 1024);
 }

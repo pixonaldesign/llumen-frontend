@@ -9,9 +9,9 @@ import {
 import type { FloodSettings } from "./types";
 
 /** Largest stable step for 4 m cells and a few meters of harbor depth. */
-export const FLOOD_SIM_MAX_DT = 0.25;
-export const FLOOD_SIM_DAMPING = 0.999;
-export const FLOOD_SIM_BREACH_RADIUS_CELLS = 3;
+const FLOOD_SIM_MAX_DT = 0.25;
+const FLOOD_SIM_DAMPING = 0.999;
+const FLOOD_SIM_BREACH_RADIUS_CELLS = 3;
 
 /** Harbor level the sim boundary holds for a source, NAVD88 meters. */
 export function floodSimHarborLevel(
@@ -22,7 +22,7 @@ export function floodSimHarborLevel(
 }
 
 /** Half the shallow-water CFL limit for the deepest water the boundary can produce. */
-export function floodSimStableDt(maxDepthMeters: number, cellMeters: number): number {
+function floodSimStableDt(maxDepthMeters: number, cellMeters: number): number {
   const speed = Math.sqrt(9.81 * Math.max(0.1, maxDepthMeters));
   return Math.min(FLOOD_SIM_MAX_DT, (0.5 * cellMeters) / speed);
 }
@@ -43,7 +43,7 @@ export function floodSimSteps(
   return { dt: Math.min(maxDt, simSeconds / steps), steps };
 }
 
-export function breachCellCount(radius: number): number {
+function breachCellCount(radius: number): number {
   let count = 0;
   const r = Math.ceil(radius);
   for (let y = -r; y <= r; y += 1) {
@@ -52,85 +52,6 @@ export function breachCellCount(radius: number): number {
     }
   }
   return count;
-}
-
-export type FloodSimCpuGrid = {
-  cols: number;
-  rows: number;
-  cell: number;
-  ground: Float32Array;
-  walls: Uint8Array;
-  harbor: Uint8Array;
-};
-
-export type FloodSimCpuState = {
-  depth: Float32Array;
-  /** Four per cell: west, east, south, north outflow. */
-  flux: Float32Array;
-};
-
-/** CPU mirror of one flux + state pass, for tests and reference runs. */
-export function floodSimCpuStep(
-  grid: FloodSimCpuGrid,
-  state: FloodSimCpuState,
-  dt: number,
-  harborLevel: number,
-  rainMetersPerSecond = 0,
-): FloodSimCpuState {
-  const { cols, rows, cell } = grid;
-  const count = cols * rows;
-  const flux = new Float32Array(count * 4);
-  const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < cols && r < rows;
-  const head = (i: number) => grid.ground[i]! + state.depth[i]!;
-  const offsets: Array<[number, number]> = [
-    [-1, 0],
-    [1, 0],
-    [0, -1],
-    [0, 1],
-  ];
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const i = r * cols + c;
-      const depth = state.depth[i]!;
-      if (grid.walls[i] || depth <= 0) continue;
-      let out = 0;
-      offsets.forEach(([dc, dr], k) => {
-        const nc = c + dc;
-        const nr = r + dr;
-        if (!inside(nc, nr)) return;
-        const n = nr * cols + nc;
-        if (grid.walls[n]) return;
-        const f = Math.max(
-          0,
-          state.flux[i * 4 + k]! * FLOOD_SIM_DAMPING + dt * 9.81 * cell * (head(i) - head(n)),
-        );
-        flux[i * 4 + k] = f;
-        out += f;
-      });
-      const volume = depth * cell * cell;
-      if (out * dt > volume) {
-        const scale = volume / (out * dt);
-        for (let k = 0; k < 4; k += 1) flux[i * 4 + k] = flux[i * 4 + k]! * scale;
-      }
-    }
-  }
-  const depth = new Float32Array(count);
-  const fluxAt = (c: number, r: number, k: number) =>
-    inside(c, r) ? flux[(r * cols + c) * 4 + k]! : 0;
-  for (let r = 0; r < rows; r += 1) {
-    for (let c = 0; c < cols; c += 1) {
-      const i = r * cols + c;
-      if (grid.walls[i]) continue;
-      const inflow =
-        fluxAt(c - 1, r, 1) + fluxAt(c + 1, r, 0) + fluxAt(c, r - 1, 3) + fluxAt(c, r + 1, 2);
-      const outflow = flux[i * 4]! + flux[i * 4 + 1]! + flux[i * 4 + 2]! + flux[i * 4 + 3]!;
-      let next = Math.max(0, state.depth[i]! + (dt * (inflow - outflow)) / (cell * cell));
-      next += rainMetersPerSecond * dt;
-      if (grid.harbor[i]) next = Math.max(harborLevel - grid.ground[i]!, 0);
-      depth[i] = next;
-    }
-  }
-  return { depth, flux };
 }
 
 type GlSnapshot = {

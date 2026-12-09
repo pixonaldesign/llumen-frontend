@@ -23,14 +23,14 @@ import {
 } from './InlineContextMenu'
 import styles from './SourcesPanel.module.css'
 
-export type SourcesListProps = {
+type SourcesListProps = {
   sources: ConversationSource[]
   onRemove: (id: string) => void
   variant?: 'panel' | 'popup'
   className?: string
 }
 
-export function SourcesList({ sources, onRemove, variant = 'panel', className }: SourcesListProps) {
+function SourcesList({ sources, onRemove, variant = 'panel', className }: SourcesListProps) {
   if (sources.length === 0) {
     return <p className={styles.empty}>No sources in this conversation.</p>
   }

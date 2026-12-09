@@ -26,7 +26,7 @@ const HUG_KINDS = new Set<EstateCard['kind']>([
 ])
 
 /** Cards of text, tiles and rows take their content's height; charts keep whole 184px cells. */
-export const hugsContent = (card: EstateCard) =>
+const hugsContent = (card: EstateCard) =>
   HUG_KINDS.has(card.kind) || (card.kind === 'cell' && !card.spark?.length)
 
 /**

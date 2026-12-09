@@ -18,7 +18,7 @@ function timelineFromThinking(steps: ThinkingStep[]): TimelineStep[] {
     }))
 }
 
-export const TURN1_THINKING: ThinkingStep[] = [
+const TURN1_THINKING: ThinkingStep[] = [
   {
     id: 't1-intent',
     kind: 'reasoning',
@@ -53,7 +53,7 @@ export const TURN1_THINKING: ThinkingStep[] = [
   },
 ]
 
-export const TURN2_THINKING: ThinkingStep[] = [
+const TURN2_THINKING: ThinkingStep[] = [
   {
     id: 't2-intent',
     kind: 'reasoning',
@@ -87,7 +87,7 @@ export const TURN2_THINKING: ThinkingStep[] = [
   },
 ]
 
-export const TURN3_THINKING: ThinkingStep[] = [
+const TURN3_THINKING: ThinkingStep[] = [
   {
     id: 't3-intent',
     kind: 'reasoning',
@@ -452,7 +452,7 @@ export const TURN2_REPLY: AssistantReplyPayload = {
   ],
 }
 
-export const TURN3_REPLY: AssistantReplyPayload = {
+const TURN3_REPLY: AssistantReplyPayload = {
   headline: 'Generating a leadership report from the established air-quality findings.',
   thinkingSteps: TURN3_THINKING,
   timeline: timelineFromThinking(TURN3_THINKING),

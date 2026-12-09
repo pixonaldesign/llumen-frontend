@@ -1,5 +1,5 @@
 /** The help lives at <base>help/. Every link inside it is built from here so it works under any Vite base. */
-export const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/')
+const BASE = import.meta.env.BASE_URL.replace(/\/?$/, '/')
 export const HELP_ROOT = `${BASE}help`
 
 export const helpHref = (path = '') => (path ? `${HELP_ROOT}/${path}` : `${HELP_ROOT}/`)

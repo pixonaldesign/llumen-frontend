@@ -1,11 +1,11 @@
-export type StoryPollutant = {
+type StoryPollutant = {
   name: string
   value: string
   unit: string
   status: 'normal' | 'critical'
 }
 
-export type StoryChapter = {
+type StoryChapter = {
   id: string
   title: string
 }
@@ -109,7 +109,7 @@ function makeSlides(prefix: string): StorySlide[] {
 }
 
 /** Demo stories opened from Recommended For you cards. */
-export const LANDING_STORIES: LandingStory[] = [
+const LANDING_STORIES: LandingStory[] = [
   {
     id: 'r1',
     category: 'Engineering',

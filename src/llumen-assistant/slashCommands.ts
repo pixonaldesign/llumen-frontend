@@ -2,12 +2,12 @@ import { Broadcast, ChartBar, ChatText, Gauge, MapTrifold, PlusCircle, TreeStruc
 import type { Icon } from '@phosphor-icons/react'
 import type { AssistantReplyPayload } from './assistantReplyTypes'
 
-export type SlashCommandId = 'monitor' | 'workflow' | 'create'
+type SlashCommandId = 'monitor' | 'workflow' | 'create'
 
 export type FirstResponseKind = 'workflow' | 'text' | 'chart' | 'kpi' | 'map'
 
 /** Demo commands that answer with one kind of first response container. */
-export type FirstResponseCommandId = `response-${FirstResponseKind}`
+type FirstResponseCommandId = `response-${FirstResponseKind}`
 
 export type SlashCommand = {
   id: SlashCommandId | FirstResponseCommandId
@@ -32,7 +32,7 @@ export type SlashMenuPosition = {
   width: number
 }
 
-export const SLASH_COMMANDS: SlashCommand[] = [
+const SLASH_COMMANDS: SlashCommand[] = [
   {
     id: 'monitor',
     label: 'monitor',

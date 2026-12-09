@@ -14,7 +14,7 @@ import {
 import type { AdaptiveZoomUniformState } from "./zoomScaling";
 
 /** Defaults aligned with `configs/default.json` (Llumen look). */
-export const DEFAULT_MATERIAL: MaterialSettings = {
+const DEFAULT_MATERIAL: MaterialSettings = {
   color: "#ffffff",
   metalness: 0,
   roughness: 0.55,

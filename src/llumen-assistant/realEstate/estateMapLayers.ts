@@ -15,7 +15,7 @@ import { FloodWater, type EstateWater } from './floodWater'
 import './estateMap.css'
 import { MAPBOX_STYLE } from '../../mapbox'
 
-export type { EstateWind, EstateWater }
+export type { EstateWind,  }
 
 export const ESTATE_MAP_STYLE = MAPBOX_STYLE
 
@@ -124,7 +124,7 @@ export type EstateModel = {
  * player: `values`, `colors` and `tips` hold one entry per frame. `mark` is a site beside it whose colour
  * also follows the frames (null hides it); each of `flags` opens over the column for its frames.
  */
-export type EstatePillar = {
+type EstatePillar = {
   id: string
   at: LngLat
   values: number[]

@@ -10,12 +10,12 @@ export type LocalAabb = {
   maxZ: number;
 };
 
-export type WaterFillSource = {
+type WaterFillSource = {
   source: string;
   sourceLayer?: string;
 };
 
-export type MaskImage = {
+type MaskImage = {
   data: Uint8ClampedArray;
   width: number;
   height: number;
@@ -40,49 +40,11 @@ const WATER_LAYER_RE = /water|ocean|sea|river|lake|bay|harbor|harbour|stream/i;
 const DEFAULT_MASK_RESOLUTION = 1024;
 const _local = new THREE.Vector3();
 
-export function expandLocalAabb(bounds: LocalAabb, padding: number): LocalAabb {
-  const pad = Math.max(0, padding);
-  return {
-    minX: bounds.minX - pad,
-    maxX: bounds.maxX + pad,
-    minZ: bounds.minZ - pad,
-    maxZ: bounds.maxZ + pad,
-  };
-}
-
-export function localAabbSize(bounds: LocalAabb): { sizeX: number; sizeZ: number } {
+function localAabbSize(bounds: LocalAabb): { sizeX: number; sizeZ: number } {
   return {
     sizeX: Math.max(1, bounds.maxX - bounds.minX),
     sizeZ: Math.max(1, bounds.maxZ - bounds.minZ),
   };
-}
-
-export function localMetersToMaskUv(
-  x: number,
-  z: number,
-  bounds: LocalAabb,
-): { u: number; v: number } {
-  const { sizeX, sizeZ } = localAabbSize(bounds);
-  return {
-    u: (x - bounds.minX) / sizeX,
-    v: (z - bounds.minZ) / sizeZ,
-  };
-}
-
-export function sampleMask(
-  imageData: MaskImage,
-  bounds: LocalAabb,
-  x: number,
-  z: number,
-): number {
-  const { u, v } = localMetersToMaskUv(x, z, bounds);
-  if (u < 0 || v < 0 || u > 1 || v > 1) return 0;
-  const px = Math.min(imageData.width - 1, Math.max(0, Math.floor(u * imageData.width)));
-  const py = Math.min(
-    imageData.height - 1,
-    Math.max(0, Math.floor(v * imageData.height)),
-  );
-  return imageData.data[(py * imageData.width + px) * 4]! / 255;
 }
 
 function isLngLatPair(value: unknown): value is [number, number] {
@@ -145,41 +107,7 @@ export function extractWaterRings(
   return rings;
 }
 
-/** Ray-cast even-odd test. `ring` is closed or open lng/lat pairs. */
-export function pointInRing(
-  lng: number,
-  lat: number,
-  ring: Array<[number, number]>,
-): boolean {
-  let inside = false;
-  const n = ring.length;
-  if (n < 3) return false;
-  for (let i = 0, j = n - 1; i < n; j = i++) {
-    const xi = ring[i]![0];
-    const yi = ring[i]![1];
-    const xj = ring[j]![0];
-    const yj = ring[j]![1];
-    const intersects =
-      yi > lat !== yj > lat &&
-      lng < ((xj - xi) * (lat - yi)) / (yj - yi + Number.EPSILON) + xi;
-    if (intersects) inside = !inside;
-  }
-  return inside;
-}
-
-export function pointInRings(
-  lng: number,
-  lat: number,
-  rings: Array<Array<[number, number]>>,
-): boolean {
-  let inside = false;
-  for (const ring of rings) {
-    if (pointInRing(lng, lat, ring)) inside = !inside;
-  }
-  return inside;
-}
-
-export function discoverWaterFillSources(map: MapboxMap): WaterFillSource[] {
+function discoverWaterFillSources(map: MapboxMap): WaterFillSource[] {
   const style = map.getStyle();
   if (!style?.layers) return [];
   const seen = new Set<string>();
@@ -326,30 +254,6 @@ export function queryMapboxWater(map: MapboxMap): MapboxWaterQuery {
   return { rings: polygons.flat(), polygons, tiles };
 }
 
-export function queryMapboxWaterRings(map: MapboxMap): Array<Array<[number, number]>> {
-  return queryMapboxWater(map).rings;
-}
-
-export function localAabbFromPoints(
-  origin: SceneOrigin,
-  points: Array<{ lng: number; lat: number }>,
-): LocalAabb | null {
-  if (!points.length) return null;
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  for (const point of points) {
-    lngLatToLocalMeters(origin, point.lng, point.lat, 0, _local);
-    minX = Math.min(minX, _local.x);
-    maxX = Math.max(maxX, _local.x);
-    minZ = Math.min(minZ, _local.z);
-    maxZ = Math.max(maxZ, _local.z);
-  }
-  if (!Number.isFinite(minX)) return null;
-  return { minX, maxX, minZ, maxZ };
-}
-
 function createMaskCanvas(width: number, height: number): HTMLCanvasElement | OffscreenCanvas {
   if (typeof OffscreenCanvas !== "undefined") {
     return new OffscreenCanvas(width, height);
@@ -452,7 +356,7 @@ function rasterizeWithCpu(
   };
 }
 
-export function rasterizeLocalPolygons(
+function rasterizeLocalPolygons(
   polygons: LocalPolygon[],
   bounds: LocalAabb,
   resolution = DEFAULT_MASK_RESOLUTION,
@@ -532,7 +436,7 @@ export function rasterizeLocalPolygons(
   }
 }
 
-export function rasterizeLocalRings(
+function rasterizeLocalRings(
   rings: LocalRing[],
   bounds: LocalAabb,
   resolution = DEFAULT_MASK_RESOLUTION,
@@ -555,26 +459,6 @@ export function rasterizeLngLatPolygons(
     });
   return rasterizeLocalPolygons(
     polygons.map((polygon) => polygon.map(toLocal)),
-    bounds,
-    resolution,
-    coverage.map(toLocal),
-  );
-}
-
-export function rasterizeLngLatRings(
-  rings: Array<Array<[number, number]>>,
-  origin: SceneOrigin,
-  bounds: LocalAabb,
-  resolution = DEFAULT_MASK_RESOLUTION,
-  coverage: Array<Array<[number, number]>> = [],
-): WaterMaskRaster {
-  const toLocal = (ring: Array<[number, number]>) =>
-    ring.map(([lng, lat]) => {
-      lngLatToLocalMeters(origin, lng, lat, 0, _local);
-      return { x: _local.x, z: _local.z };
-    });
-  return rasterizeLocalRings(
-    rings.map(toLocal),
     bounds,
     resolution,
     coverage.map(toLocal),

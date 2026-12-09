@@ -14,7 +14,7 @@ export type ChartTick = { value: number; label: string }
 
 export type ChartPill = { label: string; color: string }
 
-export type ChartSeries = {
+type ChartSeries = {
   name: string
   color: string
   points: number[]
@@ -23,16 +23,16 @@ export type ChartSeries = {
 }
 
 /** `share` is the percentage of the whole it is drawn as; `display` is its legend figure. */
-export type ChartPart = { name: string; value: number; share: number; color: string; display: string }
+type ChartPart = { name: string; value: number; share: number; color: string; display: string }
 
-export type UptimeDay = { label: string; uptime: number }
+type UptimeDay = { label: string; uptime: number }
 
 /** `[x, y, size]`; size is drawn as the dot's radius. */
-export type ScatterPoint = [number, number, number]
+type ScatterPoint = [number, number, number]
 
-export type ScatterSeries = { name: string; color: string; points: ScatterPoint[] }
+type ScatterSeries = { name: string; color: string; points: ScatterPoint[] }
 
-export type RangeBar = { min: number; mean: number; max: number }
+type RangeBar = { min: number; mean: number; max: number }
 
 export type StudioChart = { title: string } & (
   | {

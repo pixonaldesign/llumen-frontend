@@ -11,11 +11,6 @@ export type BeaconPickTarget = {
   scaleCap: number;
 };
 
-export function beaconFocusZoom(currentZoom: number): number {
-  if (currentZoom >= 14.5) return currentZoom;
-  return Math.max(currentZoom + 1.75, 11);
-}
-
 /** CSS pixels, origin at the top-left. Anchor is the top of the form. */
 export function beaconSpriteHit(
   clickX: number,

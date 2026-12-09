@@ -15,7 +15,7 @@ export type Callout = { x: number; y: number; width: number; height: number }
  * `shift` moves the box sideways off its stem, only to keep it inside the area; `stem` is the stem's
  * height, point to box. `rank` is the order it was placed in.
  */
-export type CalloutPlacement = { shift: number; stem: number; rank: number }
+type CalloutPlacement = { shift: number; stem: number; rank: number }
 export type CalloutLayout = { placements: CalloutPlacement[]; order: number; crossings: number }
 
 export type CalloutLayoutOptions = {

@@ -49,7 +49,7 @@ export const category = (index: number, tone: Tone = 'blue') =>
 
 export type EstateCamera = { center: LngLat; zoom: number; pitch: number; bearing: number }
 
-export type LegendMark = 'tower' | 'heat' | 'area' | 'line' | 'point'
+type LegendMark = 'tower' | 'heat' | 'area' | 'line' | 'point'
 
 /** The three impact horizons an intervention is weighed on. */
 export type Horizon = 'immediate' | 'intermediate' | 'long'
@@ -250,7 +250,7 @@ export type EstatePage = {
 export type EstatePlaceId = 'barsha' | 'facilities' | 'infrastructure' | MdgPlaceId
 
 /** Madagascar's places, only present in its own space. */
-export type MdgPlaceId = 'mdg-power' | 'mdg-rice' | 'mdg-cyclone' | 'mdg-water' | 'mdg-ministries' | 'mdg-traffic'
+type MdgPlaceId = 'mdg-power' | 'mdg-rice' | 'mdg-cyclone' | 'mdg-water' | 'mdg-ministries' | 'mdg-traffic'
 
 /** A Briefing place: where its finding's map opens, and what the map shows there. */
 export type EstatePlace = { id: EstatePlaceId; camera: EstateCamera; scene: EstateMapScene }

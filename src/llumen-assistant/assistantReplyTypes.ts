@@ -9,15 +9,15 @@
  */
 import type { StoryAiSnapshot } from './story/storyAiScenarios'
 
-export type TechnicalFormat = 'sql' | 'json' | 'markdown' | 'plain'
+type TechnicalFormat = 'sql' | 'json' | 'markdown' | 'plain'
 
-export type TechnicalBlock = {
+type TechnicalBlock = {
   label?: string
   format: TechnicalFormat
   content: string
 }
 
-export type TimelineStepKind = 'tool' | 'reasoning' | 'outcome'
+type TimelineStepKind = 'tool' | 'reasoning' | 'outcome'
 
 export type TimelineStep = {
   id: string
@@ -36,7 +36,7 @@ export type TimelineStep = {
   meta?: { resultCount?: number }
 }
 
-export type CreatedComponentType = 'kpi' | 'data-sample' | 'visual' | 'briefing' | 'domain'
+type CreatedComponentType = 'kpi' | 'data-sample' | 'visual' | 'briefing' | 'domain'
 
 export type WidgetVariant =
   | 'aqi'
@@ -122,7 +122,7 @@ export type StoryReplyChartData =
       yTicks?: readonly { value: number; label: string }[]
     }
 
-export type CreatedComponentPreview =
+type CreatedComponentPreview =
   | { kind: 'kpi'; value: string; unit?: string; status?: string; statusTone?: 'critical' | 'normal' | 'warning' }
   | { kind: 'story-chart'; chart: StoryReplyChartData }
   | {
@@ -165,7 +165,7 @@ export type CreatedComponent = {
   preview?: CreatedComponentPreview
 }
 
-export type ThinkingStepKind = 'reasoning' | 'search' | 'done'
+type ThinkingStepKind = 'reasoning' | 'search' | 'done'
 
 export type ThinkingStep = {
   id: string
@@ -174,7 +174,7 @@ export type ThinkingStep = {
   description?: string
 }
 
-export type VisualType = 'map' | 'chart' | 'kpi'
+type VisualType = 'map' | 'chart' | 'kpi'
 
 export type AgentResponseBlock =
   | {
@@ -252,16 +252,16 @@ export type ReplySolution = {
 }
 
 /** A clause the agent cites back to the user's request. Order is citation order, not step order. */
-export type WorkflowClause = {
+type WorkflowClause = {
   id: string
   label: string
 }
 
 /** `source` reads or checks the data the workflow runs on. */
-export type WorkflowStepTone = 'trigger' | 'source' | 'step' | 'asset' | 'agent' | 'delivery'
+type WorkflowStepTone = 'trigger' | 'source' | 'step' | 'asset' | 'agent' | 'delivery'
 
 /** Where the step sits in the labeled graph. */
-export type WorkflowStepLane = 'spine' | 'left' | 'right' | 'join'
+type WorkflowStepLane = 'spine' | 'left' | 'right' | 'join'
 
 export type WorkflowStep = {
   id: string
@@ -282,7 +282,7 @@ export type WorkflowProposal = {
   edges: [string, string][]
 }
 
-export type ReportSlide = {
+type ReportSlide = {
   id: string
   title: string
   body: string[]
@@ -325,43 +325,4 @@ export type AssistantReplyPayload = {
   createdComponents?: CreatedComponent[]
   /** Report payloads referenced by report blocks. */
   reports?: ReportPayload[]
-}
-
-/** Back-compat with older demo/API payloads */
-export type LegacyAgentActivity = {
-  id: string
-  label: string
-  status: 'complete' | 'active' | 'pending'
-  depth?: number
-}
-
-export type LegacyThinkingPayload = {
-  activities: LegacyAgentActivity[]
-  planSummary: string
-  planBody: string
-}
-
-export function legacyThinkingToReplyPayload(legacy: LegacyThinkingPayload): AssistantReplyPayload {
-  const timeline: TimelineStep[] = legacy.activities.map((a) => ({
-    id: `act-${a.id}`,
-    kind: 'reasoning' as const,
-    title: a.label,
-  }))
-
-  timeline.push({
-    id: 'plan-technical',
-    kind: 'tool',
-    title: 'Prepared a structured runbook for validation',
-    body: 'Open the technical view to see exact steps, datasources, and checks.',
-    technical: {
-      label: 'Agent execution plan',
-      format: 'plain',
-      content: legacy.planBody,
-    },
-  })
-
-  return {
-    headline: legacy.planSummary,
-    timeline,
-  }
 }

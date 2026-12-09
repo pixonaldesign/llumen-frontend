@@ -32,13 +32,13 @@ const CORNERS: [LngLat, LngLat, LngLat, LngLat] = [
 
 const RUN_OF: Record<Horizon, Run> = { immediate: 'pumps', intermediate: 'drains', long: 'tunnel' }
 
-export const FLOOD_RAMP = ['#7ce2ff', '#28a0ff', '#2854e6', '#4628be']
+const FLOOD_RAMP = ['#7ce2ff', '#28a0ff', '#2854e6', '#4628be']
 
 const at = (spot: Hotspot) => FLOOD_BAKE.hotspots[spot] as unknown as LngLat
 const depth = (run: Run, spot: Hotspot) => FLOOD_BAKE.scenarios[run].hotspots[spot]
 
 /** Depth as the labels read it: centimetres under half a metre, else metres. */
-export const depthText = (m: number) => (m < 0.05 ? 'Clear' : m < 0.5 ? `${Math.round(m * 100)} cm` : `${m.toFixed(1)} m`)
+const depthText = (m: number) => (m < 0.05 ? 'Clear' : m < 0.5 ? `${Math.round(m * 100)} cm` : `${m.toFixed(1)} m`)
 
 const depthColor = (m: number) => (m >= 0.3 ? LEVEL.critical : m >= 0.1 ? LEVEL.watch : LEVEL.ok)
 
@@ -89,9 +89,6 @@ const scene = (run: Run, parts: Partial<EstateMapScene> = {}): EstateMapScene =>
     group: 'flood',
   },
 })
-
-/** Every depth image the flood views play, to fetch ahead of the player. */
-export const FLOOD_PACKS = (Object.keys(FLOOD_BAKE.scenarios) as Run[]).flatMap(packs)
 
 const LAYER = {
   flood: {

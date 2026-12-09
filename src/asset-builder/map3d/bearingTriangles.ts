@@ -13,22 +13,22 @@ const _color = new THREE.Color();
 type TickPoint = { x: number; z: number };
 
 /** Flat isosceles tick in XZ, tip toward +Z to match Kenney GLB forward. */
-export const BEARING_TICK_TIP: TickPoint = { x: 0, z: 0.55 };
-export const BEARING_TICK_LEFT: TickPoint = { x: -0.32, z: -0.45 };
-export const BEARING_TICK_RIGHT: TickPoint = { x: 0.32, z: -0.45 };
-export const BEARING_TICK_CORNERS: readonly TickPoint[] = [
+const BEARING_TICK_TIP: TickPoint = { x: 0, z: 0.55 };
+const BEARING_TICK_LEFT: TickPoint = { x: -0.32, z: -0.45 };
+const BEARING_TICK_RIGHT: TickPoint = { x: 0.32, z: -0.45 };
+const BEARING_TICK_CORNERS: readonly TickPoint[] = [
   BEARING_TICK_TIP,
   BEARING_TICK_LEFT,
   BEARING_TICK_RIGHT,
 ];
-export const BEARING_TICK_Y = 0.05;
+const BEARING_TICK_Y = 0.05;
 /** CSS-pixel corner radius on the far-tick glyph. */
-export const BEARING_TICK_CORNER_RADIUS_PX = 2;
+const BEARING_TICK_CORNER_RADIUS_PX = 2;
 /**
  * Unscaled tick height (1 local unit) is treated as this tall in CSS pixels
  * so a 2px radius stays proportional after instance scale.
  */
-export const BEARING_TICK_DESIGN_HEIGHT_PX = 24;
+const BEARING_TICK_DESIGN_HEIGHT_PX = 24;
 const BEARING_TICK_LOCAL_HEIGHT =
   BEARING_TICK_TIP.z - BEARING_TICK_LEFT.z;
 const CORNER_SEGMENTS = 6;
@@ -51,7 +51,7 @@ function interiorAngle(prev: TickPoint, v: TickPoint, next: TickPoint): number {
 }
 
 /** Largest equal fillet that still fits every edge. */
-export function maxEqualFilletRadius(
+function maxEqualFilletRadius(
   corners: readonly TickPoint[] = BEARING_TICK_CORNERS,
 ): number {
   const n = corners.length;
@@ -73,7 +73,7 @@ export function maxEqualFilletRadius(
   return maxR;
 }
 
-export function bearingTickCornerRadiusLocal(
+function bearingTickCornerRadiusLocal(
   radiusPx = BEARING_TICK_CORNER_RADIUS_PX,
 ): number {
   const requested =
@@ -83,7 +83,7 @@ export function bearingTickCornerRadiusLocal(
 }
 
 /** CCW rounded-triangle outline in XZ, tip still the furthest +Z point. */
-export function bearingTickContour(
+function bearingTickContour(
   radius = bearingTickCornerRadiusLocal(),
   segments = CORNER_SEGMENTS,
 ): TickPoint[] {
@@ -134,30 +134,8 @@ export function bearingTickContour(
   return out;
 }
 
-function signArea(
-  a: TickPoint,
-  b: TickPoint,
-  c: TickPoint,
-): number {
-  return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
-}
-
-export function pointInBearingTick(
-  point: TickPoint,
-  corners: readonly TickPoint[] = BEARING_TICK_CORNERS,
-): boolean {
-  const [a, b, c] = corners;
-  if (!a || !b || !c) return false;
-  const s1 = signArea(a, b, point);
-  const s2 = signArea(b, c, point);
-  const s3 = signArea(c, a, point);
-  const hasNeg = s1 < -1e-9 || s2 < -1e-9 || s3 < -1e-9;
-  const hasPos = s1 > 1e-9 || s2 > 1e-9 || s3 > 1e-9;
-  return !(hasNeg && hasPos);
-}
-
 /** Flat isosceles tick in XZ, tip toward +Z to match Kenney GLB forward. */
-export function createBearingTriangleGeometry(
+function createBearingTriangleGeometry(
   cornerRadiusPx = BEARING_TICK_CORNER_RADIUS_PX,
 ): THREE.BufferGeometry {
   const contour = bearingTickContour(

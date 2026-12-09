@@ -1,8 +1,8 @@
 import type { ReactNode, RefObject } from "react";
 import { DotsThreeVertical } from "@phosphor-icons/react";
 
-export type WidgetVisualMode = "image" | "live";
-export type WidgetFrameSize = "full" | "compact";
+type WidgetVisualMode = "image" | "live";
+type WidgetFrameSize = "full" | "compact";
 
 type Props = {
   typeLabel: string;

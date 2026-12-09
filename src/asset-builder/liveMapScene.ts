@@ -36,7 +36,7 @@ export type LiveMapScene = {
 const parsedDefault = parseConfigJson(llumenDefault);
 
 /** Flag aura stays off until the Map 3D flags are finished; the JSON keeps its intended look. */
-export const LLUMEN_DEFAULT_CONFIG: PlaygroundConfig = {
+const LLUMEN_DEFAULT_CONFIG: PlaygroundConfig = {
   ...parsedDefault,
   flagAura: { ...parsedDefault.flagAura, enabled: false },
 };

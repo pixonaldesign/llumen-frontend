@@ -14,7 +14,7 @@ import { HEATMAP_DEFAULT_PALETTE } from "./heatmapPalettes";
 import { WATER_PLUME_PALETTE } from "./waterPalettes";
 import type { ControlType, Opt, VisibleWhen, VisibleWhenCondition } from "./chartModel";
 
-export type NotionVisualType =
+type NotionVisualType =
   | "All Charts & KPIs"
   | "All Data Tables"
   | "All Map Layers"
@@ -45,7 +45,7 @@ export type NotionVisualType =
   | "Discs"
   | "Arcs";
 
-export const NOTION_TYPE_BY_VISUAL_ID: Record<string, NotionVisualType> = {
+const NOTION_TYPE_BY_VISUAL_ID: Record<string, NotionVisualType> = {
   "vertical-bar": "Vertical Bar",
   "horizontal-bar": "Horizontal Bar",
   "progress-bar": "Progress Bar",
@@ -183,7 +183,7 @@ const LINE_AREA: NotionVisualType[] = ["Line", "Area"];
 const MAP_COLOR: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Wind", "Points", "Areas"];
 const MAP_TOOLTIPS: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Heatmap", "Water Surfaces", "Pillars", "Points", "Areas"];
 
-export const SUBCATEGORY_ORDER = [
+const SUBCATEGORY_ORDER = [
   "Mapping",
   "KPI Display",
   "Colors",
@@ -1848,16 +1848,6 @@ function toOpt(def: FieldDef, notionType: NotionVisualType): Opt {
   };
 }
 
-export function notionTypeForVisual(visualId: string): NotionVisualType | undefined {
-  return NOTION_TYPE_BY_VISUAL_ID[visualId];
-}
-
-/** Gradient X/Y axis only applies to cartesian plots with an X and Y scale. */
-export function visualHasGradientAxis(visualId: string): boolean {
-  const notionType = NOTION_TYPE_BY_VISUAL_ID[visualId];
-  return notionType != null && (AXIS_CHARTS as readonly string[]).includes(notionType);
-}
-
 /** Natural gradient direction for each visual's primary reading direction. */
 export function defaultGradientAxisForVisual(visualId: string): "X" | "Y" {
   return [
@@ -1870,152 +1860,6 @@ export function defaultGradientAxisForVisual(visualId: string): "X" | "Y" {
   ].includes(visualId)
     ? "X"
     : "Y";
-}
-
-export type ColorPickerMode =
-  | "Single Color"
-  | "Categorical Colors"
-  | "Sequential Colors";
-
-export type VisualColorPickerProfile = {
-  modes: readonly ColorPickerMode[];
-  autoCategoryFields: readonly string[];
-  autoValueFields: readonly string[];
-  categoryFallback: string;
-};
-
-const ALL_PICKER_MODES: readonly ColorPickerMode[] = [
-  "Single Color",
-  "Categorical Colors",
-  "Sequential Colors",
-];
-
-const VALUE_PICKER_MODES: readonly ColorPickerMode[] = [
-  "Single Color",
-  "Sequential Colors",
-];
-
-const COLOR_PICKER_PROFILES: Record<string, VisualColorPickerProfile> = {
-  "vertical-bar": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Series", "X axis"],
-    autoValueFields: ["Y axis"],
-    categoryFallback: "district",
-  },
-  "horizontal-bar": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Series", "Y category"],
-    autoValueFields: ["X value"],
-    categoryFallback: "district",
-  },
-  "line-chart": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Series", "X axis"],
-    autoValueFields: ["Y axis"],
-    categoryFallback: "timestamp",
-  },
-  "area-chart": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Series", "X axis"],
-    autoValueFields: ["Y axis"],
-    categoryFallback: "timestamp",
-  },
-  "scatter-plot": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Color/Category"],
-    autoValueFields: ["Y value"],
-    categoryFallback: "category",
-  },
-  "donut-chart": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Category"],
-    autoValueFields: ["Value"],
-    categoryFallback: "district",
-  },
-  "funnel-chart": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Stage"],
-    autoValueFields: ["Value"],
-    categoryFallback: "district",
-  },
-  "progress-bar": {
-    modes: VALUE_PICKER_MODES,
-    autoCategoryFields: ["Y category"],
-    autoValueFields: ["X value"],
-    categoryFallback: "district",
-  },
-  "gauge-linear": {
-    modes: VALUE_PICKER_MODES,
-    autoCategoryFields: ["Status"],
-    autoValueFields: ["Value"],
-    categoryFallback: "status",
-  },
-  "polar-wind-rose": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Direction", "Band"],
-    autoValueFields: ["Wind speed", "Frequency"],
-    categoryFallback: "direction",
-  },
-  availability: {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Value"],
-    autoValueFields: ["Y axis", "Value"],
-    categoryFallback: "district",
-  },
-  arcs: {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Type", "Origin"],
-    autoValueFields: ["Value"],
-    categoryFallback: "category",
-  },
-  discs: {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Location field"],
-    autoValueFields: ["Value"],
-    categoryFallback: "category",
-  },
-  fences: {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Coordinates (Geometry)"],
-    autoValueFields: ["Value"],
-    categoryFallback: "category",
-  },
-  heatmap: {
-    modes: VALUE_PICKER_MODES,
-    autoCategoryFields: ["Type"],
-    autoValueFields: ["Intensity Value Field", "Value"],
-    categoryFallback: "category",
-  },
-  "water-surfaces": {
-    modes: VALUE_PICKER_MODES,
-    autoCategoryFields: ["Coordinates"],
-    autoValueFields: ["Color by", "Value"],
-    categoryFallback: "category",
-  },
-  wind: {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Coordinates"],
-    autoValueFields: ["U Component (Eastward)", "Wind speed"],
-    categoryFallback: "category",
-  },
-  points: {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Color by category field", "Location field"],
-    autoValueFields: ["Value"],
-    categoryFallback: "category",
-  },
-  "map-area": {
-    modes: ALL_PICKER_MODES,
-    autoCategoryFields: ["Type", "Name"],
-    autoValueFields: ["Value"],
-    categoryFallback: "category",
-  },
-};
-
-export function colorPickerProfileForVisual(
-  visualId: string,
-): VisualColorPickerProfile | undefined {
-  return COLOR_PICKER_PROFILES[visualId];
 }
 
 function levelRank(level: Opt["level"]): number {
@@ -2043,7 +1887,7 @@ export function subCategoriesForVisual(visualId: string): string[] {
 }
 
 /** Primary mapping and visual-attribute tabs. Everything else sits under Additional. */
-export const SETTINGS_NAV_CORE = [
+const SETTINGS_NAV_CORE = [
   "Mapping",
   "KPI Display",
   "Sankey",
@@ -2072,7 +1916,7 @@ export const SETTINGS_NAV_CORE = [
 ] as const;
 
 /** Extra tabs whose first control is a master show/hide toggle. */
-export const FEATURE_TAB_MASTERS: Record<string, string> = {
+const FEATURE_TAB_MASTERS: Record<string, string> = {
   Legend: "Show legend",
   "Status badge": "Show status badge",
   Tooltips: "Show tooltips",
@@ -2107,7 +1951,7 @@ export type SettingsNavSection = {
 };
 
 /** Tabs that only apply while another setting has a given value. */
-export const TAB_VISIBLE_WHEN: Partial<Record<string, Partial<Record<NotionVisualType, VisibleWhen>>>> = {
+const TAB_VISIBLE_WHEN: Partial<Record<string, Partial<Record<NotionVisualType, VisibleWhen>>>> = {
   Animation: { Heatmap: { group: "Mapping", name: "Time field", isNot: "" } },
   Stems: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: ["Current", "Flood"] } },
   Color: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: "Flood" } },

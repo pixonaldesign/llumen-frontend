@@ -18,7 +18,7 @@ const QUALITY: Record<
 };
 
 /** Blender Ico Sphere subdivisions 1–6 → Three.js IcosahedronGeometry detail 0–5. */
-export function blenderIcoSubdivToDetail(subdivisions: number): number {
+function blenderIcoSubdivToDetail(subdivisions: number): number {
   return Math.max(0, Math.min(5, Math.round(subdivisions) - 1));
 }
 
@@ -67,7 +67,7 @@ export type PrimitiveGeometryOptions = {
   bevelSegments?: number;
 };
 
-export type PrimitiveCapabilities = {
+type PrimitiveCapabilities = {
   label: string;
   edgeTreatment: "world-bevel" | "edge-bevel";
   edgeLabel: string;
@@ -76,7 +76,7 @@ export type PrimitiveCapabilities = {
   supportsBevelRadius: boolean;
 };
 
-export const PRIMITIVE_CAPABILITIES: Record<
+const PRIMITIVE_CAPABILITIES: Record<
   GeometricPrimitive,
   PrimitiveCapabilities
 > = {

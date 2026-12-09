@@ -21,7 +21,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
-export function Field({ label, value, children }: { label: string; value?: ReactNode; children: ReactNode }) {
+function Field({ label, value, children }: { label: string; value?: ReactNode; children: ReactNode }) {
   return (
     <div className={styles.field}>
       <div className={styles.fieldHead}>
@@ -33,7 +33,7 @@ export function Field({ label, value, children }: { label: string; value?: React
   )
 }
 
-export function Segmented<T extends string | number>({
+function Segmented<T extends string | number>({
   label,
   value,
   options,
@@ -203,7 +203,7 @@ function RangeSlider({
   )
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <label className={styles.toggleRow}>
       <span className={styles.fieldLabel}>{label}</span>

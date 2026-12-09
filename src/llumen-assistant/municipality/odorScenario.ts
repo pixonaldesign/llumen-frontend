@@ -34,7 +34,7 @@ import { HORIZON_COLOR, LEVEL, toned } from './dmShared'
 /* —— Al Barsha: parks, the irrigation network and the pump house —— */
 
 /** The Pond Park pump house and its storage tank, on the park's eastern edge. */
-export const PUMP_HOUSE: LngLat = [55.20578, 25.10273]
+const PUMP_HOUSE: LngLat = [55.20578, 25.10273]
 
 /** Evening winds from the west-north-west carry the odor this way (degrees, clockwise from north). */
 const WIND_TOWARD = 112
@@ -1276,7 +1276,7 @@ export const ODOR_ASK_VIEWS = {
 } satisfies Record<string, EstateAskView>
 
 /** Homes each horizon's best option clears, of all those exposed today. */
-export const HOMES_CLEARED: Record<Horizon, number> = {
+const HOMES_CLEARED: Record<Horizon, number> = {
   immediate: homesAfter(RESIDUAL.immediate).filter((home) => home.text.startsWith('Benefits')).length,
   intermediate: homesAfter(RESIDUAL.intermediate).filter((home) => home.text.startsWith('Benefits')).length,
   long: homesAfter(RESIDUAL.long).filter((home) => home.text.startsWith('Benefits')).length,

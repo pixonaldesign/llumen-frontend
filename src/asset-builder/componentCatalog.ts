@@ -18,9 +18,9 @@ export type ComponentSidebarId =
   | "images"
   | "colors";
 
-export type BackgroundMapGroupId = "basemap" | "map_layers";
+type BackgroundMapGroupId = "basemap" | "map_layers";
 
-export interface ComponentListRow {
+interface ComponentListRow {
   id: string;
   name: string;
   category: string;
@@ -36,12 +36,6 @@ export interface ComponentLibraryItem extends ComponentListRow {
   visualCategory: "chart" | "map-layer";
   backgroundGroup?: BackgroundMapGroupId;
 }
-
-export const COMPONENT_SECTIONS: { id: ComponentSectionId; label: string }[] = [
-  { id: "insights", label: "Insights" },
-  { id: "custom", label: "Custom" },
-  { id: "filters", label: "Filters" },
-];
 
 export const COMPONENT_SIDEBARS: Record<ComponentSectionId, { id: ComponentSidebarId; label: string }[]> = {
   backgrounds: [
@@ -68,11 +62,6 @@ export const COMPONENT_SIDEBARS: Record<ComponentSectionId, { id: ComponentSideb
   ],
   custom: [{ id: "suggested", label: "Suggested" }],
 };
-
-export const BACKGROUND_MAP_GROUPS: { id: BackgroundMapGroupId; label: string }[] = [
-  { id: "basemap", label: "Basemap" },
-  { id: "map_layers", label: "Map Layers" },
-];
 
 const BASE_ROWS: Omit<ComponentListRow, "id">[] = [
   { name: "High-Heat Districts", category: "Market Heat", type: "Data_chart", date: "5/12/2026" },
@@ -230,10 +219,6 @@ function buildLibraryItem(row: Omit<ComponentListRow, "id">): ComponentLibraryIt
 }
 
 export const COMPONENT_LIBRARY: ComponentLibraryItem[] = BASE_ROWS.map(buildLibraryItem);
-
-export const COMPONENT_LIST_ROWS: ComponentListRow[] = COMPONENT_LIBRARY.map(
-  ({ id, name, category, type, date }) => ({ id, name, category, type, date }),
-);
 
 export function componentById(id: string): ComponentLibraryItem | undefined {
   return COMPONENT_LIBRARY.find((item) => item.id === id);

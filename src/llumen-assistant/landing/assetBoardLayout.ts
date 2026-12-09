@@ -16,7 +16,7 @@ export type BoardFit = { id: string; cols: number; min: number; max: number; row
 export type BoardSlot = { col: number; row: number; cols: number; rows: number }
 
 /** The height of `rows` board rows, in px. */
-export function boardRowsHeight(rows: number, cell = BOARD_CELL) {
+function boardRowsHeight(rows: number, cell = BOARD_CELL) {
   return Math.max(0, rows * (cell + BOARD_GAP) - BOARD_GAP)
 }
 

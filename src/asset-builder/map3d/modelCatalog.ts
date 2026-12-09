@@ -8,7 +8,7 @@ import type {
   WatercraftModel,
 } from "./types";
 
-export type ModelCategoryId =
+type ModelCategoryId =
   | "geometric"
   | "ground-vehicles"
   | "watercraft"
@@ -17,39 +17,27 @@ export type ModelCategoryId =
   | "delivery";
 
 export type {
-  AircraftModel,
-  DeliveryVehicleModel,
+  
+  
   GeometricPrimitive,
-  GroundVehicleModel,
-  MilitaryAircraftModel,
-  WatercraftModel,
+  
+  
+  
 };
 
-export type ModelEntry = {
+type ModelEntry = {
   id: PrimitiveType;
   label: string;
   category: ModelCategoryId;
 };
 
-export const MODEL_CATEGORIES: Record<
-  ModelCategoryId,
-  { id: ModelCategoryId; label: string }
-> = {
-  geometric: { id: "geometric", label: "Geometric" },
-  "ground-vehicles": { id: "ground-vehicles", label: "Ground Vehicles" },
-  watercraft: { id: "watercraft", label: "Watercraft" },
-  aircraft: { id: "aircraft", label: "Aircraft" },
-  military: { id: "military", label: "Military" },
-  delivery: { id: "delivery", label: "Delivery" },
-};
-
-export const GEOMETRIC_MODELS: readonly ModelEntry[] = [
+const GEOMETRIC_MODELS: readonly ModelEntry[] = [
   { id: "pillar", label: "Pillars (cubes)", category: "geometric" },
   { id: "icosphere", label: "Icospheres", category: "geometric" },
   { id: "octahedron", label: "Octahedrons", category: "geometric" },
 ] as const;
 
-export const GROUND_VEHICLE_MODELS: readonly ModelEntry[] = [
+const GROUND_VEHICLE_MODELS: readonly ModelEntry[] = [
   { id: "delivery", label: "Delivery", category: "ground-vehicles" },
   { id: "garbage-truck", label: "Garbage truck", category: "ground-vehicles" },
   {
@@ -64,7 +52,7 @@ export const GROUND_VEHICLE_MODELS: readonly ModelEntry[] = [
   { id: "van", label: "Van", category: "ground-vehicles" },
 ] as const;
 
-export const WATERCRAFT_MODELS: readonly ModelEntry[] = [
+const WATERCRAFT_MODELS: readonly ModelEntry[] = [
   {
     id: "boat-fishing-small",
     label: "Fishing boat (small)",
@@ -85,7 +73,7 @@ export const WATERCRAFT_MODELS: readonly ModelEntry[] = [
   { id: "ship-small", label: "Ship (small)", category: "watercraft" },
 ] as const;
 
-export const AIRCRAFT_MODELS: readonly ModelEntry[] = [
+const AIRCRAFT_MODELS: readonly ModelEntry[] = [
   { id: "narrow-body", label: "Narrow-body", category: "aircraft" },
   { id: "wide-body", label: "Wide-body", category: "aircraft" },
   { id: "superjumbo", label: "Superjumbo", category: "aircraft" },
@@ -97,7 +85,7 @@ export const AIRCRAFT_MODELS: readonly ModelEntry[] = [
   { id: "helicopter", label: "Helicopter", category: "aircraft" },
 ] as const;
 
-export const MILITARY_AIRCRAFT_MODELS: readonly ModelEntry[] = [
+const MILITARY_AIRCRAFT_MODELS: readonly ModelEntry[] = [
   { id: "multirole-fighter", label: "Multirole fighter", category: "military" },
   { id: "stealth-fighter", label: "Stealth fighter", category: "military" },
   { id: "strike-aircraft", label: "Strike aircraft", category: "military" },
@@ -134,12 +122,12 @@ export const MILITARY_AIRCRAFT_MODELS: readonly ModelEntry[] = [
   },
 ] as const;
 
-export const DELIVERY_VEHICLE_MODELS: readonly ModelEntry[] = [
+const DELIVERY_VEHICLE_MODELS: readonly ModelEntry[] = [
   { id: "scooter", label: "Scooter", category: "delivery" },
   { id: "scooter-rider", label: "Scooter with rider", category: "delivery" },
 ] as const;
 
-export const ALL_MODELS: readonly ModelEntry[] = [
+const ALL_MODELS: readonly ModelEntry[] = [
   ...GEOMETRIC_MODELS,
   ...GROUND_VEHICLE_MODELS,
   ...WATERCRAFT_MODELS,
@@ -191,18 +179,7 @@ const GLB_YAW_ALIGN: Partial<Record<ModelCategoryId, number>> = {
   delivery: Math.PI,
 };
 
-/** Leva select options with category prefixes for easier scanning. */
-export function modelSelectOptions(): Record<string, PrimitiveType> {
-  const options: Record<string, PrimitiveType> = {};
-  for (const entry of ALL_MODELS) {
-    if (entry.id === "pillar") continue;
-    const category = MODEL_CATEGORIES[entry.category].label;
-    options[`${category} / ${entry.label}`] = entry.id;
-  }
-  return options;
-}
-
-export function isKnownModelId(id: string): id is PrimitiveType {
+function isKnownModelId(id: string): id is PrimitiveType {
   return MODEL_BY_ID.has(id);
 }
 
@@ -212,30 +189,30 @@ export function isGeometricPrimitive(
   return GEOMETRIC_IDS.has(id);
 }
 
-export function isGroundVehicleModel(
+function isGroundVehicleModel(
   id: PrimitiveType,
 ): id is GroundVehicleModel {
   return GROUND_VEHICLE_IDS.has(id);
 }
 
-export function isDeliveryVehicleModel(
+function isDeliveryVehicleModel(
   id: PrimitiveType,
 ): id is DeliveryVehicleModel {
   return DELIVERY_VEHICLE_IDS.has(id);
 }
 
 /** Cars, trucks, and delivery scooters share the road dataset. */
-export function isRoadVehicleModel(
+function isRoadVehicleModel(
   id: PrimitiveType,
 ): id is GroundVehicleModel | DeliveryVehicleModel {
   return isGroundVehicleModel(id) || isDeliveryVehicleModel(id);
 }
 
-export function isWatercraftModel(id: PrimitiveType): id is WatercraftModel {
+function isWatercraftModel(id: PrimitiveType): id is WatercraftModel {
   return WATERCRAFT_IDS.has(id);
 }
 
-export function isAircraftModel(
+function isAircraftModel(
   id: PrimitiveType,
 ): id is AircraftModel | MilitaryAircraftModel {
   return AIRCRAFT_IDS.has(id);

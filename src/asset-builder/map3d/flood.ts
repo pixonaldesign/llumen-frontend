@@ -11,7 +11,7 @@ import {
 } from "./shaders/floodSurface";
 import type { FloodScenario, FloodSettings, FloodView } from "./types";
 
-export type FloodBounds = {
+type FloodBounds = {
   west: number;
   east: number;
   south: number;
@@ -30,7 +30,7 @@ export type FloodScenarioHeader = {
   shift?: number;
 };
 
-export type FloodValidation = {
+type FloodValidation = {
   reference: string;
   peakLevel: number;
   iou: number;
@@ -88,19 +88,17 @@ export type LoadedFloodGrid = {
   cells: Uint16Array;
 };
 
-export const FLOOD_CHANNELS = 4;
+const FLOOD_CHANNELS = 4;
 /** Depth a stormwater class stands for when drawn as water. Class 1 is 4 in–1 ft. */
-export const STORMWATER_CLASS_DEPTHS: readonly [number, number, number] = [
+const STORMWATER_CLASS_DEPTHS: readonly [number, number, number] = [
   0.18, 0.55, 0.35,
 ];
 /** Nuisance, deep and contiguous, future high tide. */
-export const STORMWATER_CLASS_COLORS: readonly [string, string, string] = [
+const STORMWATER_CLASS_COLORS: readonly [string, string, string] = [
   "#8fd3f4",
   "#1f5fae",
   "#7b4fc9",
 ];
-/** Water this shallow is drawn as dry ground. */
-export const FLOOD_DRY_METERS = 0.02;
 
 export async function loadFloodGrid(headerUrl: string): Promise<LoadedFloodGrid> {
   const headerResponse = await fetch(publicUrl(headerUrl));
@@ -118,7 +116,7 @@ export async function loadFloodGrid(headerUrl: string): Promise<LoadedFloodGrid>
   return decodeFloodGrid(header, await binaryResponse.arrayBuffer());
 }
 
-export function decodeFloodGrid(
+function decodeFloodGrid(
   header: FloodHeader,
   buffer: ArrayBuffer,
 ): LoadedFloodGrid {
@@ -195,34 +193,12 @@ export function floodChannel(
   return out;
 }
 
-export function isOpenWaterCode(code: number): boolean {
-  return (Math.round(code) & 1) === 1;
-}
-
-/** 0 dry, 1 nuisance, 2 deep and contiguous, 3 future high tide. */
-export function stormwaterClass(code: number, shift: number): number {
-  return (Math.round(code) >> shift) & 3;
-}
-
-/** Connected bathtub depth: a cell only floods once the harbor reaches its spill level. */
-export function floodDepthAt(ground: number, spill: number, level: number): number {
-  if (!(level >= spill)) return 0;
-  return Math.max(0, level - ground);
-}
-
 export function floodScenarioHeader(
   grid: LoadedFloodGrid,
   scenario: FloodScenario,
 ): FloodScenarioHeader | null {
   if (scenario === "sim") return null;
   return grid.scenarios.find((entry) => entry.id === scenario) ?? null;
-}
-
-export function floodFrameCount(
-  grid: LoadedFloodGrid,
-  scenario: FloodScenario,
-): number {
-  return Math.max(1, floodScenarioHeader(grid, scenario)?.levels.length ?? 1);
 }
 
 export type FloodFrameState = {
@@ -235,7 +211,7 @@ export type FloodFrameState = {
 };
 
 /** Frames clamp at the ends: a surge plays once and holds, it does not wrap. */
-export function floodFrameState(
+function floodFrameState(
   scenario: FloodScenarioHeader | null,
   frame: number,
   levelOffset = 0,
@@ -283,7 +259,7 @@ export function formatFloodLabel(label: string): string {
 }
 
 /** Heatmap and surface opacity for the current zoom. */
-export function floodViewMix(
+function floodViewMix(
   view: FloodView,
   zoom: number,
   fadeStart: number,
@@ -474,7 +450,7 @@ function emptyDepthTexture(): THREE.DataTexture {
   return texture;
 }
 
-export const FLOOD_SOURCE_ID = { levels: 0, classes: 1, sim: 2 } as const;
+const FLOOD_SOURCE_ID = { levels: 0, classes: 1, sim: 2 } as const;
 
 export type FloodUniforms = {
   uGrid: { value: THREE.Texture };

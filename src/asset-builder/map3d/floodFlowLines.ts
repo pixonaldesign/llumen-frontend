@@ -12,12 +12,12 @@ import { hexToUnitRgba } from "./dustStormField";
 import type { FloodSettings } from "./types";
 
 /** Particles per side of the pool texture. */
-export const FLOW_SIDE = 128;
+const FLOW_SIDE = 128;
 /** Trail slots, written at an even interval across the trail duration. */
-export const FLOW_TRAIL = 16;
+const FLOW_TRAIL = 16;
 
 /** Seconds between trail slot writes so the trail spans `seconds`. */
-export function flowTrailInterval(seconds: number, trail = FLOW_TRAIL): number {
+function flowTrailInterval(seconds: number, trail = FLOW_TRAIL): number {
   return Math.max(seconds, 0.05) / (trail - 1);
 }
 
@@ -26,15 +26,15 @@ export function flowTrailInterval(seconds: number, trail = FLOW_TRAIL): number {
  * particles: one long Euler step would jump them across walls and past their
  * life, so at high playback speeds trails drift slower than the water instead.
  */
-export const FLOW_MAX_PASSES = 32;
+const FLOW_MAX_PASSES = 32;
 
-export type FlowLinePass = { seconds: number; write: boolean };
+type FlowLinePass = { seconds: number; write: boolean };
 
 /**
  * Split a frame's sim seconds so every trail slot lands exactly one interval
  * after the previous one. No pass is longer than one interval.
  */
-export function planFlowLinePasses(
+function planFlowLinePasses(
   simSeconds: number,
   sinceWrite: number,
   interval: number,
@@ -59,13 +59,13 @@ export function planFlowLinePasses(
 }
 
 /** Vertices to draw for a density, rounded down to whole particles. */
-export function flowLineDrawCount(density: number, side = FLOW_SIDE, trail = FLOW_TRAIL): number {
+function flowLineDrawCount(density: number, side = FLOW_SIDE, trail = FLOW_TRAIL): number {
   const particles = Math.floor(Math.min(1, Math.max(0, density)) * side * side);
   return particles * (trail - 1) * 2;
 }
 
 /** Line-segment refs: particle texel x, y, then segment * 2 + endpoint. */
-export function buildFlowLineRefs(side = FLOW_SIDE, trail = FLOW_TRAIL): Float32Array {
+function buildFlowLineRefs(side = FLOW_SIDE, trail = FLOW_TRAIL): Float32Array {
   const segments = trail - 1;
   const refs = new Float32Array(side * side * segments * 2 * 3);
   let cursor = 0;

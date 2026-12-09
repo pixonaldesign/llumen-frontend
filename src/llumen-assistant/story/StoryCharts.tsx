@@ -21,12 +21,6 @@ export function warpPath(path: string, warp: (x: number, y: number) => number) {
 
 export const formatCount = (value: number) => Math.round(value).toLocaleString('en-US')
 
-export function formatSigned(value: number) {
-  const rounded = Math.round(value * 100) / 100
-  if (rounded === 0) return '0.00'
-  return `${rounded > 0 ? '+' : '-'}${Math.abs(rounded).toFixed(2)}`
-}
-
 function useTweenedNumber(value: number, durationMs = 900) {
   const [display, setDisplay] = useState(value)
   const displayRef = useRef(value)

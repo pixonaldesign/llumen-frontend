@@ -28,7 +28,7 @@ type GlSnapshot = {
   scissorTest: boolean;
 };
 
-export function bloomCaptureSize(
+function bloomCaptureSize(
   drawingWidth: number,
   drawingHeight: number,
   resolutionScale: number,

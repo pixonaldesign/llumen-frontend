@@ -75,7 +75,7 @@ function loadIcon(map: mapboxgl.Map, name: string, url: string): Promise<void> {
   })
 }
 
-export type FeedMapLayerVisibility = {
+type FeedMapLayerVisibility = {
   utilization: boolean
   vehiclesActive: boolean
   vehiclesIdling: boolean

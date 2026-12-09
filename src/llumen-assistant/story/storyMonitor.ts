@@ -14,7 +14,7 @@ export type MonitorCondition = {
 }
 
 /** Whether every condition has to hold, or any one of them. */
-export type MonitorMatch = 'all' | 'any'
+type MonitorMatch = 'all' | 'any'
 
 export type MonitorConfig = {
   every: number
@@ -107,21 +107,21 @@ export const MONITOR_OPERATORS: { value: MonitorOperator; label: string }[] = [
 ]
 
 /** e.g. “volume is greater than 1,000”, or `null` until both the field and the value are set. */
-export function describeMonitorCondition({ field, operator, value }: MonitorCondition) {
+function describeMonitorCondition({ field, operator, value }: MonitorCondition) {
   if (!field.trim() || value == null) return null
   const operatorLabel = MONITOR_OPERATORS.find((option) => option.value === operator)?.label ?? ''
   return `${field.trim()} ${operatorLabel} ${value.toLocaleString('en-US')}`
 }
 
 /** The complete conditions, joined by “and” or “or”; `null` when none has one. */
-export function describeMonitorConditions(config: MonitorConfig) {
+function describeMonitorConditions(config: MonitorConfig) {
   if (config.notifyBy !== 'condition') return null
   const parts = config.conditions.map(describeMonitorCondition).filter((part) => part !== null)
   return parts.length ? parts.join(config.match === 'all' ? ' and ' : ' or ') : null
 }
 
 /** `13:05` → `1:05 PM`. */
-export function formatMonitorTime(time: string) {
+function formatMonitorTime(time: string) {
   const [hours = 0, minutes = 0] = time.split(':').map(Number)
   const suffix = hours < 12 ? 'AM' : 'PM'
   return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${suffix}`

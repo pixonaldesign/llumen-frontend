@@ -50,13 +50,13 @@ function instanceHeightT(points: VizPoint[]): Float32Array {
 }
 
 /** Stable 0–1 seed so each plume's noise field and scroll differ. */
-export function noiseSeedForPoint(lng: number, lat: number, id: string): number {
+function noiseSeedForPoint(lng: number, lat: number, id: string): number {
   const s =
     Math.sin(lng * 12.9898 + lat * 78.233 + id.length * 0.137) * 43758.5453123;
   return s - Math.floor(s);
 }
 
-export type WaterGradientUniforms = {
+type WaterGradientUniforms = {
   uRadiusMeters: { value: number };
   uDistortion: { value: number };
   uNoiseScale: { value: number };
@@ -71,7 +71,7 @@ export type WaterGradientUniforms = {
   uMaskReady: { value: number };
 };
 
-export type WaterStemUniforms = {
+type WaterStemUniforms = {
   uMinHeight: { value: number };
   uMaxHeight: { value: number };
   uMinHeightPixels: { value: number };
@@ -266,11 +266,6 @@ export function waterGradientNeedsAnimation(
 ): boolean {
   const uniforms = material.uniforms as unknown as WaterGradientUniforms;
   return uniforms.uAnimationSpeed.value > 1e-6;
-}
-
-export function waterMaskIsReady(material: THREE.ShaderMaterial): boolean {
-  const uniforms = material.uniforms as unknown as WaterGradientUniforms;
-  return uniforms.uMaskReady.value > 0.5;
 }
 
 export function disposeWaterGradientMaterial(

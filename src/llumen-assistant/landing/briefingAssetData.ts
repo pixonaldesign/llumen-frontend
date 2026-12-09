@@ -5,16 +5,16 @@
 import { bySpace } from '../demoSpace'
 import { MDG } from '../madagascar/mdgLoad'
 
-export type BriefingAssetSize = 'small' | 'medium' | 'large' | 'wide'
+type BriefingAssetSize = 'small' | 'medium' | 'large' | 'wide'
 
 export type AssetSlice = { name: string; pct: number; color: string }
 
 /** `display` replaces the bar's value and unit, as `+value unit`, wherever the bar is labelled. */
 export type AssetBar = { label: string; value: number; display?: string }
 
-export type AssetMetric = { label: string; value: number; suffix?: string; delta: string; good: boolean }
+type AssetMetric = { label: string; value: number; suffix?: string; delta: string; good: boolean }
 
-export type AssetSeries = { name: string; color: string; points: number[] }
+type AssetSeries = { name: string; color: string; points: number[] }
 
 type AssetBase = {
   id: string

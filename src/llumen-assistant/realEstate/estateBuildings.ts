@@ -5,7 +5,7 @@
 import { hash } from './estateGeo'
 import { PALETTE, type BuildingId, type BuildingTab, type CountRow, type EstateBuilding } from './estateTypes'
 
-export const TOWER_COLOR: Record<BuildingId, string> = {
+const TOWER_COLOR: Record<BuildingId, string> = {
   dreamscape: PALETTE.teal[2],
   'opera-crest': PALETTE.categorical[5],
 }

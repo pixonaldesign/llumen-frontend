@@ -24,7 +24,7 @@ function hsvFromHex(hex: string): HsvColor {
 }
 
 /** Llumen asset builder color controls: SV field, hue, HEX/RGB/HSL entry. Reports every change. */
-export function ColorPickerControls({
+function ColorPickerControls({
   value,
   recentColor,
   onChange,

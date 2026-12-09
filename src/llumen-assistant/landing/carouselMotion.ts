@@ -30,7 +30,7 @@ function peekCountForViewport(width: number) {
   return PEEK_COUNT
 }
 
-export function wrap(index: number, length: number) {
+function wrap(index: number, length: number) {
   return ((index % length) + length) % length
 }
 
@@ -92,7 +92,7 @@ function isOffstage(layout: CardLayout, trackWidth: number) {
 }
 
 /** Peeks shown beside the hero: two on wide screens, one below 1600px, none below 1150px. */
-export function usePeekCount() {
+function usePeekCount() {
   const [peekCount, setPeekCount] = useState(() =>
     typeof window === 'undefined' ? PEEK_COUNT : peekCountForViewport(window.innerWidth),
   )

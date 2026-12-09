@@ -35,7 +35,7 @@ export type StudioAskBar = 'beside-sidebar' | 'full-width'
 export const DEFAULT_STUDIO_STYLE: StudioStyle = 10
 
 /** The Studio's animated backdrop: the mesh, a moving glow, or one of the dim, diffracted lights. */
-export const STUDIO_SHADERS = ['mesh', 'glow', 'rings', 'flare', 'streaks', 'orb', 'veil'] as const
+const STUDIO_SHADERS = ['mesh', 'glow', 'rings', 'flare', 'streaks', 'orb', 'veil'] as const
 export type StudioShader = (typeof STUDIO_SHADERS)[number]
 
 export const DEFAULT_STUDIO_SHADER: StudioShader = 'mesh'

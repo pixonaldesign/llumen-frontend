@@ -37,7 +37,7 @@ export function parseStudioPage(value: string | null): StudioPage | null {
 const CLEAR_NOTHING = () => []
 
 /** Sets the given params (null removes one) as a new history entry; nothing happens when none change. */
-export function pushParams(updates: Record<string, string | null>) {
+function pushParams(updates: Record<string, string | null>) {
   const url = new URL(window.location.href)
   let changed = false
   for (const [key, value] of Object.entries(updates)) {

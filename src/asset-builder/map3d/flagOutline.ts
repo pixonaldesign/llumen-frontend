@@ -20,7 +20,7 @@ import type { FlagAuraSettings } from "./types";
 import type { AdaptiveZoomUniformState } from "./zoomScaling";
 
 /** How far the stroke is pulled toward white so a red shape cannot swallow it. */
-export const FLAG_OUTLINE_WHITE_MIX = 0.72;
+const FLAG_OUTLINE_WHITE_MIX = 0.72;
 
 /** How far the bloom source is pulled toward white. The stroke stays brighter. */
 const OUTLINE_BLOOM_WHITE_MIX = 0.35;
@@ -59,7 +59,7 @@ type GlSnapshot = {
   scissorTest: boolean;
 };
 
-export function outlineCaptureSize(
+function outlineCaptureSize(
   drawingWidth: number,
   drawingHeight: number,
 ): { width: number; height: number } {
@@ -72,7 +72,7 @@ export function outlineCaptureSize(
 }
 
 /** On-screen blur radius. Zoom tracking doubles the stroke each zoom level. */
-export function outlineStrokeRadius(
+function outlineStrokeRadius(
   width: number,
   followsZoom: boolean,
   zoom: number,
@@ -90,9 +90,9 @@ export function outlineStrokeRadius(
  * A single 5-tap blur with a large radius stamps copies of the mask.
  * Keep every pass dense, and spread a wide stroke across several of them.
  */
-export const OUTLINE_BLUR_PASS_RADIUS = 2;
+const OUTLINE_BLUR_PASS_RADIUS = 2;
 
-export function outlineBlurPlan(radius: number): {
+function outlineBlurPlan(radius: number): {
   downsample: number;
   passes: number;
   passRadius: number;

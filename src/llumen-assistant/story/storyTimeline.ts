@@ -87,7 +87,7 @@ export function timelineFrameCount(range: TimelineRange, granularity: TimelineGr
   )
 }
 
-export function fitsTimeline(range: TimelineRange, granularity: TimelineGranularity) {
+function fitsTimeline(range: TimelineRange, granularity: TimelineGranularity) {
   const count = timelineFrameCount(range, granularity)
   return count >= MIN_FRAMES && count <= MAX_FRAMES
 }

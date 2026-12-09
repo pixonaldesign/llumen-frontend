@@ -18,7 +18,7 @@ export type InlineContextMenuPosition = {
 
 export type InlineContextMenuStage = 'categories' | 'items'
 
-export type InlineContextMenuSearch = {
+type InlineContextMenuSearch = {
   value: string
   onChange: (value: string) => void
   placeholder?: string

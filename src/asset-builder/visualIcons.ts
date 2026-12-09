@@ -50,7 +50,7 @@ import {
 } from "@phosphor-icons/react";
 
 /** Phosphor icons for visualization types (picker cards, deep-dive headers, etc.). */
-export const VISUAL_ICONS: Record<string, Icon> = {
+const VISUAL_ICONS: Record<string, Icon> = {
   "vertical-bar": ChartBar,
   "horizontal-bar": ChartBarHorizontal,
   "line-chart": ChartLine,
@@ -90,7 +90,7 @@ export function getVisualIcon(visualId: string): Icon {
 }
 
 /** Phosphor icons for visual-settings subcategories in the vs-panel tab rail. */
-export const SETTINGS_TAB_ICONS: Record<string, Icon> = {
+const SETTINGS_TAB_ICONS: Record<string, Icon> = {
   Mapping: Table,
   "KPI Display": PresentationChart,
   "Colors": Palette,

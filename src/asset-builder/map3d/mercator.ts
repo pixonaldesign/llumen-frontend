@@ -37,7 +37,7 @@ export function lngLatToLocalMeters(
 }
 
 /** Convert a Mercator coordinate into the scene's local Y-up meters. */
-export function mercatorToLocalMeters(
+function mercatorToLocalMeters(
   origin: SceneOrigin,
   mc: { x: number; y: number; z?: number },
   target = new THREE.Vector3(),
@@ -84,7 +84,7 @@ export type GroundFootprintOptions = {
 };
 
 /** Pure footprint calculation used by runtime code and unit tests. */
-export function footprintFromLngLats(
+function footprintFromLngLats(
   origin: SceneOrigin,
   points: Array<{ lng: number; lat: number }>,
   options: GroundFootprintOptions,

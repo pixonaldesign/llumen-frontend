@@ -22,7 +22,7 @@ export type InlineContextItem = {
   description?: string
 }
 
-export const INLINE_CONTEXT_CATEGORIES: InlineContextCategory[] = [
+const INLINE_CONTEXT_CATEGORIES: InlineContextCategory[] = [
   { id: 'database', label: 'Database', Icon: Database },
   { id: 'slides', label: 'Slides', Icon: Presentation },
   { id: 'briefings', label: 'Briefings', Icon: ClipboardText },
@@ -30,9 +30,9 @@ export const INLINE_CONTEXT_CATEGORIES: InlineContextCategory[] = [
 ]
 
 /** Opens a picker instead of a list of items; only offered where a picker is wired up. */
-export const LOCATION_CONTEXT_CATEGORY: InlineContextCategory = { id: 'location', label: 'Location', Icon: MapPin }
+const LOCATION_CONTEXT_CATEGORY: InlineContextCategory = { id: 'location', label: 'Location', Icon: MapPin }
 
-export const INLINE_CONTEXT_ITEMS: InlineContextItem[] = [
+const INLINE_CONTEXT_ITEMS: InlineContextItem[] = [
   // Database
   {
     id: 'db-aq-stations',
@@ -181,12 +181,8 @@ export function getCategory(id: InlineContextCategoryId): InlineContextCategory 
   return [...INLINE_CONTEXT_CATEGORIES, LOCATION_CONTEXT_CATEGORY].find((c) => c.id === id)
 }
 
-export function findItemByName(name: string): InlineContextItem | undefined {
+function findItemByName(name: string): InlineContextItem | undefined {
   return INLINE_CONTEXT_ITEMS.find((item) => item.name === name)
-}
-
-export function findItemById(id: string): InlineContextItem | undefined {
-  return INLINE_CONTEXT_ITEMS.find((item) => item.id === id)
 }
 
 export function getCategoryIcon(categoryId: InlineContextCategoryId): Icon {

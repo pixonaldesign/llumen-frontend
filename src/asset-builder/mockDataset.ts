@@ -1,4 +1,4 @@
-export type ColumnType = "number" | "string" | "boolean" | "datetime" | "geometry";
+type ColumnType = "number" | "string" | "boolean" | "datetime" | "geometry";
 
 const COLUMN_TYPE_LABELS: Record<ColumnType, string> = {
   string: "String",
@@ -8,7 +8,7 @@ const COLUMN_TYPE_LABELS: Record<ColumnType, string> = {
   geometry: "Location",
 };
 
-export type MockColumn = {
+type MockColumn = {
   name: string;
   label: string;
   type: ColumnType;
@@ -162,7 +162,7 @@ export function uniqueValues(col: string, dataset: MockDataset = MOCK_DATASET): 
   return seen;
 }
 
-export function columnByName(name: string, dataset: MockDataset = MOCK_DATASET): MockColumn | undefined {
+function columnByName(name: string, dataset: MockDataset = MOCK_DATASET): MockColumn | undefined {
   return dataset.columns.find((c) => c.name === name);
 }
 
@@ -234,7 +234,7 @@ const FLEXIBLE_SCALAR_FIELDS = new Set([
   "Hover tooltip field",
 ]);
 
-export function acceptedColumnTypesForField(fieldName: string): ColumnType[] {
+function acceptedColumnTypesForField(fieldName: string): ColumnType[] {
   if (NUMERIC_FIELDS.has(fieldName)) return ["number"];
   if (GEOMETRY_FIELDS.has(fieldName)) return ["geometry"];
   if (CATEGORY_FIELDS.has(fieldName)) return ["string", "boolean", "datetime"];
@@ -247,12 +247,8 @@ export function acceptedColumnTypesForField(fieldName: string): ColumnType[] {
   return ["number", "string", "boolean", "datetime", "geometry"];
 }
 
-export function isColumnCompatible(fieldName: string, type: ColumnType): boolean {
+function isColumnCompatible(fieldName: string, type: ColumnType): boolean {
   return acceptedColumnTypesForField(fieldName).includes(type);
-}
-
-export function columnsForField(fieldName: string, dataset: MockDataset = MOCK_DATASET): MockColumn[] {
-  return dataset.columns.filter((column) => isColumnCompatible(fieldName, column.type));
 }
 
 export function fieldOptionsFor(fieldName: string, dataset: MockDataset = MOCK_DATASET) {

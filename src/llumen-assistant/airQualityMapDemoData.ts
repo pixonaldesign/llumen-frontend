@@ -1,6 +1,6 @@
 /** Shared demo stations + generated query/profile table for the AQ monitoring map. */
 
-export type AirQualityMapStation = {
+type AirQualityMapStation = {
   id: string
   location: string
   locationShort: string
@@ -16,7 +16,7 @@ export type AirQualityMapStation = {
   weight: number
 }
 
-export const AIR_QUALITY_MAP_STATUS_LABEL: Record<AirQualityMapStation['status'], string> = {
+const AIR_QUALITY_MAP_STATUS_LABEL: Record<AirQualityMapStation['status'], string> = {
   Good: 'Good',
   Moderate: 'Moderate',
   USG: 'Unhealthy for Sensitive',
@@ -24,7 +24,7 @@ export const AIR_QUALITY_MAP_STATUS_LABEL: Record<AirQualityMapStation['status']
   'Very Unhealthy': 'Very Unhealthy',
 }
 
-export const AIR_QUALITY_MAP_COLUMNS = [
+const AIR_QUALITY_MAP_COLUMNS = [
   'Station',
   'Location',
   'Coordinates',
@@ -40,7 +40,7 @@ export const AIR_QUALITY_MAP_COLUMNS = [
 /**
  * 50 stations × 50 locations. Baseline readings drive generated sample rows.
  */
-export const AIR_QUALITY_MAP_STATIONS: AirQualityMapStation[] = [
+const AIR_QUALITY_MAP_STATIONS: AirQualityMapStation[] = [
   { id: 'AQ-01', location: 'Yas Island west', locationShort: 'Yas W', corridor: 'Island coastal', coordinates: '24.490, 54.607', aqi: 42, no2: 24, pm25: 8, status: 'Good', weight: 48 },
   { id: 'AQ-02', location: 'Reem Island', locationShort: 'Reem', corridor: 'Island coastal', coordinates: '24.494, 54.407', aqi: 58, no2: 36, pm25: 12, status: 'Moderate', weight: 52 },
   { id: 'AQ-03', location: 'Mina Zayed approach', locationShort: 'Mina', corridor: 'Port corridor', coordinates: '24.524, 54.372', aqi: 121, no2: 198, pm25: 44, status: 'USG', weight: 96 },
@@ -219,8 +219,4 @@ export function airQualityMapQueryTable(): { columns: string[]; rows: string[][]
     rows,
   }
   return cachedTable
-}
-
-export function airQualityMapQueryRows(): string[][] {
-  return airQualityMapQueryTable().rows
 }

@@ -8,7 +8,7 @@ import {
 } from './storyBackground'
 import styles from './StoryBackground.module.css'
 
-export function BackgroundVideo({
+function BackgroundVideo({
   media,
   className,
   forceMuted = false,

@@ -127,7 +127,7 @@ function normalizeLooseArray(data: unknown[]): VizDataset {
   return { kind: "point", points };
 }
 
-export function normalizeGeoJson(data: unknown): VizDataset {
+function normalizeGeoJson(data: unknown): VizDataset {
   if (!data || typeof data !== "object") {
     throw new Error("Invalid JSON: expected an object or array");
   }
@@ -149,52 +149,6 @@ export function normalizeGeoJson(data: unknown): VizDataset {
   );
 }
 
-export function listNumericProperties(items: PropertyFeature[]): string[] {
-  const counts = new Map<string, number>();
-  const sample = items.slice(0, 200);
-  for (const item of sample) {
-    for (const [key, value] of Object.entries(item.properties)) {
-      if (
-        isFiniteNumber(value) ||
-        (typeof value === "string" &&
-          value.trim() !== "" &&
-          (Number.isFinite(Number(value)) ||
-            parseOutfallSize(value) !== undefined))
-      ) {
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-      }
-    }
-  }
-  return [...counts]
-    .filter(([, count]) => count >= Math.min(5, sample.length))
-    .sort((a, b) => b[1] - a[1])
-    .map(([key]) => key);
-}
-
-export function listCategoricalProperties(items: PropertyFeature[]): string[] {
-  const values = new Map<string, Set<string>>();
-  for (const item of items.slice(0, 300)) {
-    for (const [key, value] of Object.entries(item.properties)) {
-      if (
-        value === null ||
-        value === undefined ||
-        typeof value === "object" ||
-        typeof value === "number"
-      ) {
-        continue;
-      }
-      const text = String(value);
-      if (!text) continue;
-      if (!values.has(key)) values.set(key, new Set());
-      values.get(key)!.add(text);
-    }
-  }
-  return [...values]
-    .filter(([, set]) => set.size >= 2 && set.size <= 80)
-    .sort((a, b) => a[1].size - b[1].size)
-    .map(([key]) => key);
-}
-
 export function subsampleFeatures<T>(items: T[], maxItems: number): T[] {
   if (maxItems <= 0 || items.length <= maxItems) return items;
   const output: T[] = [];
@@ -204,8 +158,6 @@ export function subsampleFeatures<T>(items: T[], maxItems: number): T[] {
   }
   return output;
 }
-
-export const subsamplePoints = subsampleFeatures;
 
 export function applyValueProperty<T extends PropertyFeature>(
   items: T[],
@@ -217,7 +169,7 @@ export function applyValueProperty<T extends PropertyFeature>(
   }));
 }
 
-export function boundsOfPoints(
+function boundsOfPoints(
   points: VizPoint[],
 ): [[number, number], [number, number]] | null {
   return boundsFromCoordinates(points.map((point) => [point.lng, point.lat]));
@@ -262,7 +214,7 @@ function boundsFromCoordinates(
     : null;
 }
 
-export function boundsOfAreas(
+function boundsOfAreas(
   areas: VizArea[],
 ): [[number, number], [number, number]] | null {
   const coordinates: Array<[number, number]> = [];
@@ -306,8 +258,4 @@ export async function loadDatasetFromUrl(url: string): Promise<VizDataset> {
     throw new Error(`Failed to load dataset (${response.status})`);
   }
   return normalizeGeoJson(await response.json());
-}
-
-export async function loadDatasetFromFile(file: File): Promise<VizDataset> {
-  return normalizeGeoJson(JSON.parse(await file.text()) as unknown);
 }

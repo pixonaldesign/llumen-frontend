@@ -112,7 +112,7 @@ export type LandingTopBarProps = {
   brand?: TopBarBrand
 }
 
-export type TopBarBrand = { flag: string; flagAlt: string; title: string }
+type TopBarBrand = { flag: string; flagAlt: string; title: string }
 
 function BrandMark({ brand }: { brand: TopBarBrand }) {
   return (

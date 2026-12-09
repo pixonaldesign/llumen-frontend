@@ -38,7 +38,7 @@ export type FirstResponse = {
 }
 
 /** What each demo answers when the slash command is sent without a prompt of its own. */
-export const FIRST_RESPONSE_PROMPTS: Record<FirstResponseKind, string> = {
+const FIRST_RESPONSE_PROMPTS: Record<FirstResponseKind, string> = {
   workflow: ENERGY_WORKFLOW_USER_TEXT,
   text: 'Why is air quality worse in Mussafah this week?',
   chart: 'Compare AQI across the monitoring stations this week',

@@ -18,7 +18,7 @@ export const VISUAL_CATEGORIES: VisualCategory[] = [
   { id: "map-layer", label: "Map Layers" },
 ];
 
-export const VISUAL_TYPES: VisualType[] = [
+const VISUAL_TYPES: VisualType[] = [
   {
     id: "vertical-bar",
     label: "Vertical Bar Chart",

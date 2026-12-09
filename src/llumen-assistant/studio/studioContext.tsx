@@ -529,7 +529,7 @@ function connectionCount(graph: ContextGraph, id: string) {
 }
 
 /** The canvas's shape for a kind, so the legend, tooltip and inspector read the same. */
-export function KindGlyph({ kind, color, size = 12 }: { kind: ContextKind; color: string; size?: number }) {
+function KindGlyph({ kind, color, size = 12 }: { kind: ContextKind; color: string; size?: number }) {
   const shape = KIND_META[kind].shape
   const rounded = { fill: color, stroke: color, strokeWidth: 1.6, strokeLinejoin: 'round' as const }
   return (

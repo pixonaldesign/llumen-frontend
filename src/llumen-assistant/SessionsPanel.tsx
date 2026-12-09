@@ -19,7 +19,7 @@ export type SessionSummary = {
 }
 
 /** Preloaded demo session — turn 1 question + agent reply. */
-export const DEMO_SESSION_ID = 'aq-corridor'
+const DEMO_SESSION_ID = 'aq-corridor'
 
 export const DEMO_SESSIONS: SessionSummary[] = [
   {

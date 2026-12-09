@@ -19,12 +19,12 @@ export const TOP_SCHOOLS_COUNT = 10
 export const TOP_SCHOOLS_PERIOD = 'the last 2 months'
 export const TOP_SCHOOLS_PROMPT =
   'Show me the top 10 schools with the highest traffic around them over the last 2 months, and annotate them on the map.'
-export const ANNOTATION_COLOR = '#ffb547'
+const ANNOTATION_COLOR = '#ffb547'
 /** A picked area is read as a congested one: red, walled in, with only its top 10 columns left standing. */
 export const LOCATION_ANNOTATION_COLOR = '#ff4d4f'
 
 /** The location as it reads mid-sentence ("the drawn area near …" for drawn ones). */
-export function locationPlace(location: Pick<StoryLocation, 'name' | 'kind'>) {
+function locationPlace(location: Pick<StoryLocation, 'name' | 'kind'>) {
   return location.kind === 'drawn' ? location.name.replace(/^Drawn/, 'the drawn') : location.name
 }
 
@@ -237,7 +237,7 @@ export type AnnotatedJunction = {
   coordinates: [number, number]
 }
 
-export type AnnotatedArea = {
+type AnnotatedArea = {
   id: string
   label: string
   district: string
@@ -288,7 +288,7 @@ function distanceKm(a: [number, number], b: [number, number]) {
   return Math.hypot((a[0] - b[0]) * KM_PER_DEG_LNG, (a[1] - b[1]) * KM_PER_DEG_LAT)
 }
 
-export function nearestDistrict(point: [number, number]) {
+function nearestDistrict(point: [number, number]) {
   let best = DISTRICTS[0]
   for (const district of DISTRICTS) {
     if (distanceKm(point, district.at) < distanceKm(point, best.at)) best = district

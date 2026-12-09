@@ -5,7 +5,7 @@
  * Opacity ramps are left out; trail opacity already controls that.
  */
 
-export const THIN_FILM_SHEEN_ID = "thin-film";
+const THIN_FILM_SHEEN_ID = "thin-film";
 
 export type SheenPalette = {
   id: string;
@@ -14,7 +14,7 @@ export type SheenPalette = {
   stops: string[];
 };
 
-export const SHEEN_PALETTES: SheenPalette[] = [
+const SHEEN_PALETTES: SheenPalette[] = [
   { id: THIN_FILM_SHEEN_ID, label: "Thin film", stops: [] },
   {
     id: "blue-white",
@@ -117,10 +117,6 @@ export const SHEEN_PALETTES: SheenPalette[] = [
     stops: ["#466be3", "#28bceb", "#2ef19c", "#a4fc3c", "#f3c63a", "#fb8022", "#900c00"],
   },
 ];
-
-export const SHEEN_PALETTE_OPTIONS: Record<string, string> = Object.fromEntries(
-  SHEEN_PALETTES.map((palette) => [palette.label, palette.id]),
-);
 
 export function sheenPalette(id: string): SheenPalette | null {
   return SHEEN_PALETTES.find((palette) => palette.id === id) ?? null;

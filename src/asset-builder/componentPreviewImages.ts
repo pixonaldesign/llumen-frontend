@@ -1,6 +1,6 @@
 import { ASSET_BASE } from "./host";
 /** Figma-exported card previews for the Add Component picker (`public/component-previews/`). */
-export type ComponentPreviewFit = "wide" | "square" | "cover" | "fill";
+type ComponentPreviewFit = "wide" | "square" | "cover" | "fill";
 
 export type ComponentPreviewImage = {
   src: string;
@@ -9,7 +9,7 @@ export type ComponentPreviewImage = {
   scale?: number;
 };
 
-export const COMPONENT_PREVIEW_IMAGES: Record<string, ComponentPreviewImage> = {
+const COMPONENT_PREVIEW_IMAGES: Record<string, ComponentPreviewImage> = {
   high_heat_districts: { src: "/component-previews/high-heat-districts.png", fit: "wide" },
   average_price_gap_to_benchmark: {
     src: "/component-previews/average-price-gap-to-benchmark.png",

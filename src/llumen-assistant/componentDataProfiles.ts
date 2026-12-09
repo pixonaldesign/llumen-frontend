@@ -5,7 +5,7 @@ import { queryResultsForComponent, type QueryResultTable } from './componentQuer
 
 export type ColumnDataType = 'string' | 'number' | 'boolean' | 'date' | 'location'
 
-export type ColumnDistribution = {
+type ColumnDistribution = {
   yMaxLabel: string
   xLabels: string[]
   /** Relative bar heights in 0–1 */
@@ -60,7 +60,7 @@ export type TemporalAvailabilitySeries = {
   timestamps?: number[]
 }
 
-export function temporalUnitMs(granularity: TemporalGranularity): number {
+function temporalUnitMs(granularity: TemporalGranularity): number {
   switch (granularity) {
     case 'seconds':
       return 1000
@@ -254,7 +254,7 @@ export type SpatialAvailabilitySeries = {
   mapAlt: string
 }
 
-export type DataProfileOverview = {
+type DataProfileOverview = {
   rows: string
   columns: string
   numericColumns: string

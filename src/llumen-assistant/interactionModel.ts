@@ -2,25 +2,6 @@
 
 export type ChatInteractionModel = 'classic' | 'hub'
 
-export type ChatInteractionModelOption = {
-  id: ChatInteractionModel
-  label: string
-  description: string
-}
-
-export const CHAT_INTERACTION_MODELS: ChatInteractionModelOption[] = [
-  {
-    id: 'hub',
-    label: 'Hub',
-    description: 'Orb in chatbox',
-  },
-  {
-    id: 'classic',
-    label: 'Classic',
-    description: 'Bottom-left FAB',
-  },
-]
-
 const STORAGE_KEY = 'llumen.chatInteractionModel'
 
 export function readChatInteractionModel(previewLocked = false): ChatInteractionModel {

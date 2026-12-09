@@ -28,13 +28,13 @@ export type ContextNode = {
 }
 
 /** `via` names where the relation is made: the app pages an asset sits on, the node a flow reads with. */
-export type ContextEdge = { from: string; to: string; relation: ContextRelation; via?: string[] }
+type ContextEdge = { from: string; to: string; relation: ContextRelation; via?: string[] }
 
 export type ContextGroupBy = 'topic' | 'kind'
 export type ContextGroup = { id: string; label: string; color: string }
 
 /** Llumen Default, the categorical chart palette (asset-builder ColorPalette). */
-export const LLUMEN_DEFAULT = [
+const LLUMEN_DEFAULT = [
   '#6a9ef0',
   '#bdb6f4',
   '#26ada0',

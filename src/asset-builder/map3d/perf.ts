@@ -19,10 +19,3 @@ export class FpsSampler {
     return this.fps;
   }
 }
-
-export function defaultPixelRatio(): number {
-  if (typeof window === "undefined") return 1;
-  return Math.min(window.devicePixelRatio || 1, 1.5);
-}
-
-export const DEFAULT_MAX_POINTS = 8000;

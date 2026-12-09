@@ -242,16 +242,3 @@ export function actionMarks(items: PlanningAction[], horizon: Horizon): { points
     })),
   }
 }
-
-/** The communities a horizon acts in, outlined in its colour. */
-export const horizonOutlines = (horizon: Horizon, note: (area: GrowthArea) => string) =>
-  areaOutlines((area) => ({
-    color: HORIZON_COLOR[horizon],
-    level: 0.35,
-    text: note(area),
-    label: false,
-    rows: [
-      ['Horizon', HORIZON_LABEL[horizon]],
-      ['Here', note(area)],
-    ],
-  }))

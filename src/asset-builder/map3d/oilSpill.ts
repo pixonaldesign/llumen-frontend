@@ -27,35 +27,35 @@ import {
   type StemStyle,
 } from "./waterGradients";
 
-export const OIL_SPILL_MAGIC = 0x4c50534f;
-export const OIL_SPILL_VERSION = 1;
-export const OIL_SPILL_ALTITUDE = 1.2;
+const OIL_SPILL_MAGIC = 0x4c50534f;
+const OIL_SPILL_VERSION = 1;
+const OIL_SPILL_ALTITUDE = 1.2;
 /** Fixed paint grid covering the whole drift. Dots stamp this one field. */
-export const OIL_BLOB_GRID = 384;
+const OIL_BLOB_GRID = 384;
 /** Seconds for a full-strength stamp to fall to about a third, at trail strength 1. */
-export const OIL_TRAIL_HALF_LIFE = 18;
+const OIL_TRAIL_HALF_LIFE = 18;
 /** After the spill loops, leftover stamps clear on this half-life. */
-export const OIL_REPLAY_FADE_HALF_LIFE = 0.55;
+const OIL_REPLAY_FADE_HALF_LIFE = 0.55;
 /** How long the fast clear lasts after a replay, in seconds. */
-export const OIL_REPLAY_FADE_SECONDS = 2.2;
+const OIL_REPLAY_FADE_SECONDS = 2.2;
 /** Packed dots saturate here so the wake fades instead of lingering as a solid. */
-export const OIL_PAINT_CAP = 1.8;
+const OIL_PAINT_CAP = 1.8;
 /** Isosurface. Fresh dots peak near 1; faded stamps stay visible below that. */
-export const OIL_BLOB_THRESHOLD = 0.22;
+const OIL_BLOB_THRESHOLD = 0.22;
 /** Curl strength. 1 is a visible drift; the residue uses a higher value. */
-export const OIL_BLOB_ADVECT = 1;
+const OIL_BLOB_ADVECT = 1;
 /** Frames (hours) over which a particle's heading turns toward the new drift. */
 const OIL_HEADING_EASE_FRAMES = 5;
 /** Clock rate of the sheen's own motion (glint, streak drift, shimmer). */
 const OIL_SHEEN_TIME_SCALE = 0.2;
 
 /** The stem is always this red; the user cannot recolor it. */
-export const OIL_STEM_COLOR = "#ff2b2b";
+const OIL_STEM_COLOR = "#ff2b2b";
 
-export const OIL_SPILL_TRACKS_URL = "/data/oil-spill/spill_tracks.bin";
-export const OIL_SPILL_SURFACE_URL = "/data/oil-spill/spill_surface.json";
+const OIL_SPILL_TRACKS_URL = "/data/oil-spill/spill_tracks.bin";
+const OIL_SPILL_SURFACE_URL = "/data/oil-spill/spill_surface.json";
 
-export type OilSpillSurface = {
+type OilSpillSurface = {
   fSurface: Float32Array;
   thicknessMm: Float32Array;
 };
@@ -69,7 +69,7 @@ export type OilSpillTracks = {
   surface: OilSpillSurface;
 };
 
-export type OilSpillUniforms = {
+type OilSpillUniforms = {
   uDensity: { value: THREE.Texture };
   uTime: { value: number };
   uAdvect: { value: number };
@@ -104,14 +104,6 @@ export type OilSpillUniforms = {
   uMaskMin: { value: THREE.Vector2 };
   uMaskSize: { value: THREE.Vector2 };
   uMaskReady: { value: number };
-};
-
-export type OilFieldLayout = {
-  originX: number;
-  originZ: number;
-  cell: number;
-  centerX: number;
-  centerZ: number;
 };
 
 export type OilBlob = {
@@ -178,7 +170,7 @@ function asFloatArray(value: unknown, name: string): Float32Array {
   return out;
 }
 
-export function parseOilSpillSurface(value: unknown): OilSpillSurface {
+function parseOilSpillSurface(value: unknown): OilSpillSurface {
   const raw = (value ?? {}) as SurfaceFile;
   const fSurface = asFloatArray(raw.fSurface, "fSurface");
   const thicknessMm = asFloatArray(raw.thicknessMm, "thicknessMm");
@@ -188,23 +180,7 @@ export function parseOilSpillSurface(value: unknown): OilSpillSurface {
   return { fSurface, thicknessMm };
 }
 
-export function encodeOilSpillTracks(tracks: OilSpillTracks): ArrayBuffer {
-  const { particleCount, frameCount, positions } = tracks;
-  const expected = particleCount * frameCount * 2;
-  if (positions.length !== expected) {
-    throw new Error("Oil spill position buffer has the wrong length");
-  }
-  const buffer = new ArrayBuffer(16 + expected * 4);
-  const header = new DataView(buffer);
-  header.setUint32(0, OIL_SPILL_MAGIC, true);
-  header.setUint32(4, OIL_SPILL_VERSION, true);
-  header.setUint32(8, particleCount, true);
-  header.setUint32(12, frameCount, true);
-  new Float32Array(buffer, 16).set(positions);
-  return buffer;
-}
-
-export function decodeOilSpillTracks(
+function decodeOilSpillTracks(
   buffer: ArrayBuffer,
   surface: OilSpillSurface,
 ): OilSpillTracks {
@@ -264,7 +240,7 @@ export async function loadOilSpillTracks(
 }
 
 /** Web Mercator used by the spot shader, in Mapbox MercatorCoordinate units. */
-export function oilSpillMercator(lng: number, lat: number): { x: number; y: number } {
+function oilSpillMercator(lng: number, lat: number): { x: number; y: number } {
   const clamped = Math.min(85.05112878, Math.max(-85.05112878, lat));
   const latRad = (clamped * Math.PI) / 180;
   const s = Math.sin(latRad);
@@ -274,7 +250,7 @@ export function oilSpillMercator(lng: number, lat: number): { x: number; y: numb
   };
 }
 
-export function oilSpillLocalMeters(
+function oilSpillLocalMeters(
   origin: SceneOrigin,
   lng: number,
   lat: number,
@@ -285,17 +261,6 @@ export function oilSpillLocalMeters(
     x: (mc.x - origin.mercator.x) / scale,
     z: (mc.y - origin.mercator.y) / scale,
   };
-}
-
-export function sampleOilSpillLngLat(
-  tracks: OilSpillTracks,
-  particle: number,
-  frame: number,
-): { lng: number; lat: number } {
-  const f = Math.min(tracks.frameCount - 1, Math.max(0, frame));
-  const p = Math.min(tracks.particleCount - 1, Math.max(0, particle));
-  const i = (p * tracks.frameCount + f) * 2;
-  return { lng: tracks.positions[i]!, lat: tracks.positions[i + 1]! };
 }
 
 export function oilSpillExtentPoints(tracks: OilSpillTracks): VizPoint[] {
@@ -318,103 +283,6 @@ export function oilSpillExtentPoints(tracks: OilSpillTracks): VizPoint[] {
     { id: "ne", lng: maxLon, lat: maxLat, properties: {} },
     { id: "nw", lng: minLon, lat: maxLat, properties: {} },
   ];
-}
-
-/** How visible a spot is once surface oil fraction is known. */
-export function oilSpillPresence(
-  fSurface: number,
-  residualSheen: number,
-): number {
-  const residual = Math.min(1, Math.max(0, residualSheen));
-  const film = Math.min(1, Math.max(0, fSurface));
-  const faded = film <= 0 ? 0 : film >= 0.22 ? 1 : film / 0.22;
-  return residual + (0.9 - residual) * faded;
-}
-
-/** Smooth kernel. Peaks at 1 on the particle and reaches 0 at `radius`. */
-export function kernelWeight(dist: number, radius: number): number {
-  if (!(radius > 0) || dist >= radius) return 0;
-  const d = dist / radius;
-  const w = 1 - d * d;
-  return w * w;
-}
-
-export function oilFieldLayout(
-  x: ArrayLike<number>,
-  z: ArrayLike<number>,
-  count: number,
-  kernel: number,
-  grid = OIL_BLOB_GRID,
-): OilFieldLayout {
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  let sumX = 0;
-  let sumZ = 0;
-  for (let i = 0; i < count; i++) {
-    const px = x[i]!;
-    const pz = z[i]!;
-    minX = Math.min(minX, px);
-    maxX = Math.max(maxX, px);
-    minZ = Math.min(minZ, pz);
-    maxZ = Math.max(maxZ, pz);
-    sumX += px;
-    sumZ += pz;
-  }
-  const centerX = sumX / count;
-  const centerZ = sumZ / count;
-  const span = Math.max(maxX - minX, maxZ - minZ, kernel * 2, 1);
-  const cell = Math.max(kernel / 7, span / (grid - 2));
-  const half = (grid * cell) * 0.5;
-  return {
-    originX: centerX - half,
-    originZ: centerZ - half,
-    cell,
-    centerX,
-    centerZ,
-  };
-}
-
-/** Write a scalar density grid. Returns the layout used to place the mesh. */
-export function splatOilField(args: {
-  x: ArrayLike<number>;
-  z: ArrayLike<number>;
-  count: number;
-  kernel: number;
-  grid?: number;
-  target: Float32Array;
-  clear?: boolean;
-}): OilFieldLayout {
-  const grid = args.grid ?? OIL_BLOB_GRID;
-  const { x, z, count, kernel, target } = args;
-  if (args.clear !== false) target.fill(0);
-  const layout = oilFieldLayout(x, z, count, kernel, grid);
-  const { originX, originZ, cell } = layout;
-  const radius = Math.max(kernel, cell);
-  const ri = Math.max(1, Math.ceil(radius / cell));
-  for (let i = 0; i < count; i++) {
-    const px = x[i]!;
-    const pz = z[i]!;
-    const cx = Math.floor((px - originX) / cell);
-    const cz = Math.floor((pz - originZ) / cell);
-    const x0 = Math.max(0, cx - ri);
-    const x1 = Math.min(grid - 1, cx + ri);
-    const z0 = Math.max(0, cz - ri);
-    const z1 = Math.min(grid - 1, cz + ri);
-    for (let gz = z0; gz <= z1; gz++) {
-      const wz = originZ + (gz + 0.5) * cell;
-      const dz = wz - pz;
-      for (let gx = x0; gx <= x1; gx++) {
-        const wx = originX + (gx + 0.5) * cell;
-        const dist = Math.hypot(wx - px, dz);
-        const weight = kernelWeight(dist, radius);
-        if (weight <= 0) continue;
-        target[gz * grid + gx]! += weight;
-      }
-    }
-  }
-  return layout;
 }
 
 function createDensityTexture(data: Float32Array, grid: number): THREE.DataTexture {
@@ -587,7 +455,7 @@ export function createOilSpillMaterial(
   return material;
 }
 
-export function oilSpillUniforms(
+function oilSpillUniforms(
   material: THREE.ShaderMaterial,
 ): OilSpillUniforms {
   return material.uniforms as unknown as OilSpillUniforms;
@@ -803,7 +671,7 @@ function normalizeStampFlow(
 }
 
 /** Decay for one paint step. A backward frame jump fades the previous wake. */
-export function nextOilTrailDecay(args: {
+function nextOilTrailDecay(args: {
   trailStrength: number;
   dtSeconds: number;
   frame: number;
@@ -834,7 +702,7 @@ export function nextOilTrailDecay(args: {
 }
 
 /** Keep the brighter of the fading wake and this frame's dot stamps. */
-export function paintOilField(
+function paintOilField(
   history: Float32Array,
   stamp: Float32Array,
   decay: number,
@@ -1119,7 +987,7 @@ export function createOilBlob(
 }
 
 /** A single stem has no value range, so both height ends are the same. */
-export function oilStemStyle(settings: OilSpillSettings): StemStyle {
+function oilStemStyle(settings: OilSpillSettings): StemStyle {
   return {
     color: OIL_STEM_COLOR,
     stemMinHeightMeters: settings.stemHeightMeters,
@@ -1133,7 +1001,7 @@ export function oilStemStyle(settings: OilSpillSettings): StemStyle {
 const _stemDummy = new THREE.Object3D();
 
 /** Slick centre at a fractional frame, interpolated along the centreline. */
-export function oilCentreAt(
+function oilCentreAt(
   centreline: Float32Array,
   frame: number,
 ): { x: number; z: number } {

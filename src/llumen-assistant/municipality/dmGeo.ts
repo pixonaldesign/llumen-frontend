@@ -90,16 +90,6 @@ export function metresFromRing(ring: LngLat[], point: LngLat): number {
   return inside ? 0 : nearest
 }
 
-/** The four corners of an axis-aligned box between two corners. */
-export function box([west, south]: LngLat, [east, north]: LngLat): LngLat[] {
-  return [
-    [west, north],
-    [east, north],
-    [east, south],
-    [west, south],
-  ]
-}
-
 /** `point` moved `km` along `bearing`. */
 export function toward(point: LngLat, bearing: number, km: number): LngLat {
   return offsetKm(point, Math.sin(rad(bearing)) * km, Math.cos(rad(bearing)) * km)

@@ -1,6 +1,6 @@
 const staging = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/studio/staging`
 
-export type TableColumn = {
+type TableColumn = {
   label: string
   align?: 'start' | 'end'
   /** Set in the mono face, for figures that should line up. */

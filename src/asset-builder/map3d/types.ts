@@ -85,7 +85,7 @@ export type FloodScenario =
   | "stormwater-extreme-2080"
   | "sim";
 /** Mapbox building tiles match what the basemap draws; baked footprints always exist. */
-export type FloodBuildingSource = "auto" | "mapbox" | "baked";
+type FloodBuildingSource = "auto" | "mapbox" | "baked";
 /** What feeds water into the sim. */
 export type FloodSimSource = "surge" | "rain" | "breach";
 
@@ -156,18 +156,18 @@ export type FloodSettings = {
   flowLineColor: string;
 };
 
-export type DustView = "particles" | "squares" | "soft";
+type DustView = "particles" | "squares" | "soft";
 /** Cell heatmap shape. Hex cells average the grid cells whose centers fall inside. */
-export type DustCellShape = "square" | "hex";
+type DustCellShape = "square" | "hex";
 export type DustPlacement = "flow" | "locked";
-export type DustContourSpacing = "log" | "linear";
+type DustContourSpacing = "log" | "linear";
 /** Auto darkens on light fill, lightens on dark fill, and uses the ramp color over faint fill. */
 export type DustContourStyle = "auto" | "darker" | "lighter" | "custom";
 /** Heatmap fill. Solid is a color wash. The others are strokes whose thickness follows intensity. */
 export type DustHeatPattern = "solid" | "diagonal" | "plus" | "x" | "circle" | "dot";
-export type DustStormSignal = "pm10" | "pm25" | "coarse";
-export type DustStormNormalization = "percentile-power" | "log";
-export type DustWindConvention = "from" | "to";
+type DustStormSignal = "pm10" | "pm25" | "coarse";
+type DustStormNormalization = "percentile-power" | "log";
+type DustWindConvention = "from" | "to";
 
 /** Extruded particulate field. Height is visual intensity, not altitude. */
 export type DustStormSettings = {
@@ -333,8 +333,8 @@ export type OilSpillSettings = {
   stemFadeEndZoom: number;
 };
 
-export type DatasetKind = "point" | "area";
-export type PointScaleProfile = "global" | "local";
+type DatasetKind = "point" | "area";
+type PointScaleProfile = "global" | "local";
 
 export type MaterialSide = "front" | "back" | "double";
 

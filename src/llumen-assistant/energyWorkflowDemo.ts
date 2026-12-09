@@ -60,7 +60,7 @@ function sentenceCase(value: string) {
 }
 
 /** Fold a requested edit into a new draft card. */
-export function applyWorkflowChange(base: WorkflowProposal, change: string): WorkflowProposal {
+function applyWorkflowChange(base: WorkflowProposal, change: string): WorkflowProposal {
   const label = sentenceCase(change)
   const clauseId = `change-${base.clauses.length + 1}`
   const summaryBase = base.summary.replace(/[.\s]+$/, '')
@@ -81,7 +81,7 @@ export function workflowRunWillFail(proposal: WorkflowProposal) {
   return email != null && !email.label.toLowerCase().includes('verified')
 }
 
-export function applyWorkflowRunFix(base: WorkflowProposal): WorkflowProposal {
+function applyWorkflowRunFix(base: WorkflowProposal): WorkflowProposal {
   const summary = base.summary.includes('ops@example.com')
     ? base.summary.replace('ops@example.com', 'the verified ops mailbox')
     : `${base.summary.replace(/[.\s]+$/, '')}. Delivery uses the verified ops mailbox.`

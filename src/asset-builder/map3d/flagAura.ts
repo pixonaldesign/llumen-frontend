@@ -69,7 +69,7 @@ export type FlagAuraSource = {
   value?: number;
 };
 
-export type FlagAuraUniforms = {
+type FlagAuraUniforms = {
   uFaceOffset: { value: number };
   uTime: { value: number };
   uIntensity: { value: number };
@@ -89,7 +89,7 @@ export type FlagAuraUniforms = {
   uCollisionAwareEnabled: { value: number };
 };
 
-export const FLAG_AURA_ANIM_MODE: Record<FlagAuraAnimation, number> = {
+const FLAG_AURA_ANIM_MODE: Record<FlagAuraAnimation, number> = {
   pulse: 0,
   noise: 1,
   caustic: 2,
@@ -98,12 +98,12 @@ export const FLAG_AURA_ANIM_MODE: Record<FlagAuraAnimation, number> = {
 };
 
 /** How far the light pillar sits outside the object's horizontal footprint. */
-export const LIGHT_PILLAR_RADIUS_SCALE = 1.06;
+const LIGHT_PILLAR_RADIUS_SCALE = 1.06;
 
 const FLAG_ORDER: LookdevFlag[] = ["negative", "neutral", "positive"];
 
 /** FNV-1a 32-bit, mapped to [0, 1). */
-export function hashStringToUnit(id: string): number {
+function hashStringToUnit(id: string): number {
   let hash = 2166136261;
   for (let i = 0; i < id.length; i++) {
     hash ^= id.charCodeAt(i);
@@ -156,7 +156,7 @@ export function assignLookdevFlag(
   return FLAG_ORDER[Math.min(2, Math.floor(unit * 3))]!;
 }
 
-export function lookdevPulsePhase(id: string, syncPulse: boolean): number {
+function lookdevPulsePhase(id: string, syncPulse: boolean): number {
   if (syncPulse) return 0;
   return hashStringToUnit(`phase:${id}`) * Math.PI * 2;
 }
@@ -193,7 +193,7 @@ export function flagAuraMeshKey(
   return `${sourceUuid ?? "fallback"}:${kind}`;
 }
 
-export function markerAuraFootprint(
+function markerAuraFootprint(
   source: THREE.BufferGeometry | null | undefined,
 ): { top: number; radius: number } {
   if (!source) return { top: 1, radius: 0.5 };
@@ -279,7 +279,7 @@ function attachFlagAuraAttributes(
 }
 
 /** Clone marker geometry into an aura shell, without sharing GPU buffers. */
-export function createFlagAuraGeometry(
+function createFlagAuraGeometry(
   source: THREE.BufferGeometry | null | undefined,
   capacity: number,
 ): THREE.BufferGeometry {
@@ -296,7 +296,7 @@ export function createFlagAuraGeometry(
  * Unit-height cylinder in local marker space. The shader roots it at the
  * bottom of the form and stretches it by `pillarHeight`.
  */
-export function createLightPillarGeometry(
+function createLightPillarGeometry(
   source: THREE.BufferGeometry | null | undefined,
   capacity: number,
 ): THREE.BufferGeometry {
@@ -309,7 +309,7 @@ export function createLightPillarGeometry(
   return geometry;
 }
 
-export type FlagBeaconUniforms = {
+type FlagBeaconUniforms = {
   uTime: { value: number };
   uIntensity: { value: number };
   uPulseSpeed: { value: number };
@@ -430,12 +430,12 @@ export function createFlagBeaconMesh(
 }
 
 /** Small contact radius as a fraction of the pillar footprint. */
-export const BEACON_POOL_RADIUS_SCALE = 0.2;
+const BEACON_POOL_RADIUS_SCALE = 0.2;
 
 /** Sits on the cap. A depth offset keeps it from z-fighting; it does not float the stem. */
-export const BEACON_POOL_LIFT = 0.003;
+const BEACON_POOL_LIFT = 0.003;
 
-export type FlagBeaconPoolUniforms = {
+type FlagBeaconPoolUniforms = {
   uTime: { value: number };
   uIntensity: { value: number };
   uPulseSpeed: { value: number };

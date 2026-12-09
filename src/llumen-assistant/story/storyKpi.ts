@@ -7,7 +7,7 @@ export type KpiSource = 'mapped' | 'manual'
 export type KpiCalculation = 'sum' | 'average' | 'min' | 'max' | 'count'
 export type KpiUnitSource = 'none' | 'field' | 'custom'
 export type KpiMaxSource = 'none' | 'field' | 'custom'
-export type KpiFieldId =
+type KpiFieldId =
   | 'communities'
   | 'junctions'
   | 'emissions'
@@ -188,7 +188,7 @@ export const DEFAULT_CHART_KPI: Record<ChartCardId, ChartKpiConfig> = {
   sites: { ...BASE_KPI, field: 'onlineSites', maxSource: 'field', maxField: 'totalSites' },
 }
 
-export function kpiFieldById(id: KpiFieldId) {
+function kpiFieldById(id: KpiFieldId) {
   return KPI_FIELDS.find((field) => field.id === id) ?? KPI_FIELDS[0]
 }
 

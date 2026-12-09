@@ -19,7 +19,7 @@ const KM_PER_DEG_LNG = 101.3
 const KM_PER_DEG_LAT = 110.8
 const OUTLINE_PADDING_M = 140
 
-export type FindingMap = {
+type FindingMap = {
   place: ColumnPlaceId
   title: string
   tag: string

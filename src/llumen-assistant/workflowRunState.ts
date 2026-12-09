@@ -16,7 +16,7 @@ const states = new Map<string, WorkflowRunState>()
 const listeners = new Map<string, Set<() => void>>()
 const timers = new Map<string, number>()
 
-export const WORKFLOW_RUN_FAILURE =
+const WORKFLOW_RUN_FAILURE =
   "Run failed at Email ops@example.com. ops@example.com isn't a verified recipient in this workspace."
 
 function read(id: string) {

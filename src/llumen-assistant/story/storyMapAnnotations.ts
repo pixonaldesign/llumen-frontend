@@ -99,9 +99,9 @@ export type AnnotationStyle = {
   text: string
 }
 
-export const DEFAULT_ANNOTATION_COLOR = '#70aeff'
+const DEFAULT_ANNOTATION_COLOR = '#70aeff'
 
-export const DEFAULT_ANNOTATION_STYLE: AnnotationStyle = { color: DEFAULT_ANNOTATION_COLOR, text: '' }
+const DEFAULT_ANNOTATION_STYLE: AnnotationStyle = { color: DEFAULT_ANNOTATION_COLOR, text: '' }
 
 export type AnnotationGeometry =
   | { type: 'Point'; coordinates: LngLat }
@@ -110,12 +110,12 @@ export type AnnotationGeometry =
 
 export type AnnotationCircle = { center: LngLat; radiusM: number }
 
-export type FeatureLayer = 'columns' | 'junctions'
+type FeatureLayer = 'columns' | 'junctions'
 
 export type FeatureRef = { layer: FeatureLayer; index: number }
 
 /** A referenced feature with the value it showed when the annotation was drawn. */
-export type FeatureSnapshot = FeatureRef & { value: number }
+type FeatureSnapshot = FeatureRef & { value: number }
 
 export type AnnotationDataContext = {
   /** Feature-anchored annotations follow one data feature; geometry-anchored ones refer to a place. */
@@ -176,7 +176,7 @@ export type AnnotationData = {
   layers: { junctions: boolean; distribution: boolean }
 }
 
-export type AnnotationValidityState = 'valid' | 'changed' | 'invalid'
+type AnnotationValidityState = 'valid' | 'changed' | 'invalid'
 
 export type AnnotationValidity = { state: AnnotationValidityState; detail: string }
 
@@ -258,7 +258,7 @@ function featureCoordinates(ref: FeatureRef): LngLat {
   return [lng, lat]
 }
 
-export function featureLabel(ref: FeatureRef) {
+function featureLabel(ref: FeatureRef) {
   const id = String(ref.index + 1).padStart(3, '0')
   return ref.layer === 'columns' ? `Column C-${id}` : `Junction J-${id}`
 }
@@ -286,7 +286,7 @@ function featuresInside(ring: LngLat[], data: AnnotationData): FeatureRef[] {
   return [...inside(DEMO_COLUMNS, 'columns'), ...inside(DEMO_JUNCTIONS, 'junctions')]
 }
 
-export function annotationContext(shape: DrawnShape, data: AnnotationData, dataLabel: string): AnnotationDataContext {
+function annotationContext(shape: DrawnShape, data: AnnotationData, dataLabel: string): AnnotationDataContext {
   const { geometry } = shape
   const refs = geometry.type === 'Polygon' ? featuresInside(geometry.coordinates[0], data) : shape.snaps
   return {
@@ -407,11 +407,11 @@ export function fromLocal(origin: LngLat, x: number, y: number): LngLat {
   return [origin[0] + x / (M_PER_DEG * Math.cos(rad(origin[1]))), origin[1] + y / M_PER_DEG]
 }
 
-export function pathLengthM(points: LngLat[]) {
+function pathLengthM(points: LngLat[]) {
   return points.slice(1).reduce((sum, point, index) => sum + distanceM(points[index], point), 0)
 }
 
-export function ringAreaM2(ring: LngLat[]) {
+function ringAreaM2(ring: LngLat[]) {
   if (ring.length < 3) return 0
   const origin = ring[0]
   let sum = 0
@@ -425,11 +425,11 @@ export function ringAreaM2(ring: LngLat[]) {
 
 const kmValue = (km: number) => (km < 10 ? km.toFixed(2) : km.toFixed(1))
 
-export function formatKm(meters: number) {
+function formatKm(meters: number) {
   return `${kmValue(meters / 1000)} km`
 }
 
-export function formatKm2(squareMeters: number) {
+function formatKm2(squareMeters: number) {
   const km2 = squareMeters / 1e6
   return `${km2 < 0.1 ? km2.toFixed(3) : kmValue(km2)} km²`
 }

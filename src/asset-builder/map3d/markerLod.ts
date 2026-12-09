@@ -23,7 +23,7 @@ export const DEFAULT_MARKER_LOD: MarkerLodSettings = {
  * Rendered longest-axis size, in CSS pixels, at which a marker steps up.
  * Index 0 is the detailed mesh. The last bucket is everything smaller.
  */
-export const GEOMETRY_LOD_MIN_PIXELS = [96, 36] as const;
+const GEOMETRY_LOD_MIN_PIXELS = [96, 36] as const;
 
 export function sanitizeMarkerLod(
   value: unknown,

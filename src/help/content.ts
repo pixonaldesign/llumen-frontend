@@ -29,7 +29,7 @@ const files = import.meta.glob('./content/{getting-started,findings,studio}/*.md
 type FrontMatter = Record<string, string | string[]>
 
 /** The small YAML subset the content uses: `key: value`, quoted values, and `- item` lists. */
-export function parseFrontMatter(raw: string): { data: FrontMatter; body: string } {
+function parseFrontMatter(raw: string): { data: FrontMatter; body: string } {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(raw)
   if (!m) return { data: {}, body: raw }
   const data: FrontMatter = {}

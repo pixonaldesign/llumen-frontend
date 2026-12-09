@@ -19,8 +19,8 @@ import { fieldsForVisual } from "./visualSettingsCatalog";
 
 type Cfg = (group: string, name: string, fallback: unknown) => unknown;
 
-export type HeatmapMode = "Cells" | "Soft" | "Particles";
-export type HeatmapFill = "Solid" | "Diagonal" | "Plus" | "X" | "Circle" | "Dot";
+type HeatmapMode = "Cells" | "Soft" | "Particles";
+type HeatmapFill = "Solid" | "Diagonal" | "Plus" | "X" | "Circle" | "Dot";
 
 export type HeatmapSettings = {
   mode: HeatmapMode;
@@ -108,7 +108,7 @@ export function valueFade(cfg: Cfg): ValueOpacity | null {
   };
 }
 
-export function heatmapFade(cfg: Cfg): ValueOpacity | null {
+function heatmapFade(cfg: Cfg): ValueOpacity | null {
   return valueFade(cfg);
 }
 

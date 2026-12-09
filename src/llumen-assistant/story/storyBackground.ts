@@ -60,8 +60,6 @@ export type BackgroundBasemap = { kind: 'basemap'; id: string; url: string; dime
 
 export type StoryBackground = BackgroundBasemap | BackgroundMedia | BackgroundColor
 
-export const DEFAULT_BASEMAP_DIMENSION: BasemapDimension = '3d'
-
 export const BASEMAP_DIMENSIONS: { id: BasemapDimension; label: string }[] = [
   { id: '2d', label: '2D' },
   { id: '3d', label: '3D' },

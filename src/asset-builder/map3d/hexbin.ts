@@ -7,10 +7,10 @@
  */
 
 const THIRD_PI = Math.PI / 3;
-export const HEX_DIST_X = 2 * Math.sin(THIRD_PI);
-export const HEX_DIST_Y = 1.5;
+const HEX_DIST_X = 2 * Math.sin(THIRD_PI);
+const HEX_DIST_Y = 1.5;
 
-export function pointToHexbin(
+function pointToHexbin(
   px: number,
   py: number,
   radius: number,

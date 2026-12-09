@@ -18,7 +18,7 @@ function parseMixedNumber(raw: string): number | undefined {
 }
 
 /** Sum feet and inch tokens in one dimension, e.g. `12' 9' 5-3/4"` or `48"`. */
-export function parseLengthInches(text: string): number | undefined {
+function parseLengthInches(text: string): number | undefined {
   let inches = 0;
   let found = false;
   const feetRe = /(\d+(?:\.\d+)?)\s*'/g;

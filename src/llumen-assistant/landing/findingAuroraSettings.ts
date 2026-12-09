@@ -6,7 +6,7 @@
 export const OCEAN_AURORA_STOPS = ['#3c78ff', '#2a4098', '#6beeff'] as const
 
 /** Tuned alert ramp: left, middle, and right stops from the aurora panel. */
-export const ALERT_AURORA_STOPS = ['#4110c6', '#ff2344', '#5e77b0'] as const
+const ALERT_AURORA_STOPS = ['#4110c6', '#ff2344', '#5e77b0'] as const
 
 /**
  * The AI bar's border while an alert's aurora plays, as `stop1`–`stop4`: a soft red fills most of the
@@ -62,10 +62,5 @@ export const DEFAULT_FINDING_AURORA: FindingAuroraSettings = {
 /** Toast stack auto-dismiss. The alert aurora stays until the user closes it. */
 export const FINDING_DISMISS_MS = 10_000
 export const FINDING_EXIT_MS = 480
-/**
- * Shortcut mask length. Phase 1 still ends at 1392ms.
- * The phase 1 → phase 2 expand is 600ms slower than the original 1008ms.
- */
-export const STAGED_AURORA_REVEAL_MS = 3000
 /** End of the phase 1 hold. Copy and the story orb handoff wait for this. */
 export const STAGED_AURORA_PHASE1_MS = 1392

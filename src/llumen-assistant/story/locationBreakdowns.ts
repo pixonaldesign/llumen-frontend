@@ -1,7 +1,7 @@
 import { STORY_LOCATION_TYPES, STORY_LOCATIONS, paddedOutline, type StoryLocationOption } from './storyAnnotations'
 
 /** One level of a breakdown, e.g. ITC's districts or the US Census Bureau's ZIP codes. */
-export type LocationLevel = {
+type LocationLevel = {
   id: string
   label: string
   plural: string

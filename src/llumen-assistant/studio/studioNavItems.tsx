@@ -2,14 +2,14 @@ import type { ReactNode } from 'react'
 import { Database, FileText, Funnel, SquaresFour, UsersThree } from '@phosphor-icons/react'
 import type { StudioPage } from './studioData'
 
-export type NavItem = { page: StudioPage; label: string }
+type NavItem = { page: StudioPage; label: string }
 export type NavGroup = {
   id: 'sources' | 'content'
   label: string
   icon: ReactNode
   items: NavItem[]
 }
-export type NavLink = NavItem & { icon: ReactNode }
+type NavLink = NavItem & { icon: ReactNode }
 export type NavEntry = NavLink | NavGroup
 
 export const NAV: NavEntry[] = [

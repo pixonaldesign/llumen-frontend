@@ -951,7 +951,7 @@ function Shelf({
   )
 }
 
-export function GalleryCard({
+function GalleryCard({
   asset,
   delay,
   onOpen,

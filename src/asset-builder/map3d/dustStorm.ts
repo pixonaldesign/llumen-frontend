@@ -32,7 +32,7 @@ import {
   type HexLayout,
 } from "./hexbin";
 
-export type DustStormBounds = {
+type DustStormBounds = {
   west: number;
   east: number;
   south: number;
@@ -66,7 +66,7 @@ type DustHeader = {
 
 const HALF_ONE = 0x3c00;
 
-export function dustViewIsParticles(view: DustStormSettings["view"]): boolean {
+function dustViewIsParticles(view: DustStormSettings["view"]): boolean {
   return view === "particles";
 }
 

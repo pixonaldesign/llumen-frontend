@@ -1,6 +1,6 @@
 import { ASSET_BASE } from "./host";
 /** Figma-exported artwork for Chart-category visuals in `public/visuals-2/`. */
-export const CHART_VISUAL_SRC: Record<string, string> = {
+const CHART_VISUAL_SRC: Record<string, string> = {
   "vertical-bar": "/visuals-2/vertical bar.svg",
   "horizontal-bar": "/visuals-2/horizontal bar.svg",
   "line-chart": "/visuals-2/line chart.svg",

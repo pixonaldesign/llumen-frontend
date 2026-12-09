@@ -1,6 +1,6 @@
 import type { DatasetMeta } from "../types";
 
-export const DATASET_CATALOG: DatasetMeta[] = [
+const DATASET_CATALOG: DatasetMeta[] = [
   {
     id: "populated_places",
     label: "Populated places",

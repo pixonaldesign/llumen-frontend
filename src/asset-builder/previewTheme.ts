@@ -61,7 +61,7 @@ export function colorWithOpacityPercent(hex: string, opacityPct: number): string
   return `${base}${Math.round((pct / 100) * 255).toString(16).padStart(2, "0")}`;
 }
 
-export function isOpacityPalette(colors: string[]): boolean {
+function isOpacityPalette(colors: string[]): boolean {
   return colors.some((color) => /^#[0-9a-f]{8}$/i.test(color));
 }
 
@@ -102,14 +102,7 @@ export function mixHex(a: string, b: string, t: number): string {
     .padStart(2, "0")}`;
 }
 
-export function sequentialRamp(base: string, steps: number): string[] {
-  const light = mixHex("#ffffff", base, 0.28);
-  const dark = mixHex(base, "#0b1220", 0.45);
-  if (steps <= 1) return [base];
-  return Array.from({ length: steps }, (_, i) => mixHex(light, dark, i / Math.max(steps - 1, 1)));
-}
-
-export function rampFromStops(stops: GradientStop[], t: number): string {
+function rampFromStops(stops: GradientStop[], t: number): string {
   if (!stops.length) return BRAND;
   const sorted = [...stops].sort((a, b) => a.at - b.at);
   const x = Math.max(0, Math.min(1, t)) * 100;
@@ -428,7 +421,7 @@ export function formatCompactNumber(n: number): string {
   return `${sign}${trim(abs)}`;
 }
 
-export function formatBySpec(n: number, spec: string): string {
+function formatBySpec(n: number, spec: string): string {
   if (!Number.isFinite(n)) return "—";
   const s = spec.trim();
   if (!s) {
@@ -646,7 +639,7 @@ export function withOpacity(hex: string, opacityPct: number): string {
   return `rgba(${r}, ${g}, ${b}, ${op.toFixed(3)})`;
 }
 
-export function fitPaletteToCount(colors: string[], count: number): string[] {
+function fitPaletteToCount(colors: string[], count: number): string[] {
   const source = colors.length ? colors : DEFAULT_COLOR_MODE.colors;
   const targetCount = Math.max(1, Math.round(count));
   if (targetCount === source.length) return [...source];

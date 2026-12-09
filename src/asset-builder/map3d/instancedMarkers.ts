@@ -426,18 +426,6 @@ export function writePreparedMarkers(
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
 }
 
-export function buildInstancedMarkers(
-  options: InstancedMarkersOptions,
-): THREE.InstancedMesh | null {
-  if (!options.points.length) return null;
-  const prepared = prepareMarkerInstances(options);
-  const mesh = createInstancedMarkerMesh(options, prepared.length);
-  if (!mesh) return null;
-  const indices = prepared.map((_, i) => i);
-  writePreparedMarkers(mesh, prepared, indices);
-  return mesh;
-}
-
 export function setInstancedFrustumCulled(
   mesh: THREE.InstancedMesh | null,
   culled: boolean,
