@@ -86,11 +86,8 @@ import {
   type SummaryConfig,
 } from './storySummary'
 import gradientStyles from './storyGradientBorder.module.css'
-import {
-  StoryEditPanel,
-  type StoryEditSection,
-  type StoryMapLayerPick,
-} from './StoryEditPanel'
+import type { StoryMapLayerPick } from './StoryAssetsPicker'
+import { StoryEditPanel, type StoryEditSection } from './StoryEditPanel'
 import {
   getLandingStory,
   type LandingStory,

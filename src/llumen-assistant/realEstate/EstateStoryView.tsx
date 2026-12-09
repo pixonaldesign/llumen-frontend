@@ -51,11 +51,8 @@ import { ShareModal } from '../ShareModal'
 import type { WorkflowProposal } from '../assistantReplyTypes'
 import { StoryBackgroundLayer } from '../story/StoryBackgroundLayer'
 import { BackgroundSettings } from '../story/StoryBackgroundSettings'
-import {
-  StoryEditPanel,
-  type StoryEditChart,
-  type StoryEditSection,
-} from '../story/StoryEditPanel'
+import type { StoryEditChart } from '../story/StoryAssetsPicker'
+import { StoryEditPanel, type StoryEditSection } from '../story/StoryEditPanel'
 import { StoryLayerConfigModal } from '../story/StoryLayerConfigModal'
 import type { StoryMapView } from '../story/StoryMap'
 import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
