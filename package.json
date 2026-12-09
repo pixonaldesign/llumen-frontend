@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "vitest run --dir tests",
     "preview": "vite preview",
     "demo": "node demo-studio/cli.ts"
   },
@@ -45,6 +46,7 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
     "vite": "^8.0.1",
+    "vitest": "^3.2.4",
     "zod": "^4.6.7"
   },
   "overrides": {
