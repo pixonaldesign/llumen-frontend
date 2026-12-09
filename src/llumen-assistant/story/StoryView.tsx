@@ -19,8 +19,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowsClockwise,
-  Buildings,
-  CalendarBlank,
   CaretDown,
   ChatCircleText,
   Check,
@@ -34,12 +32,10 @@ import {
   Eye,
   EyeSlash,
   GearSix,
-  GenderIntersex,
   GridFour,
   Info,
   Layout,
   List,
-  MapPin,
   MapPinPlus,
   MapTrifold,
   Pause,
@@ -48,15 +44,12 @@ import {
   Plus,
   Pulse,
   Sidebar,
-  Student,
-  SquaresFour,
   Toolbox,
   Trash,
   type IconProps,
 } from '@phosphor-icons/react'
 import { llumenAssets } from '../assets'
 import { ShareModal } from '../ShareModal'
-import { useAnchoredTooltip } from '../landing/useAnchoredTooltip'
 import {
   AnimatedNumber,
   BiodiversityChart,
@@ -97,7 +90,6 @@ import {
   StoryEditPanel,
   type StoryEditSection,
   type StoryMapLayerPick,
-  type StoryPresentationSettings,
 } from './StoryEditPanel'
 import {
   getLandingStory,
@@ -176,6 +168,9 @@ import {
   type SlideTimeline,
 } from './storyTimeline'
 import styles from './StoryView.module.css'
+import { CardActionButton, ColumnsControl } from './storyCardChrome'
+import { cardActionsWidth, filterIcon, makePresentationSettings } from './storyCardHelpers'
+import { useMenuDismiss } from './useMenuDismiss'
 
 export type StoryViewProps = {
   storyId: string
@@ -283,24 +278,6 @@ function isChartCardId(id: string): id is ChartCardId {
   return id === 'emissions' || id === 'groundwater' || id === 'biodiversity' || id === 'sites'
 }
 
-function filterIcon(id: string) {
-  switch (id) {
-    case 'loc':
-      return <MapPin size={18} weight="regular" aria-hidden />
-    case 'year':
-      return <CalendarBlank size={18} weight="regular" aria-hidden />
-    case 'ssi':
-      return <SquaresFour size={18} weight="regular" aria-hidden />
-    case 'type':
-      return <Buildings size={18} weight="regular" aria-hidden />
-    case 'gender':
-      return <GenderIntersex size={18} weight="regular" aria-hidden />
-    case 'level':
-      return <Student size={18} weight="regular" aria-hidden />
-    default:
-      return <SquaresFour size={18} weight="regular" aria-hidden />
-  }
-}
 
 type StoryViewLayout = 'sidebar' | 'grid' | 'comparison'
 
@@ -383,84 +360,6 @@ const DEFAULT_SIDEBAR_COLUMNS: SidebarColumns = 2
 const SUMMARY_SEEDED_AGO_MS = 12 * 60_000
 const SUMMARY_TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
-/** Width of a card's hover toolbar with `buttons` icons; the summary pill slides left by it. */
-const cardActionsWidth = (buttons: number) => buttons * 26 + (buttons - 1) * 2 + 6
-
-/** An icon in a card's hover toolbar, named by a tooltip on hover and focus. */
-function CardActionButton({
-  label,
-  ariaLabel,
-  active = false,
-  menu,
-  onClick,
-  children,
-}: {
-  label: string
-  ariaLabel: string
-  active?: boolean
-  /** Edit mode: the button opens the card's menu. */
-  menu?: { open: boolean }
-  onClick?: (button: HTMLButtonElement) => void
-  children: ReactNode
-}) {
-  const tooltip = useAnchoredTooltip()
-  return (
-    <>
-      <button
-        type="button"
-        className={`${styles.cardAction} ${styles.cardActionIcon}${active ? ` ${styles.cardActionActive}` : ''}`}
-        aria-label={ariaLabel}
-        data-card-menu-trigger={menu ? '' : undefined}
-        aria-haspopup={menu ? 'menu' : undefined}
-        aria-expanded={menu?.open}
-        aria-controls={menu?.open ? 'insight-card-menu' : undefined}
-        aria-describedby={tooltip.describedBy}
-        onClick={(event) => {
-          tooltip.hide()
-          onClick?.(event.currentTarget)
-        }}
-        onMouseEnter={tooltip.show}
-        onMouseLeave={tooltip.hide}
-        onFocus={tooltip.show}
-        onBlur={tooltip.hide}
-      >
-        {children}
-      </button>
-      {tooltip.node(label)}
-    </>
-  )
-}
-
-function ColumnsControl<T extends number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: readonly T[]
-  value: T
-  onChange: (columns: T) => void
-}) {
-  return (
-    <div className={styles.gridColumnsControl} role="radiogroup" aria-label={label}>
-      <GridFour className={styles.gridColumnsIcon} size={18} weight="regular" aria-hidden />
-      {options.map((columns) => (
-        <button
-          key={columns}
-          type="button"
-          role="radio"
-          aria-checked={value === columns}
-          aria-label={`${columns} columns`}
-          className={`${styles.gridColumnsOption}${value === columns ? ` ${styles.gridColumnsOptionActive}` : ''}`}
-          onClick={() => onChange(columns)}
-        >
-          {columns}
-        </button>
-      ))}
-    </div>
-  )
-}
 /** Matches `.infoPopover`'s width. */
 const INFO_POPOVER_W = 340
 
@@ -507,16 +406,6 @@ function makeFilterMap(slides: StorySlide[], filters: StoryFilter[]) {
   ) as Record<string, StoryFilter[]>
 }
 
-function makePresentationSettings(): StoryPresentationSettings {
-  return {
-    darkLogoName: '',
-    lightLogoName: '',
-    textDirection: 'ltr',
-    autoplay: false,
-    multiSlide: true,
-    pagesMode: true,
-  }
-}
 
 export function StoryView({
   storyId,
@@ -1239,22 +1128,7 @@ export function StoryView({
   const deleteMapLayer = ({ pane, key }: MapLayerTarget) =>
     setMapLayerOrder((current) => ({ ...current, [pane]: current[pane].filter((item) => item !== key) }))
 
-  useEffect(() => {
-    if (!layerMenu) return
-    const onPointerDown = (event: PointerEvent) => {
-      if ((event.target as Element).closest('#story-layer-menu, [data-layer-menu-trigger]')) return
-      setLayerMenu(null)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLayerMenu(null)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [layerMenu])
+  useMenuDismiss(Boolean(layerMenu), '#story-layer-menu, [data-layer-menu-trigger]', () => setLayerMenu(null))
   const placedIds = INSIGHT_CARD_IDS.filter((id) => !cardPrefs[id]?.deleted)
   const placedOneCell = placedIds.filter((id) => ONE_CELL_CARDS.has(id)).length
   const placedFull = placedIds.length - placedOneCell
@@ -1360,22 +1234,7 @@ export function StoryView({
     setCardMenu(null)
   }
 
-  useEffect(() => {
-    if (!openFilterMenu) return
-    const onPointerDown = (event: PointerEvent) => {
-      if ((event.target as Element).closest('#story-filter-menu, [data-filter-menu-trigger]')) return
-      setFilterMenu(null)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setFilterMenu(null)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [openFilterMenu])
+  useMenuDismiss(Boolean(openFilterMenu), '#story-filter-menu, [data-filter-menu-trigger]', () => setFilterMenu(null))
 
   const toggleLayoutMenu = () => {
     const rect = layoutMenuRef.current?.getBoundingClientRect()
@@ -1395,41 +1254,9 @@ export function StoryView({
     setLayoutMenuOpen(true)
   }
 
-  useEffect(() => {
-    if (!layoutMenuOpen) return
-    const onPointerDown = (event: PointerEvent) => {
-      const menu = document.getElementById('story-layout-menu')
-      if (layoutMenuRef.current?.contains(event.target as Node) || menu?.contains(event.target as Node)) return
-      setLayoutMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setLayoutMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [layoutMenuOpen])
+  useMenuDismiss(layoutMenuOpen, '#story-layout-menu', () => setLayoutMenuOpen(false), layoutMenuRef)
 
-  useEffect(() => {
-    if (!openCardMenu) return
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Element
-      if (target.closest('#insight-card-menu, [data-card-menu-trigger]')) return
-      setCardMenu(null)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setCardMenu(null)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [openCardMenu])
+  useMenuDismiss(Boolean(openCardMenu), '#insight-card-menu, [data-card-menu-trigger]', () => setCardMenu(null))
 
   const canAddToChat = Boolean(onAddToChat)
   const addCardToChat = (id: InsightCardId, button: HTMLElement) => {
@@ -1532,7 +1359,7 @@ export function StoryView({
             label="More options"
             ariaLabel={`More options for ${title}`}
             active={menuOpen}
-            menu={{ open: menuOpen }}
+            menu={{ open: menuOpen, id: 'insight-card-menu' }}
             onClick={(button) => toggleCardMenu(id, button)}
           >
             <DotsThreeVertical size={16} weight="bold" aria-hidden />
@@ -1556,23 +1383,7 @@ export function StoryView({
     setEditSection(open ? null : section)
   }
 
-  useEffect(() => {
-    if (!storyMenuOpen) return
-    const onPointerDown = (event: PointerEvent) => {
-      const menu = document.getElementById('story-title-menu')
-      if (storyMenuRef.current?.contains(event.target as Node) || menu?.contains(event.target as Node)) return
-      setStoryMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setStoryMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [storyMenuOpen])
+  useMenuDismiss(storyMenuOpen, '#story-title-menu', () => setStoryMenuOpen(false), storyMenuRef)
 
   const toggleStoryMenu = () => {
     const rect = storyMenuRef.current?.getBoundingClientRect()
@@ -1591,23 +1402,7 @@ export function StoryView({
     setLayoutMenuOpen(false)
   }
 
-  useEffect(() => {
-    if (!slideMenuOpen) return
-    const onPointerDown = (event: PointerEvent) => {
-      const menu = document.getElementById('slide-title-menu')
-      if (slideMenuRef.current?.contains(event.target as Node) || menu?.contains(event.target as Node)) return
-      setSlideMenuOpen(false)
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSlideMenuOpen(false)
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [slideMenuOpen])
+  useMenuDismiss(slideMenuOpen, '#slide-title-menu', () => setSlideMenuOpen(false), slideMenuRef)
 
   const toggleSlideMenu = () => {
     if (slideMenuOpen) {

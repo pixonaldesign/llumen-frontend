@@ -11,7 +11,6 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -43,7 +42,6 @@ import {
   Plus,
   Pulse,
   Sidebar,
-  SquaresFour,
   Toolbox,
   Trash,
   Tree,
@@ -51,14 +49,12 @@ import {
 import { llumenAssets } from '../assets'
 import { ShareModal } from '../ShareModal'
 import type { WorkflowProposal } from '../assistantReplyTypes'
-import { useAnchoredTooltip } from '../landing/useAnchoredTooltip'
 import { StoryBackgroundLayer } from '../story/StoryBackgroundLayer'
 import { BackgroundSettings } from '../story/StoryBackgroundSettings'
 import {
   StoryEditPanel,
   type StoryEditChart,
   type StoryEditSection,
-  type StoryPresentationSettings,
 } from '../story/StoryEditPanel'
 import { StoryLayerConfigModal } from '../story/StoryLayerConfigModal'
 import type { StoryMapView } from '../story/StoryMap'
@@ -72,6 +68,9 @@ import { defaultMonitorConfig, monitorPrompt, monitorWorkflowProposal, type Moni
 import { SUMMARY_REGENERATE_MS, defaultSummaryConfig, gradientVars, type SummaryConfig } from '../story/storySummary'
 import gradientStyles from '../story/storyGradientBorder.module.css'
 import styles from '../story/StoryView.module.css'
+import { CardActionButton, ColumnsControl } from '../story/storyCardChrome'
+import { cardActionsWidth, filterIcon, makePresentationSettings } from '../story/storyCardHelpers'
+import { useMenuDismiss } from '../story/useMenuDismiss'
 import { EstateBuildingPanel } from './EstateBuildingPanel'
 import { EstateCardBody } from './EstateCharts'
 import { EstateLegendGlyph } from './EstateLegendGlyph'
@@ -163,8 +162,6 @@ const DIVE_PITCH = 56
 const DIVE_MS = 2600
 const SUMMARY_TIME = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
-/** Width of a card's hover toolbar with `buttons` icons; the summary pill slides left by it. */
-const cardActionsWidth = (buttons: number) => buttons * 26 + (buttons - 1) * 2 + 6
 
 /** Keep in step with `EstateStory.module.css` `--estate-panel-w`: the panel's width, the 24px it sits in from the edge, and a gap. */
 function panelInset() {
@@ -205,95 +202,10 @@ function toFilters(page: EstatePage): StoryFilter[] {
   return page.filters.map((label, index) => ({ id: FILTER_IDS[index + lead] ?? `filter-${index}`, label }))
 }
 
-function filterIcon(id: string) {
-  if (id === 'loc') return <MapPin size={18} weight="regular" aria-hidden />
-  if (id === 'year') return <CalendarBlank size={18} weight="regular" aria-hidden />
-  return <SquaresFour size={18} weight="regular" aria-hidden />
-}
-
 function pickerIcon(icon: EstatePicker['icon']) {
   if (icon === 'time') return <CalendarBlank size={18} weight="regular" aria-hidden />
   if (icon === 'place') return <MapPin size={18} weight="regular" aria-hidden />
   return <Tree size={18} weight="regular" aria-hidden />
-}
-
-function makePresentationSettings(): StoryPresentationSettings {
-  return { darkLogoName: '', lightLogoName: '', textDirection: 'ltr', autoplay: false, multiSlide: true, pagesMode: true }
-}
-
-/** An icon in a card's hover toolbar, named by a tooltip on hover and focus. */
-function CardActionButton({
-  label,
-  ariaLabel,
-  active = false,
-  menu,
-  onClick,
-  children,
-}: {
-  label: string
-  ariaLabel: string
-  active?: boolean
-  menu?: { open: boolean }
-  onClick?: (button: HTMLButtonElement) => void
-  children: ReactNode
-}) {
-  const tooltip = useAnchoredTooltip()
-  return (
-    <>
-      <button
-        type="button"
-        className={`${styles.cardAction} ${styles.cardActionIcon}${active ? ` ${styles.cardActionActive}` : ''}`}
-        aria-label={ariaLabel}
-        data-card-menu-trigger={menu ? '' : undefined}
-        aria-haspopup={menu ? 'menu' : undefined}
-        aria-expanded={menu?.open}
-        aria-controls={menu?.open ? 'estate-card-menu' : undefined}
-        aria-describedby={tooltip.describedBy}
-        onClick={(event) => {
-          tooltip.hide()
-          onClick?.(event.currentTarget)
-        }}
-        onMouseEnter={tooltip.show}
-        onMouseLeave={tooltip.hide}
-        onFocus={tooltip.show}
-        onBlur={tooltip.hide}
-      >
-        {children}
-      </button>
-      {tooltip.node(label)}
-    </>
-  )
-}
-
-function ColumnsControl<T extends number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string
-  options: readonly T[]
-  value: T
-  onChange: (columns: T) => void
-}) {
-  return (
-    <div className={styles.gridColumnsControl} role="radiogroup" aria-label={label}>
-      <GridFour className={styles.gridColumnsIcon} size={18} weight="regular" aria-hidden />
-      {options.map((columns) => (
-        <button
-          key={columns}
-          type="button"
-          role="radio"
-          aria-checked={value === columns}
-          aria-label={`${columns} columns`}
-          className={`${styles.gridColumnsOption}${value === columns ? ` ${styles.gridColumnsOptionActive}` : ''}`}
-          onClick={() => onChange(columns)}
-        >
-          {columns}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 type MenuAt = { top: number; left: number }
@@ -306,30 +218,6 @@ function menuAt(button: HTMLElement, height: number, alignRight = false): MenuAt
     top: below + height > window.innerHeight - 8 ? Math.max(8, rect.top - 6 - height) : below,
     left: Math.max(8, Math.min(alignRight ? rect.right - MENU_WIDTH : rect.left, window.innerWidth - MENU_WIDTH - 8)),
   }
-}
-
-/** Closes a portalled menu on a pointerdown outside it and its trigger, or on Escape. */
-function useDismiss(open: boolean, keep: string, close: () => void) {
-  const closeRef = useRef(close)
-  useEffect(() => {
-    closeRef.current = close
-  })
-  useEffect(() => {
-    if (!open) return
-    const onPointerDown = (event: PointerEvent) => {
-      if ((event.target as Element).closest(keep)) return
-      closeRef.current()
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeRef.current()
-    }
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('keydown', onKeyDown)
-    }
-  }, [open, keep])
 }
 
 /** The tower a card is about, which its Explore opens. */
@@ -511,13 +399,13 @@ export function EstateStoryView({
     return () => window.clearInterval(timer)
   }, [autoplaying, pagesMode, presentationSettings.autoplay, presentationSettings.multiSlide, slides.length])
 
-  useDismiss(Boolean(storyMenu), '#estate-story-menu, [data-story-menu-trigger]', () => setStoryMenu(null))
-  useDismiss(Boolean(slideMenu), '#estate-slide-menu, [data-slide-menu-trigger]', () => setSlideMenu(null))
-  useDismiss(Boolean(layoutMenu), '#estate-layout-menu, [data-layout-menu-trigger]', () => setLayoutMenu(null))
-  useDismiss(Boolean(cardMenu), '#estate-card-menu, [data-card-menu-trigger]', () => setCardMenu(null))
-  useDismiss(Boolean(filterMenu), '#estate-filter-menu, [data-filter-menu-trigger]', () => setFilterMenu(null))
-  useDismiss(Boolean(pickerMenu), '#estate-picker-menu, [data-picker-trigger]', () => setPickerMenu(null))
-  useDismiss(Boolean(layerMenu), '#estate-layer-menu, [data-layer-menu-trigger]', () => setLayerMenu(null))
+  useMenuDismiss(Boolean(storyMenu), '#estate-story-menu, [data-story-menu-trigger]', () => setStoryMenu(null))
+  useMenuDismiss(Boolean(slideMenu), '#estate-slide-menu, [data-slide-menu-trigger]', () => setSlideMenu(null))
+  useMenuDismiss(Boolean(layoutMenu), '#estate-layout-menu, [data-layout-menu-trigger]', () => setLayoutMenu(null))
+  useMenuDismiss(Boolean(cardMenu), '#estate-card-menu, [data-card-menu-trigger]', () => setCardMenu(null))
+  useMenuDismiss(Boolean(filterMenu), '#estate-filter-menu, [data-filter-menu-trigger]', () => setFilterMenu(null))
+  useMenuDismiss(Boolean(pickerMenu), '#estate-picker-menu, [data-picker-trigger]', () => setPickerMenu(null))
+  useMenuDismiss(Boolean(layerMenu), '#estate-layer-menu, [data-layer-menu-trigger]', () => setLayerMenu(null))
 
   const closeMenus = () => {
     setStoryMenu(null)
@@ -760,7 +648,7 @@ export function EstateStoryView({
             label="More options"
             ariaLabel={`More options for ${card.title}`}
             active={menuOpen}
-            menu={{ open: menuOpen }}
+            menu={{ open: menuOpen, id: 'estate-card-menu' }}
             onClick={(button) => {
               if (menuOpen) return setCardMenu(null)
               closeMenus()
