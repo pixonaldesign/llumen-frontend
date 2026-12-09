@@ -12,7 +12,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import { CaretDown } from '@phosphor-icons/react'
 import { MeshGradient } from '@paper-design/shaders-react'
 import gsap from 'gsap'
 import styles from './compact-assistant.module.css'
@@ -80,11 +79,9 @@ import {
   LandingAskStage,
   type LandingAskStageHandle,
 } from './landing/LandingAskStage'
-import { findingReply, tellMeMorePrompt } from './landing/landingAskReplies'
-import { findingExperience } from './landing/landingFindingExperiences'
+import { tellMeMorePrompt } from './landing/landingAskReplies'
 import {
   SPACE_ALERTS,
-  estateFindingExperience,
   isEstateFindingPlace,
 } from './municipality/dmFindingExperiences'
 import { bySpace } from './demoSpace'
@@ -137,7 +134,6 @@ import {
   locationAnnotation,
   locationPrompt,
   locationRegion,
-  schoolMarkersAnnotation,
   snapshotRegion,
   topSchoolsAnnotation,
   type StoryLocation,
@@ -166,13 +162,12 @@ import {
   sameStorySnapshot,
   storeConversations,
   storeStoryVersions,
-  type SavedChatMessage,
   type SavedConversation,
 } from './savedConversations'
 import { ShareModal } from './ShareModal'
 import { SourcesPanel } from './SourcesPanel'
 import { sourcesForDemoConversation } from './conversationSources'
-import { splitTextWithInlineMentions, getCategoryIcon, type InlineContextItem } from './inlineContextData'
+import { type InlineContextItem } from './inlineContextData'
 import type {
   AgentResponseBlock,
   AssistantReplyPayload,
@@ -188,7 +183,6 @@ import {
   AIR_QUALITY_COMPONENTS,
   AIR_QUALITY_REPORT,
   TURN1_REPLY,
-  TURN2_REPLY,
   detectConversationTurn,
   findComponent,
   findReport,
@@ -197,6 +191,32 @@ import {
 import type { SendVisualState } from './SendButton'
 import { useRevealScrollbarOnScroll } from './useRevealScrollbarOnScroll'
 import { useStickToBottomScroll } from './useStickToBottomScroll'
+import {
+  buildConversationSeed,
+  type ChatMessage,
+  readFigmaPreviewMode,
+  titleFromReply,
+  truncateTitle,
+  uid,
+} from './assistantDemoMessages'
+import {
+  ANNOTATION_CAPTURE_DELAY_MS,
+  LANDING_DEMO_PROMPT,
+  LANDING_MAP_CLOSED,
+  type LandingAskMapState,
+  type LandingAskPlan,
+  type LandingAskSubject,
+  lastMapState,
+  mapStateAsset,
+  type PendingStoryApply,
+  PERIOD_CAPTURE_DELAY_MS,
+  planLandingAsk,
+  REGION_ANNOTATION_CAPTURE_DELAY_MS,
+  type StoryApplyStage,
+  storyContextChip,
+  type StoryMapCaptureRequest,
+} from './landingAsk'
+import { UserMessageBubble } from './UserMessageBubble'
 
 const loadStoryView = () => import('./story/StoryView')
 const loadEstateStoryView = () => import('./realEstate/EstateStoryView')
@@ -226,8 +246,6 @@ const ASK_SESSIONS_LOCKED = bySpace({ llumen: false, dm: true, madagascar: false
 /** Where an answer's map is when nothing narrower names it. */
 const SPACE_PLACE = bySpace({ llumen: 'Abu Dhabi', dm: 'Dubai', madagascar: 'Madagascar' })
 
-type ChatMessage = SavedChatMessage
-
 const SUBCONTEXT_EXIT_MS = 280
 /** How long the AI mode bar's Update button spins before the story version is stored. */
 const STORY_UPDATE_MS = 1200
@@ -244,323 +262,10 @@ const STORY_LEAVE_MS = 420
 /** The Briefing map's flight home (BriefingMap RETURN_MS), after which the page settles. */
 const STORY_RETURN_MS = 1600
 const SUPPORTS_SCROLLEND = typeof window !== 'undefined' && 'onscrollend' in window
-/** Lets the rail open and start thinking before the attached charts animate to the new period. */
-
-/** Design-capture presets via `?preview=<name>` (used for Figma handoff). */
-type FigmaPreviewMode =
-  | 'empty'
-  | 'conversation'
-  | 'sessions'
-  | 'fullscreen'
-  | 'fullscreen-sessions'
-  | 'detail'
-
-function readFigmaPreviewMode(): FigmaPreviewMode | null {
-  if (typeof window === 'undefined') return null
-  const value = new URLSearchParams(window.location.search).get('preview')
-  switch (value) {
-    case 'empty':
-    case 'conversation':
-    case 'sessions':
-    case 'fullscreen':
-    case 'fullscreen-sessions':
-    case 'detail':
-      return value
-    default:
-      return null
-  }
-}
-
-function buildConversationSeed(): ChatMessage[] {
-  return [
-    {
-      id: 'preview-u1',
-      role: 'user',
-      text: 'What is driving the deterioration in air quality, where is it concentrated, and who may be exposed?',
-    },
-    {
-      id: 'preview-a1',
-      role: 'assistant',
-      text: '',
-      reply: TURN1_REPLY,
-    },
-    {
-      id: 'preview-u2',
-      role: 'user',
-      text: 'Are elevated NO₂ and PM₂.₅ more consistent with traffic or industrial activity?',
-    },
-    {
-      id: 'preview-a2',
-      role: 'assistant',
-      text: '',
-      reply: TURN2_REPLY,
-    },
-  ]
-}
 
 const SESSIONS_SIDEBAR_BREAKPOINT_PX = 1536
-
-function uid() {
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
-}
-
-function truncateTitle(text: string, max = 52) {
-  const cleaned = text.replace(/\s+/g, ' ').trim()
-  if (cleaned.length <= max) return cleaned
-  const slice = cleaned.slice(0, max - 1)
-  const lastSpace = slice.lastIndexOf(' ')
-  return `${(lastSpace > 24 ? slice.slice(0, lastSpace) : slice).trim()}…`
-}
-
-function titleFromReply(reply: AssistantReplyPayload) {
-  if (reply.headline?.trim()) return truncateTitle(reply.headline)
-  const firstText = reply.blocks?.find((b) => b.type === 'text')
-  if (firstText?.type === 'text' && firstText.content.trim()) return truncateTitle(firstText.content)
-  if (reply.confirmation?.trim()) return truncateTitle(reply.confirmation)
-  return 'New chat'
-}
-
-function UserMessageBubble({
-  messageId,
-  text,
-  questions,
-  onJumpToQuestion,
-}: {
-  messageId: string
-  text: string
-  questions: ChatQuestionIndexItem[]
-  onJumpToQuestion: (questionId: string) => void
-}) {
-  const [menuOpen, setMenuOpen] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
-  const showJump = questions.length > 1
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const onPointer = (e: MouseEvent) => {
-      if (menuRef.current?.contains(e.target as Node)) return
-      setMenuOpen(false)
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false)
-    }
-    window.addEventListener('mousedown', onPointer)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('mousedown', onPointer)
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen])
-
-  return (
-    <div data-message-id={messageId} className={styles.msgUserRow}>
-      <div className={styles.msgUser}>
-        <span className={styles.msgUserText}>
-          {splitTextWithInlineMentions(text).map((segment, index) => {
-            if (segment.type !== 'mention') {
-              return <span key={`t-${index}`}>{segment.value}</span>
-            }
-            const Icon = getCategoryIcon(segment.categoryId)
-            return (
-              <span key={`m-${index}`} className={styles.inlineMention}>
-                <Icon className={styles.inlineMentionIcon} size={12} weight="bold" aria-hidden />
-                <span className={styles.inlineMentionLabel}>{segment.name}</span>
-              </span>
-            )
-          })}
-        </span>
-        {showJump ? (
-          <div className={styles.msgUserJumpWrap} ref={menuRef}>
-            <button
-              type="button"
-              className={styles.msgUserJumpBtn}
-              aria-label="Jump to another message"
-              aria-expanded={menuOpen}
-              aria-haspopup="menu"
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              <CaretDown size={14} weight="bold" aria-hidden />
-            </button>
-            {menuOpen ? (
-              <div className={styles.msgUserJumpMenu} role="menu" aria-label="Your messages in this chat">
-                {questions.map((item, index) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="menuitem"
-                    className={`${styles.msgUserJumpItem}${
-                      item.id === messageId ? ` ${styles.msgUserJumpItemActive}` : ''
-                    }`}
-                    onClick={() => {
-                      onJumpToQuestion(item.id)
-                      setMenuOpen(false)
-                    }}
-                  >
-                    <span className={styles.msgUserJumpItemNum}>{index + 1}</span>
-                    <span className={styles.msgUserJumpItemText}>{item.question}</span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-type StoryApplyStage = { visualId: string | null; snapshot: StoryAiSnapshot }
-
-/** Map screenshot for the reply's map-state card, taken once the last change has animated in. */
-type StoryMapCaptureRequest = { stateId: string; delay: number }
-
-type PendingStoryApply = {
-  messageId: string
-  storyId: string | null
-  conversationId: string
-  stages: StoryApplyStage[]
-  applied: number
-  capture: StoryMapCaptureRequest | null
-}
-
-/** Period re-plots leave the map as is; annotations fly the camera, and Mussafah also grows its region. */
-const PERIOD_CAPTURE_DELAY_MS = 700
-const ANNOTATION_CAPTURE_DELAY_MS = 3400
-const REGION_ANNOTATION_CAPTURE_DELAY_MS = 4900
 /** The landing map slides in first; its annotation lands once it has settled. */
 const LANDING_MAP_SETTLE_MS = 760
-
-type LandingAskMapState = {
-  open: boolean
-  snapshot: StoryAiSnapshot | null
-  capture: StoryMapCaptureRequest | null
-}
-
-const LANDING_MAP_CLOSED: LandingAskMapState = { open: false, snapshot: null, capture: null }
-type LandingAskSubject = { finding: LandingTellMeMorePayload } | { location: StoryLocation } | null
-
-type LandingAskPlan = {
-  /** The question the user is shown asking, when the subject words it its own way. */
-  prompt?: string
-  reply: AssistantReplyPayload
-  stateId: string
-  /** `open` puts the map up with the stage, before the reply, instead of sliding it in alongside. */
-  map: { snapshot: StoryAiSnapshot; captureDelay: number; revealWith?: string; open?: boolean } | null
-}
-
-/**
- * The reply to a schools prompt (city-wide, or in a location as the story builder asks it) or a finding's
- * Tell Me More, and what it annotates on the map that joins it.
- */
-function planLandingAsk(subject: LandingAskSubject): LandingAskPlan {
-  const slide = 0
-  const finding = subject && 'finding' in subject ? subject.finding : null
-  const location = subject && 'location' in subject ? subject.location : null
-  const stateId = `map-state-${Date.now()}`
-  const estate = finding ? estateFindingExperience(finding.id, (place) => `${stateId}-${place}`) : null
-  if (estate) {
-    return {
-      prompt: estate.prompt,
-      stateId: estate.map?.stateId ?? stateId,
-      reply: estate.reply,
-      map: estate.map
-        ? {
-            snapshot: estate.map.snapshot,
-            captureDelay: REGION_ANNOTATION_CAPTURE_DELAY_MS,
-            revealWith: estate.map.revealWith,
-            open: estate.map.open,
-          }
-        : null,
-    }
-  }
-  const experience = finding ? findingExperience(finding.id) : null
-  if (experience) {
-    const snapshot: StoryAiSnapshot | null = experience.map
-      ? {
-          cards: null,
-          region: false,
-          areaEffect: null,
-          filterLabels: {},
-          findingPlace: experience.map.place,
-          findingAreas: experience.map.areas,
-          findingAffected: experience.map.affected,
-        }
-      : null
-    return {
-      stateId,
-      reply:
-        experience.map && snapshot
-          ? withMapState(experience.reply, { stateId, snapshot, ...experience.map })
-          : experience.reply,
-      map: snapshot ? { snapshot, captureDelay: REGION_ANNOTATION_CAPTURE_DELAY_MS } : null,
-    }
-  }
-  const region = location ? locationRegion(location) : null
-  const annotation = location
-    ? locationAnnotation(slide, location)
-    : finding
-      ? schoolMarkersAnnotation(slide)
-      : topSchoolsAnnotation(slide)
-  const place = location?.name ?? 'Abu Dhabi'
-  const snapshot: StoryAiSnapshot = {
-    cards: null,
-    region: region !== null,
-    areaEffect: null,
-    filterLabels: region ? { loc: region.label } : {},
-    annotation: location ? { slide, location } : finding ? { slide, kind: 'markers' } : { slide },
-  }
-  return {
-    stateId,
-    reply: withMapState(finding ? findingReply(finding, annotation) : topSchoolsReply(annotation), {
-      stateId,
-      snapshot,
-      title: finding
-        ? `${finding.title} · on the map`
-        : location
-          ? `Schools exposed to factory emissions · ${place}`
-          : `Top ${annotation.schools.length} schools by traffic · ${place}`,
-      tag: place,
-      meta: finding
-        ? `${annotation.schools.length + annotation.junctions.length} places marked`
-        : `${annotation.schools.length} schools annotated`,
-    }),
-    map: { snapshot, captureDelay: region ? REGION_ANNOTATION_CAPTURE_DELAY_MS : ANNOTATION_CAPTURE_DELAY_MS },
-  }
-}
-
-/** Typed into the landing AI bar on the first keystroke: the story builder's location prompt, already set to Mussafah. */
-const LANDING_DEMO_PROMPT = locationPrompt(MUSSAFAH_LOCATION)
-
-function lastMapState(messages: ChatMessage[]): { stateId: string; snapshot: StoryAiSnapshot } | undefined {
-  return messages
-    .flatMap((message) => (message.role === 'assistant' ? (message.reply?.createdComponents ?? []) : []))
-    .flatMap((component) => (component.preview?.kind === 'story-map-state' ? [component.preview] : []))
-    .at(-1)
-}
-
-/** The map card a reply attached for this state, with the reply's opening paragraph as its insight. */
-function mapStateAsset(messages: ChatMessage[], stateId: string | null) {
-  if (!stateId) return null
-  for (const message of messages) {
-    if (message.role !== 'assistant') continue
-    const component = message.reply?.createdComponents?.find((item) => item.id === stateId)
-    if (component?.preview?.kind !== 'story-map-state') continue
-    const opening = message.reply?.blocks?.find((block) => block.type === 'text')
-    return {
-      stateId,
-      title: component.title,
-      place: component.preview.tag,
-      caption: component.preview.meta,
-      analysis: component.analysis ?? (opening?.type === 'text' ? opening.content : undefined),
-    }
-  }
-  return null
-}
-
-/** The story itself as context: the pill its chat opens with. */
-function storyContextChip(story: LandingStory): LandingContextChip {
-  return { id: `story-${story.id}`, label: story.storyTitle, categoryId: 'slides' }
-}
 
 export function CompactAssistantDemo() {
   const previewMode = useMemo(() => readFigmaPreviewMode(), [])
