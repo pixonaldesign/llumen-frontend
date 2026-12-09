@@ -5,7 +5,7 @@
  */
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import styles from '../story/StoryView.module.css'
-import { formatCount } from '../story/StoryCharts'
+import { formatCount } from '../story/storyChartData'
 import { StorySummaryText } from '../story/StorySummaryText'
 import { SUMMARY_REGENERATE_MS } from '../story/storySummary'
 import { HORIZON_COLOR, HORIZON_LABEL } from '../municipality/dmShared'

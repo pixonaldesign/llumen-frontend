@@ -8,7 +8,7 @@ import type {
   TimelineStep,
 } from '../assistantReplyTypes'
 import type { StoryAiSnapshot } from './storyAiScenarios'
-import { EMISSIONS_LINE, GROUNDWATER_LINE, warpPath } from './StoryCharts'
+import { EMISSIONS_LINE, GROUNDWATER_LINE, warpPath } from './storyChartData'
 import {
   CHART_PERIOD_LABEL,
   PERIOD_LOAD_X,

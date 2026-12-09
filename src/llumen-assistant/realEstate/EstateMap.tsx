@@ -174,19 +174,23 @@ export function EstateMap({
     },
   }))
 
-  const syncFlags = (map: mapboxgl.Map) => {
+  // Both read only refs, so they stay the same function for the map's whole life.
+  const syncFlags = useCallback((map: mapboxgl.Map) => {
     const { scene, grow } = drawnRef.current
     flagsRef.current?.sync(pillarFlags(scene), grow, pillarFlagsHidden(map, scene, latestRef.current.hidden))
     flagsRef.current?.lift(pillarFlagHeights(map, scene, grow))
-  }
+  }, [])
 
-  const paint = (map: mapboxgl.Map) => {
-    const drawn = drawnRef.current
-    const { hidden: off, focus: focused } = latestRef.current
-    drawEstateScene(map, PREFIX, drawn.scene, drawn.grow, off)
-    labelsRef.current?.sync(sceneLabels(drawn.scene), drawn.grow, off, focused?.id ?? null)
-    syncFlags(map)
-  }
+  const paint = useCallback(
+    (map: mapboxgl.Map) => {
+      const drawn = drawnRef.current
+      const { hidden: off, focus: focused } = latestRef.current
+      drawEstateScene(map, PREFIX, drawn.scene, drawn.grow, off)
+      labelsRef.current?.sync(sceneLabels(drawn.scene), drawn.grow, off, focused?.id ?? null)
+      syncFlags(map)
+    },
+    [syncFlags],
+  )
 
   const growIn = (map: mapboxgl.Map) => {
     const reduce = reducedMotion()
@@ -396,7 +400,7 @@ export function EstateMap({
       if (drawnRef.current.scene !== scene || drawnRef.current.grow < 1) tweenRef.current = window.requestAnimationFrame(tween)
     }
     tweenRef.current = window.requestAnimationFrame(tween)
-  }, [camera, scene, hidden, padding])
+  }, [camera, scene, hidden, padding, paint])
 
   /* Frame the open tower beside its panel, or go back to the page's camera when it closes. */
   useEffect(() => {
@@ -424,7 +428,7 @@ export function EstateMap({
       easing: easeInOut,
       essential: true,
     })
-  }, [focus])
+  }, [focus, paint])
 
   /* 2D ↔ 3D: tilt to or from flat. */
   useEffect(() => {

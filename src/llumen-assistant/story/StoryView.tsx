@@ -60,18 +60,16 @@ import { useAnchoredTooltip } from '../landing/useAnchoredTooltip'
 import {
   AnimatedNumber,
   BiodiversityChart,
-  EMISSIONS_LINE,
   EmissionsChart,
-  GROUNDWATER_LINE,
   GroundwaterChart,
   KpiLine,
   MonitoringSitesChart,
-  formatCount,
-  warpPath,
 } from './StoryCharts'
+import { EMISSIONS_LINE, GROUNDWATER_LINE, formatCount, warpPath } from './storyChartData'
 import { StoryCardConfigModal } from './StoryCardConfigModal'
 import { StoryLayerConfigModal, type MapLayerConfig } from './StoryLayerConfigModal'
 import { StoryMonitorModal } from './StoryMonitorModal'
+import { STORY_MAP_STYLE } from './storyMapStyle'
 import { defaultMonitorConfig, monitorPrompt, monitorWorkflowProposal, type MonitorConfig } from './storyMonitor'
 import type { WorkflowProposal } from '../assistantReplyTypes'
 import { SplitIcon } from './StorySplitIcon'
@@ -109,7 +107,6 @@ import {
 } from './storyDemoData'
 import {
   StoryMap,
-  STORY_MAP_STYLE,
   type StoryMapActionTooltip,
   type StoryMapHandle,
   type StoryMapLayerOpacity,

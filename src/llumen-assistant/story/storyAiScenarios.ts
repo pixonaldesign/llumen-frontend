@@ -2,7 +2,7 @@
  * Demo-only data for the Story AI prompts: the Al Mussafah focus region and the
  * story snapshot a saved conversation replays.
  */
-import { EMISSIONS_LINE, GROUNDWATER_LINE, warpPath } from './StoryCharts'
+import { EMISSIONS_LINE, GROUNDWATER_LINE, warpPath } from './storyChartData'
 import { COLUMN_MAX_HEIGHT_M, type StorySceneCamera } from './storyDemoScenes'
 import type { ChartCardId } from './storyKpi'
 import type { StoryLocation } from './storyAnnotations'

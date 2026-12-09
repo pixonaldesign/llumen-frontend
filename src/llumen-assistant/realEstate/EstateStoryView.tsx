@@ -61,7 +61,8 @@ import {
   type StoryPresentationSettings,
 } from '../story/StoryEditPanel'
 import { StoryLayerConfigModal } from '../story/StoryLayerConfigModal'
-import { STORY_CAMERA_PADDING, type StoryMapView } from '../story/StoryMap'
+import type { StoryMapView } from '../story/StoryMap'
+import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { StoryMonitorModal } from '../story/StoryMonitorModal'
 import { StorySummaryConfigModal } from '../story/StorySummaryConfigModal'
 import { BASEMAP_DIMENSIONS, type BackgroundBasemap, type StoryBackground } from '../story/storyBackground'

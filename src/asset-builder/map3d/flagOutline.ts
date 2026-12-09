@@ -664,7 +664,7 @@ export class FlagOutline {
         const blur = this.blurMaterial.uniforms;
         blur.resolution!.value.set(quarterW, quarterH);
         const radii = [4, 6, 9, 14 * breathe];
-        let source: THREE.WebGLRenderTarget = this.bloomPing;
+        const source: THREE.WebGLRenderTarget = this.bloomPing;
         for (const radius of radii) {
           blur.radius!.value = radius;
           blur.tDiffuse!.value = source.texture;

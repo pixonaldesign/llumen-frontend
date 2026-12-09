@@ -1,4 +1,5 @@
-.root {
+/* Zero specificity: callers restyle the map and its controls through className props, whatever order the stylesheets load in. */
+:where(.root) {
   position: relative;
   width: 100%;
   height: 100%;
@@ -21,7 +22,7 @@
   display: none !important;
 }
 
-.controls {
+:where(.controls) {
   position: absolute;
   top: 20px;
   right: 20px;

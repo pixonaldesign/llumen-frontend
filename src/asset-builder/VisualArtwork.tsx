@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { getVisualIcon } from "./visualIcons";
 import {
   getChartPickerIconSrc,
@@ -41,10 +42,9 @@ export default function VisualArtwork({ visualId, category, size = "card" }: Pro
         />
       );
     }
-    const Icon = getVisualIcon(visualId);
     return (
       <span className="visual-artwork visual-artwork--phosphor visual-artwork--stack" aria-hidden="true">
-        <Icon size={132} weight="regular" />
+        {createElement(getVisualIcon(visualId), { size: 132, weight: "regular" })}
       </span>
     );
   }
@@ -110,11 +110,10 @@ export default function VisualArtwork({ visualId, category, size = "card" }: Pro
   }
 
   if (!isChartVisualAsset(visualId) && !isMapVisualAsset(visualId)) {
-    const Icon = getVisualIcon(visualId);
     const iconSize = size === "bar" ? 22 : size === "preview" ? 64 : size === "map" ? 48 : 24;
     return (
       <span className={"visual-artwork visual-artwork--phosphor visual-artwork--" + size} aria-hidden="true">
-        <Icon size={iconSize} weight="regular" />
+        {createElement(getVisualIcon(visualId), { size: iconSize, weight: "regular" })}
       </span>
     );
   }

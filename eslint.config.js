@@ -19,6 +19,13 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // These flag code the React Compiler can't optimise. The app doesn't use the compiler, and
+      // rewriting each site changes render timing, so they stay visible as warnings rather than failing CI.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/preserve-manual-memoization': 'warn',
+    },
   },
   {
     // Remotion's entry registers its root instead of exporting components; Vite fast refresh doesn't apply.

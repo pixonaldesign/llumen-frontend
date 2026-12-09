@@ -37,8 +37,9 @@ import {
   X,
 } from '@phosphor-icons/react'
 import { storyThumbLayers, landingAssets } from '../landing/landingAssets'
-import { STORY_CHARTS, StoryChartPreview } from './StoryCharts'
-import { STORY_MAP_STYLE } from './StoryMap'
+import { StoryChartPreview } from './StoryCharts'
+import { STORY_CHARTS } from './storyChartData'
+import { STORY_MAP_STYLE } from './storyMapStyle'
 import {
   BACKGROUND_COLOR_GROUPS,
   BACKGROUND_COLORS,

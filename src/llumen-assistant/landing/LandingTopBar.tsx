@@ -23,33 +23,7 @@ import type { TopBarVariant } from '../prototypeChrome'
 import { SearchOverlay } from './SearchOverlay'
 import home from './LandingHome.module.css'
 import styles from './LandingTopBar.module.css'
-
-export type WorkspaceIcon = 'all' | 'private' | 'shared'
-
-export type WorkspaceOption = {
-  label: string
-  icon: WorkspaceIcon
-}
-
-/** Workspace choices shared by the filter rail and the studio top-bar menu. */
-export const STUDIO_WORKSPACES: readonly WorkspaceOption[] = [
-  { label: 'All', icon: 'all' },
-  { label: 'Private', icon: 'private' },
-  { label: 'Shared With Me', icon: 'shared' },
-]
-
-/** Category choices shared by the filter rail and the studio top-bar menu. */
-export const STUDIO_CATEGORIES = [
-  'Finance',
-  'Operations',
-  'HR',
-  'Sales',
-  'Marketing',
-  'IT',
-  'Product',
-  'Engineering',
-  'Customer Success',
-] as const
+import { STUDIO_CATEGORIES, STUDIO_WORKSPACES, type WorkspaceIcon, type WorkspaceOption } from './studioWorkspaces'
 
 /** Shorter label for the Shared scope tab. The current rail still uses "Shared With Me". */
 function studioName(label: string) {

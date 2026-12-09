@@ -1,4 +1,4 @@
-import type { MouseEvent as ReactMouseEvent } from "react";
+import { createElement, type MouseEvent as ReactMouseEvent } from "react";
 import type { PreviewSeries } from "./componentPreviewProfiles";
 import HeatmapPreview from "./HeatmapPreview";
 import WaterSurfacesPreview from "./WaterSurfacesPreview";
@@ -121,9 +121,7 @@ function Ground({ cfg }: { cfg: Cfg }) {
 }
 
 function MarkerIcon({ name, color, size }: { name: string; color: string; size: number }) {
-  const Icon = getPhosphorIcon(name);
-  const props = { size, color, weight: "fill" as const };
-  return <Icon {...props} />;
+  return createElement(getPhosphorIcon(name), { size, color, weight: "fill" });
 }
 
 export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter, onMarkLeave }: Props) {

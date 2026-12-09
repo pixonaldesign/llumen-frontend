@@ -46,7 +46,7 @@ import { BRIEFING_PLACES, HOME_PLACE, type BriefingPlace } from './briefingMapPl
 import { landingAssets } from './landingAssets'
 import { bySpace } from '../demoSpace'
 import { MDG } from '../madagascar/mdgLoad'
-import { STORY_CAMERA_PADDING } from '../story/StoryMap'
+import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { storySceneAt } from '../story/storyDemoScenes'
 import { ESTATE_PLACES, ESTATE_STORIES } from '../realEstate/estateScenario'
 import { EMPTY_SCENE } from '../realEstate/estateMapLayers'

@@ -1,4 +1,4 @@
-import { DEMO_SESSIONS } from '../SessionsPanel'
+import { DEMO_SESSIONS } from '../sessionsDemoData'
 import styles from './ConversationGrid.module.css'
 
 export type ConversationGridProps = {

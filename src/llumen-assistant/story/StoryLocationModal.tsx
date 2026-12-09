@@ -18,7 +18,7 @@ import {
   type StoryLocationOption,
 } from './storyAnnotations'
 import { ConfigSelect } from './StoryConfigSelect'
-import { STORY_MAP_STYLE } from './StoryMap'
+import { STORY_MAP_STYLE } from './storyMapStyle'
 import { traceStreets } from './storyStreetTrace'
 import styles from './StoryEditPanel.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'

@@ -1,4 +1,4 @@
-import { formatCount } from './StoryCharts'
+import { formatCount } from './storyChartData'
 import type { StoryScene } from './storyDemoScenes'
 
 export type ChartCardId = 'emissions' | 'groundwater' | 'biodiversity' | 'sites'

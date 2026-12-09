@@ -52,13 +52,8 @@ import { StoryClockPin, type ClockPinChange } from './StoryClockPin'
 import styles from './StoryMap.module.css'
 import { captureMapView } from './captureMapView'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
-import { MAPBOX_STYLE, MAPBOX_TOKEN } from '../../mapbox'
-
-/** The value-column scenes' base map. */
-export const COLUMN_MAP_STYLE = MAPBOX_STYLE
-export const STORY_MAP_STYLE = MAPBOX_STYLE
-/** Keeps the demo overlay clear of the 380px insight column. */
-export const STORY_CAMERA_PADDING = { top: 0, right: 0, bottom: 0, left: 400 }
+import { MAPBOX_TOKEN } from '../../mapbox'
+import { STORY_CAMERA_PADDING, STORY_MAP_STYLE } from './storyMapStyle'
 const CAMERA_PADDING = STORY_CAMERA_PADDING
 const CAMERA_DURATION_MS = 2600
 const SCENE_TWEEN_MS = 1800
@@ -1101,7 +1096,8 @@ export function StoryMap({
     mapboxgl.accessToken = MAPBOX_TOKEN
     const map = new mapboxgl.Map({
       container: el,
-      style: styleUrl,
+      // The first style only; the setStyle effect below swaps later ones in.
+      style: appliedStyleRef.current,
       center: camera.center,
       zoom: camera.zoom + mountOptions.zoomOffset,
       pitch: camera.pitch,

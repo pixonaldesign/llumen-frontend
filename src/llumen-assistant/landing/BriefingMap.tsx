@@ -7,7 +7,8 @@
 import { useEffect, useRef } from 'react'
 import mapboxgl from 'mapbox-gl'
 import 'mapbox-gl/dist/mapbox-gl.css'
-import { COLUMN_MAP_STYLE, type StoryMapView } from '../story/StoryMap'
+import type { StoryMapView } from '../story/StoryMap'
+import { COLUMN_MAP_STYLE } from '../story/storyMapStyle'
 import { rampColor, rgbString } from '../story/storyDemoScenes'
 import { isColumnPlace, type BriefingPlace, type ColumnPlace } from './briefingMapPlaces'
 import {

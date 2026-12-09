@@ -141,7 +141,8 @@ function liveMapExplicit(config: Record<string, unknown>, visualId: string): Rec
   const key = keyOf(paletteField);
   if (config[key] === undefined) return config;
   if (JSON.stringify(config[key]) !== JSON.stringify(seededPalette(paletteField, visualId))) return config;
-  const { [key]: _seed, ...rest } = config;
+  const rest = { ...config };
+  delete rest[key];
   return rest;
 }
 
@@ -3489,7 +3490,9 @@ export default function EditComponentModal({
         const field = baseVisualFields.find((o) => o.group === group && o.name === name);
         return field ? getVal(field) : "";
       }),
-    [baseVisualFields, config],
+    // getVal is rebuilt every render but only reads config and displayVisualId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseVisualFields, config, displayVisualId],
   );
 
   const cfg = (group: string, name: string, fallback: unknown) => {

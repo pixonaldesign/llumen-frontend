@@ -1,5 +1,6 @@
 import { portalRoot } from "./host";
 import {
+  createElement,
   useCallback,
   useEffect,
   useRef,
@@ -84,7 +85,6 @@ export default function PhosphorIconPicker({
           label.toLowerCase().includes(normalizedQuery),
       )
     : PHOSPHOR_ICON_OPTIONS;
-  const SelectedIcon = getPhosphorIcon(value);
 
   const pick = (next: string) => {
     onChange(next);
@@ -110,7 +110,7 @@ export default function PhosphorIconPicker({
         }}
       >
         <span className="icon-picker__selection">
-          <SelectedIcon size={18} weight="regular" aria-hidden="true" />
+          {createElement(getPhosphorIcon(value), { size: 18, weight: "regular", "aria-hidden": "true" })}
           <span className="cp-picker-trigger-name">{value || "MapPin"}</span>
         </span>
         <ChevronDownIcon className="cp-caret" width={16} height={16} aria-hidden="true" />

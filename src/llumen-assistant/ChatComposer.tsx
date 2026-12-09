@@ -16,7 +16,6 @@ import {
   useRef,
   useState,
   forwardRef,
-  type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from 'react'
@@ -839,7 +838,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     return () => document.removeEventListener('mousedown', onDoc)
   }, [mentionMenu, slashMenu, closeMentionMenu, closeSlashMenu])
 
-  const onEditorInput = (_e: FormEvent<HTMLDivElement>) => {
+  const onEditorInput = () => {
     stopTyping()
     suggestionTypedRef.current = false
     emitChange()

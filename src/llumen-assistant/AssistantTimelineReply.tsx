@@ -462,22 +462,16 @@ export function AssistantTimelineReply({
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const blockGapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const thoughtStartRef = useRef(Date.now())
+  const [thoughtStart] = useState(() => Date.now())
   const openedSubcontextKeys = useRef(new Set<string>())
   const revealedVisualIds = useRef(new Set<string>())
   const replyCompleteNotifiedRef = useRef(false)
 
   useEffect(() => {
-    if (instantTimeline || reduceMotion) {
-      if (revealedCount > 0 && thoughtSeconds === null) {
-        setThoughtSeconds(Math.max(1, Math.round((Date.now() - thoughtStartRef.current) / 1000)))
-      }
-      return
-    }
     if (revealedCount > 0 && thoughtSeconds === null) {
-      setThoughtSeconds(Math.max(1, Math.round((Date.now() - thoughtStartRef.current) / 1000)))
+      setThoughtSeconds(Math.max(1, Math.round((Date.now() - thoughtStart) / 1000)))
     }
-  }, [instantTimeline, reduceMotion, revealedCount, thoughtSeconds])
+  }, [revealedCount, thoughtSeconds, thoughtStart])
 
   const isThinking = !instantTimeline && revealedCount === 0 && timeline.length > 0
 
