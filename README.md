@@ -44,12 +44,11 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 | --- | --- |
 | UI | React 19 + TypeScript |
 | Bundler | Vite 8 (Rolldown) |
-| Styling | CSS Modules, design tokens, Tailwind v4 (Vite plugin) |
+| Styling | CSS Modules, design tokens |
 | Motion | GSAP |
 | Icons | Phosphor (regular, bold and fill only; see [CONTRIBUTING.md](CONTRIBUTING.md#icons)) |
 | Maps | Mapbox GL v3 |
 | Shaders | `@paper-design/shaders-react` (MeshGradient), OGL |
-| Primitives | Radix Accordion + Scroll Area |
 | Demo videos | Playwright + Remotion (dev only) |
 | Deploy | GitHub Actions → GitHub Pages |
 

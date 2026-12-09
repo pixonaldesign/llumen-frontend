@@ -1,4 +1,3 @@
-import tailwindcss from '@tailwindcss/vite'
 import prefixSelector from 'postcss-prefix-selector'
 import { parseAst } from 'rolldown/parseAst'
 import { defineConfig, type Plugin } from 'vite'
@@ -77,7 +76,7 @@ export default defineConfig({
   // Project Pages site: https://pixonaldesign.github.io/llumen-frontend/
   // PR previews are built under /llumen-frontend/preview/<branch>/ (see deploy-pages.yml).
   base: process.env.VITE_BASE || '/llumen-frontend/',
-  plugins: [react(), tailwindcss(), demoStudio(), phosphorWeights(), helpRoutePages()],
+  plugins: [react(), demoStudio(), phosphorWeights(), helpRoutePages()],
   css: {
     postcss: {
       plugins: [
