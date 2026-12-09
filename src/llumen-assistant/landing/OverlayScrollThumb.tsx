@@ -55,10 +55,21 @@ export function OverlayScrollThumb({
     scrollEl.addEventListener('scroll', onScroll, { passive: true })
     const observer = new ResizeObserver(measure)
     observer.observe(scrollEl)
-    if (scrollEl.firstElementChild) observer.observe(scrollEl.firstElementChild)
+    let content = scrollEl.firstElementChild
+    if (content) observer.observe(content)
+    // The content can mount after the scrollport (a lazy landing) or be swapped for another; follow it.
+    const children = new MutationObserver(() => {
+      if (scrollEl.firstElementChild === content) return
+      if (content) observer.unobserve(content)
+      content = scrollEl.firstElementChild
+      if (content) observer.observe(content)
+      measure()
+    })
+    children.observe(scrollEl, { childList: true })
     return () => {
       scrollEl.removeEventListener('scroll', onScroll)
       observer.disconnect()
+      children.disconnect()
       if (hideTimer.current != null) clearTimeout(hideTimer.current)
     }
   }, [reveal, scheduleHide, scrollEl])

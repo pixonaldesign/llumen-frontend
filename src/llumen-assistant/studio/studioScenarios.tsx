@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AppWindow,
   CaretDown,
@@ -16,14 +16,13 @@ import {
 import type { StudioAskBar, StudioStyle } from '../prototypeChrome'
 import { STUDIO_ASSETS, STUDIO_WORKSPACE_NAMES, type StudioPage } from './studioData'
 import { ASSET_CATEGORIES, CATEGORY_COLOR, type Go } from './studioAssetMeta'
-import { CanvasAssets, CommandPalette, type CanvasHandle } from './studioCanvas'
-import { BentoAssets, BoardAssets, GalleryAssets, HomeHub, InspectorAssets } from './studioExperiences'
-import { RichHome } from './studioHome'
+import type { CanvasHandle } from './studioCanvas'
 import { useDismiss } from './studioHooks'
 import { PAGE_PARAM, parseStudioPage, useHistoryParam } from './studioLocation'
 import { PageBody } from './studioNav'
 import { NAV, groupOf, isGroup, pageLabel, type NavEntry, type NavGroup } from './studioNavItems'
 import { OverviewHome } from './studioOverview'
+import { BentoAssets, BoardAssets, CanvasAssets, CommandPalette, GalleryAssets, HomeHub, InspectorAssets, RichHome } from './studioVariants'
 import { PageHeadSlot } from './studioPageHeadSlot'
 import { Dropdown } from './studioUi'
 import view from './StudioView.module.css'
@@ -145,7 +144,7 @@ export function ScenarioShell({
   const fills = (page === 'assets' && (scenario === 3 || scenario === 5)) || page === 'context'
   const main = (
     <main key={page} className={`${view.main}${fills ? ` ${s.mainFill}` : ''}`}>
-      {body}
+      <Suspense fallback={null}>{body}</Suspense>
       {scenario === 4 ? <div className={s.dockSpace} aria-hidden /> : null}
     </main>
   )
@@ -224,22 +223,24 @@ export function ScenarioShell({
             onCreate={onCreateAsset}
             onPalette={() => setPaletteOpen(true)}
           />
-          {onCanvas ? assets : main}
+          {onCanvas ? <Suspense fallback={null}>{assets}</Suspense> : main}
           {paletteOpen ? (
-            <CommandPalette
-              onClose={() => setPaletteOpen(false)}
-              onPage={go}
-              onAsset={(id) => {
-                if (onCanvas && canvasRef.current) {
-                  canvasRef.current.focus(id)
-                } else {
-                  setCanvasFocus(id)
-                  setPage('assets')
-                }
-              }}
-              onCreate={onCreateAsset}
-              onSettings={onSettings}
-            />
+            <Suspense fallback={null}>
+              <CommandPalette
+                onClose={() => setPaletteOpen(false)}
+                onPage={go}
+                onAsset={(id) => {
+                  if (onCanvas && canvasRef.current) {
+                    canvasRef.current.focus(id)
+                  } else {
+                    setCanvasFocus(id)
+                    setPage('assets')
+                  }
+                }}
+                onCreate={onCreateAsset}
+                onSettings={onSettings}
+              />
+            </Suspense>
           ) : null}
         </div>
       )

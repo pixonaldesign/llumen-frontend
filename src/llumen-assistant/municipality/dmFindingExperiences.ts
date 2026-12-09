@@ -38,7 +38,7 @@ import { INFRASTRUCTURE_BRIEFING, INFRASTRUCTURE_SOLUTIONS } from './infrastruct
 import { ESTATE_ASK_VIEWS, isAskView } from '../realEstate/estateScenario'
 import { STATUS, type EstateAskView, type Horizon } from '../realEstate/estateTypes'
 
-export type { EstateFindingExperience,  EstateFindingStageId }
+export type { EstateFindingExperience, EstateFindingStageId }
 
 export const isEstateFindingPlace = isAskView
 

@@ -3,7 +3,7 @@ import { AppWindow, ArrowRight, CaretLeft, CaretRight, Cube, Database, Funnel, S
 import { STUDIO_APPS, STUDIO_ASSETS, STUDIO_WORKFLOWS, ageMinutes } from './studioData'
 import { byRecent, type Go } from './studioAssetMeta'
 import { pageRow, useDragScroll } from './dragScroll'
-import { Lightbox } from './studioExperiences'
+import { Lightbox } from './studioShared'
 import { AppCard, AssetCard, WorkflowCard } from './studioPages'
 import s from './StudioScenarios.module.css'
 import o from './StudioOverview.module.css'

@@ -31,7 +31,7 @@ import {
   type StudioPage,
 } from './studioData'
 import { CATEGORY_COLOR, STATUS_COLOR, byRecent, ownerOf, type Go } from './studioAssetMeta'
-import { Avatar, ChartFrame, Dot } from './studioExperiences'
+import { Avatar, ChartFrame, Dot } from './studioShared'
 import { StatusChip } from './studioUi'
 import h from './StudioHome.module.css'
 

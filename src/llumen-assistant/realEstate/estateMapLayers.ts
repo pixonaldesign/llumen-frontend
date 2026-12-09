@@ -15,7 +15,7 @@ import { FloodWater, type EstateWater } from './floodWater'
 import './estateMap.css'
 import { MAPBOX_STYLE } from '../../mapbox'
 
-export type { EstateWind,  }
+export type { EstateWind }
 
 export const ESTATE_MAP_STYLE = MAPBOX_STYLE
 

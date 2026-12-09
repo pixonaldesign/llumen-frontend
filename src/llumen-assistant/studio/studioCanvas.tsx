@@ -25,7 +25,7 @@ import {
 } from '@phosphor-icons/react'
 import { STUDIO_ASSETS, type StudioAsset, type StudioPage } from './studioData'
 import { ASSET_CATEGORIES, ASSET_STATUSES, CATEGORY_COLOR, STATUS_COLOR, ownerOf } from './studioAssetMeta'
-import { Avatar, ChartFrame } from './studioExperiences'
+import { Avatar, ChartFrame } from './studioShared'
 import { NAV, isGroup } from './studioNavItems'
 import { StatusChip } from './studioUi'
 import c from './StudioCanvas.module.css'

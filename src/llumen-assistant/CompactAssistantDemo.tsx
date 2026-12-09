@@ -17,12 +17,9 @@ import { MeshGradient } from '@paper-design/shaders-react'
 import gsap from 'gsap'
 import styles from './compact-assistant.module.css'
 import { llumenAssets } from './assets'
-import LandingHomeDefault from './landing/LandingHomeDefault'
 import { BriefingLanding } from './landing/BriefingLanding'
 import type { TopBarView } from './landing/LandingTopBar'
 import { PAGE_PARAM, VIEW_PARAM, useHistoryParam } from './studio/studioLocation'
-import { Briefing2Landing } from './landing/Briefing2Landing'
-import { FeedLanding } from './landing/FeedLanding'
 import { OverlayScrollThumb } from './landing/OverlayScrollThumb'
 import { type LandingContextChip } from './landing/LandingChatbox'
 import { HubChatbox } from './landing/HubChatbox'
@@ -205,6 +202,14 @@ const loadStoryView = () => import('./story/StoryView')
 const loadEstateStoryView = () => import('./realEstate/EstateStoryView')
 const StoryView = lazy(() => loadStoryView().then((module) => ({ default: module.StoryView })))
 const EstateStoryView = lazy(() => loadEstateStoryView().then((module) => ({ default: module.EstateStoryView })))
+
+// Landing variants other than the Briefing are prototypes reached from the Command-K palette (or ?landing=), so they
+// stay out of the first download. Opening the palette fetches them (and the Studio's), so switching never waits on the network.
+const loadLandingVariants = () =>
+  Promise.all([import('./landing/LandingHomeDefault'), import('./landing/Briefing2Landing'), import('./landing/FeedLanding')])
+const LandingHomeDefault = lazy(() => import('./landing/LandingHomeDefault'))
+const Briefing2Landing = lazy(() => import('./landing/Briefing2Landing').then((module) => ({ default: module.Briefing2Landing })))
+const FeedLanding = lazy(() => import('./landing/FeedLanding').then((module) => ({ default: module.FeedLanding })))
 /** How long after mount the story views are fetched, so they don't compete with the landing's first map tiles. */
 const STORY_PREFETCH_MS = 2500
 
@@ -622,6 +627,11 @@ export function CompactAssistantDemo() {
   const [studioShader, setStudioShader] = useState<StudioShader>(() => readStudioShader())
   const [comparisonSplit, setComparisonSplit] = useState<ComparisonSplit>(() => readComparisonSplit())
   const [paletteOpen, setPaletteOpen] = useState(false)
+  useEffect(() => {
+    if (!paletteOpen) return
+    void loadLandingVariants()
+    void import('./studio/studioVariants').then((module) => module.loadStudioVariants())
+  }, [paletteOpen])
   const composerDockRef = useRef<HTMLDivElement>(null)
   /** The Briefing page rests on its findings rather than Assets or below (where the composer docks at the bottom). */
   const [briefingAtFindings, setBriefingAtFindings] = useState(true)
@@ -3155,31 +3165,35 @@ export function CompactAssistantDemo() {
         covered={pageCovered}
         onMapFillsView={setBriefingMapFills}
       />
-    ) : landingVariant === 'briefing-2' ? (
-      <Briefing2Landing
-        topBar={topBar}
-        onOpenStory={openStoryFromHome}
-        onTellMeMore={onTellMeMore}
-        reserveComposer={isHub}
-      />
-    ) : landingVariant === 'feed' || landingVariant === 'feed-card' || landingVariant === 'feed-chat' ? (
-      <FeedLanding
-        contained={landingVariant === 'feed-card'}
-        conversational={landingVariant === 'feed-chat'}
-        topBar={topBar}
-        onOpenStory={openStoryFromHome}
-        onTellMeMore={onTellMeMore}
-        reserveComposer={isHub}
-      />
     ) : (
-      <LandingHomeDefault
-        onOpenStory={openStoryFromHome}
-        onTellMeMore={onTellMeMore}
-        topBar={topBar}
-        listing={landingVariant === 'conversations' ? 'conversations' : 'stories'}
-        onOpenConversation={openConversation}
-        reserveComposer={isHub}
-      />
+      <Suspense fallback={null}>
+        {landingVariant === 'briefing-2' ? (
+          <Briefing2Landing
+            topBar={topBar}
+            onOpenStory={openStoryFromHome}
+            onTellMeMore={onTellMeMore}
+            reserveComposer={isHub}
+          />
+        ) : landingVariant === 'feed' || landingVariant === 'feed-card' || landingVariant === 'feed-chat' ? (
+          <FeedLanding
+            contained={landingVariant === 'feed-card'}
+            conversational={landingVariant === 'feed-chat'}
+            topBar={topBar}
+            onOpenStory={openStoryFromHome}
+            onTellMeMore={onTellMeMore}
+            reserveComposer={isHub}
+          />
+        ) : (
+          <LandingHomeDefault
+            onOpenStory={openStoryFromHome}
+            onTellMeMore={onTellMeMore}
+            topBar={topBar}
+            listing={landingVariant === 'conversations' ? 'conversations' : 'stories'}
+            onOpenConversation={openConversation}
+            reserveComposer={isHub}
+          />
+        )}
+      </Suspense>
     )
 
   /** The shrunk stage docks as a rail and pushes the landing over, like the story chat's rail. */
