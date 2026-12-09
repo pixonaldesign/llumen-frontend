@@ -139,7 +139,7 @@ export function MdgIntro({
       <section className={styles.slide} data-active={slide === 2} inert={slide !== 2} aria-label="Madagascar">
         <div className={styles.hero}>
           <h1 className={styles.title}>
-            <span>Madagascar Presidential</span> <span>All Domain Command Center</span>
+            <span>Madagascar Presidential</span> <span>Multi-Domain Command Center</span>
           </h1>
         </div>
         {nav(2)}
