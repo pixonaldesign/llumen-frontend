@@ -31,11 +31,36 @@ export function mapStateIds(messages: SavedChatMessage[]): string[] {
 
 const STORAGE_KEY = 'llumen.savedConversations.v1'
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** Enough of a message to render: ids, a known role and text. Reply contents are trusted as stored. */
+function isSavedMessage(value: unknown): value is SavedChatMessage {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    (value.role === 'user' || value.role === 'assistant') &&
+    typeof value.text === 'string'
+  )
+}
+
+/** Drops stored entries that can't be a conversation, so one bad entry doesn't break the sessions list. */
+function isSavedConversation(value: unknown): value is SavedConversation {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.updatedAt === 'number' &&
+    Array.isArray(value.messages) &&
+    value.messages.every(isSavedMessage)
+  )
+}
+
 export function loadConversations(): SavedConversation[] {
   if (typeof window === 'undefined') return []
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? '[]')
-    return Array.isArray(parsed) ? (parsed as SavedConversation[]) : []
+    return Array.isArray(parsed) ? parsed.filter(isSavedConversation) : []
   } catch {
     return []
   }
@@ -56,7 +81,7 @@ export function loadStoryVersions(): Record<string, StoryAiSnapshot> {
   if (typeof window === 'undefined') return {}
   try {
     const parsed: unknown = JSON.parse(window.localStorage.getItem(STORY_VERSIONS_KEY) ?? '{}')
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+    return isRecord(parsed)
       ? (parsed as Record<string, StoryAiSnapshot>)
       : {}
   } catch {
