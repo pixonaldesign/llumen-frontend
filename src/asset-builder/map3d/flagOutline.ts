@@ -18,6 +18,7 @@ import {
 import type { AreaFlagSpan } from "./extrudedAreas";
 import type { FlagAuraSettings } from "./types";
 import type { AdaptiveZoomUniformState } from "./zoomScaling";
+import { restoreGl, snapshotGl } from "./glState";
 
 /** How far the stroke is pulled toward white so a red shape cannot swallow it. */
 const FLAG_OUTLINE_WHITE_MIX = 0.72;
@@ -51,13 +52,6 @@ const TARGET_OPTIONS: THREE.RenderTargetOptions = {
 const MASK_SAMPLES = 4;
 
 const _color = new THREE.Color();
-
-type GlSnapshot = {
-  framebuffer: WebGLFramebuffer | null;
-  viewport: Int32Array;
-  scissor: Int32Array;
-  scissorTest: boolean;
-};
 
 function outlineCaptureSize(
   drawingWidth: number,
@@ -122,36 +116,6 @@ function createFullscreenTriangle(): THREE.BufferGeometry {
     new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2),
   );
   return geometry;
-}
-
-function snapshotGl(gl: WebGLRenderingContext | WebGL2RenderingContext): GlSnapshot {
-  return {
-    framebuffer: gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
-    viewport: Int32Array.from(gl.getParameter(gl.VIEWPORT) as Int32Array),
-    scissor: Int32Array.from(gl.getParameter(gl.SCISSOR_BOX) as Int32Array),
-    scissorTest: Boolean(gl.getParameter(gl.SCISSOR_TEST)),
-  };
-}
-
-function restoreGl(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  snapshot: GlSnapshot,
-): void {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, snapshot.framebuffer);
-  gl.viewport(
-    snapshot.viewport[0],
-    snapshot.viewport[1],
-    snapshot.viewport[2],
-    snapshot.viewport[3],
-  );
-  gl.scissor(
-    snapshot.scissor[0],
-    snapshot.scissor[1],
-    snapshot.scissor[2],
-    snapshot.scissor[3],
-  );
-  if (snapshot.scissorTest) gl.enable(gl.SCISSOR_TEST);
-  else gl.disable(gl.SCISSOR_TEST);
 }
 
 function syncRendererViewportToCanvas(renderer: THREE.WebGLRenderer): void {

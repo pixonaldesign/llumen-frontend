@@ -14,6 +14,7 @@ import {
   type StoryMapRegion,
 } from './storyAiScenarios'
 import { COLUMN_MAX_HEIGHT_M, sceneAtPhase, sceneState, storySceneAt } from './storyDemoScenes'
+import { hash01, KM_PER_DEG_LAT, KM_PER_DEG_LNG } from '../geoMath'
 
 export const TOP_SCHOOLS_COUNT = 10
 export const TOP_SCHOOLS_PERIOD = 'the last 2 months'
@@ -55,8 +56,6 @@ const CLUSTER_KM = 1.7
 const AREA_PADDING_M = 380
 const DISTRICT_RADIUS_M = 900
 const MUSSAFAH_PADDING_M = 260
-const KM_PER_DEG_LNG = 101.3
-const KM_PER_DEG_LAT = 110.8
 
 const SCHOOL_NAMES = [
   'Al Nahda Model School',
@@ -277,11 +276,6 @@ export type StoryMapAnnotation = {
   /** Junctions marked next to the schools (marker style only). */
   junctions: AnnotatedJunction[]
   action: AnnotationAction | null
-}
-
-function hash01(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
 }
 
 function distanceKm(a: [number, number], b: [number, number]) {

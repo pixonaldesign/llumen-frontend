@@ -14,6 +14,7 @@ import { CycloneHeat } from './cycloneHeat'
 import { FloodWater, type EstateWater } from './floodWater'
 import './estateMap.css'
 import { MAPBOX_STYLE } from '../../mapbox'
+import { metersToPixels } from '../geoMath'
 
 export type { EstateWind }
 
@@ -191,13 +192,8 @@ export const EMPTY_SCENE: EstateMapScene = { towers: [], heat: [], heatRadiusM: 
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
 
-/** Web-mercator meters per pixel at zoom 0 for 512px tiles, at Dubai's latitude. */
-const METERS_PER_PX_Z0 = (40075016.686 / 512) * Math.cos((25.2 * Math.PI) / 180)
-
-function metersToPixels(meters: mapboxgl.ExpressionSpecification | number): mapboxgl.ExpressionSpecification {
-  const base: mapboxgl.ExpressionSpecification = ['/', meters, METERS_PER_PX_Z0]
-  return ['interpolate', ['exponential', 2], ['zoom'], 0, base, 22, ['*', base, 2 ** 22]]
-}
+/** Keeps `meters` that size on the ground at Dubai's latitude. */
+const metersAtDubai = (meters: mapboxgl.ExpressionSpecification | number) => metersToPixels(meters, 25.2)
 
 const heatId = (prefix: string) => `${prefix}-heat`
 const heatUnderId = (prefix: string) => `${prefix}-heat-under`
@@ -370,7 +366,7 @@ const heatLayer = (prefix: string, layerId: string, filter: mapboxgl.FilterSpeci
   paint: {
     'heatmap-weight': ['get', 'weight'],
     'heatmap-intensity': 1,
-    'heatmap-radius': metersToPixels(['get', 'radius']),
+    'heatmap-radius': metersAtDubai(['get', 'radius']),
     'heatmap-opacity': 0.55,
     'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', 1, '#fff'],
   },
@@ -644,7 +640,7 @@ function heatOf(map: mapboxgl.Map) {
 function pulsePaint(phase: number) {
   const fade = 1 - phase
   return {
-    'circle-radius': metersToPixels(['*', ['get', 'r'], 1 + (PULSE_REACH - 1) * phase]),
+    'circle-radius': metersAtDubai(['*', ['get', 'r'], 1 + (PULSE_REACH - 1) * phase]),
     'circle-opacity': ['*', ['get', 'o'], 0.42 * fade] as mapboxgl.ExpressionSpecification,
     'circle-stroke-opacity': ['*', ['get', 'o'], fade] as mapboxgl.ExpressionSpecification,
   }

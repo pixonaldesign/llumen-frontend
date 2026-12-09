@@ -1,8 +1,7 @@
 /** Shapes for the Dubai Municipality maps: odor plumes, tanks, boxes. */
+import { KM_PER_DEG_LAT, kmPerDegLng } from '../geoMath'
 import { offsetKm, type LngLat } from '../realEstate/estateGeo'
 
-const KM_PER_DEG_LAT = 110.8
-const kmPerDegLng = (lat: number) => 111.32 * Math.cos((lat * Math.PI) / 180)
 const rad = (deg: number) => (deg * Math.PI) / 180
 
 /** The ground distance between two nearby points. */

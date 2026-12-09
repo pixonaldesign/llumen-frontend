@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DUST_FIELD_GLSL } from "./shaders/dustStorm";
 import type { DustUniforms } from "./dustStorm";
+import { restoreGl, snapshotGl } from "./glState";
 
 /** Sigma in cells for a blur radius expressed in cells. */
 const CELL_SIGMA_SCALE = 0.55;
@@ -31,13 +32,6 @@ const FROST_TARGET: THREE.RenderTargetOptions = {
   colorSpace: THREE.NoColorSpace,
 };
 
-type GlSnapshot = {
-  framebuffer: WebGLFramebuffer | null;
-  viewport: Int32Array;
-  scissor: Int32Array;
-  scissorTest: boolean;
-};
-
 function fullscreenTriangle(): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
@@ -49,36 +43,6 @@ function fullscreenTriangle(): THREE.BufferGeometry {
     new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2),
   );
   return geometry;
-}
-
-function snapshotGl(gl: WebGLRenderingContext | WebGL2RenderingContext): GlSnapshot {
-  return {
-    framebuffer: gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
-    viewport: Int32Array.from(gl.getParameter(gl.VIEWPORT) as Int32Array),
-    scissor: Int32Array.from(gl.getParameter(gl.SCISSOR_BOX) as Int32Array),
-    scissorTest: Boolean(gl.getParameter(gl.SCISSOR_TEST)),
-  };
-}
-
-function restoreGl(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  snapshot: GlSnapshot,
-): void {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, snapshot.framebuffer);
-  gl.viewport(
-    snapshot.viewport[0]!,
-    snapshot.viewport[1]!,
-    snapshot.viewport[2]!,
-    snapshot.viewport[3]!,
-  );
-  gl.scissor(
-    snapshot.scissor[0]!,
-    snapshot.scissor[1]!,
-    snapshot.scissor[2]!,
-    snapshot.scissor[3]!,
-  );
-  if (snapshot.scissorTest) gl.enable(gl.SCISSOR_TEST);
-  else gl.disable(gl.SCISSOR_TEST);
 }
 
 function markData(target: THREE.WebGLRenderTarget) {

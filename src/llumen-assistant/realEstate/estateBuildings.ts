@@ -2,7 +2,7 @@
  * The details panel's towers: what a lit tower's panel reads when a story page carries one. The
  * municipality stories carry none, so the panel stays closed there.
  */
-import { hash } from './estateGeo'
+import { hash01 as hash } from '../geoMath'
 import { PALETTE, type BuildingId, type BuildingTab, type CountRow, type EstateBuilding } from './estateTypes'
 
 const TOWER_COLOR: Record<BuildingId, string> = {

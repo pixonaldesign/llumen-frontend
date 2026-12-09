@@ -6,6 +6,7 @@ import { EMISSIONS_LINE, GROUNDWATER_LINE, warpPath } from './storyChartData'
 import { COLUMN_MAX_HEIGHT_M, type StorySceneCamera } from './storyDemoScenes'
 import type { ChartCardId } from './storyKpi'
 import type { StoryLocation } from './storyAnnotations'
+import { hash01 as hash, KM_PER_DEG_LAT, KM_PER_DEG_LNG } from '../geoMath'
 
 export type StoryMapRegion = {
   id: string
@@ -67,14 +68,7 @@ export type StoryMapCapture = {
 export const MUSSAFAH_LABEL = 'Al Mussafah'
 export const MUSSAFAH_PERIOD = '2023–2024'
 
-const KM_PER_DEG_LNG = 101.3
-const KM_PER_DEG_LAT = 110.8
 const BUSY_RADIUS_M = 340
-
-function hash(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 
 function clampY(y: number) {
   return Math.max(2, Math.min(98, y))

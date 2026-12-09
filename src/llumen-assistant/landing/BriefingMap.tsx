@@ -24,6 +24,7 @@ import {
 import styles from './BriefingLanding.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
 import { MAPBOX_TOKEN } from '../../mapbox'
+import { metersToPixels } from '../geoMath'
 
 const COLUMN_RADIUS_M = 36
 const ORBIT_DEG_PER_S = 2.2
@@ -55,13 +56,8 @@ const CHART_FOCUS = { clearance: 130, minRatio: 0.17 }
 
 const LAYERS = 'briefing'
 
-/** Web-mercator meters per pixel at zoom 0 for 512px tiles, at the demo latitude. */
-const METERS_PER_PX_Z0 = (40075016.686 / 512) * Math.cos((24.6 * Math.PI) / 180)
-
-function metersToPixels(scale: number): mapboxgl.ExpressionSpecification {
-  const base = ['/', ['*', ['get', 'radius'], scale], METERS_PER_PX_Z0]
-  return ['interpolate', ['exponential', 2], ['zoom'], 0, base, 22, ['*', base, 2 ** 22]]
-}
+/** Circle radius expression that keeps each disk at `radius × scale` meters on the ground, at the demo latitude. */
+const radiusToPixels = (scale: number) => metersToPixels(['*', ['get', 'radius'], scale], 24.6)
 
 function ring(lng: number, lat: number, radiusMeters: number, sides: number) {
   const dLat = radiusMeters / 111320
@@ -123,7 +119,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
     source: 'briefing-junctions',
     paint: {
       'circle-emissive-strength': 1,
-      'circle-radius': metersToPixels(1.7),
+      'circle-radius': radiusToPixels(1.7),
       'circle-color': place.diskHalo,
       'circle-opacity': 0.22,
       'circle-blur': 1,
@@ -137,7 +133,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
     source: 'briefing-junctions',
     paint: {
       'circle-emissive-strength': 1,
-      'circle-radius': metersToPixels(1),
+      'circle-radius': radiusToPixels(1),
       'circle-color': place.diskCore,
       'circle-opacity': 0.36,
       'circle-blur': 0.55,

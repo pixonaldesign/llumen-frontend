@@ -3,6 +3,7 @@
  * variations, legend colors, and the insight card numbers.
  */
 import { DEMO_COLUMNS, DEMO_JUNCTIONS } from './storyDemoMapData'
+import { hash01 as hash, KM_PER_DEG_LAT, KM_PER_DEG_LNG } from '../geoMath'
 
 export type StorySceneCamera = {
   center: [number, number]
@@ -45,14 +46,6 @@ export type StoryScene = {
 }
 
 export const COLUMN_MAX_HEIGHT_M = 6800
-
-const KM_PER_DEG_LNG = 101.3
-const KM_PER_DEG_LAT = 110.8
-
-function hash(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 
 function gauss(distanceSqKm: number, sigmaKm: number) {
   return Math.exp(-distanceSqKm / (2 * sigmaKm * sigmaKm))

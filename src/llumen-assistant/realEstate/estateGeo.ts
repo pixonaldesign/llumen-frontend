@@ -1,16 +1,7 @@
 /** Small geometry helpers for the real-estate demo maps: deterministic scatter around a point. */
+import { hash01 as hash, KM_PER_DEG_LAT, kmPerDegLng } from '../geoMath'
+
 export type LngLat = [number, number]
-
-const KM_PER_DEG_LAT = 110.8
-
-function kmPerDegLng(lat: number) {
-  return 111.32 * Math.cos((lat * Math.PI) / 180)
-}
-
-export function hash(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 
 /** Offsets a point by km east and north. */
 export function offsetKm([lng, lat]: LngLat, eastKm: number, northKm: number): LngLat {

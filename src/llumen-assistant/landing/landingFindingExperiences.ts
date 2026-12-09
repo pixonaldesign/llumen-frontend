@@ -14,9 +14,8 @@ import type { StoryMapRegion } from '../story/storyAiScenarios'
 import { paddedOutline } from '../story/storyAnnotations'
 import type { MapAnnotationItem } from '../story/storyMapAnnotations'
 import { COLUMN_PLACES, type ColumnPlaceId } from './briefingMapPlaces'
+import { hash01 as hash, KM_PER_DEG_LAT, KM_PER_DEG_LNG } from '../geoMath'
 
-const KM_PER_DEG_LNG = 101.3
-const KM_PER_DEG_LAT = 110.8
 const OUTLINE_PADDING_M = 140
 
 type FindingMap = {
@@ -137,11 +136,6 @@ const DISK_SPACING_KM = 0.65
 const AREA_COLUMN_SPACING_KM = 0.36
 const AFFECTED_CAMERA_ZOOM = 11.95
 const AFFECTED_CAMERA_PITCH = 50
-
-function hash(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 
 /** A jittered hex grid over the area, with each point's falloff from 1 at the centre to 0 at the edge. */
 function areaPoints(area: AffectedArea, spacingKm: number, seed: number) {

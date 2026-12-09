@@ -54,6 +54,8 @@ import { captureMapView } from './captureMapView'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
 import { MAPBOX_TOKEN } from '../../mapbox'
 import { STORY_CAMERA_PADDING, STORY_MAP_STYLE } from './storyMapStyle'
+import { hash01, metersToPixels } from '../geoMath'
+
 const CAMERA_PADDING = STORY_CAMERA_PADDING
 const CAMERA_DURATION_MS = 2600
 const SCENE_TWEEN_MS = 1800
@@ -228,14 +230,8 @@ type DemoFeature = {
   geometry: ReturnType<typeof ring> | { type: 'Point'; coordinates: [number, number] }
 }
 
-/** Web-mercator meters per pixel at zoom 0 for 512px tiles, at the demo latitude. */
-const METERS_PER_PX_Z0 = (40075016.686 / 512) * Math.cos((24.47 * Math.PI) / 180)
-
-/** Circle radius expression that keeps each disk at `radius × scale` meters on the ground. */
-function metersToPixels(scale: number): mapboxgl.ExpressionSpecification {
-  const base = ['/', ['*', ['get', 'radius'], scale], METERS_PER_PX_Z0]
-  return ['interpolate', ['exponential', 2], ['zoom'], 0, base, 22, ['*', base, 2 ** 22]]
-}
+/** Circle radius expression that keeps each disk at `radius × scale` meters on the ground, at the demo latitude. */
+const radiusToPixels = (scale: number) => metersToPixels(['*', ['get', 'radius'], scale], 24.47)
 
 const COLUMN_GEOMETRY = DEMO_COLUMNS.map(([lng, lat]) => ring(lng, lat, COLUMN_RADIUS_M, 14))
 
@@ -304,11 +300,6 @@ type StoryFrame = {
 const SCALE_KEYS = ['columns', 'junctions', 'regionColumns', 'regionJunctions'] as const
 
 const filled = (length: number, value: number) => Array.from({ length }, () => value)
-
-function hash01(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 
 function featureCollection(features: DemoFeature[]) {
   return { type: 'FeatureCollection' as const, features }
@@ -516,7 +507,7 @@ function addJunctionLayers(map: mapboxgl.Map, id: string, state: StorySceneState
     source: id,
     paint: {
       'circle-emissive-strength': 1,
-      'circle-radius': metersToPixels(1.7),
+      'circle-radius': radiusToPixels(1.7),
       'circle-color': rgbString(state.diskHalo),
       'circle-opacity': ['*', JUNCTION_HALO_OPACITY, ['coalesce', ['get', 'fade'], 1]],
       'circle-blur': 1,
@@ -532,7 +523,7 @@ function addJunctionLayers(map: mapboxgl.Map, id: string, state: StorySceneState
     source: id,
     paint: {
       'circle-emissive-strength': 1,
-      'circle-radius': metersToPixels(1),
+      'circle-radius': radiusToPixels(1),
       'circle-color': rgbString(state.diskCore),
       'circle-opacity': ['*', JUNCTION_CORE_OPACITY, ['coalesce', ['get', 'fade'], 1]],
       'circle-blur': 0.55,

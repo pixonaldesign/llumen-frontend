@@ -4,7 +4,8 @@
  * sampling shows that water failing its quality limits. The interventions, the wind model and the
  * horizon maps serve Simulate recommended actions. Every value is an illustrative example.
  */
-import { hash, scatter, type LngLat } from '../realEstate/estateGeo'
+import { hash01 as hash } from '../geoMath'
+import { scatter, type LngLat } from '../realEstate/estateGeo'
 import type {
   EstateArea,
   EstateLabel,

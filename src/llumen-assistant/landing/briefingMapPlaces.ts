@@ -8,6 +8,7 @@ import type { EstatePlace, EstatePlaceId } from '../realEstate/estateTypes'
 import { DEMO_COLUMNS, DEMO_JUNCTIONS } from '../story/storyDemoMapData'
 import { MUSSAFAH_REGION } from '../story/storyAiScenarios'
 import { STORY_SCENES, type StorySceneCamera } from '../story/storyDemoScenes'
+import { hash01 as hash, KM_PER_DEG_LAT, KM_PER_DEG_LNG } from '../geoMath'
 
 export type ColumnPlaceId = 'abu-dhabi' | 'mussafah' | 'dubai' | 'al-ain'
 
@@ -27,15 +28,7 @@ export type ColumnPlace = {
   junctions: [number, number, number][]
 }
 
-const KM_PER_DEG_LNG = 101.3
-const KM_PER_DEG_LAT = 110.8
-
 const [BLUE, RED, PURPLE] = STORY_SCENES
-
-function hash(index: number, seed: number) {
-  const s = Math.sin(index * 127.1 + seed * 311.7) * 43758.5453
-  return s - Math.floor(s)
-}
 
 function fitRamp(ramp: [number, string][], columns: [number, number, number][]) {
   const tallest = Math.max(...columns.map(([, , height]) => height))

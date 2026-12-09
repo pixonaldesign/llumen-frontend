@@ -7,6 +7,7 @@ import {
   FLOOD_SIM_VERTEX,
 } from "./shaders/floodSim";
 import type { FloodSettings } from "./types";
+import { restoreGl, snapshotGl } from "./glState";
 
 /** Largest stable step for 4 m cells and a few meters of harbor depth. */
 const FLOOD_SIM_MAX_DT = 0.25;
@@ -52,43 +53,6 @@ function breachCellCount(radius: number): number {
     }
   }
   return count;
-}
-
-type GlSnapshot = {
-  framebuffer: WebGLFramebuffer | null;
-  viewport: Int32Array;
-  scissor: Int32Array;
-  scissorTest: boolean;
-};
-
-function snapshotGl(gl: WebGLRenderingContext | WebGL2RenderingContext): GlSnapshot {
-  return {
-    framebuffer: gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null,
-    viewport: Int32Array.from(gl.getParameter(gl.VIEWPORT) as Int32Array),
-    scissor: Int32Array.from(gl.getParameter(gl.SCISSOR_BOX) as Int32Array),
-    scissorTest: Boolean(gl.getParameter(gl.SCISSOR_TEST)),
-  };
-}
-
-function restoreGl(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
-  snapshot: GlSnapshot,
-): void {
-  gl.bindFramebuffer(gl.FRAMEBUFFER, snapshot.framebuffer);
-  gl.viewport(
-    snapshot.viewport[0]!,
-    snapshot.viewport[1]!,
-    snapshot.viewport[2]!,
-    snapshot.viewport[3]!,
-  );
-  gl.scissor(
-    snapshot.scissor[0]!,
-    snapshot.scissor[1]!,
-    snapshot.scissor[2]!,
-    snapshot.scissor[3]!,
-  );
-  if (snapshot.scissorTest) gl.enable(gl.SCISSOR_TEST);
-  else gl.disable(gl.SCISSOR_TEST);
 }
 
 /** Run offscreen passes on Mapbox's context and hand its framebuffer state back untouched. */

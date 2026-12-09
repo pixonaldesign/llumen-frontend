@@ -4,7 +4,8 @@
  * and the shape a solution takes in Simulate recommended actions. Every value is an illustrative example.
  */
 import type { ReplySolution } from '../assistantReplyTypes'
-import { hash, offsetKm, type LngLat } from '../realEstate/estateGeo'
+import { hash01 as hash } from '../geoMath'
+import { offsetKm, type LngLat } from '../realEstate/estateGeo'
 import type { EstateArea, EstateLabel, EstateMapScene, EstatePoint } from '../realEstate/estateMapLayers'
 import { HORIZON_COLOR, HORIZON_LABEL } from './dmShared'
 import { PALETTE, type EstateCamera, type Horizon } from '../realEstate/estateTypes'
