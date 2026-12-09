@@ -1,5 +1,3 @@
-
-
 export type PercentileTable = {
   levels: number[];
   values: number[];

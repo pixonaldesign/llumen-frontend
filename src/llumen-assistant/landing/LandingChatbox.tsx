@@ -1,4 +1,3 @@
-
 import { type InlineContextCategoryId } from '../inlineContextData'
 
 export type LandingContextChip = {

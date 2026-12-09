@@ -1,4 +1,3 @@
-
 import type { StoryMapLayerVisibility } from './StoryMap'
 
 type ComparisonSource = 'slides' | 'stories' | 'time' | 'filters'

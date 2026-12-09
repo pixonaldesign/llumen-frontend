@@ -1,10 +1,1 @@
-
-
-
-
-
 export { CompactAssistantDemo } from './CompactAssistantDemo'
-
-
-
-
