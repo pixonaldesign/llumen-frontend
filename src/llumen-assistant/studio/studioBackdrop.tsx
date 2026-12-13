@@ -3,10 +3,10 @@ import type { StudioShader } from '../prototypeChrome'
 import styles from './StudioView.module.css'
 
 /** Near-black to charcoal, with a mid-grey blob for a visible hint of light. No hue, so the page reads neutral. */
-const MESH_COLORS = ['#19191a', '#151516', '#2b2b2d', '#19191a', '#38383b', '#121213', '#4a4a4e']
+const MESH_COLORS = ['#0f0f10', '#0c0c0d', '#1b1b1d', '#0f0f10', '#252527', '#0a0a0b', '#313134']
 /** Mostly near-black, so the two greys read as one soft light drifting around the screen. */
-const GLOW_COLORS = ['#060606', '#070707', '#333335', '#060606', '#5e5e62', '#080808', '#060606']
-const BACK = '#070707'
+const GLOW_COLORS = ['#050505', '#060606', '#242426', '#050505', '#424245', '#070707', '#050505']
+const BACK = '#050505'
 /** Cap the shader so a 2x display doesn't allocate a 4K buffer behind a mostly opaque page. */
 const PIXELS = 1280 * 720
 
@@ -59,7 +59,7 @@ export function StudioBackdrop({ shader, active }: { shader: StudioShader; activ
           {...shared}
           speed={speed(0.35)}
           rotation={-28}
-          colors={[BACK, BACK, '#333335', BACK, '#5e5e62', BACK]}
+          colors={[BACK, BACK, '#242426', BACK, '#424245', BACK]}
           shape="stripes"
           shapeScale={0.08}
           proportion={0.35}

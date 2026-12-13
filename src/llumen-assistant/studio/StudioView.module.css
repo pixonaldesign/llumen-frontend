@@ -29,7 +29,7 @@
   display: flex;
   padding-top: var(--briefing-bar-h, 64px);
   overflow: hidden;
-  background: #19191a;
+  background: #0f0f10;
   isolation: isolate;
 }
 
@@ -51,7 +51,7 @@
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: #070707;
+  background: #050505;
   pointer-events: none;
 }
 
@@ -64,8 +64,21 @@
   opacity: var(--lc-backdrop-opacity);
 }
 
+/*
+ * Dither. A dark, blurred gradient has only a few dozen 8-bit grey levels to spread across the screen, so it
+ * steps into visible bands. A faint static grain over the canvas breaks the steps up.
+ */
+.shader::after {
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.045;
+  content: '';
+}
+
 .shader[data-shader='mesh'] {
-  background: #19191a;
+  background: #0f0f10;
 }
 
 .shader[data-shader='rings'] {
