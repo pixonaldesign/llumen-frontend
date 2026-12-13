@@ -32,11 +32,42 @@ export type StudioVisual = { title: string } & (
       total?: number
     }
   | { kind: 'map'; src: string }
+  | {
+      kind: 'kpiGrid'
+      tiles: KpiTile[]
+      /** The line under the grid, behind its own rule. */
+      caption?: string
+    }
 )
+
+/** One KPI in a grid: its label, value and status badge. */
+export type KpiTile = { label: string; value: string; unit?: string; status: string; tone: StatusTone }
 
 const map = (title: string, slug: string): StudioVisual => ({ kind: 'map', title, src: `${staging}/map-${slug}.jpg` })
 
 export const STUDIO_ASSET_VISUALS: Record<string, StudioVisual> = {
+  'incident-status-grid': {
+    kind: 'kpiGrid',
+    title: 'Active Incidents Status',
+    tiles: [
+      { label: 'Critical', value: '4', status: 'Critical', tone: 'negative' },
+      { label: 'High priority', value: '7', status: 'High', tone: 'warning' },
+      { label: 'Open', value: '16', status: 'Watch', tone: 'neutral' },
+      { label: 'In progress', value: '30', status: 'On track', tone: 'positive' },
+    ],
+    caption: '46 active · 11 critical or high',
+  },
+  'correspondence-status-grid': {
+    kind: 'kpiGrid',
+    title: 'Correspondence Status',
+    tiles: [
+      { label: 'Overdue', value: '146', status: 'Critical', tone: 'negative' },
+      { label: 'Pending', value: '267', status: 'Watch', tone: 'neutral' },
+      { label: 'Resolved', value: '1,533', status: 'On track', tone: 'positive' },
+      { label: 'Resolution rate', value: '85', unit: '%', status: 'High', tone: 'warning' },
+    ],
+    caption: '1,800 items · 146 of pending overdue',
+  },
   'worst-sections': {
     kind: 'table',
     title: 'Worst sections',

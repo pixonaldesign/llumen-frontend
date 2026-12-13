@@ -303,6 +303,171 @@
   --tone: #fd7b76;
 }
 
+/* ── KPI grid: label, value and badge per cell, separated by rules that never touch ── */
+
+.kpiLayout {
+  --kpi-rule: rgba(255, 255, 255, 0.12);
+  --kpi-gutter: 10px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.kpiGrid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  column-gap: calc(var(--kpi-gutter) * 2);
+  margin: 6px 12px 0;
+}
+
+.kpiCell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  container: kpi-cell / size;
+}
+
+/* Row rule, the width of the cell's own column, so it stops at the gutter. */
+.kpiCell::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--kpi-rule);
+  content: '';
+}
+
+/* Column rule, centred in the gutter and inset so it stops short of the row rules. */
+.kpiCell[data-column-rule]::before {
+  position: absolute;
+  top: 4px;
+  right: calc(var(--kpi-gutter) * -1);
+  bottom: 4px;
+  width: 1px;
+  background: var(--kpi-rule);
+  content: '';
+}
+
+.kpiInner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 10px 0;
+}
+
+.kpiLabel {
+  max-width: 100%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Badge under the value while the cell has the height to stack them. */
+.kpiRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.kpiValue {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpiUnit {
+  margin-left: 0.2em;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 0.5em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* The product's status badge: a filled pill with dark text. */
+.kpiBadge {
+  --tone: #d4d5d7;
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tone);
+  color: #0b0b0b;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.kpiBadge[data-tone='positive'] {
+  --tone: #51c87d;
+}
+
+.kpiBadge[data-tone='warning'] {
+  --tone: #f8a23b;
+}
+
+.kpiBadge[data-tone='negative'] {
+  --tone: #ef4444;
+}
+
+/* No room to stack: the badge moves onto the value's line, at the cell's right edge so badges line up. */
+@container kpi-cell (max-height: 96px) {
+  .kpiInner {
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 0;
+  }
+
+  .kpiRow {
+    flex-direction: row;
+    align-self: stretch;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .kpiValue {
+    font-size: 22px;
+  }
+}
+
+.kpiCaption {
+  position: relative;
+  margin: 0 12px;
+  padding: 7px 0 9px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.48);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpiCaption::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--kpi-rule);
+  content: '';
+}
+
 /* ── Map: the assistant's inline map card (InlineVisualCard .mapImageStage) ── */
 
 .map {

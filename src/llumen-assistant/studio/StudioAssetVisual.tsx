@@ -68,7 +68,7 @@ const BAR_HEIGHTS = [52, 78, 64, 96, 72, 108, 88, 116]
 
 function skeletonShape(asset: StudioAsset): SkeletonShape {
   const visual = STUDIO_ASSET_VISUALS[asset.id]
-  if (visual?.kind === 'table') return 'table'
+  if (visual?.kind === 'table' || visual?.kind === 'kpiGrid') return 'table'
   if (STUDIO_ASSET_CHARTS[asset.id]) return 'chart'
   return 'map'
 }
@@ -197,6 +197,8 @@ function VisualBody({ visual }: { visual: StudioVisual }) {
       return <Table visual={visual} />
     case 'map':
       return <MapShot visual={visual} />
+    case 'kpiGrid':
+      return <KpiGrid visual={visual} />
   }
 }
 
@@ -272,6 +274,51 @@ function Table({ visual }: { visual: Of<'table'> }) {
           ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+/**
+ * Label, value and status badge per KPI, set straight on the card: rules separate the cells instead of each KPI
+ * getting its own box. Every cell carries a rule along its top, the width of its own column, and column rules sit
+ * in the gutter, stopping short of the row rules, so no two rules touch. The caption sits behind a rule of its own.
+ */
+function KpiGrid({ visual }: { visual: Of<'kpiGrid'> }) {
+  const n = visual.tiles.length
+  const cols = n <= 4 ? Math.min(n, 2) : 3
+  const rows = Math.ceil(n / cols)
+  return (
+    <div className={styles.kpiLayout}>
+      <p className={styles.head}>
+        <span className={styles.title}>{visual.title}</span>
+      </p>
+      <div
+        className={styles.kpiGrid}
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
+      >
+        {visual.tiles.map((tile, i) => (
+          <div
+            key={tile.label}
+            className={`${styles.kpiCell} ${styles.fadeIn}`}
+            style={stagger(i, 60)}
+            data-column-rule={i % cols < cols - 1 && i + 1 < n ? '' : undefined}
+          >
+            <div className={styles.kpiInner}>
+              <span className={styles.kpiLabel}>{tile.label}</span>
+              <span className={styles.kpiRow}>
+                <span className={styles.kpiValue}>
+                  {tile.value}
+                  {tile.unit ? <span className={styles.kpiUnit}>{tile.unit}</span> : null}
+                </span>
+                <span className={styles.kpiBadge} data-tone={tile.tone}>
+                  {tile.status}
+                </span>
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+      {visual.caption ? <p className={styles.kpiCaption}>{visual.caption}</p> : null}
     </div>
   )
 }

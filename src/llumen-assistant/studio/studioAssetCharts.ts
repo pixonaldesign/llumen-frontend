@@ -470,26 +470,6 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
       { name: 'Normal points', value: 7273, share: 95, color: SLATE, display: '7,273 (95.0%)' },
     ],
   },
-  'incident-status-grid': {
-    kind: 'split',
-    title: 'Active Incidents Status',
-    headline: { value: 46, unit: 'Incidents' },
-    pill: { label: '11 critical or high', color: ROSE },
-    parts: [
-      { name: 'Open', value: 16, share: 35, color: ORANGE, display: '16 (35%)' },
-      { name: 'In progress', value: 30, share: 65, color: OCEAN, display: '30 (65%)' },
-    ],
-  },
-  'correspondence-status-grid': {
-    kind: 'split',
-    title: 'Correspondence Status',
-    headline: { value: 1800, unit: 'Items' },
-    pill: { label: '146 of pending overdue', color: ROSE },
-    parts: [
-      { name: 'Resolved', value: 1533, share: 85, color: TEAL, display: '1,533 (85%)' },
-      { name: 'Pending', value: 267, share: 15, color: ORANGE, display: '267 (15%)' },
-    ],
-  },
   'junction-clusters': {
     kind: 'split',
     title: 'Spatial Clustering · Abu Dhabi Junction Points',
