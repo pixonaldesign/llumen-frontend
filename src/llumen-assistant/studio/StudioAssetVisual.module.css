@@ -65,7 +65,7 @@
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  background: #06070d;
+  background: #070708;
 }
 
 .coverImage {
@@ -81,10 +81,10 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(6, 7, 13, 0.55),
-    rgba(6, 7, 13, 0) 34%,
-    rgba(6, 7, 13, 0) 58%,
-    rgba(6, 7, 13, 0.6)
+    rgba(7, 7, 8, 0.55),
+    rgba(7, 7, 8, 0) 34%,
+    rgba(7, 7, 8, 0) 58%,
+    rgba(7, 7, 8, 0.6)
   );
   content: '';
 }
@@ -96,7 +96,7 @@
 
 .cover .title {
   color: rgba(255, 255, 255, 0.92);
-  text-shadow: 0 1px 8px rgba(6, 7, 13, 0.6);
+  text-shadow: 0 1px 8px rgba(7, 7, 8, 0.6);
 }
 
 .coverText {
@@ -107,7 +107,7 @@
   color: rgba(255, 255, 255, 0.62);
   font-size: 12px;
   line-height: 16px;
-  text-shadow: 0 1px 6px rgba(6, 7, 13, 0.7);
+  text-shadow: 0 1px 6px rgba(7, 7, 8, 0.7);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
@@ -126,8 +126,8 @@
  * opaque so the sticky header and first column can match it exactly.
  */
 .tableScroll {
-  --table-bg: #0e1117;
-  --head-bg: #151a22;
+  --table-bg: #101011;
+  --head-bg: #18181a;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -475,7 +475,7 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: rgba(8, 16, 18, 0.85);
+  background: rgba(10, 10, 11, 0.85);
 }
 
 .mapImage {
@@ -491,7 +491,7 @@
   inset: 0 0 auto;
   z-index: 1;
   height: 64px;
-  background: linear-gradient(rgba(5, 8, 12, 0.55), transparent);
+  background: linear-gradient(rgba(6, 6, 7, 0.55), transparent);
   pointer-events: none;
   content: '';
 }
