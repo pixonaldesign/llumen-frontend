@@ -1,5 +1,5 @@
 import type { StudioPage } from './studioData'
-import { ContextGraphView } from './studioContext'
+import { ContextPage } from './studioContext'
 import {
   ApisPage,
   AppsPage,
@@ -63,6 +63,6 @@ export function PageBody({
     case 'apps':
       return <AppsPage />
     case 'context':
-      return <ContextGraphView onOpen={(next) => onNavigate?.(next)} />
+      return <ContextPage onOpen={(next) => onNavigate?.(next)} />
   }
 }

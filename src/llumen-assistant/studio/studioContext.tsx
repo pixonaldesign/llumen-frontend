@@ -6,6 +6,7 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from 'react'
 import {
   AppWindow,
@@ -41,6 +42,7 @@ import {
   type ContextRelation,
 } from './studioContextGraph'
 import { ContextEngine, type Hit, type View } from './studioContextEngine'
+import { OntologyView } from './studioOntology'
 import { PageHead } from './studioPages'
 import { StatusChip, TextSegments } from './studioUi'
 import c from './StudioContext.module.css'
@@ -80,8 +82,17 @@ type Pinch = { view: View; mid: Point; distance: number }
 
 const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
+const CONTEXT_TABS = ['Model', 'Ontology'] as const
+
+/** The Context page: the workspace's context model, or the ontology its data describes. */
+export function ContextPage({ onOpen }: { onOpen: (page: StudioPage) => void }) {
+  const [tab, setTab] = useState<(typeof CONTEXT_TABS)[number]>('Model')
+  const tabs = <TextSegments label="Context view" options={CONTEXT_TABS} value={tab} onChange={setTab} />
+  return tab === 'Ontology' ? <OntologyView tabs={tabs} /> : <ContextGraphView onOpen={onOpen} tabs={tabs} />
+}
+
 /** The workspace's context: every source, asset, app, flow and AI context as a graph of what feeds what. */
-export function ContextGraphView({ onOpen }: { onOpen: (page: StudioPage) => void }) {
+function ContextGraphView({ onOpen, tabs }: { onOpen: (page: StudioPage) => void; tabs: ReactNode }) {
   const graph = useMemo(() => buildContextGraph(), [])
   const [engine] = useState(() => new ContextEngine())
   const [groupBy, setGroupBy] = useState<ContextGroupBy>('kind')
@@ -394,12 +405,15 @@ export function ContextGraphView({ onOpen }: { onOpen: (page: StudioPage) => voi
         <PageHead
           title="Context"
           titleExtra={
-            <TextSegments
-              label="Group by"
-              options={GROUP_OPTIONS}
-              value={groupOption}
-              onChange={(option) => setGroupBy(GROUP_BY[option])}
-            />
+            <>
+              {tabs}
+              <TextSegments
+                label="Group by"
+                options={GROUP_OPTIONS}
+                value={groupOption}
+                onChange={(option) => setGroupBy(GROUP_BY[option])}
+              />
+            </>
           }
           placeholder="Find in context..."
           query={query}

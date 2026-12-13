@@ -1,0 +1,257 @@
+/*
+ * Studio ontology model, drawn in the agent builder's node language (khairy-dev: NodeCardSections, NodeCardMinimal,
+ * AgentCanvas): a category-colour frame holding a black panel, hollow ports outside it, thin white curves with
+ * small neutral labels. Tokens (--st-*) come from StudioView.module.css's .root; the shader shows through.
+ */
+
+.viewport {
+  --canvas-accent: #73adf5;
+  --canvas-label-neutral: color-mix(in srgb, #ffffff 20%, #121214);
+  --ink-rgb: 255 255 255;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  /* The Model tab's faint dot grid, neutral so the shader's own colour carries the page. */
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1.4px) 0 0 / 24px 24px,
+    var(--st-on-shader);
+  user-select: none;
+  animation: appear 320ms ease backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+/* ---------- Edges ---------- */
+
+.edges {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.edge {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1;
+  opacity: 0.35;
+  transition:
+    opacity 200ms var(--ease),
+    stroke 200ms var(--ease),
+    stroke-width 200ms var(--ease);
+}
+
+.edge[data-on] {
+  opacity: 1;
+}
+
+/* The lines of a hovered entity, as the builder draws a hovered edge. */
+.edge[data-touching] {
+  stroke: rgba(255, 255, 255, 0.6);
+  stroke-width: 2.5;
+}
+
+.edgeLabel {
+  position: absolute;
+  padding: 0 4px;
+  transform: translate(-50%, -50%);
+  border-radius: 3px;
+  background: var(--canvas-label-neutral);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 10px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease);
+}
+
+.edgeLabel[data-on] {
+  opacity: 1;
+}
+
+/* ---------- Nodes ---------- */
+
+.node {
+  /* The builder's tone defaults: the dark end the fill fades to, and where the frame ends. */
+  --node-deep-rgb: 33 37 38;
+  --node-edge-rgb: 41 49 51;
+  --card-radius: 20px;
+  --card-tint: 0.2;
+  --card-tint-stop: 32%;
+
+  position: absolute;
+  color: rgb(var(--ink-rgb) / 0.9);
+  opacity: 0.35;
+  transition: opacity 200ms var(--ease);
+}
+
+.node[data-on] {
+  opacity: 1;
+}
+
+.node[data-hovered] {
+  --card-tint: 0.4;
+  --card-tint-stop: 50%;
+}
+
+/* Where the frame finishes fading from the category colour; registered so a hover can animate it. */
+@property --frame-stop {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 29%;
+}
+
+/* The frame: the category colour fading from the top, with a black panel 6px inside it. */
+.card {
+  position: relative;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--card-radius);
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--node-glow-rgb) / var(--card-tint)),
+    rgb(var(--node-deep-rgb) / 0.2) var(--card-tint-stop)
+  );
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  transition: background 200ms var(--ease);
+}
+
+/* A border can't take a gradient with rounded corners, so the frame is a masked layer over the transparent border. */
+.card::before {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  background: linear-gradient(to bottom, rgb(var(--node-glow-rgb)), rgb(var(--node-edge-rgb)) var(--frame-stop))
+    border-box;
+  content: '';
+  pointer-events: none;
+  mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  transition:
+    filter 200ms var(--ease),
+    --frame-stop 400ms var(--ease);
+}
+
+/* On hover the frame brightens and its category colour runs down to the card's middle. */
+.node[data-hovered] .card::before {
+  --frame-stop: 50%;
+  filter: brightness(1.3);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: calc(var(--card-radius) - 6px);
+  background: rgb(0 0 0 / 0.6);
+}
+
+.icon {
+  color: rgb(var(--ink-rgb) / 0.7);
+}
+
+.title {
+  color: rgb(var(--ink-rgb));
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: -0.01em;
+}
+
+.badge {
+  margin-top: 2px;
+  padding: 2px 8px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.08);
+  border-radius: 11px;
+  background: rgb(var(--ink-rgb) / 0.08);
+  color: rgb(var(--ink-rgb) / 0.75);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Examples as the builder's filled rows, the "e.g." where a row's index sits. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 4px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: rgb(var(--ink-rgb) / 0.07);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.rowIndex {
+  flex-shrink: 0;
+  color: rgb(var(--ink-rgb) / 0.4);
+  font-size: 11px;
+}
+
+.rowLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Ports: hollow dots floating just outside the card ---------- */
+
+.port {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: #121212;
+  transform: translateY(-50%);
+  transition:
+    border-color 200ms var(--ease),
+    background 200ms var(--ease);
+}
+
+/* Lit: the ends of a hovered entity's lines, so it's clear where they're wired. */
+.port[data-active] {
+  border-color: var(--canvas-accent);
+  background: var(--canvas-accent);
+}
+
+.portIn {
+  left: -21px;
+}
+
+.portOut {
+  right: -21px;
+}
