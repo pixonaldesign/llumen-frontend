@@ -2,11 +2,11 @@ import { GodRays, MeshGradient, PulsingBorder, SmokeRing, Swirl, Warp } from '@p
 import type { StudioShader } from '../prototypeChrome'
 import styles from './StudioView.module.css'
 
-/** Charcoal to blue-charcoal, with a slate-blue blob for a visible hint of light. */
-const MESH_COLORS = ['#1b1d21', '#181b21', '#1d3056', '#1b1d21', '#24406e', '#16181d', '#3a5384']
-/** Mostly near-black, so the two blues read as one glow drifting around the screen. */
-const GLOW_COLORS = ['#06070b', '#07080c', '#2f50a0', '#06070b', '#5a80d4', '#08090f', '#06070b']
-const BACK = '#06070b'
+/** Near-black to charcoal, with a mid-grey blob for a visible hint of light. No hue, so the page reads neutral. */
+const MESH_COLORS = ['#19191a', '#151516', '#2b2b2d', '#19191a', '#38383b', '#121213', '#4a4a4e']
+/** Mostly near-black, so the two greys read as one soft light drifting around the screen. */
+const GLOW_COLORS = ['#060606', '#070707', '#333335', '#060606', '#5e5e62', '#080808', '#060606']
+const BACK = '#070707'
 /** Cap the shader so a 2x display doesn't allocate a 4K buffer behind a mostly opaque page. */
 const PIXELS = 1280 * 720
 
@@ -59,7 +59,7 @@ export function StudioBackdrop({ shader, active }: { shader: StudioShader; activ
           {...shared}
           speed={speed(0.35)}
           rotation={-28}
-          colors={[BACK, BACK, '#24448a', BACK, '#5f86d2', BACK]}
+          colors={[BACK, BACK, '#333335', BACK, '#5e5e62', BACK]}
           shape="stripes"
           shapeScale={0.08}
           proportion={0.35}

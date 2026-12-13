@@ -41,11 +41,11 @@ export type StudioShader = (typeof STUDIO_SHADERS)[number]
 export const DEFAULT_STUDIO_SHADER: StudioShader = 'mesh'
 
 export const STUDIO_SHADER_OPTIONS: readonly { shader: StudioShader; label: string; hint: string }[] = [
-  { shader: 'mesh', label: 'Mesh', hint: 'Slow charcoal-to-blue mesh' },
-  { shader: 'glow', label: 'Moving glow', hint: 'Blue light drifting across a dark screen' },
+  { shader: 'mesh', label: 'Mesh', hint: 'Slow black-to-grey mesh' },
+  { shader: 'glow', label: 'Moving glow', hint: 'Grey light drifting across a dark screen' },
   { shader: 'rings', label: 'Diffraction · Rings', hint: 'Faint spectral arcs breathing either side' },
   { shader: 'flare', label: 'Diffraction · Lens flare', hint: 'A soft beam from the corner, split at its edge' },
-  { shader: 'streaks', label: 'Diffraction · Streaks', hint: 'Blurred blue light sweeping through the dark' },
+  { shader: 'streaks', label: 'Diffraction · Streaks', hint: 'Blurred grey light sweeping through the dark' },
   { shader: 'orb', label: 'Diffraction · Prism orb', hint: 'A dim sphere with an iridescent rim' },
   { shader: 'veil', label: 'Diffraction · Veil', hint: 'Slow, muted spectral bands' },
 ]

@@ -6,7 +6,7 @@
   --st-border-subtle: rgba(255, 255, 255, 0.04);
   --st-fill: rgba(255, 255, 255, 0.1);
   --st-fill-hover: rgba(255, 255, 255, 0.05);
-  --st-on-shader: rgba(10, 24, 43, 0.3);
+  --st-on-shader: rgba(12, 12, 13, 0.3);
   --st-input: rgba(0, 0, 0, 0.32);
   --st-card: rgba(0, 0, 0, 0.56);
   --st-text: #fff;
@@ -29,7 +29,7 @@
   display: flex;
   padding-top: var(--briefing-bar-h, 64px);
   overflow: hidden;
-  background: #1b1d21;
+  background: #19191a;
   isolation: isolate;
 }
 
@@ -51,7 +51,7 @@
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: #06070b;
+  background: #070707;
   pointer-events: none;
 }
 
@@ -65,7 +65,7 @@
 }
 
 .shader[data-shader='mesh'] {
-  background: #1b1d21;
+  background: #19191a;
 }
 
 .shader[data-shader='rings'] {
