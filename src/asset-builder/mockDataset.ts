@@ -1,3 +1,5 @@
+import { createContext } from "react";
+
 type ColumnType = "number" | "string" | "boolean" | "datetime" | "geometry";
 
 const COLUMN_TYPE_LABELS: Record<ColumnType, string> = {
@@ -8,7 +10,7 @@ const COLUMN_TYPE_LABELS: Record<ColumnType, string> = {
   geometry: "Location",
 };
 
-type MockColumn = {
+export type MockColumn = {
   name: string;
   label: string;
   type: ColumnType;
@@ -143,6 +145,9 @@ export const MOCK_DATASET: MockDataset = {
   ],
   rows: buildRows(),
 };
+
+/** The table the field pickers list columns from: a map visual's default data, or the mock table. */
+export const FieldDatasetContext = createContext<MockDataset>(MOCK_DATASET);
 
 export const DISTRICT_LAYOUT: Record<string, { x: number; y: number }> = {
   North: { x: 0.5, y: 0.16 },

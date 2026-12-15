@@ -1,6 +1,6 @@
 /** Setting-field controls for the asset settings panel: inputs, pickers, hover tips and grouped field cards. */
 import { portalRoot } from "./host";
-import { Fragment, useState, useRef, useCallback, useEffect, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useContext, useState, useRef, useCallback, useEffect, type HTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlignBottomSimple, AlignLeftSimple, AlignRightSimple, AlignTopSimple, Lock, LockOpen, Question } from "@phosphor-icons/react";
 import { CloseIcon, SearchIcon, RequiredIcon } from "./icons";
@@ -10,7 +10,7 @@ import ColorPalette, { CategoryColorMap } from "./ColorPalette";
 import ZoomScalingControl from "./ZoomScalingControl";
 import Dropdown from "./Dropdown";
 import PhosphorIconPicker from "./PhosphorIconPicker";
-import { fieldOptionsFor } from "./mockDataset";
+import { FieldDatasetContext, fieldOptionsFor } from "./mockDataset";
 import { BRAND, PALETTE, DEFAULT_COLOR_MODE, asColorMode, asGradient, asRepeatable, asStringArray, repeatableToStops, stopsToRepeatable, type GradientStop, type PaletteStyle, type RepeatableRow } from "./previewTheme";
 import { decimalsOf, defaultColorList, isDataRangeScalingField, isMinMaxNumber, isMultiToggle, isPaletteField, isZoomScalingField, joinMinMax, type MarginsValue, multiChoices, opacityPercent, opacityPercentToSlider, parseMargins, sliderDisplay, sliderScale, sliderValue, splitMinMax } from "./settingValues";
 import { clusterFields, isXField, isYField, pairAxes } from "./fieldRows";
@@ -441,6 +441,7 @@ function Control({
   setVal: (o: Opt, v: unknown) => void;
   multiOptionExtra?: { after: string; content: ReactNode };
 }) {
+  const fieldDataset = useContext(FieldDatasetContext);
   if (o.group === "Marker Shape" && o.name === "Icons") {
     return (
       <PhosphorIconPicker
@@ -891,7 +892,7 @@ function Control({
     case "dropdown":
     case "field":
     default: {
-      const options = o.type === "field" ? fieldOptionsFor(o.name) : o.values.map((v) => ({ value: v, label: v }));
+      const options = o.type === "field" ? fieldOptionsFor(o.name, fieldDataset) : o.values.map((v) => ({ value: v, label: v }));
       const list = options.length ? options : [{ value: `Set ${o.name}`, label: `Set ${o.name}` }];
       return (
         <Dropdown

@@ -5,6 +5,7 @@ import { OPACITY_PRESETS, type PaletteCardinalityEdgeCase } from "./colorPalette
 import { visualTypeById } from "./visualCatalog";
 import { WATER_CURRENT_PALETTE, WATER_PLUME_PALETTE, WATER_SPILL_PALETTE } from "./waterPalettes";
 import { allColumnNames, uniqueValues } from "./mockDataset";
+import { defaultMapColumn } from "./mapDummyData";
 import { BRAND, PALETTE, DEFAULT_COLOR_MODE, DEFAULT_GRADIENT, DEFAULT_REPEATABLE, DEFAULT_ZOOM_SCALING, asColorMode } from "./previewTheme";
 import type { PreviewSeries } from "./componentPreviewProfiles";
 
@@ -351,7 +352,7 @@ export function defaultFor(o: Opt, visualId?: string): unknown {
     case "dropdown":
       return o.values[0] ?? "";
     case "field":
-      return "";
+      return defaultMapColumn(visualId, o.group, o.name) ?? "";
     case "text":
     default:
       return "";

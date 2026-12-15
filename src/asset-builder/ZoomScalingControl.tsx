@@ -1,9 +1,9 @@
 import { ASSET_BASE, portalRoot } from "./host";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CloseIcon, PlusIcon, TrashIcon } from "./icons";
 import Dropdown from "./Dropdown";
-import { fieldOptionsFor } from "./mockDataset";
+import { FieldDatasetContext, fieldOptionsFor } from "./mockDataset";
 import {
   DEFAULT_ZOOM_SCALING,
   ZOOM_RATES,
@@ -24,7 +24,6 @@ type Props = {
 };
 
 const RATE_OPTIONS = ZOOM_RATES.map((rate) => ({ value: rate, label: rate }));
-const DATA_FIELD_OPTIONS = fieldOptionsFor("Y axis");
 const STYLE_ZOOM_TICKS = ["0", "4", "8", "12", "16", "20"];
 const MOUNTAINS_ASSET = `${ASSET_BASE}figma/zoom-style-mountains.svg`;
 const HOUSE_ASSET = `${ASSET_BASE}figma/zoom-style-house.svg`;
@@ -445,6 +444,8 @@ export default function ZoomScalingControl({
   dataRangeOnly = false,
   showStyleAcrossZoom = true,
 }: Props) {
+  const fieldDataset = useContext(FieldDatasetContext);
+  const dataFieldOptions = useMemo(() => fieldOptionsFor("Y axis", fieldDataset), [fieldDataset]);
   const current = asZoomScaling(value);
   const parsed = parsedZoomStops(current);
   const zMin = parsed.length ? parsed[0].zoom : 0;
@@ -507,7 +508,7 @@ export default function ZoomScalingControl({
               <Dropdown
                 value={current.dataField}
                 onChange={(dataField) => commit({ dataField })}
-                options={DATA_FIELD_OPTIONS}
+                options={dataFieldOptions}
                 placeholder="Select data field"
                 searchable
                 ariaLabel="Data field"
