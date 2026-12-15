@@ -359,7 +359,7 @@ def countries() -> None:
             lng, lat = coords.mean(axis=0)
         rows.append([
             p["NAME"], p["ADM0_A3"], p["CONTINENT"], p["SUBREGION"], int(p["POP_EST"]),
-            int(p.get("GDP_MD") or p.get("GDP_MD_EST") or 0), p["INCOME_GRP"].split(". ", 1)[-1],
+            int(p.get("GDP_MD") or p.get("GDP_MD_EST") or 0), p["INCOME_GRP"],
             r(lat, 3), r(lng, 3), f"{f['geometry']['type'].upper()} ({p['ADM0_A3']})",
         ])
     write("area-countries", [
