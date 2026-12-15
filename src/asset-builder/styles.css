@@ -5026,6 +5026,214 @@ button {
   color: var(--lc-text-on-brand);
 }
 
+/* Design system choice controls (Llumen DS V1). Values the shared tokens lack are scoped here:
+   background/active #ffffff33, the brand-subtle border #70aeff66, the 56% brand focus ring. */
+.ia-toggle-group,
+.ia-icon-tiles,
+.ia-step-slider {
+  --ds-bg-active: #ffffff33;
+  --ds-bg-hover: #ffffff0d;
+  --ds-border-hover: #ffffff29;
+  --ds-border-brand-subtle: #70aeff66;
+  --ds-focus-ring: 0 0 0 3px #70aeff8f;
+}
+
+/* Toggle Group · contained · default (Figma 9930:5520) */
+.ia-toggle-group {
+  box-sizing: border-box;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--spacing-3xs);
+  height: 36px;
+  padding: 3px;
+  border: 1px solid var(--lc-border-default);
+  border-radius: var(--radius-full);
+  background: var(--lc-bg-default);
+}
+.ia-toggle-group__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--lc-text-primary);
+  font: 500 12px/16px var(--lc-font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s, box-shadow 0.14s;
+}
+.ia-toggle-group__item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ia-toggle-group__item:hover:not(.is-active) {
+  background: var(--ds-bg-hover);
+}
+.ia-toggle-group__item.is-active {
+  background: var(--ds-bg-active);
+}
+.ia-toggle-group__item:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+.ia-toggle-group__item:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Icon tiles: Toggle Button · outline states (Figma 9970:5592), icon over label */
+.ia-icon-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--tiles, 5), minmax(0, 1fr));
+  gap: var(--spacing-xs);
+}
+.ia-icon-tile {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2xs);
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--spacing-sm) var(--spacing-2xs);
+  border: 1px solid var(--lc-border-default);
+  border-radius: 12px;
+  background: var(--lc-bg-default);
+  color: var(--lc-text-primary);
+  font: 500 12px/16px var(--lc-font-sans);
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
+}
+.ia-icon-tile > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ia-icon-tile:hover:not(.is-active) {
+  background-image: linear-gradient(var(--ds-bg-hover), var(--ds-bg-hover));
+  border-color: var(--ds-border-hover);
+}
+.ia-icon-tile.is-active {
+  background: var(--lc-bg-brand-subtle);
+  border-color: var(--ds-border-brand-subtle);
+  color: var(--lc-text-brand);
+}
+.ia-icon-tile:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+.ia-icon-tile:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ia-control-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+
+/* Slider · single with steps (Figma 8468:11837): 20px track, 24×16 thumb, ticked labels, trailing readout */
+.ia-step-slider {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+}
+.ia-step-slider__bar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ia-step-slider__track {
+  position: relative;
+  box-sizing: border-box;
+  height: 20px;
+  border: 1px solid var(--lc-border-default);
+  border-radius: 12px;
+  background: var(--lc-bg-default);
+  cursor: pointer;
+  touch-action: none;
+}
+.ia-step-slider__track:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus-ring);
+}
+.ia-step-slider__active {
+  position: absolute;
+  inset: -1px auto -1px -1px;
+  border-radius: 12px;
+  background: var(--lc-bg-brand);
+  pointer-events: none;
+  transition: width 0.14s;
+}
+.ia-step-slider__thumb {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--lc-text-on-brand);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  transition: left 0.14s, width 0.12s, height 0.12s;
+}
+.ia-step-slider__track:hover .ia-step-slider__thumb {
+  width: 21.6px;
+  height: 14.4px;
+}
+.ia-step-slider__track:active .ia-step-slider__thumb {
+  width: 19.2px;
+  height: 12.8px;
+}
+.ia-step-slider__steps {
+  position: relative;
+  height: 26px;
+  margin-top: var(--spacing-2xs);
+}
+.ia-step-slider__step {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-3xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground-muted);
+  font: 400 12px/16px var(--lc-font-sans);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.ia-step-slider__step > i {
+  width: 1px;
+  height: 6px;
+  background: #ffffff66;
+}
+.ia-step-slider__step:hover,
+.ia-step-slider__step.is-active {
+  color: var(--lc-text-primary);
+}
+.ia-step-slider__readout {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--spacing-xs);
+  border: 1px solid var(--lc-border-default);
+  border-radius: var(--radius-full);
+  background: var(--lc-bg-default);
+  color: var(--lc-text-primary);
+  font: 400 12px/16px var(--lc-font-sans);
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
 /* placement picker (merged legend position + alignment) */
 .ia-placement {
   flex: 0 0 auto;

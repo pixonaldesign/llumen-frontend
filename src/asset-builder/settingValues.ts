@@ -303,6 +303,8 @@ export function defaultFor(o: Opt, visualId?: string): unknown {
     case "toggle":
       return o.def !== false;
     case "segmented":
+    case "tiles":
+    case "steps":
       return o.values[0] ?? "";
     case "posgrid":
       return "top-left";

@@ -10,6 +10,10 @@ export type ControlType =
   | "dropdown"
   | "toggle"
   | "segmented"
+  /** One choice from a row of icon tiles, each labelled underneath. */
+  | "tiles"
+  /** One choice from a few named steps on a slider track. */
+  | "steps"
   | "slider"
   | "number"
   | "text"
@@ -49,6 +53,16 @@ export interface Opt {
   requiredWhen?: VisibleWhen;
   /** At least one visible field sharing this key must be filled. */
   requiredOneOf?: string;
+  /** Shown instead of `name`, so two fields can share a label. */
+  label?: string;
+  /** Icon per value, named from FieldControls' control icons. */
+  valueIcons?: Record<string, string>;
+  /** Text shown per value where it differs from the stored value. */
+  valueLabels?: Record<string, string>;
+  /** Readout per value, such as the pixel size behind a step. */
+  valueHints?: Record<string, string>;
+  /** Segmented only: the Toggle Group "contained" look from the design system. */
+  variant?: "contained";
 }
 
 export interface Chart {

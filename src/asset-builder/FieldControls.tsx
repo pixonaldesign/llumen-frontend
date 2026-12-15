@@ -1,6 +1,6 @@
 /** Setting-field controls for the asset settings panel: inputs, pickers, hover tips and grouped field cards. */
 import { portalRoot } from "./host";
-import { Fragment, useContext, useState, useRef, useCallback, useEffect, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useContext, useState, useRef, useCallback, useEffect, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlignBottomSimple, AlignLeftSimple, AlignRightSimple, AlignTopSimple, Lock, LockOpen, Question } from "@phosphor-icons/react";
 import { CloseIcon, SearchIcon, RequiredIcon } from "./icons";
@@ -8,6 +8,7 @@ import type { Opt } from "./chartModel";
 import { isFieldVisible } from "./visualSettingsCatalog";
 import ColorPalette, { CategoryColorMap } from "./ColorPalette";
 import ZoomScalingControl from "./ZoomScalingControl";
+import { ControlIcon } from "./controlIcons";
 import Dropdown from "./Dropdown";
 import PhosphorIconPicker from "./PhosphorIconPicker";
 import { FieldDatasetContext, fieldOptionsFor } from "./mockDataset";
@@ -51,6 +52,134 @@ function Segmented({ values, value, onChange }: { values: string[]; value: strin
           {v}
         </button>
       ))}
+    </div>
+  );
+}
+
+/* ---------- design-system choice controls (Toggle Group, Toggle Button tiles, stepped Slider) ---------- */
+const choiceLabel = (o: Opt, v: string) => o.valueLabels?.[v] ?? v;
+
+/** Design system Toggle Group, contained · default: a pill track of flat pill buttons. */
+function ToggleGroup({ o, value, onChange }: { o: Opt; value: string; onChange: (v: string) => void }) {
+  const cur = o.values.includes(value) ? value : o.values[0];
+  return (
+    <div className="ia-toggle-group" role="radiogroup" aria-label={o.label ?? o.name}>
+      {o.values.map((v) => {
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={v === cur}
+            title={o.valueHints?.[v]}
+            className={"ia-toggle-group__item" + (v === cur ? " is-active" : "")}
+            onClick={() => onChange(v)}
+          >
+            <ControlIcon name={o.valueIcons?.[v]} size={16} />
+            <span>{choiceLabel(o, v)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Design system Toggle Button, outline: one tile per choice with its icon over its label. */
+function IconTiles({ o, value, onChange }: { o: Opt; value: string; onChange: (v: string) => void }) {
+  const cur = o.values.includes(value) ? value : o.values[0];
+  return (
+    <div className="ia-icon-tiles" role="radiogroup" aria-label={o.label ?? o.name} style={{ "--tiles": o.values.length } as CSSProperties}>
+      {o.values.map((v) => {
+        return (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={v === cur}
+            className={"ia-icon-tile" + (v === cur ? " is-active" : "")}
+            onClick={() => onChange(v)}
+          >
+            <ControlIcon name={o.valueIcons?.[v]} size={20} />
+            <span>{choiceLabel(o, v)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Design system Slider, single with steps: the thumb snaps to named steps, with the value's readout trailing. */
+function StepSlider({ o, value, onChange }: { o: Opt; value: string; onChange: (v: string) => void }) {
+  const steps = o.values;
+  const last = Math.max(1, steps.length - 1);
+  const index = Math.max(0, steps.indexOf(value));
+  const trackRef = useRef<HTMLDivElement>(null);
+  const at = (i: number) => `calc(14px + (100% - 28px) * ${i / last})`;
+  const pick = (clientX: number) => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const t = (clientX - rect.left - 14) / Math.max(1, rect.width - 28);
+    const i = Math.max(0, Math.min(last, Math.round(t * last)));
+    if (steps[i] !== value) onChange(steps[i]);
+  };
+  const hint = o.valueHints?.[steps[index]];
+  return (
+    <div className="ia-step-slider">
+      <div className="ia-step-slider__bar">
+        <div
+          ref={trackRef}
+          className="ia-step-slider__track"
+          role="slider"
+          tabIndex={0}
+          aria-label={o.label ?? o.name}
+          aria-valuemin={0}
+          aria-valuemax={last}
+          aria-valuenow={index}
+          aria-valuetext={hint ? `${choiceLabel(o, steps[index])}, ${hint}` : choiceLabel(o, steps[index])}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            pick(e.clientX);
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) pick(e.clientX);
+          }}
+          onKeyDown={(e) => {
+            const next =
+              e.key === "ArrowLeft" || e.key === "ArrowDown"
+                ? index - 1
+                : e.key === "ArrowRight" || e.key === "ArrowUp"
+                  ? index + 1
+                  : e.key === "Home"
+                    ? 0
+                    : e.key === "End"
+                      ? last
+                      : null;
+            if (next === null) return;
+            e.preventDefault();
+            const i = Math.max(0, Math.min(last, next));
+            if (i !== index) onChange(steps[i]);
+          }}
+        >
+          <span className="ia-step-slider__active" style={{ width: `calc(${at(index)} + 14px)` }} />
+          <span className="ia-step-slider__thumb" style={{ left: at(index) }} />
+        </div>
+        <div className="ia-step-slider__steps" aria-hidden="true">
+          {steps.map((v, i) => (
+            <button
+              key={v}
+              type="button"
+              tabIndex={-1}
+              className={"ia-step-slider__step" + (i === index ? " is-active" : "")}
+              style={{ left: at(i) }}
+              onClick={() => onChange(v)}
+            >
+              <i />
+              <span>{choiceLabel(o, v)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      {hint && <span className="ia-step-slider__readout">{hint}</span>}
     </div>
   );
 }
@@ -458,8 +587,15 @@ function Control({
         o.group === "Extrusion" && o.name === "Extrusion mode" && rawValue === "Height"
           ? "Fixed height"
           : rawValue;
+      if (o.variant === "contained") return <ToggleGroup o={o} value={value} onChange={(v) => setVal(o, v)} />;
       return <Segmented values={o.values} value={value} onChange={(v) => setVal(o, v)} />;
     }
+
+    case "tiles":
+      return <IconTiles o={o} value={String(getVal(o))} onChange={(v) => setVal(o, v)} />;
+
+    case "steps":
+      return <StepSlider o={o} value={String(getVal(o))} onChange={(v) => setVal(o, v)} />;
 
     case "posgrid":
       return <PlacementPicker value={String(getVal(o))} onChange={(v) => setVal(o, v)} />;
@@ -932,7 +1068,7 @@ function FieldBlock({
       <div className="ia-toggle-flat">
         <div className="ia-toggle-line">
           <div className="ia-toggle-line-label">
-            <strong>{o.name}</strong>
+            <strong>{o.label ?? o.name}</strong>
             <FieldInfoTip desc={o.desc} />
           </div>
           <Switch value={Boolean(getVal(o))} onChange={(v) => setVal(o, v)} />
@@ -967,7 +1103,7 @@ function FieldBlock({
     <div className="ia-field">
       <div className="ia-field-top">
         <div className="ia-field-label">
-          <div className="ia-field-name">{o.name}</div>
+          <div className="ia-field-name">{o.label ?? o.name}</div>
           <FieldInfoTip desc={o.desc} />
         </div>
         {o.level === "required" && (
