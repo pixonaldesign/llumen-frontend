@@ -1,3 +1,5 @@
+import type { FillPattern } from "./shaders/fillPattern";
+
 export type GeometricPrimitive = "pillar" | "icosphere" | "octahedron";
 
 export type GroundVehicleModel =
@@ -164,7 +166,7 @@ type DustContourSpacing = "log" | "linear";
 /** Auto darkens on light fill, lightens on dark fill, and uses the ramp color over faint fill. */
 export type DustContourStyle = "auto" | "darker" | "lighter" | "custom";
 /** Heatmap fill. Solid is a color wash. The others are strokes whose thickness follows intensity. */
-export type DustHeatPattern = "solid" | "diagonal" | "plus" | "x" | "circle" | "dot";
+export type DustHeatPattern = FillPattern;
 type DustStormSignal = "pm10" | "pm25" | "coarse";
 type DustStormNormalization = "percentile-power" | "log";
 type DustWindConvention = "from" | "to";
@@ -616,6 +618,21 @@ export type RendererSettings = {
   outputColorSpace: "srgb" | "srgb-linear" | "linear";
 };
 
+/**
+ * Patterned fill on extruded area tops. Same strokes and units as the heatmap
+ * pattern, so the two visuals draw identical repeats.
+ */
+export type AreaPatternSettings = {
+  /** Solid keeps the plain fill. The others draw strokes and leave gaps see-through. */
+  pattern: FillPattern;
+  /** Screen spacing between pattern repeats, in CSS pixels. */
+  patternSpacing: number;
+  /** Stroke width in CSS pixels at the top of the value range. Dots use this as their radius. */
+  patternStroke: number;
+  /** Strokes thicken with the area's normalised value. Off draws every stroke at `patternStroke`. */
+  patternFromValue: boolean;
+};
+
 export type PlaygroundConfig = {
   styleUrl: string;
   datasetId: string;
@@ -675,6 +692,8 @@ export type PlaygroundConfig = {
   oilSpill: OilSpillSettings;
   dustStorm: DustStormSettings;
   flood: FloodSettings;
+  /** Patterned fill for area datasets. Point datasets ignore this. */
+  areaPattern: AreaPatternSettings;
   markerLod: MarkerLodSettings;
   flagAura: FlagAuraSettings;
   material: MaterialSettings;

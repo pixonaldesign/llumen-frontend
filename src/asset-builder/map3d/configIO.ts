@@ -2,6 +2,7 @@ import defaultPreset from "./configs/default.json";
 import { sanitizeColorRamp } from "./colorRamp";
 import { sanitizePrimitiveId } from "./modelCatalog";
 import type {
+  AreaPatternSettings,
   FlagAuraAnimation,
   FlagAuraAssignMode,
   FlagAuraSettings,
@@ -659,6 +660,35 @@ function sanitizeDustPattern(
   return fallback;
 }
 
+export const DEFAULT_AREA_PATTERN: AreaPatternSettings = {
+  pattern: "solid",
+  patternSpacing: 14.5,
+  patternStroke: 4.3,
+  patternFromValue: true,
+};
+
+export function sanitizeAreaPattern(
+  value: unknown,
+  fallback: AreaPatternSettings = DEFAULT_AREA_PATTERN,
+): AreaPatternSettings {
+  const raw = isObject(value) ? value : {};
+  return {
+    pattern: sanitizeDustPattern(raw.pattern, fallback.pattern),
+    patternSpacing: Math.min(
+      48,
+      sanitizeScale(raw.patternSpacing, fallback.patternSpacing, { min: 2 }),
+    ),
+    patternStroke: Math.min(
+      16,
+      sanitizeScale(raw.patternStroke, fallback.patternStroke, { min: 0.2 }),
+    ),
+    patternFromValue:
+      typeof raw.patternFromValue === "boolean"
+        ? raw.patternFromValue
+        : fallback.patternFromValue,
+  };
+}
+
 /** Older configs had separate "extruded" and "flat" particle views. */
 function sanitizeDustView(
   raw: {
@@ -943,6 +973,7 @@ export function sanitizeConfigScales(config: PlaygroundConfig): PlaygroundConfig
     oilSpill: sanitizeOilSpill(config.oilSpill),
     dustStorm: sanitizeDustStorm(config.dustStorm),
     flood: sanitizeFlood(config.flood),
+    areaPattern: sanitizeAreaPattern(config.areaPattern),
     markerLod: sanitizeMarkerLod(config.markerLod),
     flagAura: sanitizeFlagAura(config.flagAura),
   };
@@ -991,6 +1022,7 @@ export function mergeWithDefaults(
     oilSpill: sanitizeOilSpill(p.oilSpill, base.oilSpill),
     dustStorm: sanitizeDustStorm(p.dustStorm, base.dustStorm),
     flood: sanitizeFlood(p.flood, base.flood),
+    areaPattern: sanitizeAreaPattern(p.areaPattern, base.areaPattern),
     markerLod: sanitizeMarkerLod(p.markerLod, base.markerLod),
     flagAura: sanitizeFlagAura(p.flagAura, base.flagAura),
     pointVisual: sanitizePointVisual(p.pointVisual ?? base.pointVisual),
