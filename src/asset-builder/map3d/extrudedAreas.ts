@@ -135,6 +135,14 @@ function geometryOpacity(
   );
 }
 
+/** Normalised value for pattern strokes that thicken with data. */
+function geometryPatternValue(geometry: THREE.BufferGeometry, t: number): void {
+  const position = geometry.getAttribute("position");
+  const values = new Float32Array(position.count);
+  values.fill(t);
+  geometry.setAttribute("patternValue", new THREE.BufferAttribute(values, 1));
+}
+
 function geometryHasFinitePositions(geometry: THREE.BufferGeometry): boolean {
   const position = geometry.getAttribute("position");
   for (let i = 0; i < position.count; i++) {
@@ -259,6 +267,7 @@ export function buildExtrudedAreas(
       );
       geometryColor(geometry, color);
       geometryOpacity(geometry, featureOpacity);
+      geometryPatternValue(geometry, t);
       const vertexCount = geometry.getAttribute("position").count;
       flagSpans.push({
         id: area.id,

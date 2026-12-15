@@ -137,6 +137,7 @@ function applyLook(api: ThreeLayerApi, cfg: PlaygroundConfig) {
   if (cfg.pointVisual === "water-gradient") api.applyWaterGradient(cfg.waterGradient);
   if (cfg.pointVisual === "oil-spill") api.applyOilSpill(cfg.oilSpill);
   if (cfg.pointVisual === "dust-storm") api.applyDustStorm(cfg.dustStorm);
+  api.applyAreaPattern(cfg.areaPattern);
   if (cfg.pointVisual === "flood") api.applyFlood(cfg.flood);
 }
 

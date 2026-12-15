@@ -2,6 +2,7 @@ import type { Map as MapboxMap, CustomLayerInterface } from "mapbox-gl";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type {
+  AreaPatternSettings,
   FlagAuraSettings,
   VizArea,
   OilSpillSettings,
@@ -26,6 +27,8 @@ import {
   createMarkerMaterial,
   setAdaptiveScaleMode,
   setAdaptiveZoomUniforms,
+  setAreaFillPattern,
+  setAreaPatternMetersPerPixel,
   setFresnelCameraPosition,
   setPillarBottomLight,
   setWorldBevelEnabled,
@@ -348,6 +351,8 @@ export type ThreeLayerApi = {
   applyWaterGradient: (settings: WaterGradientSettings) => void;
   applyOilSpill: (settings: OilSpillSettings) => void;
   applyDustStorm: (settings: DustStormSettings) => void;
+  /** Patterned fill on area tops. Markers sharing the material ignore it. */
+  applyAreaPattern: (settings: AreaPatternSettings) => void;
   /** Re-uploads the dust field after its `fieldRgba` was rewritten in place, for a field generated live. */
   refreshDustStorm: () => void;
   /** Removes the dust storm, so the layer stops redrawing for it. */
@@ -608,6 +613,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     if (!force && key === lastAdaptiveKey) return;
     lastAdaptiveKey = key;
     setAdaptiveZoomUniforms(material, state);
+    setAreaPatternMetersPerPixel(material, state.metersPerPixel);
     setFlagAuraAdaptiveUniforms(flagAuraMaterial, state);
     setFlagAuraAdaptiveUniforms(flagBeaconMaterial, state);
     setFlagAuraAdaptiveUniforms(flagBeaconPoolMaterial, state);
@@ -2374,6 +2380,11 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     map.triggerRepaint();
   }
 
+  function applyAreaPattern(settings: AreaPatternSettings) {
+    setAreaFillPattern(material, settings);
+    map.triggerRepaint();
+  }
+
   function applyDustStorm(settings: DustStormSettings) {
     if (!dustField) return;
     syncDustPresentation(settings);
@@ -2480,6 +2491,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     applyWaterGradient,
     applyOilSpill,
     applyDustStorm,
+    applyAreaPattern,
     applyFlood,
     seekFlood,
     resetFloodSim,

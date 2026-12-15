@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { MaterialSettings, MaterialSide } from "./types";
+import type { AreaPatternSettings, MaterialSettings, MaterialSide } from "./types";
 import {
   WORLD_BEVEL_BEGIN_VERTEX,
   WORLD_BEVEL_VERTEX_DECLARATIONS,
@@ -12,6 +12,7 @@ import {
   ADAPTIVE_SCALE_VERTEX_DECLARATIONS,
 } from "./shaders/adaptiveScale";
 import type { AdaptiveZoomUniformState } from "./zoomScaling";
+import { FILL_PATTERN_GLSL, fillPatternId } from "./shaders/fillPattern";
 
 /** Defaults aligned with `configs/default.json` (Llumen look). */
 const DEFAULT_MATERIAL: MaterialSettings = {
@@ -83,6 +84,14 @@ type AdaptiveScaleUniforms = {
   uCollisionAwareEnabled: { value: number };
 };
 
+type AreaPatternUniforms = {
+  uPattern: { value: number };
+  uPatternSpacing: { value: number };
+  uPatternStroke: { value: number };
+  uPatternMeters: { value: number };
+  uPatternFromValue: { value: number };
+};
+
 type FresnelUserData = {
   fresnelPatched?: boolean;
   fresnelUniforms?: FresnelUniforms;
@@ -94,6 +103,11 @@ type FresnelUserData = {
   adaptiveScaleState?: AdaptiveZoomUniformState;
   pillarLightEnabled?: boolean;
   pillarLightUniforms?: PillarLightUniforms;
+  /** A non-solid area pattern is set. Only compiled in while the material draws areas. */
+  areaPatternEnabled?: boolean;
+  areaPatternUniforms?: AreaPatternUniforms;
+  /** Transparency from material settings alone, before a pattern forces it on. */
+  baseTransparent?: boolean;
 };
 
 function writeAdaptiveScaleUniforms(
@@ -127,6 +141,43 @@ function ensureAdaptiveScaleUniforms(
   return ud.adaptiveScaleUniforms;
 }
 
+function ensureAreaPatternUniforms(ud: FresnelUserData): AreaPatternUniforms {
+  if (!ud.areaPatternUniforms) {
+    ud.areaPatternUniforms = {
+      uPattern: { value: 0 },
+      uPatternSpacing: { value: 14.5 },
+      uPatternStroke: { value: 4.3 },
+      uPatternMeters: { value: 1 },
+      uPatternFromValue: { value: 1 },
+    };
+  }
+  return ud.areaPatternUniforms;
+}
+
+function areaPatternActive(ud: FresnelUserData): boolean {
+  return Boolean(ud.areaPatternEnabled) && ud.adaptiveScaleMode === "area";
+}
+
+/**
+ * Area tops: alpha times stroke coverage in ground metres, the same chunk the
+ * heatmap uses. Bottom caps drop out so the gaps show the map, not the floor
+ * of the extrusion. Side walls stay solid. Below the value floor strokes stay
+ * visible, so the lowest area still reads as patterned.
+ */
+const AREA_PATTERN_FRAGMENT = /* glsl */ `
+{
+  float _patternIntensity = uPatternFromValue > 0.5
+    ? mix(0.15, 1.0, clamp(vPatternValue, 0.0, 1.0))
+    : 1.0;
+  float _patternCover = fillPattern(vPatternLocal, _patternIntensity);
+  if (vPatternCap < -0.5) discard;
+  if (vPatternCap > 0.5) {
+    if (_patternCover < 0.01) discard;
+    diffuseColor.a *= _patternCover;
+  }
+}
+`;
+
 function writeFresnelUniforms(
   uniforms: FresnelUniforms,
   settings: MaterialSettings,
@@ -146,7 +197,7 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
   // v2: camera-facing rim using explicit world-space camera position
   // (Mapbox custom layers don't give Three a real view matrix).
   material.customProgramCacheKey = () =>
-    `physical-fresnel-rim-v7-${ud.worldBevelEnabled ? "bevel" : "plain"}-${ud.adaptiveScaleMode ?? "none"}-${ud.pillarLightEnabled ? "plit" : "off"}`;
+    `physical-fresnel-rim-v7-${ud.worldBevelEnabled ? "bevel" : "plain"}-${ud.adaptiveScaleMode ?? "none"}-${ud.pillarLightEnabled ? "plit" : "off"}-${areaPatternActive(ud) ? "pattern" : "fill"}`;
 
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uFresnelColor = { value: new THREE.Color("#ffffff") };
@@ -232,6 +283,16 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
       );
     }
 
+    const patternOn = areaPatternActive(ud);
+    if (patternOn) {
+      const patternUniforms = ensureAreaPatternUniforms(ud);
+      shader.uniforms.uPattern = patternUniforms.uPattern;
+      shader.uniforms.uPatternSpacing = patternUniforms.uPatternSpacing;
+      shader.uniforms.uPatternStroke = patternUniforms.uPatternStroke;
+      shader.uniforms.uPatternMeters = patternUniforms.uPatternMeters;
+      shader.uniforms.uPatternFromValue = patternUniforms.uPatternFromValue;
+    }
+
     // World-space position + normal so rim tracks the real Mapbox camera.
     const pillarOn = Boolean(ud.pillarLightEnabled);
     if (!ud.pillarLightUniforms) {
@@ -257,6 +318,16 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
       varying vec3 vFresnelWorldPos;
       varying vec3 vFresnelWorldNormal;
       ${
+        patternOn
+          ? `
+      attribute float patternValue;
+      varying vec2 vPatternLocal;
+      varying float vPatternValue;
+      varying float vPatternCap;
+      `
+          : ""
+      }
+      ${
         pillarOn
           ? `
       attribute vec3 pillarColor;
@@ -276,6 +347,15 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
       "#include <project_vertex>",
       /* glsl */ `
       vFeatureOpacity = featureOpacity;
+      ${
+        patternOn
+          ? `
+      vPatternLocal = position.xz;
+      vPatternValue = patternValue;
+      vPatternCap = normal.y;
+      `
+          : ""
+      }
       #include <project_vertex>
       {
         vec4 _fWorld = vec4( transformed, 1.0 );
@@ -329,6 +409,17 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
       varying vec3 vFresnelWorldPos;
       varying vec3 vFresnelWorldNormal;
       ${
+        patternOn
+          ? `
+      ${FILL_PATTERN_GLSL}
+      uniform float uPatternFromValue;
+      varying vec2 vPatternLocal;
+      varying float vPatternValue;
+      varying float vPatternCap;
+      `
+          : ""
+      }
+      ${
         pillarOn
           ? `
       uniform float uPillarLight;
@@ -346,6 +437,7 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
       /* glsl */ `
       vec4 diffuseColor = vec4( diffuse, opacity );
       diffuseColor.a *= vFeatureOpacity;
+      ${patternOn ? AREA_PATTERN_FRAGMENT : ""}
       `,
     );
 
@@ -415,6 +507,55 @@ export function setPillarBottomLight(
   uniforms.uPillarTop.value = options.top;
 }
 
+/**
+ * Patterned fill for extruded areas. Solid or null turns it off. The shader
+ * patch only compiles in while the material is in area mode, so markers that
+ * share this material keep their plain fill.
+ */
+export function setAreaFillPattern(
+  material: THREE.MeshPhysicalMaterial,
+  settings: AreaPatternSettings | null,
+): void {
+  ensureFresnelShader(material);
+  const ud = material.userData as FresnelUserData;
+  const enabled = Boolean(settings && settings.pattern !== "solid");
+  if (Boolean(ud.areaPatternEnabled) !== enabled) {
+    ud.areaPatternEnabled = enabled;
+    material.needsUpdate = true;
+  }
+  const uniforms = ensureAreaPatternUniforms(ud);
+  if (settings) {
+    uniforms.uPattern.value = fillPatternId(settings.pattern);
+    uniforms.uPatternSpacing.value = settings.patternSpacing;
+    uniforms.uPatternStroke.value = settings.patternStroke;
+    uniforms.uPatternFromValue.value = settings.patternFromValue ? 1 : 0;
+  }
+  syncPatternTransparency(material);
+}
+
+/** A pattern needs blending for its antialiased edges; drop it again once solid. */
+function syncPatternTransparency(material: THREE.MeshPhysicalMaterial): void {
+  const ud = material.userData as FresnelUserData;
+  const transparent =
+    (ud.baseTransparent ?? material.transparent) ||
+    Boolean(material.userData.needsFeatureOpacityTransparency) ||
+    areaPatternActive(ud);
+  if (material.transparent !== transparent) {
+    material.transparent = transparent;
+    material.needsUpdate = true;
+  }
+}
+
+/** Ground metres per CSS pixel, so the pattern repeat holds its screen size. */
+export function setAreaPatternMetersPerPixel(
+  material: THREE.MeshPhysicalMaterial,
+  metersPerPixel: number,
+): void {
+  const ud = material.userData as FresnelUserData;
+  ensureAreaPatternUniforms(ud).uPatternMeters.value =
+    Number.isFinite(metersPerPixel) && metersPerPixel > 0 ? metersPerPixel : 1;
+}
+
 export function setAdaptiveScaleMode(
   material: THREE.MeshPhysicalMaterial,
   mode: AdaptiveScaleMode,
@@ -424,6 +565,7 @@ export function setAdaptiveScaleMode(
   if (ud.adaptiveScaleMode === mode) return;
   ud.adaptiveScaleMode = mode;
   material.needsUpdate = true;
+  syncPatternTransparency(material);
 }
 
 export function setAdaptiveZoomUniforms(
@@ -481,11 +623,13 @@ export function applyMaterialSettings(
   material.metalness = settings.metalness;
   material.roughness = settings.roughness;
   material.opacity = settings.opacity;
-  material.transparent =
+  const ud = material.userData as FresnelUserData;
+  ud.baseTransparent =
     settings.transparent ||
     settings.opacity < 1 ||
     settings.transmission > 0 ||
     Boolean(material.userData.needsFeatureOpacityTransparency);
+  material.transparent = ud.baseTransparent || areaPatternActive(ud);
   // Mapbox custom layers composite with premultiplied alpha; keep Three output
   // in that format so translucent markers don't wash out against the basemap.
   material.premultipliedAlpha = true;
