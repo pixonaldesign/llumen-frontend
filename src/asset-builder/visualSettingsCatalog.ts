@@ -258,6 +258,7 @@ const HEATMAP_SOFT = { group: "Heatmap Style", name: "Mode", is: "Soft" as const
 const HEATMAP_PARTICLES = { group: "Heatmap Style", name: "Mode", is: "Particles" as const };
 const CONTOURS_ON = { group: "Heatmap Style", name: "Show contours", is: "true" as const };
 const FADE_ON = { group: "Color", name: "Opacity from value", is: "true" };
+const AREA_PATTERNED = { group: "Color", name: "Fill", isNot: "Solid" as const };
 const VALUE_COLOR = { group: "Color", name: "Color Source", is: "Value" };
 const SURFACE_PLUME = { group: "Surface Style", name: "Mode", is: "Plume" as const };
 const SURFACE_SPILL = { group: "Surface Style", name: "Mode", is: "Spill" as const };
@@ -1065,6 +1066,25 @@ const FIELDS: FieldDef[] = [
     desc: "0.2–2. Default 0.8. Below 1 brightens low values sooner.",
     advanced: true,
     visibleWhen: [FADE_ON, VALUE_COLOR],
+  }),
+  f("Fill", "dropdown", "Color", ["Areas"], {
+    desc: "Solid fill, or a repeating stroke pattern. Same strokes as the heat map.",
+    values: ["Solid", "Diagonal", "Plus", "X", "Circle", "Dot"],
+    defaultValue: "Solid",
+  }),
+  f("Size from data", "toggle", "Color", ["Areas"], {
+    desc: "Pattern strokes thicken with the area's value. Off draws every stroke at Max thickness.",
+    visibleWhen: AREA_PATTERNED,
+  }),
+  f("Pattern spacing (px)", "slider", "Color", ["Areas"], {
+    desc: "3–28 px, step 0.5. Default 14.5.",
+    advanced: true,
+    visibleWhen: AREA_PATTERNED,
+  }),
+  f("Max thickness (px)", "slider", "Color", ["Areas"], {
+    desc: "0.4–12 px, step 0.1. Default 4.3.",
+    advanced: true,
+    visibleWhen: AREA_PATTERNED,
   }),
   f("Clip outliers", "toggle", "Color", ["Heatmap"], {
     desc: "Fit the data range to the 10th–99th percentile instead of min–max.",
