@@ -1337,9 +1337,10 @@ export default function ColorPalette({
     const s = stepStops(preset.colors, min, max);
     setGStops(g);
     setSStops(s);
+    const opaque = preset.colors.filter((c) => !/^#[0-9a-f]{8}$/i.test(c));
     const representativeColor =
       preset.type === "Sequential"
-        ? preset.colors[0]
+        ? (preset.sequentialMode === "Opacity" ? opaque[opaque.length - 1] : undefined) ?? preset.colors[0]
         : preset.colors[preset.colors.length - 1] ?? config.color;
     commit({
       paletteName: preset.name,

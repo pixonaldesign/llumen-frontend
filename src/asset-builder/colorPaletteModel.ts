@@ -16,6 +16,8 @@ export interface Stop {
   color: string;
   opacity: number;
   opacityPinned?: boolean;
+  /** The palette's own opacity for this stop; value-driven opacity falls back to it when switched off. */
+  baseOpacity?: number;
   label?: string;
 }
 
@@ -26,12 +28,12 @@ export interface PalettePreset {
   sequentialMode?: SequentialMode;
 }
 
-const OPACITY_LEVELS = ["ff", "d9", "b3", "8c", "66", "40", "1a"];
+// Low values are the most transparent and high values fully opaque, the same direction as Opacity from value,
+// so the low readings that cover most of a map let the basemap through.
+const OPACITY_LEVELS = ["1a", "40", "66", "8c", "b3", "d9", "ff"];
 
 const opacityPalette = (baseColor: string) =>
-  OPACITY_LEVELS.map((alpha, index) =>
-    index === 0 ? baseColor : `${baseColor}${alpha}`,
-  );
+  OPACITY_LEVELS.map((alpha) => (alpha === "ff" ? baseColor : `${baseColor}${alpha}`));
 
 const LLUX_CATEGORICAL = [
   "#6a9ef0",
@@ -68,11 +70,11 @@ export const PRESETS: PalettePreset[] = [
 ];
 
 export const OPACITY_PRESETS: PalettePreset[] = [
-  { name: "Blue → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#2b61f5") },
-  { name: "Purple → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#5a2fc7") },
-  { name: "Teal → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#159a7d") },
-  { name: "Red → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#c62828") },
-  { name: "Gold → Transparent", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#f59e0b") },
+  { name: "Transparent → Blue", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#2b61f5") },
+  { name: "Transparent → Purple", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#5a2fc7") },
+  { name: "Transparent → Teal", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#159a7d") },
+  { name: "Transparent → Red", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#c62828") },
+  { name: "Transparent → Gold", type: "Sequential", sequentialMode: "Opacity", colors: opacityPalette("#f59e0b") },
 ];
 
 export const MULTI_HUE_PRESETS: PalettePreset[] = MULTI_HUE_PALETTES.map((palette) => ({
@@ -216,6 +218,7 @@ function spreadStops(
       value: niceNum(min + t * span, span),
       color: assigned.color,
       opacity: assigned.opacity,
+      ...(assigned.opacity < 100 ? { baseOpacity: assigned.opacity } : {}),
     };
   });
 }
@@ -270,15 +273,17 @@ export function toUiStops(list: ColorStop[]): Stop[] {
     color: s.color,
     opacity: s.opacity,
     ...(s.opacityPinned ? { opacityPinned: true } : {}),
+    ...(s.baseOpacity !== undefined ? { baseOpacity: s.baseOpacity } : {}),
   }));
 }
 
 export function persistable(list: Stop[]): ColorStop[] {
-  return list.map(({ value, color, opacity, opacityPinned }) => ({
+  return list.map(({ value, color, opacity, opacityPinned, baseOpacity }) => ({
     value,
     color,
     opacity,
     ...(opacityPinned ? { opacityPinned: true } : {}),
+    ...(baseOpacity !== undefined ? { baseOpacity } : {}),
   }));
 }
 

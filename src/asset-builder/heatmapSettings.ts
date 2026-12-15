@@ -185,7 +185,9 @@ export function resolvedHeatmapPalette(
     const span = dataRange.max - dataRange.min;
     stops = stops.map((s, i) => ({ ...s, value: dataRange.min + (i / Math.max(1, stops.length - 1)) * span }));
   }
-  if (palette.style === "Gradient" || palette.style === "Steps") {
+  // Off, the stops already hold what the editor shows (it resets value-driven opacity when the fade turns off),
+  // so their opacity, e.g. from an Opacity palette, is drawn as is.
+  if (fade && (palette.style === "Gradient" || palette.style === "Steps")) {
     const sorted = [...stops].sort((a, b) => a.value - b.value);
     const range = { min: sorted[0]?.value ?? 0, max: sorted[sorted.length - 1]?.value ?? 1 };
     stops = applyValueOpacity(stops, range, fade);
@@ -287,7 +289,16 @@ export function heatmapConfigFromSettings(cfg: Cfg): MapDustStormConfig {
   const stops = sortedStops(s.palette);
   const rangeMin = stops[0]?.value ?? 0;
   const rangeMax = stops[stops.length - 1]?.value ?? 1;
-  const sample = (t: number) => heatmapColorAt(s.palette, rangeMin + t * (rangeMax - rangeMin)).color;
+  // Stop opacity rides in the ramp's alpha. With Opacity from value on, the shader fades by intensity itself, so
+  // only opacity pinned by hand goes in, not the fade the editor bakes into the other stops.
+  const alphaPalette = s.fade
+    ? { ...s.palette, stops: s.palette.stops.map((stop) => (stop.opacityPinned ? stop : { ...stop, opacity: 100 })) }
+    : s.palette;
+  const sample = (t: number) => {
+    const { color, opacity } = heatmapColorAt(alphaPalette, rangeMin + t * (rangeMax - rangeMin));
+    const alpha = Math.round(Math.max(0, Math.min(1, opacity)) * 255);
+    return alpha >= 255 ? color : `${color}${alpha.toString(16).padStart(2, "0")}`;
+  };
   return {
     view: VIEW_BY_MODE[s.mode] ?? "squares",
     particlesExtruded: s.extrude,

@@ -75,15 +75,9 @@ export function paletteColorAt(
     const color = source[Math.max(0, index) % source.length];
     return { color: stripHexAlpha(color), opacity: opacityPercentFromColor(color) };
   }
-  const base = stripHexAlpha(source[0]);
+  const base = stripHexAlpha(source[source.length - 1]);
   const levels = source.map((color) => opacityPercentFromColor(color));
-  if (index < levels.length) return { color: base, opacity: levels[index] };
-  const previous = levels[levels.length - 2] ?? 100;
-  const step = Math.max(1, previous - levels[levels.length - 1]);
-  return {
-    color: base,
-    opacity: Math.max(0, levels[levels.length - 1] - (index - (levels.length - 1)) * step),
-  };
+  return { color: base, opacity: levels[Math.max(0, index) % levels.length] };
 }
 
 export function mixHex(a: string, b: string, t: number): string {
@@ -484,8 +478,12 @@ export function listHas(v: unknown, label: string): boolean {
 export type PaletteFamily = "Sequential" | "Categorical" | "Diverging";
 export type PaletteStyle = "Single" | "Per Category" | "Gradient" | "Steps";
 
-/** `opacityPinned` marks an opacity the user set by hand; value-driven opacity leaves it alone. */
-export type ColorStop = { value: number; color: string; opacity: number; opacityPinned?: boolean };
+/**
+ * `opacityPinned` marks an opacity the user set by hand; value-driven opacity leaves it alone.
+ * `baseOpacity` is the palette's own opacity for the stop (Opacity presets), which the stop returns to when
+ * value-driven opacity is off. Absent means 100.
+ */
+export type ColorStop = { value: number; color: string; opacity: number; opacityPinned?: boolean; baseOpacity?: number };
 
 export type ValueOpacity = { strength: number; curve: number };
 
@@ -506,7 +504,7 @@ export function applyValueOpacity<S extends ColorStop>(
   let changed = false;
   const next = stops.map((stop) => {
     if (stop.opacityPinned) return stop;
-    const opacity = fade ? valueOpacityAt((stop.value - range.min) / span, fade) : 100;
+    const opacity = fade ? valueOpacityAt((stop.value - range.min) / span, fade) : stop.baseOpacity ?? 100;
     if (opacity === stop.opacity) return stop;
     changed = true;
     return { ...stop, opacity };
@@ -566,11 +564,11 @@ export function asColorMode(v: unknown): ColorModeConfig {
       Array.isArray(o.colors) &&
       o.colors.every((color) => /^#[0-9a-f]{6}$/i.test(String(color)));
     const legacyOpacityNames: Record<string, string> = {
-      Blue: "Blue → Transparent",
-      Purple: "Purple → Transparent",
-      Teal: "Teal → Transparent",
-      Red: "Red → Transparent",
-      Gold: "Gold → Transparent",
+      Blue: "Transparent → Blue",
+      Purple: "Transparent → Purple",
+      Teal: "Transparent → Teal",
+      Red: "Transparent → Red",
+      Gold: "Transparent → Gold",
     };
     const legacyOpacityName =
       o.paletteFamily === "Sequential" &&
