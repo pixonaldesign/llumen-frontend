@@ -389,6 +389,15 @@ export const STUDIO_ASSETS: StudioAsset[] = [
     updated: '1 day ago',
   },
   {
+    id: 'port-revenue-grid',
+    title: 'Port Revenue Status',
+    description: 'Year-to-date revenue, throughput and dwell time across the ports, with their status',
+    category: 'Operations',
+    type: 'KPI Grid',
+    status: 'Active',
+    updated: '2 hours ago',
+  },
+  {
     id: 'fundamental-diagram',
     title: 'Fundamental diagram · flow vs density, size = speed',
     description: 'Exit flow against density for every section, coloured by road class',

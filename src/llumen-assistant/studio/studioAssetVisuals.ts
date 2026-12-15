@@ -68,6 +68,18 @@ export const STUDIO_ASSET_VISUALS: Record<string, StudioVisual> = {
     ],
     caption: '1,800 items · 146 of pending overdue',
   },
+  // Values long enough to run into the badge, so the KPI Grid's end fade and hover scroll show.
+  'port-revenue-grid': {
+    kind: 'kpiGrid',
+    title: 'Port Revenue Status',
+    tiles: [
+      { label: 'Revenue YTD', value: '1,284,903,551', unit: 'AED', status: 'On track', tone: 'positive' },
+      { label: 'Containers handled', value: '14,512,880', unit: 'TEU', status: 'Watch', tone: 'neutral' },
+      { label: 'Avg. dwell time', value: '3.4', unit: 'days', status: 'High', tone: 'warning' },
+      { label: 'Outstanding invoices', value: '98,765,432', unit: 'AED', status: 'Critical', tone: 'negative' },
+    ],
+    caption: '4 ports · revenue 6% ahead of plan',
+  },
   'worst-sections': {
     kind: 'table',
     title: 'Worst sections',
