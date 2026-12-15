@@ -256,7 +256,7 @@ def discs(dl: Path) -> None:
 def wind(dl: Path) -> None:
     data = json.loads((dl / "wind_raw.json").read_text())
     hours = [6, 9, 12, 15]
-    order = stride_order(len(data), 7)
+    order = stride_order(len(data), 10)
     rows = []
     for h in hours:
         for i in order:
@@ -294,7 +294,7 @@ def currents(dl: Path) -> None:
         if loc["hourly"]["ocean_current_velocity"][0] is not None:
             seen.setdefault(key, loc)
     cells = [seen[k] for k in sorted(seen)][::2]
-    order = stride_order(len(cells), 5)
+    order = stride_order(len(cells), 12)
     rows = []
     for h in (0, 6, 12, 18):
         for i in order:
