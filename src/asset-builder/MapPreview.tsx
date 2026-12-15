@@ -1,8 +1,10 @@
-import { createElement, type MouseEvent as ReactMouseEvent } from "react";
+import { createElement, useId, type MouseEvent as ReactMouseEvent } from "react";
+import { areaPatternFields } from "./areaPatternSettings";
 import type { PreviewSeries } from "./componentPreviewProfiles";
 import HeatmapPreview from "./HeatmapPreview";
 import WaterSurfacesPreview from "./WaterSurfacesPreview";
 import { valueFade } from "./heatmapSettings";
+import { patternTile } from "./patternGlyph";
 import { getPhosphorIcon } from "./phosphorIconCatalog";
 import {
   BRAND,
@@ -125,6 +127,7 @@ function MarkerIcon({ name, color, size }: { name: string; color: string; size: 
 }
 
 export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter, onMarkLeave }: Props) {
+  const idPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const points = series?.mapPoints ?? [];
   const arcs = series?.mapArcs ?? [];
   const max = Math.max(...points.map((p) => p.value), 1);
@@ -273,6 +276,12 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
     const extScaleRaw = Number(cfg("Extrusion", "Extrusion scaling", 50));
     const extScale = Number.isFinite(extScaleRaw) ? Math.max(0, Math.min(100, extScaleRaw)) : 50;
     const dataRange = asZoomScaling(cfg("Extrusion", "Data range", undefined));
+    const pattern = areaPatternFields(cfg);
+    const patterned = pattern.fill !== "Solid";
+    // Same screen scale as the heat map preview; the value floor matches Map 3D.
+    const spacing = pattern.patternSpacing * 0.6 * zoomFactor;
+    const strokeAt = (t: number) =>
+      Math.max(0.25, (pattern.sizeFromData ? 0.15 + 0.85 * t : 1) * pattern.patternStroke * 0.45);
     layer = (
       <>
         {visible.map((p, i) => {
@@ -288,16 +297,34 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
                 ? 4 + (extScale / 100) * 20
                 : 4 + sampleZoomScale(dataRange, p.value) * 0.8;
           const color = catColor(cfg, p.category, mapColor(cfg, p.value, max, p.category, i), i);
+          const outline = `${x},${y - topHeight - lift} ${x + halfWidth},${y - lift} ${x},${y + bottomHeight - lift} ${x - halfWidth},${y - lift}`;
+          const opacity = faded(0.45, p.value);
+          if (!patterned) {
+            return (
+              <polygon
+                key={p.id}
+                points={outline}
+                fill={color}
+                stroke={highlight ? "#fff" : "none"}
+                strokeWidth={highlight ? 1.5 : 0}
+                opacity={opacity}
+                {...hit(orig(p))}
+              />
+            );
+          }
+          const patternId = `${idPrefix}-area-${i}`;
           return (
-            <polygon
-              key={p.id}
-              points={`${x},${y - topHeight - lift} ${x + halfWidth},${y - lift} ${x},${y + bottomHeight - lift} ${x - halfWidth},${y - lift}`}
-              fill={color}
-              stroke={highlight ? "#fff" : "none"}
-              strokeWidth={highlight ? 1.5 : 0}
-              opacity={faded(0.45, p.value)}
-              {...hit(orig(p))}
-            />
+            <g key={p.id} {...hit(orig(p))}>
+              <defs>{patternTile(patternId, pattern.fill, spacing, strokeAt(max ? p.value / max : 0), color)}</defs>
+              <polygon points={outline} fill={color} fillOpacity={opacity * 0.12} />
+              <polygon
+                points={outline}
+                fill={`url(#${patternId})`}
+                stroke={highlight ? "#fff" : "none"}
+                strokeWidth={highlight ? 1.5 : 0}
+                opacity={Math.min(1, opacity * 2)}
+              />
+            </g>
           );
         })}
       </>

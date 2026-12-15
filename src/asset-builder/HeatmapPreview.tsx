@@ -7,6 +7,7 @@ import {
   resolvedHeatmapPalette,
   type HeatmapSettings,
 } from "./heatmapSettings";
+import { patternGlyph } from "./patternGlyph";
 import { mixHex } from "./previewTheme";
 
 type Cfg = (group: string, name: string, fallback: unknown) => unknown;
@@ -113,36 +114,6 @@ function hexPoints(cx: number, cy: number, r: number): string {
     const a = (Math.PI / 3) * i + Math.PI / 6;
     return `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
   }).join(" ");
-}
-
-/** One pattern glyph centred on a lattice point; strokes join neighbours into continuous lines. */
-function patternGlyph(key: string, kind: HeatmapSettings["fill"], x: number, y: number, spacing: number, width: number, color: string, opacity: number): ReactNode {
-  const h = spacing / 2;
-  const common = { stroke: color, strokeWidth: width, strokeOpacity: opacity, strokeLinecap: "butt" as const };
-  switch (kind) {
-    case "Diagonal":
-      return <line key={key} x1={x - h} y1={y + h} x2={x + h} y2={y - h} {...common} />;
-    case "Plus":
-      return (
-        <g key={key}>
-          <line x1={x - h} y1={y} x2={x + h} y2={y} {...common} />
-          <line x1={x} y1={y - h} x2={x} y2={y + h} {...common} />
-        </g>
-      );
-    case "X":
-      return (
-        <g key={key}>
-          <line x1={x - h * 0.7} y1={y - h * 0.7} x2={x + h * 0.7} y2={y + h * 0.7} {...common} />
-          <line x1={x - h * 0.7} y1={y + h * 0.7} x2={x + h * 0.7} y2={y - h * 0.7} {...common} />
-        </g>
-      );
-    case "Circle":
-      return <circle key={key} cx={x} cy={y} r={spacing * 0.32} fill="none" {...common} />;
-    case "Dot":
-      return <circle key={key} cx={x} cy={y} r={width} fill={color} fillOpacity={opacity} />;
-    default:
-      return null;
-  }
 }
 
 function contourLevels(lo: number, hi: number, s: HeatmapSettings): { value: number; bold: boolean }[] {
