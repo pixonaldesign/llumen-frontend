@@ -70,6 +70,20 @@ function text(visualId: string, cfg: Cfg, group: string, name: string): string {
   return typeof v === "string" && v ? v : String(fallback ?? "");
 }
 
+/**
+ * A mapped column the 3D file carries as a feature property, or the fallback.
+ * The builder's default tables (mapDummyData) use the same property names.
+ */
+function liveColumn(cfg: Cfg, group: string, name: string, properties: readonly string[], fallback: string): string {
+  const v = cfg(group, name, "");
+  return typeof v === "string" && properties.includes(v) ? v : fallback;
+}
+
+const VEHICLE_NUMBERS = ["speed_kmh", "bearing"] as const;
+const VEHICLE_CATEGORIES = ["vehicle_type", "highway", "name"] as const;
+const COUNTRY_NUMBERS = ["POP_EST", "GDP_MD"] as const;
+const COUNTRY_CATEGORIES = ["CONTINENT", "SUBREGION", "INCOME_GRP", "NAME", "ADM0_A3"] as const;
+
 type Explicit = Record<string, unknown>;
 const isSet = (explicit: Explicit, group: string, name: string) =>
   explicit[`${group}::${name}`] !== undefined;
@@ -163,10 +177,11 @@ function markerLod(visualId: string, cfg: Cfg, base: PlaygroundConfig): Playgrou
 function pillarsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
   const base = LLUMEN_DEFAULT_CONFIG;
   const maxHeight = slider("pillars", cfg, "Size", "Max Height");
+  const valueProperty = liveColumn(cfg, "Mapping", "Value", VEHICLE_NUMBERS, "speed_kmh");
   const choice: ColorChoice = isSet(explicit, "Color", "High value color")
     ? {
         colorMode: "value",
-        colorProperty: "speed_kmh",
+        colorProperty: valueProperty,
         colorRamp: [base.material.color, String(cfg("Color", "High value color", "#25C1E6")).slice(0, 7)],
       }
     : { colorMode: base.colorMode, colorProperty: base.colorProperty, colorRamp: base.colorRamp };
@@ -176,7 +191,7 @@ function pillarsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
     pointVisual: "marker",
     primitive: "pillar",
     pointScaleProfile: "local",
-    valueProperty: "speed_kmh",
+    valueProperty,
     localHeightScale: base.localHeightScale * (maxHeight / 3000),
   };
   return { datasetId: config.datasetId, config };
@@ -187,12 +202,13 @@ function pointsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
   const kind = text("points", cfg, "Marker Shape", "Marker type");
   const shape = kind === "3D" ? text("points", cfg, "Marker Shape", "3D shape") : text("points", cfg, "Marker Shape", "2D shape");
   const size = slider("points", cfg, "Marker appearance", "Point Size");
-  let choice = colorChoice(cfg, explicit, base, "speed_kmh", "vehicle_type");
   const categoryField = text("points", cfg, "Color", "Color by category field");
+  const categoryProperty = liveColumn(cfg, "Color", "Color by category field", VEHICLE_CATEGORIES, "vehicle_type");
+  let choice = colorChoice(cfg, explicit, base, "speed_kmh", categoryProperty);
   if (choice.colorMode === "none" && categoryField && categoryField !== "None") {
     choice = {
       colorMode: "categorical",
-      colorProperty: "vehicle_type",
+      colorProperty: categoryProperty,
       colorRamp: ensurePaletteForMode("categorical", base.colorRamp),
     };
   } else if (choice.colorMode === "none" && !choice.materialColor && isSet(explicit, "Color", "Marker color")) {
@@ -215,10 +231,12 @@ function areaScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
   const base = LLUMEN_DEFAULT_CONFIG;
   const mode = text("map-area", cfg, "Extrusion", "Extrusion mode") || "None";
   const fixed = slider("map-area", cfg, "Extrusion", "Extrusion scaling");
+  const valueProperty = liveColumn(cfg, "Mapping", "Value", COUNTRY_NUMBERS, "POP_EST");
+  const categoryProperty = liveColumn(cfg, "Mapping", "Type", COUNTRY_CATEGORIES, "CONTINENT");
   const config: PlaygroundConfig = {
-    ...withColor(base, colorChoice(cfg, explicit, base, "POP_EST", "CONTINENT")),
+    ...withColor(base, colorChoice(cfg, explicit, base, valueProperty, categoryProperty)),
     datasetId: "countries",
-    valueProperty: "POP_EST",
+    valueProperty,
     areaBaseHeight: mode === "Fixed height" ? base.areaBaseHeight * (fixed / 50) : base.areaBaseHeight,
     areaExtrusionScale: mode === "Data" ? base.areaExtrusionScale : 0,
     bevelEnabled: base.bevelEnabled,
