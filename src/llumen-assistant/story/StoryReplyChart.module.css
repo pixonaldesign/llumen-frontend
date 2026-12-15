@@ -279,3 +279,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The KPI grid lays its own insets and rules, so the card gives it a fixed height and no padding. */
+.kpiGridCard {
+  height: 236px;
+  padding: 4px 0 0;
+}

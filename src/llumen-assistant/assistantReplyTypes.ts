@@ -1,3 +1,4 @@
+import type { KpiTile } from './studio/studioAssetVisuals'
 /**
  * Assistant reply copy model — surface vs technical:
  *
@@ -108,6 +109,13 @@ export type StoryReplyChartData =
       bins: string[]
       before: number[]
       after: number[]
+    }
+  | {
+      /** Studio's KPI grid: label, value and status badge per cell. */
+      type: 'kpiGrid'
+      title: string
+      tiles: KpiTile[]
+      caption?: string
     }
   | {
       /** A KPI over its sparkline. */

@@ -1054,6 +1054,25 @@ const EXPERIENCES: Record<string, () => FindingExperience> = {
         'Illegal dumping across Abu Dhabi Island spiked 35% in six hours, and three sites are now above the emergency threshold. I outlined the sites and the lots that were dumped on again on the island map.',
       sections: [
         {
+          heading: 'Where it stands',
+          text: 'Reports, tonnage and fines are all running well ahead of the same six hours last week, and the island now has three sites over the emergency threshold.',
+          chart: chartComponent(
+            'finding-dumping-kpis',
+            {
+              type: 'kpiGrid',
+              title: 'Illegal dumping, Abu Dhabi Island · last 6 h',
+              tiles: [
+                { label: 'Reports', value: '238', status: 'Critical', tone: 'negative' },
+                { label: 'Sites over threshold', value: '3', status: 'High', tone: 'warning' },
+                { label: 'Waste deposited', value: '1,284,903', unit: 'kg', status: 'Watch', tone: 'neutral' },
+                { label: 'Fines issued', value: '2,450,000', unit: 'AED', status: 'On track', tone: 'positive' },
+              ],
+              caption: '+35% on the same window last week · 12 inspection teams on call',
+            },
+            'Illegal dumping on Abu Dhabi Island since 18:00.',
+          ),
+        },
+        {
           heading: 'On the map',
           text: 'The first outline, over the tallest columns, holds the three sites above the threshold. The second covers vacant lots cleared earlier this month that have new deposits since Sunday.',
         },

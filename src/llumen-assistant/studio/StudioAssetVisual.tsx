@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
 import type { StudioAsset } from './studioData'
 import { STUDIO_ASSET_CHARTS } from './studioAssetCharts'
-import { STATUS_TONE, STUDIO_ASSET_VISUALS, type StudioVisual } from './studioAssetVisuals'
+import { STATUS_TONE, STUDIO_ASSET_VISUALS, type KpiTile, type StudioVisual } from './studioAssetVisuals'
 import { StudioAssetChart } from './StudioAssetChart'
 import { useStudioPreviewState, type StudioPreviewState } from './studioPreviewState'
 import styles from './StudioAssetVisual.module.css'
@@ -325,6 +325,12 @@ function KpiValue({ title, children }: { title: string; children: ReactNode }) {
  * in the gutter, stopping short of the row rules, so no two rules touch. The caption sits behind a rule of its own.
  */
 function KpiGrid({ visual }: { visual: Of<'kpiGrid'> }) {
+  return <KpiGridView title={visual.title} tiles={visual.tiles} caption={visual.caption} />
+}
+
+/** The KPI grid on its own, for any container that gives it a height (Studio cards, assistant reply cards). */
+export function KpiGridView({ title, tiles, caption }: { title: string; tiles: KpiTile[]; caption?: string }) {
+  const visual = { title, tiles, caption }
   const n = visual.tiles.length
   const cols = n <= 4 ? Math.min(n, 2) : 3
   const rows = Math.ceil(n / cols)

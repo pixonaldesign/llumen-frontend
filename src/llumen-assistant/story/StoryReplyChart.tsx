@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { StoryReplyChartData } from '../assistantReplyTypes'
+import { KpiGridView } from '../studio/StudioAssetVisual'
 import { BiodiversityChart, MonitoringSitesChart, TrendChart } from './StoryCharts'
 import storyStyles from './StoryView.module.css'
 import styles from './StoryReplyChart.module.css'
@@ -105,6 +106,14 @@ export function StoryReplyChart({ chart }: { chart: StoryReplyChartData }) {
         <p className={`${storyStyles.visualTitle} ${styles.sparkTitle}`}>{chart.title}</p>
         <Value value={chart.value} unit={chart.unit} />
         <Spark chart={chart} gradientId={gradientId} />
+      </div>
+    )
+  }
+
+  if (chart.type === 'kpiGrid') {
+    return (
+      <div className={`${styles.card} ${styles.kpiGridCard}`}>
+        <KpiGridView title={chart.title} tiles={chart.tiles} caption={chart.caption} />
       </div>
     )
   }
