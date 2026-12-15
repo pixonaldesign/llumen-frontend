@@ -5,7 +5,7 @@
  */
 
 import llumenDefault from "./map3d/configs/llumen-default-2.json";
-import { areaPatternConfigFromSettings } from "./areaPatternSettings";
+import { fillPatternFields, map3dFillPattern } from "./fillPatternSettings";
 import {
   parseConfigJson,
   sanitizeAreaPattern,
@@ -242,7 +242,7 @@ function areaScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
     areaBaseHeight: mode === "Fixed height" ? base.areaBaseHeight * (fixed / 50) : base.areaBaseHeight,
     areaExtrusionScale: mode === "Data" ? base.areaExtrusionScale : 0,
     bevelEnabled: base.bevelEnabled,
-    areaPattern: sanitizeAreaPattern(areaPatternConfigFromSettings(cfg), base.areaPattern),
+    areaPattern: sanitizeAreaPattern(map3dFillPattern(fillPatternFields(cfg, "Color")), base.areaPattern),
   };
   return { datasetId: config.datasetId, config };
 }

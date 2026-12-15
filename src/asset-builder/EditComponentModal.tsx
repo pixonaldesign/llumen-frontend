@@ -35,6 +35,7 @@ import {
 } from "./visualSettingsCatalog";
 import ChartPreview from "./ChartPreview";
 import { liveMapScene, type LiveMapScene } from "./liveMapScene";
+import { migrateFillPatternConfig } from "./fillPatternSettings";
 import DataSourceQueryPreview from "./DataSourceQueryPreview";
 import DataSourceDataProfile from "./DataSourceDataProfile";
 import HighlightedSourceSql from "./HighlightedSourceSql";
@@ -222,7 +223,9 @@ export default function EditComponentModal({
   const [size, setSize] = useState<PreviewSize>("medium");
   const [previewMode, setPreviewMode] = useState<PreviewMode>("asset");
   const [dataPreviewMode, setDataPreviewMode] = useState<DataPreviewMode>("results");
-  const [config, setConfig] = useState<Config>({});
+  const [storedConfig, setConfig] = useState<Config>({});
+  // Saved configs may still carry the old fill-pattern names; every read sees them migrated.
+  const config = useMemo(() => migrateFillPatternConfig(storedConfig), [storedConfig]);
   const [dataSourceConfigured, setDataSourceConfigured] = useState(false);
   const [dataSourceTypeSelected, setDataSourceTypeSelected] = useState(false);
   const [selectedDatabaseId, setSelectedDatabaseId] = useState<string | null>(null);

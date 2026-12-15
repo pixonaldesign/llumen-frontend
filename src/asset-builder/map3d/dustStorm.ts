@@ -11,7 +11,11 @@ import {
   DUST_TERRAIN_FRAGMENT,
   DUST_TERRAIN_VERTEX,
 } from "./shaders/dustStorm";
-import { fillPatternId } from "./shaders/fillPattern";
+import {
+  applyFillPatternUniforms,
+  createFillPatternUniforms,
+  type FillPatternUniforms,
+} from "./shaders/fillPattern";
 import type {
   DustContourStyle,
   DustPlacement,
@@ -475,7 +479,7 @@ export function buildDustSoftGeometry(
   return geometry;
 }
 
-export type DustUniforms = {
+export type DustUniforms = FillPatternUniforms & {
   uField: { value: THREE.DataArrayTexture };
   uWind: { value: THREE.DataArrayTexture };
   uFrameA: { value: number };
@@ -512,9 +516,6 @@ export type DustUniforms = {
   uSoftField: { value: THREE.Texture };
   uFrost: { value: THREE.Texture };
   uReadFrost: { value: number };
-  uPattern: { value: number };
-  uPatternSpacing: { value: number };
-  uPatternStroke: { value: number };
   /** Ground meters per CSS pixel at the current zoom. Pitch does not change it. */
   uPatternMeters: { value: number };
   uCoverage: { value: number };
@@ -644,9 +645,7 @@ export function createDustUniforms(
     uSoftField: { value: emptyColorTexture() },
     uFrost: { value: emptyColorTexture() },
     uReadFrost: { value: 0 },
-    uPattern: { value: 0 },
-    uPatternSpacing: { value: 8 },
-    uPatternStroke: { value: 3 },
+    ...createFillPatternUniforms(8, 3),
     uPatternMeters: { value: 1 },
     uCoverage: { value: 1 },
     uColumnHeight: { value: 0 },
@@ -781,9 +780,7 @@ export function syncDustUniforms(
   uniforms.uColor1.value.set(...hexToUnitRgba(settings.colorMid));
   uniforms.uColor2.value.set(...hexToUnitRgba(settings.colorHigh));
   uniforms.uColor3.value.set(...hexToUnitRgba(settings.colorExtreme));
-  uniforms.uPattern.value = fillPatternId(settings.pattern);
-  uniforms.uPatternSpacing.value = settings.patternSpacing;
-  uniforms.uPatternStroke.value = settings.patternStroke;
+  applyFillPatternUniforms(uniforms, settings);
   uniforms.uPatternMeters.value =
     Number.isFinite(metersPerPixel) && metersPerPixel > 0 ? metersPerPixel : 1;
   uniforms.uCoverage.value = settings.coverage ?? 1;

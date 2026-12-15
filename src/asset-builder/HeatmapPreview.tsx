@@ -7,7 +7,8 @@ import {
   resolvedHeatmapPalette,
   type HeatmapSettings,
 } from "./heatmapSettings";
-import { patternGlyph } from "./patternGlyph";
+import { fillStrokeScale } from "./fillPatternSettings";
+import { latticePoints, patternGlyph, type PatternLayout } from "./patternGlyph";
 import { mixHex } from "./previewTheme";
 
 type Cfg = (group: string, name: string, fallback: unknown) => unknown;
@@ -204,9 +205,15 @@ export default function HeatmapPreview({ cfg, points, width, height, pad, zoomFa
   const innerH = height - 2 * pad;
   const liftPx = s.extrude ? 4 + (s.maxHeightMeters / 80000) * 26 : 0;
 
-  const patterned = s.fill !== "Solid" && s.mode !== "Particles";
-  const spacing = s.patternSpacing * 0.6 * zoomFactor;
-  const strokeAt = (t: number) => Math.max(0.25, (s.sizeFromData ? t : 1) * s.patternStroke * 0.45);
+  const patterned = s.pattern.fill !== "Solid" && s.mode !== "Particles";
+  // Same screen scale as the area preview; strokes scale like Map 3D.
+  const layout: PatternLayout = {
+    kind: s.pattern.fill,
+    spacing: s.pattern.spacingPx * 0.6 * zoomFactor,
+    angle: s.pattern.angle,
+    staggered: s.pattern.staggered,
+  };
+  const strokeAt = (t: number) => Math.max(0.25, fillStrokeScale(s.pattern.scaleWithData, t) * s.pattern.sizePx * 0.45);
 
   if (s.mode === "Cells") {
     const cols = Math.max(6, Math.min(22, Math.round(24 - s.cellSizeMeters / 250)));
@@ -251,10 +258,9 @@ export default function HeatmapPreview({ cfg, points, width, height, pad, zoomFa
             );
           const glyphs: ReactNode[] = [];
           if (patterned) {
-            for (let gy = Math.ceil((top - half) / spacing) * spacing; gy <= top + half; gy += spacing) {
-              for (let gx = Math.ceil((x - half) / spacing) * spacing; gx <= x + half; gx += spacing) {
-                glyphs.push(patternGlyph(`${gx}:${gy}`, s.fill, gx, gy, spacing, strokeAt(t), color, opacity));
-              }
+            for (const g of latticePoints(x - half, top - half, x + half, top + half, layout)) {
+              if (g.x < x - half || g.x > x + half || g.y < top - half || g.y > top + half) continue;
+              glyphs.push(patternGlyph(`${g.x}:${g.y}`, layout, g.x, g.y, strokeAt(t), color, opacity));
             }
           }
           return (
@@ -324,16 +330,15 @@ export default function HeatmapPreview({ cfg, points, width, height, pad, zoomFa
   const cells: ReactNode[] = [];
   const linesOnly = s.contours.enabled && s.contours.linesOnly;
   if (!linesOnly && patterned) {
-    for (let gy = pad + spacing / 2; gy < pad + innerH; gy += spacing) {
-      for (let gx = pad + spacing / 2; gx < pad + innerW; gx += spacing) {
-        const i = Math.min(cols - 1, Math.floor((gx - pad) / cw));
-        const j = Math.min(rows - 1, Math.floor((gy - pad) / ch));
-        const k = j * cols + i;
-        const v = field.value[k];
-        if (Number.isNaN(v)) continue;
-        const { color, opacity } = shade(v);
-        cells.push(patternGlyph(`p${k}:${gx}`, s.fill, gx, gy - heightAt(k), spacing, strokeAt(tOf(v)), color, opacity));
-      }
+    for (const { x: gx, y: gy } of latticePoints(pad, pad, pad + innerW, pad + innerH, layout)) {
+      if (gx < pad || gx >= pad + innerW || gy < pad || gy >= pad + innerH) continue;
+      const i = Math.min(cols - 1, Math.floor((gx - pad) / cw));
+      const j = Math.min(rows - 1, Math.floor((gy - pad) / ch));
+      const k = j * cols + i;
+      const v = field.value[k];
+      if (Number.isNaN(v)) continue;
+      const { color, opacity } = shade(v);
+      cells.push(patternGlyph(`p${gx}:${gy}`, layout, gx, gy - heightAt(k), strokeAt(tOf(v)), color, opacity));
     }
   } else if (!linesOnly) {
     for (let j = 0; j < rows; j += 1) {

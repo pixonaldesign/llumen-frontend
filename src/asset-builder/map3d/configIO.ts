@@ -18,6 +18,7 @@ import type {
   RendererSettings,
   WaterGradientSettings,
 } from "./types";
+import type { FillPatternSettings } from "./shaders/fillPattern";
 import { DEFAULT_FLAG_AURA, sanitizeBeaconMark } from "./flagAura";
 import { sanitizeSheenPalette } from "./sheenPalettes";
 import { normalizeOpacityRange } from "./featureOpacity";
@@ -104,6 +105,9 @@ export const DEFAULT_DUST_STORM: DustStormSettings = {
   pattern: "solid",
   patternSpacing: 8,
   patternStroke: 3,
+  patternAngle: 0,
+  patternStagger: false,
+  patternFromValue: true,
   signal: "pm10",
   normalization: "percentile-power",
   lowerPercentile: 10,
@@ -643,27 +647,46 @@ export function sanitizeOilSpill(
   };
 }
 
-function sanitizeDustPattern(
-  value: unknown,
-  fallback: DustHeatPattern,
-): DustHeatPattern {
-  if (
-    value === "solid" ||
-    value === "diagonal" ||
-    value === "plus" ||
-    value === "x" ||
-    value === "circle" ||
-    value === "dot"
-  ) {
-    return value;
-  }
-  return fallback;
+/** Fill names from before Lines and Cross took a rotation. */
+const LEGACY_FILL_PATTERNS: Record<string, { pattern: DustHeatPattern; angle?: number }> = {
+  diagonal: { pattern: "lines", angle: 45 },
+  plus: { pattern: "cross", angle: 0 },
+  x: { pattern: "cross", angle: 45 },
+  circle: { pattern: "rings" },
+  dot: { pattern: "dots" },
+};
+
+const FILL_PATTERNS: DustHeatPattern[] = ["solid", "lines", "cross", "dots", "rings"];
+
+/**
+ * The pattern keys shared by the heatmap and areas. Old names migrate:
+ * diagonal is Lines at 45°, plus and x are Cross at 0° and 45°, circle is
+ * Rings and dot is Dots.
+ */
+export function sanitizeFillPattern(value: unknown, fallback: FillPatternSettings): FillPatternSettings {
+  const raw = isObject(value) ? value : {};
+  const legacy = typeof raw.pattern === "string" ? LEGACY_FILL_PATTERNS[raw.pattern] : undefined;
+  const pattern = legacy?.pattern
+    ?? (FILL_PATTERNS.includes(raw.pattern as DustHeatPattern) ? (raw.pattern as DustHeatPattern) : fallback.pattern);
+  const angle = Number(raw.patternAngle);
+  return {
+    pattern,
+    patternSpacing: Math.min(48, sanitizeScale(raw.patternSpacing, fallback.patternSpacing, { min: 2 })),
+    patternStroke: Math.min(16, sanitizeScale(raw.patternStroke, fallback.patternStroke, { min: 0.2 })),
+    patternAngle: typeof raw.patternAngle === "number" && Number.isFinite(angle)
+      ? angle
+      : legacy?.angle ?? (legacy ? 0 : fallback.patternAngle),
+    patternStagger: typeof raw.patternStagger === "boolean" ? raw.patternStagger : fallback.patternStagger,
+    patternFromValue: typeof raw.patternFromValue === "boolean" ? raw.patternFromValue : fallback.patternFromValue,
+  };
 }
 
 export const DEFAULT_AREA_PATTERN: AreaPatternSettings = {
   pattern: "solid",
   patternSpacing: 14.5,
-  patternStroke: 4.3,
+  patternStroke: 2,
+  patternAngle: 0,
+  patternStagger: false,
   patternFromValue: true,
 };
 
@@ -671,22 +694,7 @@ export function sanitizeAreaPattern(
   value: unknown,
   fallback: AreaPatternSettings = DEFAULT_AREA_PATTERN,
 ): AreaPatternSettings {
-  const raw = isObject(value) ? value : {};
-  return {
-    pattern: sanitizeDustPattern(raw.pattern, fallback.pattern),
-    patternSpacing: Math.min(
-      48,
-      sanitizeScale(raw.patternSpacing, fallback.patternSpacing, { min: 2 }),
-    ),
-    patternStroke: Math.min(
-      16,
-      sanitizeScale(raw.patternStroke, fallback.patternStroke, { min: 0.2 }),
-    ),
-    patternFromValue:
-      typeof raw.patternFromValue === "boolean"
-        ? raw.patternFromValue
-        : fallback.patternFromValue,
-  };
+  return sanitizeFillPattern(value, fallback);
 }
 
 /** Older configs had separate "extruded" and "flat" particle views. */
@@ -835,15 +843,7 @@ export function sanitizeDustStorm(
       typeof raw.contourLinesOnly === "boolean"
         ? raw.contourLinesOnly
         : fallback.contourLinesOnly,
-    pattern: sanitizeDustPattern(raw.pattern, fallback.pattern),
-    patternSpacing: Math.min(
-      48,
-      sanitizeScale(raw.patternSpacing, fallback.patternSpacing, { min: 2 }),
-    ),
-    patternStroke: Math.min(
-      16,
-      sanitizeScale(raw.patternStroke, fallback.patternStroke, { min: 0.2 }),
-    ),
+    ...sanitizeFillPattern(raw, fallback),
     signal,
     normalization,
     lowerPercentile: lower,

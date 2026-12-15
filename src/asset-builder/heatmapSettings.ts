@@ -5,6 +5,7 @@
  */
 
 import type { Opt } from "./chartModel";
+import { fillPatternFields, map3dFillPattern, type FillPatternFields, type Map3dFillPattern } from "./fillPatternSettings";
 import { HEATMAP_DEFAULT_PALETTE } from "./heatmapPalettes";
 import {
   applyValueOpacity,
@@ -20,16 +21,13 @@ import { fieldsForVisual } from "./visualSettingsCatalog";
 type Cfg = (group: string, name: string, fallback: unknown) => unknown;
 
 type HeatmapMode = "Cells" | "Soft" | "Particles";
-type HeatmapFill = "Solid" | "Diagonal" | "Plus" | "X" | "Circle" | "Dot";
 
 export type HeatmapSettings = {
   mode: HeatmapMode;
   rowsRepresent: "mean" | "count" | "grid";
   opacity: number;
-  fill: HeatmapFill;
-  sizeFromData: boolean;
-  patternSpacing: number;
-  patternStroke: number;
+  /** Fill pattern, shared with the Area visual. */
+  pattern: FillPatternFields;
   cellSizeMeters: number;
   blurCells: number;
   cellShape: "square" | "hex";
@@ -119,10 +117,7 @@ export function heatmapSettings(cfg: Cfg): HeatmapSettings {
     mode: text(cfg, "Heatmap Style", "Mode") as HeatmapMode,
     rowsRepresent: rows.startsWith("Events") ? "count" : rows.startsWith("Grid") ? "grid" : "mean",
     opacity: slider(cfg, "Heatmap Style", "Opacity"),
-    fill: text(cfg, "Heatmap Style", "Fill") as HeatmapFill,
-    sizeFromData: toggle(cfg, "Heatmap Style", "Size from data"),
-    patternSpacing: slider(cfg, "Heatmap Style", "Pattern spacing (px)"),
-    patternStroke: slider(cfg, "Heatmap Style", "Max thickness (px)"),
+    pattern: fillPatternFields(cfg, "Heatmap Style"),
     cellSizeMeters: slider(cfg, "Heatmap Style", "Cell size (m)"),
     blurCells: slider(cfg, "Heatmap Style", "Blur (cells)"),
     cellShape: text(cfg, "Heatmap Style", "Cell shape") === "Hex" ? "hex" : "square",
@@ -230,7 +225,7 @@ export function luminance(hex: string): number {
 }
 
 /** The Map 3D `dustStorm` keys this asset sets, plus the keys Map 3D still needs. */
-export type MapDustStormConfig = {
+export type MapDustStormConfig = Map3dFillPattern & {
   view: "particles" | "squares" | "soft";
   particlesExtruded: boolean;
   placement: "flow" | "locked";
@@ -249,11 +244,6 @@ export type MapDustStormConfig = {
   contourOpacity: number;
   contourWidth: number;
   contourLinesOnly: boolean;
-  pattern: "solid" | "diagonal" | "plus" | "x" | "circle" | "dot";
-  patternSpacing: number;
-  patternStroke: number;
-  /** Not in Map 3D yet: off draws every pattern stroke at full thickness. */
-  patternFromIntensity: boolean;
   normalization: "percentile-power" | "log";
   heightExponent: number;
   maxHeightMeters: number;
@@ -318,10 +308,7 @@ export function heatmapConfigFromSettings(cfg: Cfg): MapDustStormConfig {
     contourOpacity: s.contours.opacity,
     contourWidth: s.contours.width,
     contourLinesOnly: s.contours.linesOnly,
-    pattern: s.fill.toLowerCase() as MapDustStormConfig["pattern"],
-    patternSpacing: s.patternSpacing,
-    patternStroke: s.patternStroke,
-    patternFromIntensity: s.sizeFromData,
+    ...map3dFillPattern(s.pattern),
     normalization: s.palette.distribution === "Exponential" ? "log" : "percentile-power",
     heightExponent: s.heightExponent,
     maxHeightMeters: s.maxHeightMeters,

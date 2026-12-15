@@ -1,5 +1,5 @@
 import { createElement, useId, type MouseEvent as ReactMouseEvent } from "react";
-import { areaPatternFields } from "./areaPatternSettings";
+import { fillPatternFields, fillStrokeScale } from "./fillPatternSettings";
 import type { PreviewSeries } from "./componentPreviewProfiles";
 import HeatmapPreview from "./HeatmapPreview";
 import WaterSurfacesPreview from "./WaterSurfacesPreview";
@@ -276,12 +276,17 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
     const extScaleRaw = Number(cfg("Extrusion", "Extrusion scaling", 50));
     const extScale = Number.isFinite(extScaleRaw) ? Math.max(0, Math.min(100, extScaleRaw)) : 50;
     const dataRange = asZoomScaling(cfg("Extrusion", "Data range", undefined));
-    const pattern = areaPatternFields(cfg);
+    const pattern = fillPatternFields(cfg, "Color");
     const patterned = pattern.fill !== "Solid";
-    // Same screen scale as the heat map preview; the value floor matches Map 3D.
-    const spacing = pattern.patternSpacing * 0.6 * zoomFactor;
+    // Same screen scale as the heat map preview; strokes scale like Map 3D.
+    const layout = {
+      kind: pattern.fill,
+      spacing: pattern.spacingPx * 0.6 * zoomFactor,
+      angle: pattern.angle,
+      staggered: pattern.staggered,
+    };
     const strokeAt = (t: number) =>
-      Math.max(0.25, (pattern.sizeFromData ? 0.15 + 0.85 * t : 1) * pattern.patternStroke * 0.45);
+      Math.max(0.25, fillStrokeScale(pattern.scaleWithData, t) * pattern.sizePx * 0.45);
     layer = (
       <>
         {visible.map((p, i) => {
@@ -315,7 +320,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
           const patternId = `${idPrefix}-area-${i}`;
           return (
             <g key={p.id} {...hit(orig(p))}>
-              <defs>{patternTile(patternId, pattern.fill, spacing, strokeAt(max ? p.value / max : 0), color)}</defs>
+              <defs>{patternTile(patternId, layout, strokeAt(max ? p.value / max : 0), color)}</defs>
               <polygon points={outline} fill={color} fillOpacity={opacity * 0.12} />
               <polygon
                 points={outline}

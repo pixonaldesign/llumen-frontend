@@ -12,7 +12,12 @@ import {
   ADAPTIVE_SCALE_VERTEX_DECLARATIONS,
 } from "./shaders/adaptiveScale";
 import type { AdaptiveZoomUniformState } from "./zoomScaling";
-import { FILL_PATTERN_GLSL, fillPatternId } from "./shaders/fillPattern";
+import {
+  FILL_PATTERN_GLSL,
+  applyFillPatternUniforms,
+  createFillPatternUniforms,
+  type FillPatternUniforms,
+} from "./shaders/fillPattern";
 
 /** Defaults aligned with `configs/default.json` (Llumen look). */
 const DEFAULT_MATERIAL: MaterialSettings = {
@@ -84,12 +89,8 @@ type AdaptiveScaleUniforms = {
   uCollisionAwareEnabled: { value: number };
 };
 
-type AreaPatternUniforms = {
-  uPattern: { value: number };
-  uPatternSpacing: { value: number };
-  uPatternStroke: { value: number };
+type AreaPatternUniforms = FillPatternUniforms & {
   uPatternMeters: { value: number };
-  uPatternFromValue: { value: number };
 };
 
 type FresnelUserData = {
@@ -144,11 +145,8 @@ function ensureAdaptiveScaleUniforms(
 function ensureAreaPatternUniforms(ud: FresnelUserData): AreaPatternUniforms {
   if (!ud.areaPatternUniforms) {
     ud.areaPatternUniforms = {
-      uPattern: { value: 0 },
-      uPatternSpacing: { value: 14.5 },
-      uPatternStroke: { value: 4.3 },
+      ...createFillPatternUniforms(),
       uPatternMeters: { value: 1 },
-      uPatternFromValue: { value: 1 },
     };
   }
   return ud.areaPatternUniforms;
@@ -161,15 +159,12 @@ function areaPatternActive(ud: FresnelUserData): boolean {
 /**
  * Area tops: alpha times stroke coverage in ground metres, the same chunk the
  * heatmap uses. Bottom caps drop out so the gaps show the map, not the floor
- * of the extrusion. Side walls stay solid. Below the value floor strokes stay
- * visible, so the lowest area still reads as patterned.
+ * of the extrusion. Side walls stay solid. Scale with data keeps 15% of the
+ * stroke at the lowest value, so the lowest area still reads as patterned.
  */
 const AREA_PATTERN_FRAGMENT = /* glsl */ `
 {
-  float _patternIntensity = uPatternFromValue > 0.5
-    ? mix(0.15, 1.0, clamp(vPatternValue, 0.0, 1.0))
-    : 1.0;
-  float _patternCover = fillPattern(vPatternLocal, _patternIntensity);
+  float _patternCover = fillPattern(vPatternLocal, vPatternValue);
   if (vPatternCap < -0.5) discard;
   if (vPatternCap > 0.5) {
     if (_patternCover < 0.01) discard;
@@ -286,11 +281,7 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
     const patternOn = areaPatternActive(ud);
     if (patternOn) {
       const patternUniforms = ensureAreaPatternUniforms(ud);
-      shader.uniforms.uPattern = patternUniforms.uPattern;
-      shader.uniforms.uPatternSpacing = patternUniforms.uPatternSpacing;
-      shader.uniforms.uPatternStroke = patternUniforms.uPatternStroke;
-      shader.uniforms.uPatternMeters = patternUniforms.uPatternMeters;
-      shader.uniforms.uPatternFromValue = patternUniforms.uPatternFromValue;
+      Object.assign(shader.uniforms, patternUniforms);
     }
 
     // World-space position + normal so rim tracks the real Mapbox camera.
@@ -412,7 +403,6 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
         patternOn
           ? `
       ${FILL_PATTERN_GLSL}
-      uniform float uPatternFromValue;
       varying vec2 vPatternLocal;
       varying float vPatternValue;
       varying float vPatternCap;
@@ -524,12 +514,7 @@ export function setAreaFillPattern(
     material.needsUpdate = true;
   }
   const uniforms = ensureAreaPatternUniforms(ud);
-  if (settings) {
-    uniforms.uPattern.value = fillPatternId(settings.pattern);
-    uniforms.uPatternSpacing.value = settings.patternSpacing;
-    uniforms.uPatternStroke.value = settings.patternStroke;
-    uniforms.uPatternFromValue.value = settings.patternFromValue ? 1 : 0;
-  }
+  if (settings) applyFillPatternUniforms(uniforms, settings);
   syncPatternTransparency(material);
 }
 

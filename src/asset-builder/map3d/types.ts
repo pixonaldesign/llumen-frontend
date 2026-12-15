@@ -1,4 +1,4 @@
-import type { FillPattern } from "./shaders/fillPattern";
+import type { FillPattern, FillPatternSettings } from "./shaders/fillPattern";
 
 export type GeometricPrimitive = "pillar" | "icosphere" | "octahedron";
 
@@ -165,7 +165,7 @@ export type DustPlacement = "flow" | "locked";
 type DustContourSpacing = "log" | "linear";
 /** Auto darkens on light fill, lightens on dark fill, and uses the ramp color over faint fill. */
 export type DustContourStyle = "auto" | "darker" | "lighter" | "custom";
-/** Heatmap fill. Solid is a color wash. The others are strokes whose thickness follows intensity. */
+/** Heatmap fill. Solid is a color wash. The others are repeating strokes. */
 export type DustHeatPattern = FillPattern;
 type DustStormSignal = "pm10" | "pm25" | "coarse";
 type DustStormNormalization = "percentile-power" | "log";
@@ -208,12 +208,18 @@ export type DustStormSettings = {
   contourWidth: number;
   /** Hide the fill so only the lines draw. */
   contourLinesOnly: boolean;
-  /** Solid wash, or a repeating stroke whose width follows intensity. */
+  /** Solid wash, or a repeating stroke pattern. */
   pattern: DustHeatPattern;
   /** Screen spacing between pattern repeats, in pixels. Solid ignores this. */
   patternSpacing: number;
   /** Stroke width in pixels at full intensity. Dots use this as their radius. */
   patternStroke: number;
+  /** Degrees, counter-clockwise. Lines and Cross only. */
+  patternAngle: number;
+  /** Dots and Rings offset every other row by half the spacing. */
+  patternStagger: boolean;
+  /** Strokes scale with intensity, keeping 15% at the bottom. Off draws every stroke at `patternStroke`. */
+  patternFromValue: boolean;
   signal: DustStormSignal;
   normalization: DustStormNormalization;
   /** Percentile of the whole file used as the bottom of the intensity window. */
@@ -622,16 +628,7 @@ export type RendererSettings = {
  * Patterned fill on extruded area tops. Same strokes and units as the heatmap
  * pattern, so the two visuals draw identical repeats.
  */
-export type AreaPatternSettings = {
-  /** Solid keeps the plain fill. The others draw strokes and leave gaps see-through. */
-  pattern: FillPattern;
-  /** Screen spacing between pattern repeats, in CSS pixels. */
-  patternSpacing: number;
-  /** Stroke width in CSS pixels at the top of the value range. Dots use this as their radius. */
-  patternStroke: number;
-  /** Strokes thicken with the area's normalised value. Off draws every stroke at `patternStroke`. */
-  patternFromValue: boolean;
-};
+export type AreaPatternSettings = FillPatternSettings;
 
 export type PlaygroundConfig = {
   styleUrl: string;

@@ -10,6 +10,18 @@
  */
 
 import { visibleWhenConditions } from "./chartModel";
+import {
+  ARRANGEMENTS,
+  CROSS_ANGLES,
+  FILL_DEFAULTS,
+  FILL_FIELD,
+  FILL_KINDS,
+  LINE_ANGLES,
+  SIZE_PX,
+  SIZE_STEPS,
+  SPACING_PX,
+  SPACING_STEPS,
+} from "./fillPatternSettings";
 import { HEATMAP_DEFAULT_PALETTE } from "./heatmapPalettes";
 import { WATER_PLUME_PALETTE } from "./waterPalettes";
 import type { ControlType, Opt, VisibleWhen, VisibleWhenCondition } from "./chartModel";
@@ -242,6 +254,11 @@ type FieldDef = {
   visibleWhen?: VisibleWhen;
   requiredWhen?: VisibleWhen;
   requiredOneOf?: string;
+  label?: string;
+  valueIcons?: Record<string, string>;
+  valueLabels?: Record<string, string>;
+  valueHints?: Record<string, string>;
+  variant?: "contained";
 };
 
 const f = (
@@ -258,7 +275,6 @@ const HEATMAP_SOFT = { group: "Heatmap Style", name: "Mode", is: "Soft" as const
 const HEATMAP_PARTICLES = { group: "Heatmap Style", name: "Mode", is: "Particles" as const };
 const CONTOURS_ON = { group: "Heatmap Style", name: "Show contours", is: "true" as const };
 const FADE_ON = { group: "Color", name: "Opacity from value", is: "true" };
-const AREA_PATTERNED = { group: "Color", name: "Fill", isNot: "Solid" as const };
 const VALUE_COLOR = { group: "Color", name: "Color Source", is: "Value" };
 const SURFACE_PLUME = { group: "Surface Style", name: "Mode", is: "Plume" as const };
 const SURFACE_SPILL = { group: "Surface Style", name: "Mode", is: "Spill" as const };
@@ -267,6 +283,75 @@ const SURFACE_FLOOD = { group: "Surface Style", name: "Mode", is: "Flood" as con
 const SURFACE_NOT_FLOOD = { group: "Surface Style", name: "Mode", isNot: "Flood" as const };
 const SURFACE_TINTED = { group: "Surface Style", name: "Mode", isNot: ["Spill", "Flood"] as string[] };
 const SURFACE_TIMED = { group: "Surface Style", name: "Mode", is: ["Spill", "Current", "Flood"] as string[] };
+const FILL_KEY = (group: string, is: string | string[]): VisibleWhenCondition => ({ group, name: FILL_FIELD.fill, is });
+const pxHints = (table: Record<string, number>) =>
+  Object.fromEntries(Object.entries(table).map(([k, v]) => [k, `${v} px`]));
+
+/**
+ * The fill pattern controls, shared by the Heatmap and Area visuals so both
+ * show the same fields, in the same order, with the same help text. `when`
+ * adds the visual's own visibility rules to every field.
+ */
+function fillPatternFieldDefs(group: string, types: NotionVisualType[], when: VisibleWhenCondition[] = []): FieldDef[] {
+  const shown = (c: VisibleWhenCondition) => [c, ...when];
+  return [
+    f(FILL_FIELD.fill, "tiles", group, types, {
+      desc: "Solid fill, or a repeating pattern that leaves the map showing between strokes.",
+      values: FILL_KINDS,
+      valueIcons: Object.fromEntries(FILL_KINDS.map((k) => [k, `fill-${k.toLowerCase()}`])),
+      defaultValue: FILL_DEFAULTS.fill,
+      ...(when.length ? { visibleWhen: when } : {}),
+    }),
+    f(FILL_FIELD.lineAngle, "segmented", group, types, {
+      label: "Rotation",
+      desc: "Line angle, turning counter-clockwise from horizontal.",
+      values: LINE_ANGLES,
+      valueLabels: { "-45°": "−45°" },
+      valueIcons: { "0°": "angle-0", "45°": "angle-45", "90°": "angle-90", "-45°": "angle--45" },
+      variant: "contained",
+      defaultValue: FILL_DEFAULTS.lineAngle,
+      visibleWhen: shown(FILL_KEY(group, "Lines")),
+    }),
+    f(FILL_FIELD.crossAngle, "segmented", group, types, {
+      label: "Rotation",
+      desc: "Upright crosses (+), or turned 45° (×).",
+      values: CROSS_ANGLES,
+      valueIcons: { "0°": "cross-0", "45°": "cross-45" },
+      variant: "contained",
+      defaultValue: FILL_DEFAULTS.crossAngle,
+      visibleWhen: shown(FILL_KEY(group, "Cross")),
+    }),
+    f(FILL_FIELD.arrangement, "segmented", group, types, {
+      desc: "Staggered offsets every other row by half the spacing.",
+      values: ARRANGEMENTS,
+      valueIcons: { Grid: "arrange-grid", Staggered: "arrange-staggered" },
+      variant: "contained",
+      defaultValue: FILL_DEFAULTS.arrangement,
+      visibleWhen: shown(FILL_KEY(group, ["Dots", "Rings"])),
+    }),
+    f(FILL_FIELD.size, "steps", group, types, {
+      desc: "Stroke width, or dot radius. With Scale with data on, this is the size at the top of the range.",
+      values: SIZE_STEPS,
+      valueHints: pxHints(SIZE_PX),
+      defaultValue: FILL_DEFAULTS.size,
+      visibleWhen: shown({ group, name: FILL_FIELD.fill, isNot: "Solid" }),
+    }),
+    f(FILL_FIELD.scaleWithData, "toggle", group, types, {
+      desc: "Strokes grow with the value, up to Size; the lowest value keeps 15% of it. Off draws every stroke at Size.",
+      def: FILL_DEFAULTS.scaleWithData,
+      visibleWhen: shown({ group, name: FILL_FIELD.fill, isNot: "Solid" }),
+    }),
+    f(FILL_FIELD.spacing, "segmented", group, types, {
+      desc: "Distance between repeats on screen.",
+      values: SPACING_STEPS,
+      valueHints: pxHints(SPACING_PX),
+      variant: "contained",
+      defaultValue: FILL_DEFAULTS.spacing,
+      visibleWhen: shown({ group, name: FILL_FIELD.fill, isNot: "Solid" }),
+    }),
+  ];
+}
+
 const FIELDS: FieldDef[] = [
   /* ---- Mapping (shared + per type) ---- */
   f("X axis", "field", "Mapping", ["Vertical Bar", "Line", "Area", "Range"], {
@@ -979,35 +1064,7 @@ const FIELDS: FieldDef[] = [
     visibleWhen: [HEATMAP_PARTICLES, { group: "Heatmap Style", name: "Placement", is: "Flow" }],
   }),
   f("Opacity", "slider", "Heatmap Style", ["Heatmap"], { desc: "0.05–1. Default 0.92." }),
-  f("Fill", "dropdown", "Heatmap Style", ["Heatmap"], {
-    desc: "Solid wash, or a repeating stroke pattern.",
-    values: ["Solid", "Diagonal", "Plus", "X", "Circle", "Dot"],
-    defaultValue: "Solid",
-    visibleWhen: { group: "Heatmap Style", name: "Mode", is: ["Cells", "Soft"] },
-  }),
-  f("Size from data", "toggle", "Heatmap Style", ["Heatmap"], {
-    desc: "Pattern strokes thicken with the value. Off draws every stroke at Max thickness.",
-    visibleWhen: [
-      { group: "Heatmap Style", name: "Fill", isNot: "Solid" },
-      { group: "Heatmap Style", name: "Mode", is: ["Cells", "Soft"] },
-    ],
-  }),
-  f("Pattern spacing (px)", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "3–28 px, step 0.5. Default 14.5.",
-    advanced: true,
-    visibleWhen: [
-      { group: "Heatmap Style", name: "Fill", isNot: "Solid" },
-      { group: "Heatmap Style", name: "Mode", is: ["Cells", "Soft"] },
-    ],
-  }),
-  f("Max thickness (px)", "slider", "Heatmap Style", ["Heatmap"], {
-    desc: "0.4–12 px, step 0.1. Default 4.3.",
-    advanced: true,
-    visibleWhen: [
-      { group: "Heatmap Style", name: "Fill", isNot: "Solid" },
-      { group: "Heatmap Style", name: "Mode", is: ["Cells", "Soft"] },
-    ],
-  }),
+  ...fillPatternFieldDefs("Heatmap Style", ["Heatmap"], [{ group: "Heatmap Style", name: "Mode", is: ["Cells", "Soft"] }]),
   f("Cell size (m)", "slider", "Heatmap Style", ["Heatmap"], {
     desc: "200–5000 m, step 50. Default 1000. Ignored when rows are already grid cells.",
     advanced: true,
@@ -1067,25 +1124,7 @@ const FIELDS: FieldDef[] = [
     advanced: true,
     visibleWhen: [FADE_ON, VALUE_COLOR],
   }),
-  f("Fill", "dropdown", "Color", ["Areas"], {
-    desc: "Solid fill, or a repeating stroke pattern. Same strokes as the heat map.",
-    values: ["Solid", "Diagonal", "Plus", "X", "Circle", "Dot"],
-    defaultValue: "Solid",
-  }),
-  f("Size from data", "toggle", "Color", ["Areas"], {
-    desc: "Pattern strokes thicken with the area's value. Off draws every stroke at Max thickness.",
-    visibleWhen: AREA_PATTERNED,
-  }),
-  f("Pattern spacing (px)", "slider", "Color", ["Areas"], {
-    desc: "3–28 px, step 0.5. Default 14.5.",
-    advanced: true,
-    visibleWhen: AREA_PATTERNED,
-  }),
-  f("Max thickness (px)", "slider", "Color", ["Areas"], {
-    desc: "0.4–12 px, step 0.1. Default 4.3.",
-    advanced: true,
-    visibleWhen: AREA_PATTERNED,
-  }),
+  ...fillPatternFieldDefs("Color", ["Areas"]),
   f("Clip outliers", "toggle", "Color", ["Heatmap"], {
     desc: "Fit the data range to the 10th–99th percentile instead of min–max.",
     advanced: true,
@@ -1865,6 +1904,11 @@ function toOpt(def: FieldDef, notionType: NotionVisualType): Opt {
     visibleWhen: def.visibleWhen,
     requiredWhen: def.requiredWhen,
     requiredOneOf: def.requiredOneOf,
+    label: def.label,
+    valueIcons: def.valueIcons,
+    valueLabels: def.valueLabels,
+    valueHints: def.valueHints,
+    variant: def.variant,
   };
 }
 
