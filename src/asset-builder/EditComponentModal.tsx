@@ -41,13 +41,16 @@ import HighlightedSourceSql from "./HighlightedSourceSql";
 import { ColorPaletteProvider } from "./ColorPalette";
 import { MAP_SEQUENTIAL_MODES, SEQUENTIAL_MODES, type PaletteCardinalityEdgeCase, type PaletteTypeSet } from "./colorPaletteModel";
 import { getSettingsTabIcon } from "./visualIcons";
-import { derivePreviewSeries, mappedMeasureColumn } from "./derivePreviewSeries";
+import { derivePreviewSeries, mapMeasureColumn, mappedMeasureColumn } from "./derivePreviewSeries";
 import { heatmapSettings, valueFade } from "./heatmapSettings";
 import { waterSurfaceSettings } from "./waterSurfaceSettings";
 import {
+  FieldDatasetContext,
+  MOCK_DATASET,
   numericExtent,
   numericPercentileExtent,
 } from "./mockDataset";
+import { useMapDummyData } from "./mapDummyData";
 import {
   asColorMode,
   expandPaletteToCount,
@@ -405,6 +408,10 @@ export default function EditComponentModal({
   };
 
   const liveScene = liveMapScene(displayVisualId, cfg, liveMapExplicit(config, displayVisualId));
+  const mapDummy = useMapDummyData(
+    displayVisualId,
+    displayVisualId === "water-surfaces" ? waterSurfaceSettings(cfg).mode : null,
+  );
 
   const getValByKey = (group: string, name: string) => {
     const field = visualFields.find((o) => o.group === group && o.name === name);
@@ -460,10 +467,13 @@ export default function EditComponentModal({
           config: resolvedConfig,
           title: generalInfo.name,
           insight: generalInfo.insight || generalInfo.description,
+          dataset: mapDummy?.dataset,
+          geo: mapDummy?.geo,
         }),
         paletteEdgeCase,
       ),
     [
+      mapDummy,
       displayVisualId,
       activeChart,
       resolvedConfig,
@@ -506,13 +516,14 @@ export default function EditComponentModal({
   const clipOutliers =
     (isHeatmap && heatmapSettings(cfg).clipOutliers) ||
     (isWaterSurfaces && waterMode !== "Spill" && waterSurfaceSettings(cfg).clipOutliers);
-  const colorDataRange = useMemo(
-    () =>
-      clipOutliers
-        ? numericPercentileExtent(mappedMeasureColumn(resolvedConfig), 10, 99)
-        : numericExtent(mappedMeasureColumn(resolvedConfig)),
-    [resolvedConfig, clipOutliers],
-  );
+  const colorDataRange = useMemo(() => {
+    const measure = mapDummy
+      ? mapMeasureColumn(resolvedConfig, mapDummy.dataset, mapDummy.geo)
+      : mappedMeasureColumn(resolvedConfig);
+    return clipOutliers
+      ? numericPercentileExtent(measure, 10, 99, mapDummy?.dataset)
+      : numericExtent(measure, mapDummy?.dataset);
+  }, [resolvedConfig, clipOutliers, mapDummy]);
   const fadeSetting = isMapLayer && waterMode !== "Spill" ? valueFade(cfg) : undefined;
   const fadeKey = fadeSetting ? `${fadeSetting.strength}:${fadeSetting.curve}` : String(fadeSetting);
   const valueOpacity = useMemo(
@@ -677,6 +688,7 @@ export default function EditComponentModal({
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
+      <FieldDatasetContext.Provider value={mapDummy?.dataset ?? MOCK_DATASET}>
       <ColorPaletteProvider
         dataRange={colorDataRange}
         categoryLabels={paletteCategoryLabels}
@@ -1505,6 +1517,7 @@ export default function EditComponentModal({
         />
       )}
       </ColorPaletteProvider>
+      </FieldDatasetContext.Provider>
     </div>
   );
 }

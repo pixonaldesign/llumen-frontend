@@ -6,6 +6,7 @@ import {
   type MockDataset,
   type MockRow,
 } from "./mockDataset";
+import type { MapGeo } from "./mapDummyData";
 import { asColorMode, asRepeatable, asStringArray, formatCompactNumber, formatNumberByNotation, matchThreshold, parseMinMax, withOpacity } from "./previewTheme";
 
 type Config = Record<string, unknown>;
@@ -245,6 +246,154 @@ function buildStoryKpi(config: Config, rows: MockRow[]): PreviewSeries["storyKpi
   };
 }
 
+/** Web Mercator y, so shapes keep their proportions in the preview. */
+function mercatorY(lat: number): number {
+  const clamped = Math.max(-85, Math.min(85, lat));
+  return Math.log(Math.tan(Math.PI / 4 + (clamped * Math.PI) / 360)) * (180 / Math.PI);
+}
+
+/** Fits lng/lat pairs into the 0–1 preview box at one scale, centred. */
+function fitToPreview(coords: { lng: number; lat: number }[]): (c: { lng: number; lat: number }) => { x: number; y: number } {
+  const xs = coords.map((c) => c.lng);
+  const ys = coords.map((c) => mercatorY(c.lat));
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  // The map card is about 1.75 times wider than tall.
+  const aspect = 1.75;
+  const span = Math.max(maxX - minX, (maxY - minY) * aspect);
+  const k = span > 0 ? 0.92 / span : 0;
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  return (c) => ({
+    x: 0.5 + (c.lng - cx) * k,
+    y: 0.5 - (mercatorY(c.lat) - cy) * k * aspect,
+  });
+}
+
+function columnType(dataset: MockDataset, col: string) {
+  return dataset.columns.find((c) => c.name === col)?.type;
+}
+
+/** The measure a map visual's default table colours and sizes by. */
+export function mapMeasureColumn(config: Config, dataset: MockDataset, geo: MapGeo): string {
+  // Fields hidden by a mode keep their defaults, so only numeric columns of this table count.
+  return (
+    [
+      mapped(config, "Inflow rate"),
+      mapped(config, "Water level"),
+      mapped(config, "Rain rate"),
+      mapped(config, "Value"),
+      mapped(config, "Intensity Value Field"),
+      cfgStr(config, "Color", "Color by"),
+    ].find((col) => columnType(dataset, col) === "number") ?? geo.value
+  );
+}
+
+function mapSeriesFromGeo(
+  out: PreviewSeries,
+  visualId: string,
+  config: Config,
+  rows: MockRow[],
+  dataset: MockDataset,
+  geo: MapGeo,
+  agg: string,
+  statusCol: string,
+): PreviewSeries {
+  const typeOf = (col: string) => columnType(dataset, col);
+  const isGeometry = (col: string) => typeOf(col) === "geometry";
+  const firstNumeric = (...cols: string[]) => cols.find((col) => typeOf(col) === "number") ?? "";
+  const valueCol = mapMeasureColumn(config, dataset, geo);
+  const paletteCategory = asColorMode(config["Color::Palette"]).categoryField;
+  const explicitCategory =
+    (paletteCategory !== "Auto" ? paletteCategory : "") ||
+    (visualId === "points" ? cfgStr(config, "Color", "Color by category field") : "") ||
+    (visualId === "map-area" ? mapped(config, "Type") : "");
+  const catCol = typeOf(explicitCategory) && !isGeometry(explicitCategory) ? explicitCategory : geo.category;
+  const valueAgg = agg.startsWith("None") ? "Average" : agg;
+  const coordOf = (row: MockRow, lat = geo.lat, lng = geo.lng) => ({ lat: numCell(row, lat), lng: numCell(row, lng) });
+  const labelOf = (row: MockRow) => {
+    if (!isGeometry(geo.label)) return strCell(row, geo.label);
+    const { lat, lng } = coordOf(row);
+    return `${Math.abs(lat).toFixed(2)}° ${lat < 0 ? "S" : "N"}, ${Math.abs(lng).toFixed(2)}° ${lng < 0 ? "W" : "E"}`;
+  };
+  out.legend = columnLabel(valueCol, dataset);
+
+  if (geo.arc) {
+    const arc = geo.arc;
+    const fromCol = typeOf(mapped(config, "Origin")) ? mapped(config, "Origin") : "origin";
+    const toCol = typeOf(mapped(config, "Destination")) ? mapped(config, "Destination") : "destination";
+    const ends = new Map<string, { row: MockRow; lat: number; lng: number; value: number; hub: boolean }>();
+    for (const row of rows) {
+      const value = numCell(row, valueCol);
+      const from = strCell(row, fromCol);
+      const to = strCell(row, toCol);
+      const a = ends.get(from) ?? { row, ...coordOf(row, arc.fromLat, arc.fromLng), value: 0, hub: true };
+      a.value = Math.max(a.value, value);
+      ends.set(from, a);
+      const b = ends.get(to) ?? { row, ...coordOf(row, arc.toLat, arc.toLng), value: 0, hub: false };
+      b.value = Math.max(b.value, value);
+      ends.set(to, b);
+    }
+    const place = fitToPreview([...ends.values()]);
+    out.mapPoints = [...ends.entries()].map(([label, end]) => ({
+      id: label,
+      label,
+      ...place(end),
+      value: end.value,
+      category: end.hub ? strCell(end.row, "origin_city") || label : strCell(end.row, catCol),
+      status: strCell(end.row, statusCol),
+      origin: strCell(end.row, fromCol),
+      destination: strCell(end.row, toCol),
+    }));
+    out.mapArcs = rows.map((row) => ({
+      from: strCell(row, fromCol),
+      to: strCell(row, toCol),
+      value: numCell(row, valueCol),
+    }));
+  } else {
+    const locCol =
+      [
+        mapped(config, "Location field"),
+        mapped(config, "Location"),
+        mapped(config, "Coordinates"),
+        mapped(config, "Coordinates (Geometry)"),
+        mapped(config, "Geometry"),
+      ].find((col) => typeOf(col)) ?? geo.label;
+    const groups = groupRows(rows, locCol);
+    const place = fitToPreview(groups.map((g) => coordOf(g.rows[0] ?? {})));
+    out.mapPoints = groups.map((g) => {
+      const first = g.rows[0] ?? {};
+      const label = labelOf(first) || g.label;
+      return {
+        id: g.label,
+        label,
+        ...place(coordOf(first)),
+        value: aggregate(g.rows.map((r) => numCell(r, valueCol)), valueAgg),
+        category: strCell(first, catCol),
+        status: strCell(first, statusCol),
+        direction: strCell(first, "direction"),
+        speed: numCell(first, firstNumeric(mapped(config, "U Component (Eastward)"), mapped(config, "U component")) || valueCol),
+      };
+    });
+    out.mapArcs = [];
+  }
+  out.labels = out.mapPoints.map((p) => p.label);
+  out.values = out.mapPoints.map((p) => p.value);
+  out.markTips = out.mapPoints.map((p) => ({
+    label: p.label,
+    value: Number(p.value.toFixed(2)),
+    category: p.category,
+    timestamp: "",
+    unit: "",
+    status: p.status,
+  }));
+  const peak = out.mapPoints.reduce((a, p) => (p.value > a.value ? p : a), out.mapPoints[0]);
+  if (!out.insight && peak) out.insight = `${peak.label} leads on ${columnLabel(valueCol, dataset).toLowerCase()}`;
+  return out;
+}
+
 function layoutFor(label: string, i: number) {
   return DISTRICT_LAYOUT[label] ?? {
     x: 0.18 + (i % 3) * 0.32,
@@ -259,6 +408,7 @@ export function derivePreviewSeries({
   title,
   insight,
   dataset = MOCK_DATASET,
+  geo,
 }: {
   visualId: string;
   chartId: string;
@@ -266,6 +416,8 @@ export function derivePreviewSeries({
   title?: string;
   insight?: string;
   dataset?: MockDataset;
+  /** Set when `dataset` is a map visual's default table: rows sit at their coordinates. */
+  geo?: MapGeo;
 }): PreviewSeries {
   const rows = dataset.rows;
   const agg = cfgStr(config, "Mapping", "Aggregation") || "None (raw value)";
@@ -606,6 +758,8 @@ export function derivePreviewSeries({
     }));
     return out;
   }
+
+  if (isMap && geo) return mapSeriesFromGeo(out, visualId, config, rows, dataset, geo, agg, statusCol);
 
   if (isMap) {
     const locCol =
