@@ -4,6 +4,8 @@
  * mixed as sin/cos so a 359° → 1° turn does not swing through south.
  */
 
+import { FILL_PATTERN_GLSL } from "./fillPattern";
+
 export const DUST_FIELD_GLSL = /* glsl */ `
 uniform sampler2DArray uField;
 uniform sampler2DArray uWind;
@@ -225,65 +227,6 @@ void main() {
 `;
 
 /**
- * Strokes in the heatmap plane. Spacing is one zoom-based ground scale for
- * the whole frame, so pitch and bearing do not bend the repeat. Screen
- * derivatives only antialias the edge.
- * uPattern: 0 solid, 1 diagonal, 2 plus, 3 x, 4 circle, 5 dot.
- */
-const DUST_PATTERN_GLSL = /* glsl */ `
-uniform float uPattern;
-uniform float uPatternSpacing;
-uniform float uPatternStroke;
-uniform float uPatternMeters;
-
-float dustPatternCover(float distMeters, float halfWidthMeters, float aa) {
-  float band = max(aa, 0.0001);
-  return 1.0 - smoothstep(halfWidthMeters - band, halfWidthMeters + band, distMeters);
-}
-
-float dustPattern(vec2 localMeters, float intensity) {
-  if (uPattern < 0.5) return 1.0;
-  float spacingPx = max(uPatternSpacing, 2.0);
-  float metersPerPixel = max(uPatternMeters, 0.0001);
-  float aa = max(fwidth(localMeters.x), fwidth(localMeters.y));
-  float strokePx = min(max(uPatternStroke, 0.0) * clamp(intensity, 0.0, 1.0), spacingPx * 0.85);
-  if (strokePx < 0.12) return 0.0;
-  float spacing = spacingPx * metersPerPixel;
-  float halfStroke = 0.5 * strokePx * metersPerPixel;
-  vec2 cell = fract(localMeters / spacing) - 0.5;
-  vec2 p = cell * spacing;
-
-  if (uPattern < 1.5) {
-    float along = dot(localMeters, vec2(0.70710678, -0.70710678));
-    float dist = abs(fract(along / spacing) - 0.5) * spacing;
-    return dustPatternCover(dist, halfStroke, aa);
-  }
-  float arm = spacing * 0.36;
-  if (uPattern < 2.5) {
-    float horiz = dustPatternCover(abs(p.y), halfStroke, aa)
-      * (1.0 - smoothstep(arm, arm + aa, abs(p.x)));
-    float vert = dustPatternCover(abs(p.x), halfStroke, aa)
-      * (1.0 - smoothstep(arm, arm + aa, abs(p.y)));
-    return max(horiz, vert);
-  }
-  if (uPattern < 3.5) {
-    vec2 r = vec2(p.x - p.y, p.x + p.y) * 0.70710678;
-    float horiz = dustPatternCover(abs(r.y), halfStroke, aa)
-      * (1.0 - smoothstep(arm, arm + aa, abs(r.x)));
-    float vert = dustPatternCover(abs(r.x), halfStroke, aa)
-      * (1.0 - smoothstep(arm, arm + aa, abs(r.y)));
-    return max(horiz, vert);
-  }
-  if (uPattern < 4.5) {
-    float dist = abs(length(p) - spacing * 0.30);
-    return dustPatternCover(dist, halfStroke, aa);
-  }
-  float radius = min(strokePx, spacingPx * 0.42) * metersPerPixel;
-  return dustPatternCover(length(p), radius, aa);
-}
-`;
-
-/**
  * Isolines on the raw reading, so a level means the same µg/m³ whatever the
  * clip. Width is in device pixels through fwidth. Where levels crowd closer
  * than a few line widths they fade out instead of merging into a solid.
@@ -362,11 +305,11 @@ varying float vShade;
 varying float vTop;
 
 ${DUST_FIELD_GLSL}
-${DUST_PATTERN_GLSL}
+${FILL_PATTERN_GLSL}
 
 void main() {
   vec4 ramp = dustRamp(vIntensity);
-  float pattern = vTop > 0.5 ? dustPattern(vLocal, vIntensity) : 1.0;
+  float pattern = vTop > 0.5 ? fillPattern(vLocal, vIntensity) : 1.0;
   float alpha = dustPresence(vIntensity) * ramp.a * pattern;
   if (alpha < 0.02) discard;
   gl_FragColor = vec4(ramp.rgb * vShade, alpha);
@@ -422,13 +365,13 @@ varying float vIntensity;
 varying float vShade;
 
 ${DUST_FIELD_GLSL}
-${DUST_PATTERN_GLSL}
+${FILL_PATTERN_GLSL}
 ${DUST_CONTOUR_GLSL}
 
 void main() {
   vec2 soft = texture(uSoftField, dustCellUv(vUv)).rg;
   vec4 ramp = dustRamp(soft.r);
-  float alpha = dustPresence(soft.r) * ramp.a * dustPattern(vLocal, soft.r);
+  float alpha = dustPresence(soft.r) * ramp.a * fillPattern(vLocal, soft.r);
   vec4 color = dustApplyContours(vec4(ramp.rgb * vShade, alpha), soft.g, soft.r);
   if (color.a < 0.02) discard;
   gl_FragColor = color;
@@ -462,7 +405,7 @@ uniform sampler2D uFrost;
 uniform float uReadFrost;
 
 ${DUST_FIELD_GLSL}
-${DUST_PATTERN_GLSL}
+${FILL_PATTERN_GLSL}
 ${DUST_CONTOUR_GLSL}
 
 void main() {
@@ -477,7 +420,7 @@ void main() {
       float cover = dustPresence(intensity) * ramp.a;
       // Frost alpha matches cover inside the sheet and falls off at the blur edge.
       float fade = clamp(frosted.a / max(cover, 0.02), 0.0, 1.0);
-      fill = vec4(ramp.rgb, cover * dustPattern(vLocal, intensity) * fade);
+      fill = vec4(ramp.rgb, cover * fillPattern(vLocal, intensity) * fade);
     }
     vec4 color = dustApplyContours(fill, soft.g, intensity);
     if (color.a < 0.004) discard;

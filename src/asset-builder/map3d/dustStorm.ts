@@ -11,9 +11,9 @@ import {
   DUST_TERRAIN_FRAGMENT,
   DUST_TERRAIN_VERTEX,
 } from "./shaders/dustStorm";
+import { fillPatternId } from "./shaders/fillPattern";
 import type {
   DustContourStyle,
-  DustHeatPattern,
   DustPlacement,
   DustStormSettings,
 } from "./types";
@@ -781,7 +781,7 @@ export function syncDustUniforms(
   uniforms.uColor1.value.set(...hexToUnitRgba(settings.colorMid));
   uniforms.uColor2.value.set(...hexToUnitRgba(settings.colorHigh));
   uniforms.uColor3.value.set(...hexToUnitRgba(settings.colorExtreme));
-  uniforms.uPattern.value = dustPatternId(settings.pattern);
+  uniforms.uPattern.value = fillPatternId(settings.pattern);
   uniforms.uPatternSpacing.value = settings.patternSpacing;
   uniforms.uPatternStroke.value = settings.patternStroke;
   uniforms.uPatternMeters.value =
@@ -810,19 +810,6 @@ const DUST_CONTOUR_STYLE_ID: Record<DustContourStyle, number> = {
   lighter: 2,
   custom: 3,
 };
-
-const DUST_PATTERN_ID: Record<DustHeatPattern, number> = {
-  solid: 0,
-  diagonal: 1,
-  plus: 2,
-  x: 3,
-  circle: 4,
-  dot: 5,
-};
-
-function dustPatternId(pattern: DustHeatPattern): number {
-  return DUST_PATTERN_ID[pattern] ?? 0;
-}
 
 export function dustTimestampLabel(
   field: LoadedDustField,
