@@ -6,6 +6,10 @@ export type PaletteType = "Sequential" | "Categorical" | "Diverging";
 
 export type SequentialMode = "Shades" | "Opacity" | "Multi-hue";
 
+export const SEQUENTIAL_MODES: SequentialMode[] = ["Shades", "Opacity", "Multi-hue"];
+/** Map layers drop the Shades subtab; Shades stays a chart-only family. */
+export const MAP_SEQUENTIAL_MODES: SequentialMode[] = ["Opacity", "Multi-hue"];
+
 export interface Stop {
   id: number;
   value: number;
@@ -43,11 +47,13 @@ const LLUX_CATEGORICAL = [
 ];
 
 export const PRESETS: PalettePreset[] = [
-  { name: "Blue → White", type: "Sequential", sequentialMode: "Shades", colors: ["#2b61f5", "#356eea", "#4f86ea", "#6a9ef3", "#a8c9fa", "#d8e6fd", "#f7f9ff"] },
-  { name: "Purple → White", type: "Sequential", sequentialMode: "Shades", colors: ["#5a2fc7", "#764fd8", "#9673e8", "#b899f5", "#d6c2fb", "#e9ddff", "#f6f2ff"] },
-  { name: "Teal → White", type: "Sequential", sequentialMode: "Shades", colors: ["#159a7d", "#23b899", "#45cdb9", "#94e8dc", "#b8f0e6", "#d5f8f2", "#eefcfa"] },
-  { name: "Red → White", type: "Sequential", sequentialMode: "Shades", colors: ["#c62828", "#f56b6b", "#ff9292", "#ffbbbb", "#ffd5d5", "#ffe7e7", "#fff7f7"] },
-  { name: "Gold → White", type: "Sequential", sequentialMode: "Shades", colors: ["#f59e0b", "#fbbf24", "#fcd34d", "#fde68a", "#fef3c7", "#fef7d6", "#fffbeb"] },
+  // Shades run from a deep tone to a 400-level tint (evenly spaced OKLCH lightness 0.40 → ~0.70),
+  // so the lightest stop still reads as the hue instead of washing out to near-white.
+  { name: "Blue", type: "Sequential", sequentialMode: "Shades", colors: ["#163ba2", "#1d47bd", "#2454d8", "#2b61f5", "#3c77f5", "#528bf4", "#6a9ef3"] },
+  { name: "Purple", type: "Sequential", sequentialMode: "Shades", colors: ["#472f98", "#552fba", "#623bcc", "#704dd4", "#7e5ddc", "#8c6de4", "#9b7cec"] },
+  { name: "Teal", type: "Sequential", sequentialMode: "Shades", colors: ["#005543", "#006853", "#107c64", "#0d9175", "#21a589", "#34b9a1", "#45cdb9"] },
+  { name: "Red", type: "Sequential", sequentialMode: "Shades", colors: ["#851617", "#9b1c1d", "#b32323", "#c92d2d", "#d84443", "#e65857", "#f56b6b"] },
+  { name: "Gold", type: "Sequential", sequentialMode: "Shades", colors: ["#653e01", "#7f5001", "#9a630d", "#b87502", "#d58907", "#f39d08", "#fbbf24"] },
   // Every categorical palette, including its last-to-first wrap, is validated
   // at ΔE2000 >= 20.2 and WCAG contrast >= 1.51.
   { name: "Default", type: "Categorical", colors: LLUX_CATEGORICAL },

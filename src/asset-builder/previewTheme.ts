@@ -533,9 +533,9 @@ export type ColorModeConfig = {
 };
 
 export const DEFAULT_COLOR_MODE: ColorModeConfig = {
-  paletteName: "Blue → White",
+  paletteName: "Blue",
   paletteFamily: "Sequential",
-  colors: ["#2b61f5", "#356eea", "#4f86ea", "#6a9ef3", "#a8c9fa", "#d8e6fd", "#f7f9ff"],
+  colors: ["#163ba2", "#1d47bd", "#2454d8", "#2b61f5", "#3c77f5", "#528bf4", "#6a9ef3"],
   style: "Single",
   color: "#2b61f5",
   opacity: 100,
@@ -548,9 +548,9 @@ export const DEFAULT_COLOR_MODE: ColorModeConfig = {
   gradientAxis: "Y",
   gradientReverse: false,
   stops: [
-    { value: 194, color: "#2b61f5", opacity: 100 },
-    { value: 350, color: "#6a9ef3", opacity: 100 },
-    { value: 600, color: "#c8dcfc", opacity: 100 },
+    { value: 194, color: "#163ba2", opacity: 100 },
+    { value: 350, color: "#2b61f5", opacity: 100 },
+    { value: 600, color: "#6a9ef3", opacity: 100 },
   ],
 };
 
