@@ -72,6 +72,7 @@ import {
   rgbToHsvColor,
   sameHex,
   type SequentialMode,
+  SEQUENTIAL_MODES,
   sequentialModeForSelection,
   stepStops,
   type Stop,
@@ -93,6 +94,7 @@ const ValueOpacityContext = createContext<ValueOpacity | null | undefined>(undef
 const PaletteEdgeCaseContext =
   createContext<PaletteCardinalityEdgeCase>(null);
 const PaletteTypeSetContext = createContext<PaletteTypeSet>("all");
+const SequentialModesContext = createContext<SequentialMode[]>(SEQUENTIAL_MODES);
 
 export function ColorPaletteProvider({
   children,
@@ -100,6 +102,7 @@ export function ColorPaletteProvider({
   categoryLabels = [],
   edgeCase = null,
   typeSet = "all",
+  sequentialModes = SEQUENTIAL_MODES,
   valueOpacity,
 }: {
   children: ReactNode;
@@ -107,6 +110,8 @@ export function ColorPaletteProvider({
   categoryLabels?: string[];
   edgeCase?: PaletteCardinalityEdgeCase;
   typeSet?: PaletteTypeSet;
+  /** Sequential subtabs the palette picker offers. Map layers pass MAP_SEQUENTIAL_MODES (no Shades). */
+  sequentialModes?: SequentialMode[];
   /** Value-driven stop opacity for full palettes. Undefined: not offered. Null: switched off. */
   valueOpacity?: ValueOpacity | null;
 }) {
@@ -119,7 +124,9 @@ export function ColorPaletteProvider({
           <PaletteTypeSetContext.Provider value={typeSet}>
             <PaletteCategoriesContext.Provider value={categoryLabels}>
               <ValueOpacityContext.Provider value={valueOpacity}>
-                {children}
+                <SequentialModesContext.Provider value={sequentialModes}>
+                  {children}
+                </SequentialModesContext.Provider>
               </ValueOpacityContext.Provider>
             </PaletteCategoriesContext.Provider>
           </PaletteTypeSetContext.Provider>
@@ -387,6 +394,7 @@ function PalettePickerMenu({
   open,
   tab,
   sequentialMode,
+  sequentialModes,
   search,
   selectedName,
   selectedType,
@@ -401,6 +409,7 @@ function PalettePickerMenu({
   open: boolean;
   tab: PaletteType;
   sequentialMode: SequentialMode;
+  sequentialModes: SequentialMode[];
   search: string;
   selectedName: string;
   selectedType: PaletteType;
@@ -454,7 +463,7 @@ function PalettePickerMenu({
 
         {tab === "Sequential" && (
           <div className="cp-picker-tabs cp-picker-tabs--sequential-mode">
-            {(["Shades", "Opacity", "Multi-hue"] as SequentialMode[]).map((mode) => (
+            {sequentialModes.map((mode) => (
               <button
                 key={mode}
                 type="button"
@@ -540,9 +549,13 @@ function PaletteSelector({
   const selection = value ?? ctxSelection;
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTab, setPickerTab] = useState<PaletteType>(selection.type);
+  const sequentialModes = useContext(SequentialModesContext);
   const selectedSequentialMode = sequentialModeForSelection(selection.name, selection.colors);
+  const openingSequentialMode = sequentialModes.includes(selectedSequentialMode)
+    ? selectedSequentialMode
+    : sequentialModes[0];
   const [pickerSequentialMode, setPickerSequentialMode] =
-    useState<SequentialMode>(selectedSequentialMode);
+    useState<SequentialMode>(openingSequentialMode);
   const [pickerSearch, setPickerSearch] = useState("");
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 0 });
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -588,7 +601,7 @@ function PaletteSelector({
             return;
           }
           setPickerTab(selection.type);
-          setPickerSequentialMode(selectedSequentialMode);
+          setPickerSequentialMode(openingSequentialMode);
           syncMenuPosition();
           setPickerOpen(true);
         }}
@@ -605,6 +618,7 @@ function PaletteSelector({
             open={pickerOpen}
             tab={pickerTab}
             sequentialMode={pickerSequentialMode}
+            sequentialModes={sequentialModes}
             search={pickerSearch}
             selectedName={selection.name}
             selectedType={selection.type}

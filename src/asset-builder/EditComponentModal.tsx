@@ -39,7 +39,7 @@ import DataSourceQueryPreview from "./DataSourceQueryPreview";
 import DataSourceDataProfile from "./DataSourceDataProfile";
 import HighlightedSourceSql from "./HighlightedSourceSql";
 import { ColorPaletteProvider } from "./ColorPalette";
-import type { PaletteCardinalityEdgeCase, PaletteTypeSet } from "./colorPaletteModel";
+import { MAP_SEQUENTIAL_MODES, SEQUENTIAL_MODES, type PaletteCardinalityEdgeCase, type PaletteTypeSet } from "./colorPaletteModel";
 import { getSettingsTabIcon } from "./visualIcons";
 import { derivePreviewSeries, mappedMeasureColumn } from "./derivePreviewSeries";
 import { heatmapSettings, valueFade } from "./heatmapSettings";
@@ -682,6 +682,7 @@ export default function EditComponentModal({
         categoryLabels={paletteCategoryLabels}
         edgeCase={paletteEdgeCase}
         typeSet={paletteTypeSet}
+        sequentialModes={isMapLayer ? MAP_SEQUENTIAL_MODES : SEQUENTIAL_MODES}
         valueOpacity={valueOpacity}
       >
       <div className="modal">

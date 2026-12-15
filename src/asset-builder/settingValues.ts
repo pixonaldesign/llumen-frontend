@@ -1,7 +1,8 @@
 /** Reading, defaulting and formatting the values of a visual's settings fields. */
 import type { Opt } from "./chartModel";
 import { defaultGradientAxisForVisual, isFieldVisible } from "./visualSettingsCatalog";
-import type { PaletteCardinalityEdgeCase } from "./colorPaletteModel";
+import { OPACITY_PRESETS, type PaletteCardinalityEdgeCase } from "./colorPaletteModel";
+import { visualTypeById } from "./visualCatalog";
 import { WATER_CURRENT_PALETTE, WATER_PLUME_PALETTE, WATER_SPILL_PALETTE } from "./waterPalettes";
 import { allColumnNames, uniqueValues } from "./mockDataset";
 import { BRAND, PALETTE, DEFAULT_COLOR_MODE, DEFAULT_GRADIENT, DEFAULT_REPEATABLE, DEFAULT_ZOOM_SCALING, asColorMode } from "./previewTheme";
@@ -289,6 +290,12 @@ export function waterSurfaceModeDefault(visualId: string, mode: unknown, o: Opt)
   return undefined;
 }
 
+/** Map layers have no Shades subtab, so their palettes start on the matching Opacity preset. */
+const MAP_DEFAULT_PALETTE = {
+  paletteName: OPACITY_PRESETS[0].name,
+  colors: OPACITY_PRESETS[0].colors,
+};
+
 export function defaultFor(o: Opt, visualId?: string): unknown {
   if (o.defaultValue !== undefined) return o.defaultValue;
   switch (o.type) {
@@ -308,6 +315,7 @@ export function defaultFor(o: Opt, visualId?: string): unknown {
       return isPaletteField(o)
         ? {
             ...DEFAULT_COLOR_MODE,
+            ...(visualTypeById(visualId ?? "")?.category === "map-layer" ? MAP_DEFAULT_PALETTE : null),
             gradientAxis: defaultGradientAxisForVisual(visualId ?? "vertical-bar"),
             stops: DEFAULT_COLOR_MODE.stops.map((s) => ({ ...s })),
           }
