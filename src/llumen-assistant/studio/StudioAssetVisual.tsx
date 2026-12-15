@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
 import type { StudioAsset } from './studioData'
 import { STUDIO_ASSET_CHARTS } from './studioAssetCharts'
@@ -278,6 +278,47 @@ function Table({ visual }: { visual: Of<'table'> }) {
   )
 }
 
+/** Scroll speed for an overflowing KPI value on hover, in px per second. */
+const KPI_SCROLL_PX_PER_S = 48
+
+/**
+ * A KPI value that never truncates. When it is wider than its box (it shares the line with the badge in short
+ * cells), the hidden end alpha-fades out instead of an ellipsis, and hovering the cell scrolls the value to its end.
+ */
+function KpiValue({ title, children }: { title: string; children: ReactNode }) {
+  const boxRef = useRef<HTMLSpanElement>(null)
+  const textRef = useRef<HTMLSpanElement>(null)
+  const [overflow, setOverflow] = useState(0)
+
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    const text = textRef.current
+    if (!box || !text) return
+    const measure = () => setOverflow(Math.max(0, Math.ceil(text.scrollWidth - box.clientWidth)))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(box)
+    ro.observe(text)
+    return () => ro.disconnect()
+  }, [])
+
+  const style =
+    overflow > 0
+      ? ({
+          '--kpi-overflow': `${overflow}px`,
+          '--kpi-scroll-ms': `${Math.max(600, Math.round(((overflow + 20) / KPI_SCROLL_PX_PER_S) * 1000))}ms`,
+        } as CSSProperties)
+      : undefined
+
+  return (
+    <span ref={boxRef} className={styles.kpiValue} data-overflow={overflow > 0 ? '' : undefined} style={style} title={overflow > 0 ? title : undefined}>
+      <span ref={textRef} className={styles.kpiValueText}>
+        {children}
+      </span>
+    </span>
+  )
+}
+
 /**
  * Label, value and status badge per KPI, set straight on the card: rules separate the cells instead of each KPI
  * getting its own box. Every cell carries a rule along its top, the width of its own column, and column rules sit
@@ -306,10 +347,10 @@ function KpiGrid({ visual }: { visual: Of<'kpiGrid'> }) {
             <div className={styles.kpiInner}>
               <span className={styles.kpiLabel}>{tile.label}</span>
               <span className={styles.kpiRow}>
-                <span className={styles.kpiValue}>
+                <KpiValue title={tile.unit ? `${tile.value} ${tile.unit}` : String(tile.value)}>
                   {tile.value}
                   {tile.unit ? <span className={styles.kpiUnit}>{tile.unit}</span> : null}
-                </span>
+                </KpiValue>
                 <span className={styles.kpiBadge} data-tone={tile.tone}>
                   {tile.status}
                 </span>

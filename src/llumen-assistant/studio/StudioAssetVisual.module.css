@@ -379,16 +379,39 @@
   max-width: 100%;
 }
 
+/* Never truncated: an overflowing value alpha-fades at its hidden end and scrolls to it while the cell is hovered. */
 .kpiValue {
+  --kpi-fade: 20px;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   font-size: 26px;
   font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.kpiValueText {
+  display: inline-block;
+  transition: transform 320ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.kpiValue[data-overflow] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--kpi-fade)), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - var(--kpi-fade)), transparent);
+}
+
+.kpiCell:hover .kpiValue[data-overflow] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--kpi-fade), #000 calc(100% - var(--kpi-fade)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--kpi-fade), #000 calc(100% - var(--kpi-fade)), transparent);
+}
+
+.kpiCell:hover .kpiValue[data-overflow] .kpiValueText {
+  /* One fade width past the end, so the last character clears the right-hand fade. */
+  transform: translateX(calc((var(--kpi-overflow) + var(--kpi-fade)) * -1));
+  transition: transform var(--kpi-scroll-ms) linear 180ms;
 }
 
 .kpiUnit {
@@ -618,5 +641,16 @@
   .visual,
   .visual * {
     animation: none !important;
+  }
+
+  /* No hover scroll: the value keeps its end fade and the full text is in its title. */
+  .kpiCell:hover .kpiValue[data-overflow] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--kpi-fade)), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--kpi-fade)), transparent);
+  }
+
+  .kpiCell:hover .kpiValue[data-overflow] .kpiValueText {
+    transform: none;
+    transition: none;
   }
 }
