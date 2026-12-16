@@ -2226,7 +2226,6 @@ textarea.general-info-field__input {
   min-height: 112px;
   overflow: auto;
   line-height: 20px;
-  resize: vertical;
 }
 
 .field__label,

@@ -13,6 +13,15 @@
   outline-offset: var(--lc-focus-offset);
 }
 
+/* The browser's corner grip never shows. Resizable fields use ui/ResizableTextarea. */
+textarea {
+  resize: none;
+}
+
+::-webkit-resizer {
+  display: none;
+}
+
 html,
 body,
 #root {

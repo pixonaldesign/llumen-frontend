@@ -16,6 +16,7 @@ import {
   Sparkle,
   X,
 } from "@phosphor-icons/react";
+import { ResizableTextarea } from "../ui/ResizableTextarea";
 import Dropdown from "./Dropdown";
 import QueryAssistantChat from "./QueryAssistantChat";
 
@@ -703,7 +704,7 @@ export default function GeneralInfoStep({ value, onChange, onFillWithAI }: Props
               Required
             </span>
           </div>
-          <textarea
+          <ResizableTextarea
             id="general-info-description"
             className="general-info-field__input general-info-field__textarea"
             value={value.description}
@@ -717,7 +718,7 @@ export default function GeneralInfoStep({ value, onChange, onFillWithAI }: Props
           <label className="general-info-field__label" htmlFor="general-info-insight">
             Insight
           </label>
-          <textarea
+          <ResizableTextarea
             id="general-info-insight"
             className="general-info-field__input general-info-field__textarea"
             value={value.insight}

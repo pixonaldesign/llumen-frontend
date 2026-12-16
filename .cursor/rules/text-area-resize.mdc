@@ -1,0 +1,23 @@
+---
+description: Never show the browser's default corner resize grip on text areas or any other element
+alwaysApply: true
+---
+
+# No native resize grip, ever
+
+The browser's default corner drag marker (the diagonal lines on a `<textarea>`) must never appear anywhere on the platform.
+
+- Never set CSS `resize` to anything but `none`, in CSS or inline styles. `src/index.css` already turns it off globally; do not override it.
+- A text field that should **not** resize is a plain `<textarea>`. It shows no marker at all.
+- A text field that **should** resize uses `ResizableTextarea` from `src/ui/ResizableTextarea.tsx`. It draws the corner arc from the edit view's cards, only on hover and only while the window is focused.
+- Any other resizable element (card, panel) uses that same corner arc on hover, like `ResizeHandle` in `StoryTimerCard.tsx`. Do not invent another marker.
+
+`tests/designRules.test.ts` fails when a native grip comes back. Fix the field; do not loosen the test.
+
+```tsx
+// ❌ BAD: the browser draws its own grip
+<textarea style={{ resize: 'vertical' }} />
+
+// ✅ GOOD: our corner arc, on hover
+<ResizableTextarea value={value} onChange={onChange} />
+```

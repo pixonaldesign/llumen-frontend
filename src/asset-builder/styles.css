@@ -12050,7 +12050,6 @@ html[data-theme="light"] .dd-component-menu {
   padding: var(--spacing-sm);
   border: 0;
   outline: 0;
-  resize: vertical;
   background: transparent;
   font: var(--lc-font-small);
   font-family: var(--lc-font-mono);
@@ -14433,7 +14432,6 @@ html[data-theme="light"] .dd-component-menu {
   width: 100%;
   min-height: 256px;
   padding: var(--spacing-lg);
-  resize: vertical;
   border: 1px solid var(--lc-border-control);
   border-radius: var(--radius-ui-small);
   outline: 0;
