@@ -195,7 +195,7 @@
   max-width: var(--ask-read-w, 800px);
   margin-inline: auto;
   padding-left: var(--spacing-xl);
-  padding-right: calc(var(--transcript-gutter, 12px) + var(--transcript-scrollbar-inset, 4px));
+  padding-right: calc(var(--spacing-lg) + var(--transcript-scrollbar-inset, 4px));
   box-sizing: border-box;
 }
 

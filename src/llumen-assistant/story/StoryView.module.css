@@ -287,12 +287,12 @@
   justify-content: center;
   width: 48px;
   height: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
-  background: rgba(26, 26, 26, 0.5);
+  background: var(--surface-level-1);
   backdrop-filter: blur(var(--blur-2xl));
   -webkit-backdrop-filter: blur(var(--blur-2xl));
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
   box-shadow: var(--shadow-lg);
   transition:
     border-color 0.16s ease,
@@ -301,13 +301,13 @@
 
 .splitHandle:hover::before,
 .splitHandleActive::before {
-  background: #70aeff;
+  background: var(--foreground-brand);
 }
 
 .splitHandle:hover .splitHandleGrip,
 .splitHandleActive .splitHandleGrip {
-  border-color: #70aeff;
-  color: #fff;
+  border-color: var(--border-brand);
+  color: var(--foreground-primary);
 }
 
 .splitHandle:focus-visible .splitHandleGrip {
@@ -392,8 +392,6 @@
  */
 .root[data-comparison='blocks'] {
   --blocks-column: calc(var(--sidebar-columns, 2) * 184px + (var(--sidebar-columns, 2) - 1) * 12px + 32px);
-  --blocks-surface: var(--surface-level-0);
-  --blocks-line: var(--background-default);
   --blocks-inset: 16px;
   background: var(--surface-level-0);
 }
@@ -401,12 +399,12 @@
 .root[data-comparison='blocks'] .header {
   gap: 0;
   padding: 0;
-  background: var(--blocks-surface);
+  background: var(--surface-level-0);
 }
 
 .root[data-comparison='blocks'] .titleRow {
   padding: 20px 20px 16px;
-  border-bottom: 1px solid var(--blocks-line);
+  border-bottom: 1px solid var(--background-default);
 }
 
 .root[data-comparison='blocks'] .paneBar,
@@ -418,7 +416,7 @@
 
 .root[data-comparison='blocks'] .paneBar {
   padding: 16px 20px;
-  border-bottom: 1px solid var(--blocks-line);
+  border-bottom: 1px solid var(--background-default);
 }
 
 .root[data-comparison='blocks'] .headerRule,
@@ -476,8 +474,8 @@
   box-sizing: border-box;
   width: var(--blocks-column);
   padding: 0 var(--blocks-inset);
-  border-right: 1px solid var(--blocks-line);
-  background: var(--blocks-surface);
+  border-right: 1px solid var(--background-default);
+  background: var(--surface-level-0);
 }
 
 .root[data-comparison='blocks'] .bodyComparison > .insight {
@@ -493,9 +491,9 @@
   right: 0;
   left: 0;
   padding: 16px 20px;
-  border-top: 1px solid var(--blocks-line);
-  border-bottom: 1px solid var(--blocks-line);
-  background: var(--blocks-surface);
+  border-top: 1px solid var(--background-default);
+  border-bottom: 1px solid var(--background-default);
+  background: var(--surface-level-0);
 }
 
 .root[data-comparison='blocks'] .comparisonFilters {
@@ -511,8 +509,8 @@
   box-sizing: border-box;
   width: var(--blocks-column);
   padding: var(--blocks-inset);
-  border-right: 1px solid var(--blocks-line);
-  background: var(--blocks-surface);
+  border-right: 1px solid var(--background-default);
+  background: var(--surface-level-0);
 }
 
 .paneAssetsEmpty {
@@ -1481,7 +1479,7 @@
 }
 
 .insightCardFocusIn {
-  animation: insightFocusIn 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--focus-delay, 0ms) backwards;
+  animation: insightFocusIn 1100ms cubic-bezier(0.22, 1, 0.36, 1) var(--pane-delay, 0ms) backwards;
 }
 
 @keyframes insightFocusIn {

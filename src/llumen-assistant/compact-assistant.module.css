@@ -6,7 +6,6 @@
   --chat-window-height: var(--panel-compact-height);
   --chat-content-max: 900px;
   --sessions-sidebar-width: 300px;
-  --transcript-gutter: var(--spacing-lg);
 
   position: relative;
   height: 100vh;
@@ -565,12 +564,12 @@
   align-items: center;
   width: 100%;
   min-width: 0;
-  padding-left: var(--transcript-gutter);
+  padding-left: var(--spacing-lg);
   box-sizing: border-box;
 }
 
 .landingAskHeader .headerRow {
-  padding-right: var(--transcript-gutter);
+  padding-right: var(--spacing-lg);
 }
 
 .landingAskChat {
@@ -608,7 +607,7 @@
 .landingAskChat .middleEmpty .composerFindingDock,
 .landingAskChat .middle:not(.middleEmpty) > .composerFindingDock {
   width: min(
-    calc(var(--ask-read-w) - var(--spacing-xl) - var(--transcript-gutter) - var(--transcript-scrollbar-inset)),
+    calc(var(--ask-read-w) - var(--spacing-xl) - var(--spacing-lg) - var(--transcript-scrollbar-inset)),
     calc(100% - 2 * var(--spacing-xl))
   );
 }
@@ -720,7 +719,7 @@
   border: none;
   box-shadow: none;
   /* Left + bottom gutter; no right pad so the transcript scrollbar hugs the rail edge */
-  padding: var(--spacing-sm) 0 var(--transcript-gutter) var(--transcript-gutter);
+  padding: var(--spacing-sm) 0 var(--spacing-lg) var(--spacing-lg);
 }
 
 .fabColumnDocked .panelBackdrop {
@@ -731,7 +730,7 @@
 
 .fabColumnDocked .requestBoxSplit {
   /* Beat `.requestBoxSplit { padding: 0 }` so the rail doesn't jump */
-  padding: var(--spacing-sm) 0 var(--transcript-gutter) var(--transcript-gutter);
+  padding: var(--spacing-sm) 0 var(--spacing-lg) var(--spacing-lg);
 }
 
 .requestBoxAllowOverflow,
@@ -1700,7 +1699,7 @@
 }
 
 .fabColumnDocked .headerRow {
-  padding-right: var(--transcript-gutter);
+  padding-right: var(--spacing-lg);
 }
 
 .headerActions {
@@ -2274,13 +2273,13 @@
  */
 .middleEmpty .composerFindingDock,
 .middle:not(.middleEmpty) > .composerFindingDock {
-  width: calc(100% - var(--transcript-gutter) - var(--transcript-scrollbar-inset));
+  width: calc(100% - var(--spacing-lg) - var(--transcript-scrollbar-inset));
 }
 
 .fabColumnDocked .middleEmpty .composerFindingDock,
 .fabColumnDocked .middle:not(.middleEmpty) > .composerFindingDock {
   margin-left: var(--spacing-xl);
-  width: calc(100% - var(--spacing-xl) - var(--transcript-gutter) - var(--transcript-scrollbar-inset));
+  width: calc(100% - var(--spacing-xl) - var(--spacing-lg) - var(--transcript-scrollbar-inset));
 }
 
 .middle:not(.middleEmpty) > .transcript {
@@ -2322,13 +2321,13 @@
 }
 
 .chatColumnSplit .middle:not(.middleEmpty) > .composerFindingDock {
-  width: calc(100% - var(--transcript-gutter) - var(--transcript-scrollbar-inset));
+  width: calc(100% - var(--spacing-lg) - var(--transcript-scrollbar-inset));
   max-width: none;
 }
 
 .fabColumnDocked .chatColumnSplit .middle:not(.middleEmpty) > .composerFindingDock {
   margin-left: var(--spacing-xl);
-  width: calc(100% - var(--spacing-xl) - var(--transcript-gutter) - var(--transcript-scrollbar-inset));
+  width: calc(100% - var(--spacing-xl) - var(--spacing-lg) - var(--transcript-scrollbar-inset));
 }
 
 @supports (overflow: overlay) {
@@ -2367,7 +2366,7 @@
   width: 100%;
   padding-left: var(--spacing-xl);
   /* Match composer: stop 12px before the overlay scrollbar on the rail edge */
-  padding-right: calc(var(--transcript-gutter) + var(--transcript-scrollbar-inset));
+  padding-right: calc(var(--spacing-lg) + var(--transcript-scrollbar-inset));
   box-sizing: border-box;
 }
 

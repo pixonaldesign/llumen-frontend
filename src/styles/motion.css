@@ -1,6 +1,5 @@
 /**
- * Provisional: Figma has no motion variables yet (D10). These four are the only shared custom properties outside
- * tokens.css. When the design file gains motion variables, replace these with them and delete this file.
+ * Provisional: Figma has no motion variables yet. The app keeps its own four until it does. When the design file gains motion variables, replace these with them and delete this file.
  */
 :root {
   --lc-duration: 220ms;

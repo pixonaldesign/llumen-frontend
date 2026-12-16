@@ -126,14 +126,12 @@
  * opaque so the sticky header and first column can match it exactly.
  */
 .tableScroll {
-  --table-bg: var(--surface-level-0);
-  --head-bg: var(--neutral-900);
   flex: 1;
   min-height: 0;
   overflow: auto;
   overflow: overlay;
   overscroll-behavior: contain;
-  background: var(--table-bg);
+  background: var(--surface-level-0);
   scrollbar-width: thin;
   scrollbar-color: var(--background-active) transparent;
 }
@@ -222,7 +220,7 @@
   top: 0;
   z-index: 2;
   border-bottom: 1px solid var(--border-default);
-  background: var(--head-bg);
+  background: var(--neutral-900);
   color: var(--foreground-muted);
   font-size: var(--font-size-text-xs);
   line-height: var(--line-height-16);
@@ -238,7 +236,7 @@
   bottom: 100%;
   left: 0;
   height: 4px;
-  background: var(--head-bg);
+  background: var(--neutral-900);
   content: '';
 }
 
@@ -276,7 +274,7 @@
 
 .tableScroll[data-wide='true'] .td:first-child {
   z-index: 1;
-  background: var(--table-bg);
+  background: var(--surface-level-0);
 }
 
 .cellStatus {
@@ -306,7 +304,6 @@
 /* ── KPI grid: label, value and badge per cell, separated by rules that never touch ── */
 
 .kpiLayout {
-  --kpi-rule: var(--background-default);
   --kpi-gutter: 10px;
   display: flex;
   flex-direction: column;
@@ -335,7 +332,7 @@
   right: 0;
   left: 0;
   height: 1px;
-  background: var(--kpi-rule);
+  background: var(--background-default);
   content: '';
 }
 
@@ -346,7 +343,7 @@
   right: calc(var(--kpi-gutter) * -1);
   bottom: 4px;
   width: 1px;
-  background: var(--kpi-rule);
+  background: var(--background-default);
   content: '';
 }
 
@@ -487,7 +484,7 @@
   right: 0;
   left: 0;
   height: 1px;
-  background: var(--kpi-rule);
+  background: var(--background-default);
   content: '';
 }
 

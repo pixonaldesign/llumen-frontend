@@ -1,7 +1,6 @@
 /* The card above a timer or stopwatch pin: a small tick dial like the slide asset's, sized for the map. */
 .pin {
   --timer-accent: var(--brand-600);
-  --timer-track: var(--background-default);
   display: flex;
   flex-direction: column;
   gap: 8px;

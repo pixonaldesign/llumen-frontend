@@ -1,0 +1,44 @@
+---
+description: Style everything with the Figma design tokens, and never add a second token layer
+alwaysApply: true
+---
+
+# Figma tokens only
+
+`src/styles/tokens.css` holds the variables of the Figma file "Llumen Design System V1", with the same names. It is the only token file.
+
+- Use the tokens directly: `color: var(--foreground-secondary)`. Pick them by meaning (`--background-negative-subtle`), not by how the value looks.
+- Never add, rename or change a token here unless the Figma file changed. Update `FIGMA_TOKEN_COUNT` in the test only then.
+- Never build another layer: no `--lc-*`, `--st-*`, `--ac-*` or `--ds-*` variables, no redefined tokens, no second name for a token.
+- A local variable is fine for something a token can't say: a layout size, a state that switches between values, or a value a component sets at runtime. Define it in the component that owns it.
+- Don't write raw colours for UI. Data is different: map layers, shaders, chart palettes people can pick and illustrations keep their own colours.
+
+## States
+
+| State | Recipe |
+| --- | --- |
+| Hover | `color-mix(in srgb, var(--background-default), var(--base-white) 5%)`; border `color-mix(in srgb, var(--border-default), var(--base-white) 7%)`. A text area changes only its border |
+| Focus | Fields: `border-color: var(--border-brand)`. Everything else: `box-shadow: var(--focus-brand)` |
+| Selected segment or tab | `--background-active` |
+| Error | `--border-negative`, with `--background-negative-subtle` over the fill |
+| Disabled, loading | `opacity: var(--opacity-disabled)`, `opacity: var(--opacity-loading)` |
+
+Fields are 36px high with `--radius-default`. Menus use `--surface-level-3` with `--blur-3xl` and `--shadow-lg`. Modals use `--surface-overlay` and `--radius-xl`.
+
+## Agreed exceptions
+
+These stay at the app's own values until the design system covers them. Don't replace them with the nearest token, and don't add to them without asking.
+
+- `src/styles/motion.css`: durations and easings.
+- `src/styles/display-sizes.css`: the largest text sizes. Never round them down to Figma's scale.
+- `src/styles/asset-surfaces.css`: asset cards stay near black. Never use `--surface-level-1` or `--background-protected` on an asset card.
+
+`tests/designRules.test.ts` enforces this. When it fails, fix the style; do not loosen the test.
+
+```css
+/* ❌ BAD: a raw colour, a made-up token, a second name for a token */
+.row { --row-bg: var(--background-default); background: var(--row-bg); color: #93979c; border-color: var(--st-line); }
+
+/* ✅ GOOD */
+.row { background: var(--background-default); color: var(--foreground-muted); border-color: var(--border-default); }
+```

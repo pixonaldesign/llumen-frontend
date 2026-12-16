@@ -4,7 +4,6 @@
  */
 .timer {
   --timer-accent: var(--brand-600);
-  --timer-track: var(--background-default);
   gap: 8px;
 }
 
@@ -81,7 +80,7 @@
 }
 
 .tick {
-  stroke: color-mix(in srgb, var(--timer-accent) calc(var(--lit) * 100%), var(--timer-track));
+  stroke: color-mix(in srgb, var(--timer-accent) calc(var(--lit) * 100%), var(--background-default));
   stroke-width: 2px;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;

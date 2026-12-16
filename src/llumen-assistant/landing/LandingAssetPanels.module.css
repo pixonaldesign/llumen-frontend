@@ -1,7 +1,5 @@
 /* Read outside the asset builder scope, which redefines the spacing tokens under its own values. */
 .root {
-  --asset-pad-x: var(--spacing-4xl);
-  --asset-scrollbar: var(--spacing-2xs);
 
   display: flex;
   flex-direction: column;
@@ -26,12 +24,12 @@
 
 .scope .stage > .query,
 .scope .stage > .source {
-  padding-bottom: var(--asset-pad-x);
+  padding-bottom: var(--spacing-4xl);
 }
 
 /* The profile scrolls to the panel's edge; its sections carry the inset instead of the scroller. */
 .scope .stage > .profile {
-  margin-right: calc(-1 * var(--asset-pad-x));
+  margin-right: calc(-1 * var(--spacing-4xl));
 }
 
 .scope .profile > :global(.data-source-data-profile) {
@@ -41,11 +39,11 @@
 }
 
 .scope .profile > :global(.data-source-data-profile) > * {
-  margin-right: var(--asset-pad-x);
+  margin-right: var(--spacing-4xl);
 }
 
 .scope .profile > :global(.data-source-data-profile)::-webkit-scrollbar {
-  width: var(--asset-scrollbar);
+  width: var(--spacing-2xs);
 }
 
 .connectionMeta {

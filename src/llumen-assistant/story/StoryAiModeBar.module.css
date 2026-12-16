@@ -1,5 +1,4 @@
 .bar {
-  --ai-accent: var(--background-brand);
 
   position: absolute;
   top: 16px;
@@ -44,7 +43,7 @@
 }
 
 .label > svg {
-  color: var(--ai-accent);
+  color: var(--background-brand);
 }
 
 .hint {
@@ -94,7 +93,7 @@
 
 .bar[aria-busy='true'] .actionPrimary:disabled {
   opacity: 1;
-  color: var(--ai-accent);
+  color: var(--background-brand);
 }
 
 .spin {
@@ -108,7 +107,7 @@
 }
 
 .actionPrimary {
-  color: var(--ai-accent);
+  color: var(--background-brand);
   font-weight: var(--font-weight-semibold);
 }
 

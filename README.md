@@ -58,7 +58,7 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 
 ```text
 .
-├── .cursor/rules/                       # Agent rules (performance, scrollbars, demo recorder)
+├── .cursor/rules/                       # Agent rules (design tokens, performance, scrollbars, demo recorder)
 ├── .github/workflows/deploy-pages.yml   # Build + Pages deploy and PR previews
 ├── demo-studio/                         # Demo recorder: replay, encode, Remotion composition, CLI
 ├── demos/                               # Saved demo recordings (JSON)
@@ -69,7 +69,7 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 ├── scripts/                             # One-off data bakes and docs generators
 ├── src/
 │   ├── App.tsx                          # Mounts CompactAssistantDemo (+ the demo recorder in dev)
-│   ├── styles/tokens.css                # App tokens (fonts, spacing, type, materials)
+│   ├── styles/tokens.css                # The Figma design tokens (the other files here are exceptions)
 │   ├── asset-builder/                   # Imported asset builder (scoped CSS)
 │   ├── demo-recorder/                   # In-app demo capture (dev only)
 │   └── llumen-assistant/
@@ -152,12 +152,20 @@ The token is a public (`pk.`) token, which ships in the browser bundle by design
 
 ## Design system
 
-Visual language comes from:
+Visual language comes from the Figma file **Llumen Design System V1**.
 
-- `src/styles/tokens.css`: app-facing CSS variables (`--lc-*`, spacing, radii, materials)
-- Per-component CSS Modules under `src/llumen-assistant/**`
+- `src/styles/tokens.css`: the 342 Figma variables as CSS variables, with the same names (`Colors/background/default` is `--background-default`). Nothing else lives in this file.
+- Component styles: CSS Modules under `src/llumen-assistant/**`, and `src/asset-builder/styles.css` for the asset builder. They use the tokens directly.
 
-The app is **dark-theme only**. Surfaces use translucent fills plus `backdrop-filter` for frosted materials. Prefer design tokens over hard-coded colors when extending UI.
+There are no other token layers. Three small files hold what Figma doesn't have yet; each says when it can be deleted:
+
+| File | Holds |
+| --- | --- |
+| `src/styles/motion.css` | Durations and easings |
+| `src/styles/display-sizes.css` | The largest text sizes, which fall between Figma's type steps |
+| `src/styles/asset-surfaces.css` | The near-black fills of asset cards |
+
+The app is **dark-theme only**. Surfaces use translucent fills plus `backdrop-filter` for frosted materials. The rules for using tokens are in `.cursor/rules/design-tokens.mdc`, and `tests/designRules.test.ts` enforces them.
 
 Typography:
 - **UI:** Innovator Grotesk (self-hosted WOFF2 in `fonts/`, preloaded in `index.html`)

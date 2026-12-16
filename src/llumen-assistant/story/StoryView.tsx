@@ -1322,7 +1322,7 @@ export function StoryView({
         ]
           .filter(Boolean)
           .join(' ')}
-        style={focusDelay === null ? style : ({ ...style, '--focus-delay': `${focusDelay}ms` } as CSSProperties)}
+        style={focusDelay === null ? style : ({ ...style, '--pane-delay': `${focusDelay}ms` } as CSSProperties)}
       >
         {children}
         {id === 'summary' && storyMode === 'edit' ? summaryRegenerate : null}
