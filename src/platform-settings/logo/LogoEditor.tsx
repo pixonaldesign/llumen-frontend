@@ -213,7 +213,6 @@ export function LogoEditor({
       <div
         ref={stage}
         className={styles.stage}
-        data-autofocus
         data-dragging={dragging || undefined}
         role="application"
         tabIndex={0}
@@ -238,9 +237,10 @@ export function LogoEditor({
       </span>
 
       <div className={styles.controls}>
+        <span>Aspect ratio</span>
         <div className={styles.group}>
           <Tabs<LogoShape>
-            label="Space"
+            label="Aspect ratio"
             tabs={[
               { value: 'square', label: 'Square' },
               { value: 'wide', label: 'Wide' },
@@ -261,35 +261,37 @@ export function LogoEditor({
             </Button>
           ))}
         </div>
-        <div className={styles.align} role="group" aria-label="Position">
+        <span>Align</span>
+        <div className={styles.align} role="group" aria-label="Align">
           {ALIGNMENTS.map(({ axis, to, label, icon }) => (
             <IconButton key={label} label={label} onClick={() => setFraming(alignFraming(framing, size, { [axis]: to }))}>
               {icon}
             </IconButton>
           ))}
         </div>
-      </div>
-      <div className={styles.zoom}>
-        <IconButton label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => setFraming(zoomTo(framing, size, zoom / ZOOM_STEP))}>
-          <Minus size={16} aria-hidden />
-        </IconButton>
-        <div className={controls.slider} style={{ '--slider-at': toSlider(zoom, max) } as Record<string, number>}>
-          <span className={controls.sliderFill} aria-hidden />
-          <input
-            type="range"
-            aria-label="Zoom"
-            aria-valuetext={`${percent}%`}
-            min={0}
-            max={1}
-            step={0.005}
-            value={toSlider(zoom, max)}
-            onChange={(event) => setFraming(zoomTo(framing, size, fromSlider(Number(event.target.value), max)))}
-          />
+        <span>Zoom</span>
+        <div className={styles.zoom}>
+          <IconButton label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => setFraming(zoomTo(framing, size, zoom / ZOOM_STEP))}>
+            <Minus size={16} aria-hidden />
+          </IconButton>
+          <div className={controls.slider} style={{ '--slider-at': toSlider(zoom, max) } as Record<string, number>}>
+            <span className={controls.sliderFill} aria-hidden />
+            <input
+              type="range"
+              aria-label="Zoom"
+              aria-valuetext={`${percent}%`}
+              min={0}
+              max={1}
+              step={0.005}
+              value={toSlider(zoom, max)}
+              onChange={(event) => setFraming(zoomTo(framing, size, fromSlider(Number(event.target.value), max)))}
+            />
+          </div>
+          <IconButton label="Zoom in" disabled={zoom >= max} onClick={() => setFraming(zoomTo(framing, size, zoom * ZOOM_STEP))}>
+            <Plus size={16} aria-hidden />
+          </IconButton>
+          <span className={styles.percent}>{percent}%</span>
         </div>
-        <IconButton label="Zoom in" disabled={zoom >= max} onClick={() => setFraming(zoomTo(framing, size, zoom * ZOOM_STEP))}>
-          <Plus size={16} aria-hidden />
-        </IconButton>
-        <span className={styles.percent}>{percent}%</span>
       </div>
     </Dialog>
   )

@@ -44,7 +44,7 @@ export function Dialog({
     const before = document.activeElement as HTMLElement | null
     const dialog = ref.current
     const first = dialog?.querySelector<HTMLElement>(
-      '[data-autofocus], [data-dialog-body] input:not(:disabled):not([type=file]):not([type=radio]):not([readonly]), [data-dialog-body] textarea',
+      '[data-autofocus], [data-dialog-body] input:not(:disabled):not([type=file]):not([type=radio]):not([type=range]):not([readonly]), [data-dialog-body] textarea',
     )
     ;(first ?? dialog)?.focus({ preventScroll: true })
     return () => {

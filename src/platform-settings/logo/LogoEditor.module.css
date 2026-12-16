@@ -5,7 +5,7 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
   overflow: hidden;
-  background: var(--surface-level-0);
+  background: var(--background-default);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -25,7 +25,7 @@
 }
 
 .ghost {
-  opacity: 0.2;
+  opacity: 0.3;
 }
 
 .ghost img {
@@ -33,10 +33,10 @@
   max-width: none;
 }
 
+/* The top bar's own dark, so the space the logo gets stands out from the area that is cropped away. */
 .frame {
-  box-shadow:
-    0 0 0 1px var(--border-full-white),
-    0 0 0 4px var(--background-default);
+  background: var(--surface-level-0);
+  box-shadow: 0 0 0 1px var(--border-full-white);
 }
 
 .guide {
@@ -60,11 +60,14 @@
 }
 
 .controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-md) var(--spacing-lg);
+  gap: var(--spacing-lg) var(--spacing-2xl);
+}
+
+.controls > span {
+  font: var(--text-label);
 }
 
 .group {
