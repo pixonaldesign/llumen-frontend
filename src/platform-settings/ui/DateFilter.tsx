@@ -101,6 +101,7 @@ function Calendar({ value, clearable, onCancel, onApply }: { value: DateRange; c
   }
   const pick = (next: DateRange, day: string) => {
     setRange(next)
+    setHovered('')
     setCursor(day)
     reveal(day)
   }
