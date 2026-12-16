@@ -282,7 +282,7 @@ export function MapboxPage() {
           >
             <DefaultViewMap view={value} style={style} onChange={set} />
           </Row>
-          <Row label="Map Center" help="Where new maps are centred, and how close.">
+          <Row label="Map Center" help="Where new maps are centered, and how close.">
             <SubField label="Default Latitude">
               <NumberField aria-label="Default Latitude" min={-90} max={90} step={0.0001} value={value.latitude} onChange={(latitude) => set({ latitude })} />
             </SubField>

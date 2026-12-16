@@ -47,7 +47,7 @@ const NUDGE = 0.01
 
 const ALIGNMENTS = [
   { axis: 'x', to: -1, label: 'Align left', icon: <AlignLeft size={20} aria-hidden /> },
-  { axis: 'x', to: 0, label: 'Align centre', icon: <AlignCenterHorizontal size={20} aria-hidden /> },
+  { axis: 'x', to: 0, label: 'Align center', icon: <AlignCenterHorizontal size={20} aria-hidden /> },
   { axis: 'x', to: 1, label: 'Align right', icon: <AlignRight size={20} aria-hidden /> },
   { axis: 'y', to: -1, label: 'Align top', icon: <AlignTop size={20} aria-hidden /> },
   { axis: 'y', to: 0, label: 'Align middle', icon: <AlignCenterVertical size={20} aria-hidden /> },
@@ -234,7 +234,7 @@ export function LogoEditor({
         {dragging && framing.y === 0 ? <span className={styles.guide} data-axis="y" /> : null}
       </div>
       <span className={styles.hidden} role="status">
-        {`Zoom ${percent}%, ${Math.round(framing.x * 100)}% across, ${Math.round(framing.y * 100)}% down from the centre`}
+        {`Zoom ${percent}%, ${Math.round(framing.x * 100)}% across, ${Math.round(framing.y * 100)}% down from the center`}
       </span>
 
       <div className={styles.controls}>

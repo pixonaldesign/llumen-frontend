@@ -7,7 +7,7 @@ export type ContextFile = { id: string; name: string; kind: string; added: numbe
 export const CONTEXT_LIMIT = 2000
 
 export const CONTEXT_TEXT =
-  'Pixonal works with city authorities on mobility, environment and public services. Most questions are about traffic, air quality, groundwater and service requests across the emirate. Report distances in kilometres, use 24-hour times, and name districts the way the municipality does.'
+  'Pixonal works with city authorities on mobility, environment and public services. Most questions are about traffic, air quality, groundwater and service requests across the emirate. Report distances in kilometers, use 24-hour times, and name districts the way the municipality does.'
 
 export const CONTEXT_FILES: ContextFile[] = [
   { id: 'glossary', name: 'mobility-glossary.pdf', kind: 'PDF', added: NOW - 12 * DAY, status: 'Ready' },
@@ -41,7 +41,7 @@ export type Country = { id: string; name: string; installed: boolean; levels: st
 export const COUNTRIES: Country[] = [
   { id: 'ae', name: 'United Arab Emirates', installed: true, levels: 'Emirates, municipalities, districts', size: '48 MB' },
   { id: 'sa', name: 'Saudi Arabia', installed: false, levels: 'Regions, governorates, districts', size: '112 MB' },
-  { id: 'eg', name: 'Egypt', installed: false, levels: 'Governorates, centres, districts', size: '86 MB' },
+  { id: 'eg', name: 'Egypt', installed: false, levels: 'Governorates, centers, districts', size: '86 MB' },
 ]
 
 export const SMTP_DEFAULTS = {
