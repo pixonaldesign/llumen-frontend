@@ -24,6 +24,7 @@ import { BriefingMap, type BriefingMapEnter } from './BriefingMap'
 import { BriefingTour, type TourStep } from './BriefingTour'
 import { BRIEFING_PLACES, HOME_PLACE, type BriefingPlace } from './briefingMapPlaces'
 import { landingAssets } from './landingAssets'
+import { PlatformSettings } from './platformSettingsView'
 import { bySpace } from '../demoSpace'
 import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { storySceneAt } from '../story/storyDemoScenes'
@@ -33,6 +34,7 @@ import type { LandingTellMeMorePayload } from './LandingHomeDefault'
 import { LandingTopBar, type TopBarView } from './LandingTopBar'
 import {
   DEFAULT_FINDINGS_STYLE,
+  DEFAULT_STUDIO_SHADER,
   DEFAULT_STUDIO_STYLE,
   type FindingsStyle,
   type StudioAskBar,
@@ -317,6 +319,9 @@ export function BriefingLanding({
   const [ownView, setOwnView] = useState<TopBarView>('briefing')
   const view = viewProp ?? ownView
   const inStudio = view === 'studio'
+  const inSettings = view === 'settings'
+  /** Another view covers the Briefing, which stays mounted under it. */
+  const behind = inStudio || inSettings
   const changeView = (next: TopBarView) => {
     if (viewProp === undefined) setOwnView(next)
     onViewChange?.(next)
@@ -932,7 +937,7 @@ export function BriefingLanding({
           onViewChange={changeView}
           partnerLogo={PARTNER_LOGO}
           brand={TOP_BAR_BRAND}
-          logoOnly={BRIEFING_INTRO}
+          logoOnly={BRIEFING_INTRO && !inSettings}
           onLogoClick={BRIEFING_INTRO ? showIntro : undefined}
         />
       </header>
@@ -941,10 +946,15 @@ export function BriefingLanding({
           <StudioView scenario={studioStyle} shader={studioShader} onAskBarChange={onStudioAskBarChange} />
         </Suspense>
       ) : null}
+      {inSettings ? (
+        <Suspense fallback={null}>
+          <PlatformSettings shader={studioShader ?? DEFAULT_STUDIO_SHADER} />
+        </Suspense>
+      ) : null}
       <div
         ref={pageRef}
         className={styles.page}
-        inert={inStudio}
+        inert={behind}
         onScroll={() => {
           syncPage()
           onScrollActivity?.(true)
@@ -970,7 +980,7 @@ export function BriefingLanding({
               start={returnHeld ? storyReturn.from : null}
               onReady={onStoryReturnReady}
               onSampler={onMapSampler}
-              paused={inStudio || covered}
+              paused={behind || covered}
             />
           </div>
           <div className={styles.scrim} aria-hidden />
@@ -997,7 +1007,7 @@ export function BriefingLanding({
                 active={active}
                 running={
                   autoplay &&
-                  !inStudio &&
+                  !behind &&
                   !covered &&
                   /* Command Board, in every style (style 8's modal too), freezes the finding under it, so
                      closing the board returns to the finding that was there when it opened. */

@@ -11,7 +11,7 @@ const BACK = '#050505'
 const PIXELS = 1280 * 720
 
 /** The animated layer behind the Studio. */
-export function StudioBackdrop({ shader, active }: { shader: StudioShader; active: boolean }) {
+function StudioBackdrop({ shader, active }: { shader: StudioShader; active: boolean }) {
   const shared = { maxPixelCount: PIXELS, className: styles.shaderCanvas }
   const speed = (value: number) => (active ? value : 0)
 
@@ -108,4 +108,13 @@ export function StudioBackdrop({ shader, active }: { shader: StudioShader; activ
         />
       )
   }
+}
+
+/** The animated layer in its full-size holder, with the veil and grain each shader needs. */
+export function StudioBackdropLayer({ shader, active }: { shader: StudioShader; active: boolean }) {
+  return (
+    <div className={styles.shader} data-shader={shader} aria-hidden>
+      <StudioBackdrop shader={shader} active={active} />
+    </div>
+  )
 }

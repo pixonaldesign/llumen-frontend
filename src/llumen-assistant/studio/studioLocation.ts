@@ -3,10 +3,12 @@ import type { StudioPage } from './studioData'
 
 /**
  * Where the prototype is, kept in the URL so a reload or a shared link lands in the same place and Back and
- * Forward step through it: `view=studio` for the Briefings / Studio switch and `page=` for the Studio's page.
+ * Forward step through it: `view=studio` for the Briefings / Studio switch and `page=` for the Studio's page;
+ * `view=settings` for Platform Settings and `section=` for its page.
  */
 export const VIEW_PARAM = 'view'
 export const PAGE_PARAM = 'page'
+export const SECTION_PARAM = 'section'
 
 /** Fired after a push, so every hook reading the URL catches up (pushState fires no event of its own). */
 const PUSH_EVENT = 'llumen:location'
@@ -49,6 +51,11 @@ function pushParams(updates: Record<string, string | null>) {
   if (!changed) return
   window.history.pushState(window.history.state, '', url)
   window.dispatchEvent(new Event(PUSH_EVENT))
+}
+
+/** Opens Platform Settings from any top bar, whichever landing is under it. */
+export function openPlatformSettings() {
+  pushParams({ [VIEW_PARAM]: 'settings', [PAGE_PARAM]: null })
 }
 
 /**

@@ -14,7 +14,7 @@ import { NAV, groupOf, type NavGroup } from './studioNavItems'
 import { PAGE_PARAM, parseStudioPage, useHistoryParam } from './studioLocation'
 import { PageHeadSlot } from './studioPageHeadSlot'
 import { MembersPage } from './studioPages'
-import { StudioBackdrop } from './studioBackdrop'
+import { StudioBackdropLayer } from './studioBackdrop'
 import { ScenarioShell } from './studioScenarios'
 import { Button, Dropdown } from './studioUi'
 import styles from './StudioView.module.css'
@@ -57,9 +57,7 @@ export function StudioView({
 
   return (
     <div className={styles.root}>
-      <div className={styles.shader} data-shader={shader} aria-hidden>
-        <StudioBackdrop shader={shader} active={active} />
-      </div>
+      <StudioBackdropLayer shader={shader} active={active} />
       {scenario === 1 ? (
         <>
           <aside className={styles.sidebar} aria-label="Studio">

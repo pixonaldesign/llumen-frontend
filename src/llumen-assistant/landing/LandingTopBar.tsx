@@ -21,6 +21,10 @@ import { createPortal } from 'react-dom'
 import { landingAssets as a } from './landingAssets'
 import type { TopBarVariant } from '../prototypeChrome'
 import { SearchOverlay } from './SearchOverlay'
+import { openPlatformSettings } from '../studio/studioLocation'
+import { OrganizationLogoImage, TOP_BAR_LOGO_HEIGHT } from '../../organization-logo/OrganizationLogoImage'
+import { useOrganizationLogo } from '../../organization-logo/logoStore'
+import { preloadPlatformSettings } from './platformSettingsView'
 import home from './LandingHome.module.css'
 import styles from './LandingTopBar.module.css'
 import { STUDIO_CATEGORIES, STUDIO_WORKSPACES, type WorkspaceIcon, type WorkspaceOption } from './studioWorkspaces'
@@ -48,7 +52,7 @@ export function WorkspaceGlyph({ name }: { name: WorkspaceIcon }) {
   return icon[name]
 }
 
-export type TopBarView = 'briefing' | 'assets' | 'studio'
+export type TopBarView = 'briefing' | 'assets' | 'studio' | 'settings'
 
 const TOP_BAR_VIEWS: readonly { view: TopBarView; label: string; icon: ReactNode }[] = [
   { view: 'briefing', label: 'Briefings', icon: <Newspaper size={20} weight="regular" aria-hidden /> },
@@ -89,11 +93,32 @@ export type LandingTopBarProps = {
 type TopBarBrand = { flag: string; flagAlt: string; title: string }
 
 function BrandMark({ brand }: { brand: TopBarBrand }) {
+  const uploaded = useOrganizationLogo()
   return (
     <>
-      <img className={styles.brandFlag} src={brand.flag} alt={brand.flagAlt} />
+      {uploaded ? (
+        <OrganizationLogoImage logo={uploaded} height={TOP_BAR_LOGO_HEIGHT} />
+      ) : (
+        <img className={styles.brandFlag} src={brand.flag} alt={brand.flagAlt} />
+      )}
       <span className={styles.logoRule} aria-hidden />
       <span className={styles.brandTitle}>{brand.title}</span>
+    </>
+  )
+}
+
+/** The organization's logo past a thin rule: the one uploaded in Platform Settings, else the space's own partner. */
+function PartnerMark({ partner }: { partner?: { src: string; alt: string } }) {
+  const uploaded = useOrganizationLogo()
+  if (!uploaded && !partner) return null
+  return (
+    <>
+      <span className={styles.logoRule} aria-hidden />
+      {uploaded ? (
+        <OrganizationLogoImage logo={uploaded} height={TOP_BAR_LOGO_HEIGHT} alt="Organization logo" />
+      ) : (
+        <img className={styles.partnerLogo} src={partner?.src} alt={partner?.alt} />
+      )}
     </>
   )
 }
@@ -242,6 +267,8 @@ function AccountMenu({ triggerClassName }: { triggerClassName: string }) {
         aria-label="Account"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
+        onPointerEnter={preloadPlatformSettings}
+        onFocus={preloadPlatformSettings}
         onClick={() => setMenuOpen((value) => !value)}
       >
         <User size={20} weight="regular" />
@@ -249,9 +276,21 @@ function AccountMenu({ triggerClassName }: { triggerClassName: string }) {
       {menuOpen ? (
         <div className={`${styles.menu} ${styles.createMenu}`} role="menu" aria-label="Account">
           <button type="button" role="menuitem" className={styles.menuItem} disabled>
-            <GearSix size={20} weight="regular" aria-hidden />
+            <User size={20} weight="regular" aria-hidden />
             Account settings
             <span className={styles.soon}>Soon</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuItem}
+            onClick={() => {
+              setMenuOpen(false)
+              openPlatformSettings()
+            }}
+          >
+            <GearSix size={20} weight="regular" aria-hidden />
+            Platform Settings
           </button>
           <div className={styles.menuRule} role="separator" />
           <a role="menuitem" className={styles.menuItem} href={`${import.meta.env.BASE_URL}help`}>
@@ -270,6 +309,7 @@ function CurrentBar() {
       <a className={home.logo} href="#top" aria-label="Llumen home">
         <img className={home.logoMark} src={a.logoMark} alt="" />
         <img className={home.logoWord} src={a.wordmark} alt="Llumen" />
+        <PartnerMark />
       </a>
       <label className={home.search}>
         <MagnifyingGlass size={16} weight="regular" aria-hidden />
@@ -471,12 +511,7 @@ function StudioBar({
           <img className={home.logoMark} src={a.logoMark} alt="" />
         </a>
       )}
-      {partnerLogo && !brand ? (
-        <>
-          <span className={styles.logoRule} aria-hidden />
-          <img className={styles.partnerLogo} src={partnerLogo.src} alt={partnerLogo.alt} />
-        </>
-      ) : null}
+      {brand ? null : <PartnerMark partner={partnerLogo} />}
       {showWorkspace && !logoOnly ? workspaceSelector : null}
     </div>
   )
@@ -491,12 +526,7 @@ function StudioBar({
           onClick={onLogoClick}
         >
           {brand ? <BrandMark brand={brand} /> : <img className={home.logoMark} src={a.logoMark} alt="" />}
-          {partnerLogo && !brand ? (
-            <>
-              <span className={styles.logoRule} aria-hidden />
-              <img className={styles.partnerLogo} src={partnerLogo.src} alt="" />
-            </>
-          ) : null}
+          {brand ? null : <PartnerMark partner={partnerLogo} />}
         </button>
       </div>
     )
@@ -511,6 +541,7 @@ function StudioBar({
         <a className={styles.logo} href="#top" aria-label="Llumen home">
           <img className={home.logoMark} src={a.logoMark} alt="" />
           <img className={home.logoWord} src={a.wordmark} alt="Llumen" />
+          <PartnerMark />
         </a>
       )}
       <div className={styles.center}>
@@ -527,7 +558,7 @@ function StudioBar({
               } as CSSProperties
             }
           >
-            <span className={styles.modeThumb} aria-hidden />
+            {modes.some((option) => option.view === mode) ? <span className={styles.modeThumb} aria-hidden /> : null}
             {modes.map((option) => (
               <button
                 key={option.view}

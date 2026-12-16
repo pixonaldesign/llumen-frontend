@@ -18,7 +18,7 @@ import styles from './compact-assistant.module.css'
 import { llumenAssets } from './assets'
 import { BriefingLanding } from './landing/BriefingLanding'
 import type { TopBarView } from './landing/LandingTopBar'
-import { PAGE_PARAM, VIEW_PARAM, useHistoryParam } from './studio/studioLocation'
+import { PAGE_PARAM, SECTION_PARAM, VIEW_PARAM, useHistoryParam } from './studio/studioLocation'
 import { OverlayScrollThumb } from './landing/OverlayScrollThumb'
 import { type LandingContextChip } from './landing/LandingChatbox'
 import { HubChatbox } from './landing/HubChatbox'
@@ -234,10 +234,13 @@ const FeedLanding = lazy(() => import('./landing/FeedLanding').then((module) => 
 const STORY_PREFETCH_MS = 2500
 
 const parseTopBarView = (value: string | null): TopBarView | null =>
-  value === 'briefing' || value === 'assets' || value === 'studio' ? value : null
+  value === 'briefing' || value === 'assets' || value === 'studio' || value === 'settings' ? value : null
 
-/** The Studio's page only means something inside the Studio. */
-const leaveStudio = (next: TopBarView) => (next === 'studio' ? [] : [PAGE_PARAM])
+/** The Studio's page only means something inside the Studio, and the settings' inside the settings. */
+const leaveView = (next: TopBarView) => [
+  ...(next === 'studio' ? [] : [PAGE_PARAM]),
+  ...(next === 'settings' ? [] : [SECTION_PARAM]),
+]
 
 /** Dubai Municipality's Briefings have no chat bar: neither on the page nor in the AI panel its findings open. */
 const BRIEFING_CHAT_BAR = bySpace({ llumen: true, dm: false, madagascar: true })
@@ -321,7 +324,7 @@ export function CompactAssistantDemo() {
   const [auroraReplayKey, setAuroraReplayKey] = useState(0)
   /** Whether the next alert opens from the middle of the Briefing's findings (`alertCentre`). */
   const alertCentreRef = useRef(false)
-  const [landingVariant, setLandingVariant] = useState<LandingVariant>(() => readLandingVariant())
+  const [chosenLanding, setLandingVariant] = useState<LandingVariant>(() => readLandingVariant())
   const [topBar, setTopBar] = useState<TopBarVariant>(() => readTopBarVariant())
   const [findingsStyle, setFindingsStyle] = useState<FindingsStyle>(() => readFindingsStyle())
   const onFindingsStyleChange = useCallback((next: FindingsStyle) => {
@@ -1971,7 +1974,9 @@ export function CompactAssistantDemo() {
   /** Remounts the Briefing page when a story is left before it has settled, dropping its flight state. */
   const [landingEpoch, setLandingEpoch] = useState(0)
   /** The Briefing top bar's Briefing / Studio switch; the Studio has no hub composer unless its page asks for it. */
-  const [briefingView, setBriefingView] = useHistoryParam<TopBarView>(VIEW_PARAM, 'briefing', parseTopBarView, leaveStudio)
+  const [briefingView, setBriefingView] = useHistoryParam<TopBarView>(VIEW_PARAM, 'briefing', parseTopBarView, leaveView)
+  /** Platform Settings opens over the Briefing, whichever landing it was opened from. */
+  const landingVariant = briefingView === 'settings' ? 'briefing' : chosenLanding
   const [studioAskBar, setStudioAskBar] = useState<StudioAskBar | null>(null)
   /** The Briefing map fills the viewport: the page shader under it can't be seen. */
   const [briefingMapFills, setBriefingMapFills] = useState(false)
@@ -2688,10 +2693,12 @@ export function CompactAssistantDemo() {
   const railComposerOpen = open && !hubSessionsRail
   const hubChatComponents = storyActive ? storyChatComponents : []
   const inStudio = landingVariant === 'briefing' && !storyActive && briefingView === 'studio'
+  const inSettings = !storyActive && briefingView === 'settings'
   const briefingWithoutBar = !BRIEFING_CHAT_BAR && landingVariant === 'briefing' && !storyActive && !inStudio
   const showComposer = !(briefingWithoutBar && landingAsk)
   const showHub =
     isHub &&
+    !inSettings &&
     (!inStudio || studioAskBar !== null) &&
     (hubSessionsRail ||
       (!open && (!storyActive || hubStoryOpen)) ||
@@ -2911,7 +2918,7 @@ export function CompactAssistantDemo() {
       >
         <div className={styles.demoPageShader} aria-hidden>
           <MeshGradient
-            speed={open || storyActive || inStudio || pageCovered || briefingMapFills ? 0 : 0.4}
+            speed={open || storyActive || inStudio || inSettings || pageCovered || briefingMapFills ? 0 : 0.4}
             scale={1}
             distortion={0.09}
             swirl={0}
@@ -2976,7 +2983,7 @@ export function CompactAssistantDemo() {
           ) : null}
           </Suspense>
         </div>
-        {storyActive || inStudio ? null : <OverlayScrollThumb scrollEl={landingScrollEl} />}
+        {storyActive || inStudio || inSettings ? null : <OverlayScrollThumb scrollEl={landingScrollEl} />}
         </div>
         {showAlertAurora ? (
           <FindingReveal
@@ -3399,7 +3406,7 @@ export function CompactAssistantDemo() {
         <CommandPalette
           open={paletteOpen}
           onOpenChange={setPaletteOpen}
-          landing={landingVariant}
+          landing={chosenLanding}
           topBar={topBar}
           ux={interactionModel}
           onLanding={onLandingVariantChange}
