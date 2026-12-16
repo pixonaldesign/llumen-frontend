@@ -4,12 +4,11 @@ import {
   Suspense,
   useState,
   useRef,
-  useCallback,
-  useLayoutEffect,
   useEffect,
   useMemo,
 } from "react";
 import {
+  Check,
   CheckCircle,
   Info,
   Play,
@@ -170,12 +169,6 @@ const ALL_WIZARD_STEPS: { id: WizardStepId; label: string }[] = [
 const WIZARD_STEPS = ALL_WIZARD_STEPS.filter(
   (step) => FILTERS_STEP_ENABLED || step.id !== "filters",
 );
-
-type WizardStepperDesign = "rail" | "legacy";
-
-/** Set to "legacy" to restore the numbered stepper with the travelling bottom light. */
-const WIZARD_STEPPER_DESIGN = "rail" as WizardStepperDesign;
-const legacyStepper = WIZARD_STEPPER_DESIGN === "legacy";
 
 type WizardStepState = "disabled" | "active" | "selected";
 
@@ -660,35 +653,6 @@ export default function EditComponentModal({
       ? hasCompletedVisual && previewMode === "asset"
       : showChartPreview && (previewMode === "asset" || isPreviewVizOnly));
 
-  const stepperRef = useRef<HTMLElement>(null);
-  const stepRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const [stepGlow, setStepGlow] = useState({ x: 0, width: 0 });
-
-  const updateStepGlow = useCallback(() => {
-    const stepper = stepperRef.current;
-    const step = stepRefs.current[currentStep];
-    if (!stepper || !step) return;
-    const stepperRect = stepper.getBoundingClientRect();
-    const stepRect = step.getBoundingClientRect();
-    setStepGlow({
-      x: stepRect.left - stepperRect.left,
-      width: stepRect.width,
-    });
-  }, [currentStep]);
-
-  useLayoutEffect(() => {
-    updateStepGlow();
-    const stepper = stepperRef.current;
-    if (!stepper) return;
-    const ro = new ResizeObserver(updateStepGlow);
-    ro.observe(stepper);
-    window.addEventListener("resize", updateStepGlow);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", updateStepGlow);
-    };
-  }, [updateStepGlow]);
-
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
       <FieldDatasetContext.Provider value={mapDummy?.dataset ?? MOCK_DATASET}>
@@ -852,22 +816,9 @@ export default function EditComponentModal({
         </header>
 
         <nav
-          ref={stepperRef}
-          className={"wizard-stepper wizard-stepper--" + WIZARD_STEPPER_DESIGN}
+          className="wizard-stepper"
           aria-label="Asset setup steps"
         >
-          {legacyStepper && (
-            <div
-              className="wizard-stepper__glow"
-              aria-hidden="true"
-              style={{
-                transform: `translate(${stepGlow.x}px, 50%)`,
-                width: stepGlow.width,
-              }}
-            >
-              <div className="wizard-stepper__glow-bloom" />
-            </div>
-          )}
           {WIZARD_STEPS.map((step, i) => {
             const state = wizardStepState(i, currentStep, maxUnlockedStep);
             const complete =
@@ -880,15 +831,7 @@ export default function EditComponentModal({
                     : completedStepIds.has(step.id);
             return (
               <div key={step.id} className="wizard-stepper__slot">
-                {legacyStepper && i > 0 && (
-                  <span className="wizard-stepper__sep" aria-hidden="true">
-                    <ArrowRightIcon width={14} height={14} />
-                  </span>
-                )}
                 <button
-                  ref={(el) => {
-                    stepRefs.current[i] = el;
-                  }}
                   type="button"
                   className={
                     "wizard-step wizard-step--" +
@@ -899,12 +842,10 @@ export default function EditComponentModal({
                   aria-current={state === "selected" ? "step" : undefined}
                   onClick={() => selectStep(i)}
                 >
-                  <span className="wizard-step__marker">
-                    {legacyStepper ? (
-                      i + 1
-                    ) : (
-                      <span className="wizard-step__dot" aria-hidden="true" />
-                    )}
+                  <span className="wizard-step__marker" aria-hidden="true">
+                    <span className="wizard-step__indicator">
+                      {complete && state === "active" && <Check size={12} weight="bold" />}
+                    </span>
                   </span>
                   <span className="wizard-step__label">{step.label}</span>
                 </button>
