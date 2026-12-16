@@ -3274,8 +3274,19 @@
   border-radius: var(--radius-3xs);
 }
 
+/* Figma chat-composer: send is a solid brand button, stop stays neutral. */
+.sendActive,
+.sendInactive {
+  background: var(--background-brand);
+  color: var(--foreground-inverse);
+}
+
+.sendActive:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--background-brand), var(--base-white) 5%);
+}
+
 .sendArrow {
   flex-shrink: 0;
   display: block;
-  color: var(--foreground-primary);
+  color: inherit;
 }

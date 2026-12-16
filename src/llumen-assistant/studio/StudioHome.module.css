@@ -862,11 +862,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--base-white);
+  background: var(--background-brand);
   color: var(--foreground-inverse) !important;
   cursor: pointer;
 }
