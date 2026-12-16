@@ -149,7 +149,8 @@ export const RETENTION = {
     'Access Log': { hot: 30, cold: true, coldDays: 180 },
     'Permission Changes': { hot: 180, cold: false, coldDays: 365 },
   } as Record<LogKind, { hot: number; cold: boolean; coldDays: number }>,
-  backend: 'Local Storage',
+  backend: 'Storage destination',
+  destination: 'Local Storage',
 }
 
 export type RetainedLog = { id: string; at: number; type: LogKind; status: string }
@@ -185,6 +186,8 @@ export const ANALYSES: Analysis[] = [
 /* Share links */
 export type ShareLink = {
   id: string
+  /** The shared item's own id, as it shows in the table. */
+  entity: string
   title: string
   type: 'App' | 'Dashboard' | 'Slides'
   by: string
@@ -205,6 +208,7 @@ export const SHARE_LINKS: ShareLink[] = log(97, 34, 2.4 * DAY, (random) => {
   const expires = days ? at + days * DAY : null
   return {
     id,
+    entity: hex(random, 8),
     title,
     type,
     by,

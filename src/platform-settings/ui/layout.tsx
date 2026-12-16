@@ -5,13 +5,18 @@ import { Button, IconButton, SearchField } from './controls'
 import { OpenNavContext } from './navigation'
 import styles from './layout.module.css'
 
-/** A page: its title row, an optional filter row, and everything else scrolling beneath. */
+/**
+ * A page: its title row, an optional filter row with a status line under it, and everything else scrolling beneath.
+ * What is `above` the filters scrolls away with them, so a tall summary never crowds out the list.
+ */
 export function Page({
   title,
   search,
   actions,
   filters,
   filtersEnd,
+  status,
+  above,
   children,
 }: {
   title: string
@@ -19,10 +24,23 @@ export function Page({
   actions?: ReactNode
   filters?: ReactNode
   filtersEnd?: ReactNode
+  status?: ReactNode
+  above?: ReactNode
   children: ReactNode
 }) {
   const openNav = useContext(OpenNavContext)
   const scrollRef = useRevealScrollbarOnScroll()
+  const bars = (
+    <>
+      {filters || filtersEnd ? (
+        <div className={styles.filters}>
+          {filters}
+          {filtersEnd ? <div className={styles.filtersEnd}>{filtersEnd}</div> : null}
+        </div>
+      ) : null}
+      {status ? <div className={styles.status}>{status}</div> : null}
+    </>
+  )
   return (
     <div className={styles.page}>
       <header className={styles.head}>
@@ -41,13 +59,14 @@ export function Page({
           {actions}
         </div>
       </header>
-      {filters || filtersEnd ? (
-        <div className={styles.filters}>
-          {filters}
-          {filtersEnd ? <div className={styles.filtersEnd}>{filtersEnd}</div> : null}
-        </div>
-      ) : null}
+      {above ? null : bars}
       <div ref={scrollRef} className={styles.scroll}>
+        {above ? (
+          <div className={styles.above}>
+            <div className={styles.summary}>{above}</div>
+            {bars}
+          </div>
+        ) : null}
         {children}
       </div>
     </div>
@@ -74,10 +93,10 @@ export function Column({ children, wide }: { children: ReactNode; wide?: boolean
   )
 }
 
-type CardProps = { title?: string; description?: ReactNode; end?: ReactNode; footer?: ReactNode; children?: ReactNode }
+type CardProps = { title?: string; description?: ReactNode; end?: ReactNode; footer?: ReactNode; /** A line under the title, for a body that isn't rows with lines of their own. */ ruled?: boolean; children?: ReactNode }
 
 /** The Figma form-component: a titled card of rows. */
-export function Card({ title, description, end, footer, children }: CardProps) {
+export function Card({ title, description, end, footer, ruled, children }: CardProps) {
   return (
     <section className={styles.card} aria-label={title}>
       {title ? (
@@ -89,7 +108,11 @@ export function Card({ title, description, end, footer, children }: CardProps) {
           {end}
         </header>
       ) : null}
-      {children ? <div className={styles.cardBody}>{children}</div> : null}
+      {children ? (
+        <div className={styles.cardBody} data-ruled={ruled || undefined}>
+          {children}
+        </div>
+      ) : null}
       {footer ? <footer className={styles.cardFoot}>{footer}</footer> : null}
     </section>
   )
@@ -249,9 +272,9 @@ export function Tile({ children }: { children: ReactNode }) {
   return <article className={styles.tile}>{children}</article>
 }
 
-export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children: ReactNode; action?: ReactNode }) {
+export function EmptyState({ icon, title, children, action, fill, compact }: { icon?: ReactNode; title: string; children: ReactNode; action?: ReactNode; /** Centred in the page. */ fill?: boolean; compact?: boolean }) {
   return (
-    <div className={styles.empty}>
+    <div className={styles.empty} data-fill={fill || undefined} data-compact={compact || undefined}>
       {icon}
       <h2>{title}</h2>
       <p>{children}</p>

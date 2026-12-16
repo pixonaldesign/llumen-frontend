@@ -52,7 +52,7 @@ export const USERS: User[] = [
 /** Who the demo is signed in as: their own row can't be deactivated or deleted. */
 export const CURRENT_USER = USERS[0].id
 
-export type Team = { id: string; name: string; description: string; members: string[]; status: 'Active' | 'Archived'; activity: number }
+export type Team = { id: string; name: string; description: string; members: string[]; status: 'Active' | 'Archived'; created: number; activity: number }
 
 const someone = seeded(21)
 const members = (count: number) => {
@@ -61,10 +61,10 @@ const members = (count: number) => {
 }
 
 export const GROUPS: Team[] = [
-  { id: 'group-analysts', name: 'Analysts', description: 'People who build assets and dashboards', members: members(9), status: 'Active', activity: NOW - 3 * HOUR },
-  { id: 'group-executives', name: 'Executives', description: 'Read-only access to published apps', members: members(5), status: 'Active', activity: NOW - DAY },
-  { id: 'group-contractors', name: 'Contractors', description: 'External specialists on fixed terms', members: members(4), status: 'Active', activity: NOW - 12 * DAY },
-  { id: 'group-field', name: 'Field inspectors', description: '', members: members(7), status: 'Active', activity: NOW - 4 * DAY },
+  { id: 'group-analysts', name: 'Analysts', description: 'People who build assets and dashboards', members: members(9), status: 'Active', created: NOW - 210 * DAY, activity: NOW - 3 * HOUR },
+  { id: 'group-executives', name: 'Executives', description: 'Read-only access to published apps', members: members(5), status: 'Active', created: NOW - 190 * DAY, activity: NOW - DAY },
+  { id: 'group-contractors', name: 'Contractors', description: 'External specialists on fixed terms', members: members(4), status: 'Active', created: NOW - 96 * DAY, activity: NOW - 12 * DAY },
+  { id: 'group-field', name: 'Field inspectors', description: '', members: members(7), status: 'Active', created: NOW - 61 * DAY, activity: NOW - 4 * DAY },
 ]
 
 export type Workspace = {
@@ -100,6 +100,7 @@ export const TEAMS: Team[] = WORKSPACES.map((workspace) => ({
   description: workspace.description,
   members: workspace.members.map((member) => member.user),
   status: 'Active',
+  created: workspace.created,
   activity: workspace.activity,
 }))
 

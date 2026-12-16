@@ -1,3 +1,5 @@
+import { DAY, NOW } from './time'
+
 export type ThemeColor = { key: string; help: string; value: string }
 
 /** The 24 base colours of the built-in theme. These are settings people edit, not this app's own styling. */
@@ -34,6 +36,8 @@ export const BACK_BUTTONS = ['Next to title', 'Icon only', 'Icon + label', 'Hidd
 export type Theme = {
   id: string
   name: string
+  description: string
+  updated: number
   builtIn: boolean
   background: (typeof THEME_BACKGROUNDS)[number]
   backgroundColor: string
@@ -45,6 +49,8 @@ export type Theme = {
 export const DEFAULT_THEME: Theme = {
   id: 'default',
   name: 'Default',
+  description: 'Built-in system theme',
+  updated: NOW - 219 * DAY,
   builtIn: true,
   background: 'Default (Studio)',
   backgroundColor: '#0a0a0a',
@@ -52,6 +58,27 @@ export const DEFAULT_THEME: Theme = {
   backButton: 'Next to title',
   colors: Object.fromEntries(THEME_COLORS.map((color) => [color.key, color.value])),
 }
+
+/** The colours a theme is recognised by, as its preview shows them. */
+export const PREVIEW_COLORS = ['surface-elevated', 'brand-start', 'accent-secondary', 'accent-selection', 'feedback-info', 'feedback-success'] as const
+
+const custom = (name: string, description: string, days: number, preview: readonly string[]): Theme => ({
+  ...DEFAULT_THEME,
+  id: name.toLowerCase(),
+  name,
+  description,
+  updated: NOW - days * DAY,
+  builtIn: false,
+  colors: { ...DEFAULT_THEME.colors, ...Object.fromEntries(PREVIEW_COLORS.map((key, index) => [key, preview[index]])) },
+})
+
+export const THEMES: Theme[] = [
+  DEFAULT_THEME,
+  custom('Midnight', 'Dark and minimal', 12, ['#1e1b4b', '#6b7280', '#6366f1', '#8b5cf6', '#06b6d4', '#3b82f6']),
+  custom('Ocean', 'Blues of open water', 20, ['#0c1a3a', '#1d4ed8', '#2563eb', '#06b6d4', '#22d3ee', '#93c5fd']),
+  custom('Sunset', 'A warm evening palette', 34, ['#431407', '#dc2626', '#f97316', '#fbbf24', '#fde68a', '#fff7ed']),
+  custom('Forest', 'Greens of the canopy', 51, ['#064e3b', '#059669', '#34d399', '#10b981', '#84cc16', '#d1fae5']),
+]
 
 /* Chart colours: the design system's own data palettes, by token. */
 export type DataPalette = { value: string; label: string; detail: string; tokens: readonly string[] }

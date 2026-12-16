@@ -1,5 +1,6 @@
 import { HIJRI_MONTHS, MONTHS, WEEKDAYS, WEEKS, type SeasonalEvent } from './catalog'
-import { DAY, isoDay } from './time'
+import { isoDay } from './calendar'
+import { DAY } from './time'
 
 const HIJRI = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' })
 

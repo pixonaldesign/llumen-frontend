@@ -36,12 +36,12 @@ export const BASEMAPS: Basemap[] = [
   { id: 'night', name: 'Navigation Night', url: 'mapbox://styles/mapbox/navigation-night-v1', description: 'Traffic-first streets', builtIn: false, isDefault: false },
 ]
 
-export type Country = { id: string; name: string; flag: string; installed: boolean; levels: string; size: string }
+export type Country = { id: string; name: string; installed: boolean; levels: string; size: string }
 
 export const COUNTRIES: Country[] = [
-  { id: 'ae', name: 'United Arab Emirates', flag: '🇦🇪', installed: true, levels: 'Emirates, municipalities, districts', size: '48 MB' },
-  { id: 'sa', name: 'Saudi Arabia', flag: '🇸🇦', installed: false, levels: 'Regions, governorates, districts', size: '112 MB' },
-  { id: 'eg', name: 'Egypt', flag: '🇪🇬', installed: false, levels: 'Governorates, centres, districts', size: '86 MB' },
+  { id: 'ae', name: 'United Arab Emirates', installed: true, levels: 'Emirates, municipalities, districts', size: '48 MB' },
+  { id: 'sa', name: 'Saudi Arabia', installed: false, levels: 'Regions, governorates, districts', size: '112 MB' },
+  { id: 'eg', name: 'Egypt', installed: false, levels: 'Governorates, centres, districts', size: '86 MB' },
 ]
 
 export const SMTP_DEFAULTS = {
@@ -99,7 +99,7 @@ export const LICENSE = {
         ['Themes', '10'],
       ],
     },
-    { group: 'Sources', items: [['Databases', 'Enabled'], ['Files', 'Enabled'], ['APIs', 'Enabled'], ['ML Models', 'Enabled'], ['ETL Flows', 'Enabled'], ['Marketplace', 'Enabled']] },
+    { group: 'Sources', items: [['Databases', 'Enabled'], ['Files', 'Enabled'], ['APIs', 'Enabled'], ['ML Models', 'Enabled'], ['Data Flows', 'Enabled'], ['Marketplace', 'Enabled']] },
     { group: 'Product', items: [['Workflows', 'Enabled'], ['Scheduler', 'Enabled'], ['Command Rooms', 'Enabled'], ['Public Sharing', 'Enabled']] },
     { group: 'Logging & Compliance', items: [['Audit Logs', 'Enabled'], ['Access Logs', 'Enabled'], ['Compliance Reports', 'Enabled'], ['Log Retention', 'Enabled']] },
     { group: 'AI', items: [['Assistant', 'Enabled'], ['Custom Models', 'Enabled'], ['Log Analysis', 'Enabled'], ['Guardrail', 'Enabled']] },

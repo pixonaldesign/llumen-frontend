@@ -248,13 +248,18 @@ export function MultiSelect({
   options,
   value,
   onChange,
+  icon,
   inline,
+  placeholder = 'Select',
 }: {
   label: string
   options: readonly string[]
   value: readonly string[]
   onChange: (value: string[]) => void
+  icon?: ReactNode
+  /** The filter bar's: its label, then the first choices. Without it, a form field that shows every choice. */
   inline?: boolean
+  placeholder?: string
 }) {
   const [open, setOpen] = useState(false)
   const anchor = useRef<HTMLButtonElement>(null)
@@ -268,19 +273,25 @@ export function MultiSelect({
         data-inline={inline || undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={inline ? undefined : `${label}: ${picked.join(', ') || 'none'}`}
         onClick={() => setOpen(!open)}
       >
-        <span className={styles.selectLabel}>
-          {picked.length ? (
+        {icon}
+        <span className={styles.selectLabel} data-placeholder={(!inline && !picked.length) || undefined}>
+          {!inline && picked.length ? (
+            picked.join(', ')
+          ) : picked.length ? (
             <>
               <span className={styles.selectKey}>{label}: </span>
               {picked.slice(0, 2).join(', ')}
             </>
-          ) : (
+          ) : inline ? (
             label
+          ) : (
+            placeholder
           )}
         </span>
-        {picked.length > 2 ? <span className={styles.count}>+{picked.length - 2}</span> : null}
+        {inline && picked.length > 2 ? <span className={styles.count}>+{picked.length - 2}</span> : null}
         <CaretDown size={16} aria-hidden />
       </button>
       {open ? (
@@ -475,19 +486,6 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
         }}
         onBlur={() => setTyped(null)}
       />
-    </div>
-  )
-}
-
-/** Whole days, both ends included. */
-export type DateRange = { from: string; to: string }
-
-export function DateRangeField({ value, onChange }: { value: DateRange; onChange: (value: DateRange) => void }) {
-  return (
-    <div className={styles.dateRange} role="group" aria-label="Date range">
-      <TextField type="date" aria-label="From" value={value.from} max={value.to || undefined} onChange={(from) => onChange({ ...value, from })} />
-      to
-      <TextField type="date" aria-label="To" value={value.to} min={value.from || undefined} onChange={(to) => onChange({ ...value, to })} />
     </div>
   )
 }

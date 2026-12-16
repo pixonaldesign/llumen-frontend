@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowsClockwise, ChartBar, CopySimple, X } from '@phosphor-icons/react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { ArrowsClockwise, Bug, ChartBar, CopySimple, Info, MagnifyingGlass, Warning, WarningCircle, X } from '@phosphor-icons/react'
 import { LEVELS, SERVICE_LOGS, newServiceLogs, type Level, type ServiceLog } from '../data/logs'
 import { usageRows, type UsageRow } from '../data/monitoring'
 import { DAY, HOUR, NOW } from '../data/time'
@@ -15,7 +15,13 @@ import { bucketDays, sumBy } from './usage'
 import styles from './pages.module.css'
 
 /* Logs */
-const LEVEL_TONES: Record<Level, Tone> = { DEBUG: 'neutral', INFO: 'brand', WARN: 'warning', ERROR: 'negative' }
+const LEVEL_LOOKS: Record<Level, { label: string; tone: Tone; icon: ReactNode }> = {
+  DEBUG: { label: 'Debug', tone: 'neutral', icon: <Bug size={16} aria-hidden /> },
+  INFO: { label: 'Info', tone: 'brand', icon: <Info size={16} aria-hidden /> },
+  WARN: { label: 'Warn', tone: 'warning', icon: <Warning size={16} aria-hidden /> },
+  ERROR: { label: 'Error', tone: 'negative', icon: <WarningCircle size={16} aria-hidden /> },
+}
+const levelLabel = (level: Level) => LEVEL_LOOKS[level].label
 
 const AGES = [
   { value: 'any', label: 'Any time', ms: Infinity },
@@ -60,7 +66,7 @@ export function ServiceLogsPage() {
   const matches = rows.filter(
     (row) =>
       row.at >= now - within &&
-      (!levels.length || levels.includes(row.level)) &&
+      (!levels.length || levels.includes(levelLabel(row.level))) &&
       (!services.length || services.includes(row.service)) &&
       (!needle || row.message.toLowerCase().includes(needle)) &&
       (!trace.trim() || row.trace.startsWith(trace.trim().toLowerCase())),
@@ -79,30 +85,28 @@ export function ServiceLogsPage() {
       title="Logs"
       search={{ value: query, onChange: setQuery, placeholder: 'Search messages...' }}
       actions={
-        <Button icon={<ArrowsClockwise size={20} aria-hidden />} busy={busy !== null} onClick={() => run('load', load, 500)}>
-          Refresh
-        </Button>
+        <span className={styles.trace}>
+          <TextField
+            aria-label="Trace ID"
+            placeholder="Search trace ID..."
+            lead={<MagnifyingGlass size={16} aria-hidden />}
+            value={trace}
+            onChange={setTrace}
+            tail={
+              trace ? (
+                <IconButton label="Clear trace ID" onClick={() => setTrace('')}>
+                  <X size={14} aria-hidden />
+                </IconButton>
+              ) : undefined
+            }
+          />
+        </span>
       }
       filters={
         <>
           <Select inline label="Time" options={AGES} value={age} onChange={setAge} />
-          <MultiSelect inline label="Level" options={LEVELS} value={levels} onChange={setLevels} />
+          <MultiSelect inline label="Level" options={LEVELS.map(levelLabel)} value={levels} onChange={setLevels} />
           <MultiSelect inline label="Service" options={SERVICES} value={services} onChange={setServices} />
-          <span className={styles.trace}>
-            <TextField
-              aria-label="Trace ID"
-              placeholder="Trace ID from an error"
-              value={trace}
-              onChange={setTrace}
-              tail={
-                trace ? (
-                  <IconButton label="Clear trace ID" onClick={() => setTrace('')}>
-                    <X size={14} aria-hidden />
-                  </IconButton>
-                ) : undefined
-              }
-            />
-          </span>
           {narrowed ? (
             <Button variant="flat" onClick={clear}>
               Clear filters
@@ -110,14 +114,17 @@ export function ServiceLogsPage() {
           ) : null}
         </>
       }
-      filtersEnd={
+      status={
         <>
           <span role="status">
-            {matches.length > shown.length ? `Latest ${shown.length} of ${matches.length}` : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`} · Updated {utc(now).slice(11, 19)}
+            Showing {shown.length} of {matches.length} {matches.length === 1 ? 'match' : 'matches'} · Updated {utc(now).slice(11, 19)} UTC
           </span>
-          <span className={controls.inline}>
-            Auto refresh
+          <span className={styles.push}>
+            Auto Refresh
             <Toggle label="Auto refresh every 10 seconds" checked={auto} onChange={setAuto} />
+            <Button size="sm" icon={<ArrowsClockwise size={16} aria-hidden />} busy={busy !== null} onClick={() => run('load', load, 500)}>
+              Refresh
+            </Button>
           </span>
         </>
       }
@@ -135,7 +142,7 @@ export function ServiceLogsPage() {
         }
         columns={[
           { header: 'Time (UTC)', width: '220px', cell: (row) => <Mono>{utc(row.at)}</Mono> },
-          { header: 'Level', width: '100px', cell: (row) => <Chip tone={LEVEL_TONES[row.level]}>{row.level}</Chip> },
+          { header: 'Level', width: '100px', cell: (row) => <Chip tone={LEVEL_LOOKS[row.level].tone} icon={LEVEL_LOOKS[row.level].icon}>{levelLabel(row.level)}</Chip> },
           { header: 'Service', width: '140px', cell: (row) => row.service },
           { header: 'Message', cell: (row) => row.message },
           {

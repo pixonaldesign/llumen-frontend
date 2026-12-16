@@ -2,12 +2,9 @@ import { useState, type ReactNode } from 'react'
 import {
   ArrowSquareOut,
   ArrowsClockwise,
-  Brain,
   CheckCircle,
   ClockClockwise,
-  Database,
-  FileCsv,
-  FlowArrow,
+  DiamondsFour,
   Key,
   ListChecks,
   MapPinLine,
@@ -49,7 +46,6 @@ function SourcesPage({
   store,
   initial,
   placeholder,
-  icon,
   create,
   typeHeader = 'Type',
   kind,
@@ -58,7 +54,6 @@ function SourcesPage({
   store: string
   initial: Source[]
   placeholder: string
-  icon: ReactNode
   create: { label: string; icon: ReactNode; dialog: (close: () => void, save: (source: Source) => void, source?: Source) => ReactNode }
   typeHeader?: string
   kind: 'database' | 'api' | 'file'
@@ -121,7 +116,7 @@ function SourcesPage({
         rowName={(row) => row.name}
         minWidth={980}
         columns={[
-          { header: 'Name', width: '42%', order: (row) => row.name, cell: (row) => <NameCell lead={icon} name={row.name} detail={row.description} /> },
+          { header: 'Name', width: '42%', order: (row) => row.name, cell: (row) => <NameCell name={row.name} detail={row.description} /> },
           { header: typeHeader, order: (row) => row.type, cell: (row) => row.type },
           { header: 'User status', width: '130px', cell: (row) => <Chip>{row.userStatus}</Chip> },
           { header: 'Agent status', width: '130px', cell: (row) => <Chip>{row.agentStatus}</Chip> },
@@ -431,7 +426,6 @@ export const DatabasesPage = () => (
     initial={DATABASES}
     kind="database"
     placeholder="Search databases..."
-    icon={<Database size={20} aria-hidden />}
     create={{ label: 'Create Connection', icon: plus, dialog: (close, save, source) => <DatabaseDialog source={source} onClose={close} onSave={save} /> }}
   />
 )
@@ -444,7 +438,6 @@ export const ApisPage = () => (
     kind="api"
     typeHeader="Authorization"
     placeholder="Search APIs..."
-    icon={<Plug size={20} aria-hidden />}
     create={{ label: 'Create Connection', icon: plus, dialog: (close, save, source) => <ApiDialog source={source} onClose={close} onSave={save} /> }}
   />
 )
@@ -456,7 +449,6 @@ export const FilesPage = () => (
     initial={FILES}
     kind="file"
     placeholder="Search files..."
-    icon={<FileCsv size={20} aria-hidden />}
     create={{
       label: 'Upload File',
       icon: <UploadSimple size={20} aria-hidden />,
@@ -500,7 +492,7 @@ export function DataFlowsPage() {
         rowKey={(row) => row.id}
         rowName={(row) => row.name}
         columns={[
-          { header: 'Name', width: '44%', order: (row) => row.name, cell: (row) => <NameCell lead={<FlowArrow size={20} aria-hidden />} name={row.name} /> },
+          { header: 'Name', width: '44%', order: (row) => row.name, cell: (row) => <NameCell name={row.name} /> },
           { header: 'Workspace', order: (row) => row.workspace, cell: (row) => row.workspace },
           { header: 'Status', width: '140px', cell: (row) => <Chip>{row.status}</Chip> },
           { header: 'Updated', width: '200px', order: (row) => row.updated, cell: (row) => formatDateTime(row.updated) },
@@ -570,16 +562,17 @@ export function MlModelsPage() {
     updated: (row) => row.tested ?? 0,
     filters: [{ label: 'Type', of: (row) => row.type }],
   })
-  const create = (solid: boolean) => (
-    <Button icon={plus} variant={solid ? 'solid' : 'outline'} onClick={() => setEditing(true)}>
-      Create Connection
-    </Button>
-  )
   return (
     <Page
       title="ML Models"
-      search={models.rows.length ? { value: list.query, onChange: list.setQuery, placeholder: 'Search models...' } : undefined}
-      actions={models.rows.length ? create(false) : undefined}
+      search={{ value: list.query, onChange: list.setQuery, placeholder: 'Search models...' }}
+      actions={
+        <Button icon={plus} onClick={() => setEditing(true)}>
+          Create Connection
+        </Button>
+      }
+      filters={models.rows.length ? <ListFilters list={list} /> : undefined}
+      filtersEnd={models.rows.length ? <SortSelect list={list} /> : undefined}
     >
       <DataTable
         label="ML models"
@@ -587,12 +580,21 @@ export function MlModelsPage() {
         rowKey={(row) => row.id}
         rowName={(row) => row.name}
         empty={
-          <EmptyState icon={<Brain size={40} aria-hidden />} title="No Models Registered" action={create(true)}>
+          <EmptyState
+            fill
+            icon={<DiamondsFour size={40} aria-hidden />}
+            title="No Models Registered"
+            action={
+              <Button variant="solid" onClick={() => setEditing(true)}>
+                Create Connection
+              </Button>
+            }
+          >
             Create your first deployed model connection to enable predictions across your workspace.
           </EmptyState>
         }
         columns={[
-          { header: 'Name', width: '44%', cell: (row) => <NameCell lead={<Brain size={20} aria-hidden />} name={row.name} detail={row.description} /> },
+          { header: 'Name', width: '44%', cell: (row) => <NameCell name={row.name} detail={row.description} /> },
           { header: 'Type', cell: (row) => row.type },
           { header: 'Status', width: '130px', cell: (row) => <Chip>{row.userStatus}</Chip> },
           { header: 'Last tested', width: '160px', cell: (row) => formatAgo(row.tested) },
@@ -705,61 +707,69 @@ export function MarketplacePage() {
         under Sources.
       </p>
       {shown.length ? (
-        <CardGrid>
-          {shown.map((row) => (
-            <Tile key={row.id}>
-              <div className={styles.modelHead}>
-                <Storefront size={32} aria-hidden />
-                <div className={styles.modelText}>
-                  <h2 className={styles.tileTitle}>{row.name}</h2>
-                  <Chip>{row.onboarded ? 'Onboarded' : 'Available'}</Chip>
-                </div>
-                {row.onboarded ? (
-                  <RowMenu
-                    label={row.name}
-                    actions={[
-                      {
-                        label: 'Test',
-                        icon: <ListChecks size={20} aria-hidden />,
-                        run: () =>
-                          run(row.id, () => {
-                            providers.patch(row.id, { tested: Date.now(), passed: true })
-                            toast(`${row.name} answered`)
-                          }),
-                      },
-                      { label: 'Update credential', icon: <Key size={20} aria-hidden />, run: () => setConnecting(row) },
-                      ...(row.hasJunctions ? [{ label: 'Manage junctions & routes', icon: <MapPinLine size={20} aria-hidden />, run: () => setChoosing(row) }] : []),
-                      { label: 'Reanalyze', icon: <ArrowsClockwise size={20} aria-hidden />, run: () => analyze(row.id) },
-                      { label: 'Offboard', icon: <SignOut size={20} aria-hidden />, danger: true, run: () => setLeaving(row) },
-                    ]}
-                  />
-                ) : null}
-              </div>
-              <p className={styles.tileBody}>{row.description}</p>
-              <Chips items={row.operations} />
-              <a className={styles.docs} href={row.docs} target="_blank" rel="noreferrer">
-                Provider documentation
-                <ArrowSquareOut size={16} aria-hidden />
-              </a>
-              <div className={styles.tileFoot}>
-                {row.onboarded ? (
-                  <>
-                    <span className={controls.inline}>
-                      <ListChecks size={16} aria-hidden />
-                      {busy === row.id ? 'Testing...' : formatAgo(row.tested)}
-                      {row.passed ? <CheckCircle className={styles.good} size={16} aria-label="Passed" /> : <XCircle className={styles.bad} size={16} aria-label="Failed" />}
-                    </span>
-                    <span className={controls.inline}>
-                      Agent: <Chip>{row.agent}</Chip>
-                    </span>
-                  </>
-                ) : (
-                  <Button onClick={() => setConnecting(row)}>Onboard</Button>
-                )}
-              </div>
-            </Tile>
-          ))}
-        </CardGrid>
+        ([['Connected providers', true], ['Available providers', false]] as const).map(([title, onboarded]) => {
+          const group = shown.filter((row) => row.onboarded === onboarded)
+          return group.length ? (
+            <section key={title} aria-label={title}>
+              <h2 className={styles.groupTitle}>{title} ({group.length})</h2>
+              <CardGrid>
+                {group.map((row) => (
+                  <Tile key={row.id}>
+                    <div className={styles.modelHead}>
+                      <Storefront size={32} aria-hidden />
+                      <div className={styles.modelText}>
+                        <h2 className={styles.tileTitle}>{row.name}</h2>
+                        <Chip>{row.onboarded ? 'Onboarded' : 'Available'}</Chip>
+                      </div>
+                      {row.onboarded ? (
+                        <RowMenu
+                          label={row.name}
+                          actions={[
+                            {
+                              label: 'Test',
+                              icon: <ListChecks size={20} aria-hidden />,
+                              run: () =>
+                                run(row.id, () => {
+                                  providers.patch(row.id, { tested: Date.now(), passed: true })
+                                  toast(`${row.name} answered`)
+                                }),
+                            },
+                            { label: 'Update credential', icon: <Key size={20} aria-hidden />, run: () => setConnecting(row) },
+                            ...(row.hasJunctions ? [{ label: 'Manage junctions & routes', icon: <MapPinLine size={20} aria-hidden />, run: () => setChoosing(row) }] : []),
+                            { label: 'Reanalyze', icon: <ArrowsClockwise size={20} aria-hidden />, run: () => analyze(row.id) },
+                            { label: 'Offboard', icon: <SignOut size={20} aria-hidden />, danger: true, run: () => setLeaving(row) },
+                          ]}
+                        />
+                      ) : null}
+                    </div>
+                    <p className={styles.tileBody}>{row.description}</p>
+                    <Chips items={row.operations} />
+                    <a className={styles.docs} href={row.docs} target="_blank" rel="noreferrer">
+                      Provider documentation
+                      <ArrowSquareOut size={16} aria-hidden />
+                    </a>
+                    <div className={styles.tileFoot}>
+                      {row.onboarded ? (
+                        <>
+                          <span className={controls.inline}>
+                            <ListChecks size={16} aria-hidden />
+                            {busy === row.id ? 'Testing...' : formatAgo(row.tested)}
+                            {row.passed ? <CheckCircle className={styles.good} size={16} aria-label="Passed" /> : <XCircle className={styles.bad} size={16} aria-label="Failed" />}
+                          </span>
+                          <span className={controls.inline}>
+                            Agent: <Chip>{row.agent}</Chip>
+                          </span>
+                        </>
+                      ) : (
+                        <Button onClick={() => setConnecting(row)}>Onboard</Button>
+                      )}
+                    </div>
+                  </Tile>
+                ))}
+              </CardGrid>
+            </section>
+          ) : null
+        })
       ) : (
         <EmptyState title="No providers match" action={<Button onClick={() => setQuery('')}>Clear search</Button>}>
           Try another name or kind of data.

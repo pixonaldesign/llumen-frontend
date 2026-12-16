@@ -1,0 +1,185 @@
+/* The Figma date picker: ready-made ranges, two months and the chosen range. */
+.calendar {
+  display: flex;
+  flex-direction: column;
+  font: var(--text-body);
+}
+
+.body {
+  display: flex;
+}
+
+.presets {
+  display: flex;
+  width: 200px;
+  flex: none;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-xl);
+  border-right: 1px solid var(--border-default);
+}
+
+.presets button {
+  height: 32px;
+  padding: 0 var(--spacing-sm);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--foreground-primary);
+  font: var(--text-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.presets button:hover {
+  background: var(--background-default);
+}
+
+.presets button[aria-pressed='true'] {
+  background: var(--background-brand-subtle);
+  color: var(--foreground-brand);
+}
+
+.months {
+  display: flex;
+}
+
+.month {
+  padding: var(--spacing-xl);
+}
+
+.monthHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--spacing-lg);
+}
+
+.monthHead strong {
+  font: var(--text-heading-sm);
+}
+
+/* One pair of arrows turns both months; the other keeps the title centred. */
+.monthHead [data-hidden] {
+  visibility: hidden;
+}
+
+.month table {
+  border-collapse: separate;
+  border-spacing: 0 var(--spacing-2xs);
+}
+
+.month th {
+  height: 40px;
+  color: var(--foreground-secondary);
+  font: var(--text-body);
+}
+
+.month td {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  text-align: center;
+}
+
+.month td > * {
+  display: grid;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--foreground-primary);
+  font: var(--text-body);
+}
+
+.month td[data-outside] > * {
+  color: var(--foreground-muted);
+  opacity: var(--opacity-disabled);
+}
+
+.month td > button {
+  cursor: pointer;
+}
+
+.month td > button:hover {
+  background: var(--background-default-hover);
+}
+
+.month td[data-within] {
+  background: var(--background-brand-subtle);
+}
+
+.month td[data-first],
+.month td:first-child {
+  border-top-left-radius: var(--radius-full);
+  border-bottom-left-radius: var(--radius-full);
+}
+
+.month td[data-last],
+.month td:last-child {
+  border-top-right-radius: var(--radius-full);
+  border-bottom-right-radius: var(--radius-full);
+}
+
+.month td > button[aria-pressed='true'] {
+  background: var(--background-brand);
+  color: var(--foreground-inverse);
+}
+
+.month td > button[data-today]::after {
+  position: absolute;
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: currentcolor;
+  content: '';
+}
+
+.month td > button:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-brand);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl);
+  border-top: 1px solid var(--border-default);
+}
+
+.foot p {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--spacing-3xs);
+  margin: 0;
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
+}
+
+.foot strong {
+  color: var(--foreground-primary);
+  font: var(--text-body-lg);
+}
+
+/* One month at a time, with the ready-made ranges above it. */
+@media (max-width: 900px) {
+  .body {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .presets {
+    width: 100%;
+    flex-flow: row wrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-default);
+  }
+}

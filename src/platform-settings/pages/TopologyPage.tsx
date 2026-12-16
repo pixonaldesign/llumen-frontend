@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowsClockwise, CornersOut, Minus, Plus } from '@phosphor-icons/react'
+import { ArrowsClockwise, Clock, CornersOut, Minus, Plus } from '@phosphor-icons/react'
 import { LINKS, NODES, readLatencies } from '../data/monitoring'
 import { formatTime } from '../data/time'
 import { Button, IconButton } from '../ui/controls'
@@ -31,7 +31,10 @@ export function TopologyPage() {
       title="Topology"
       actions={
         <>
-          <span className={styles.updated}>Updated at {formatTime(updated)}</span>
+          <span className={styles.updated}>
+            <Clock size={16} aria-hidden />
+            Updated at {formatTime(updated)}
+          </span>
           <Button
             icon={<ArrowsClockwise size={20} aria-hidden />}
             busy={busy !== null}

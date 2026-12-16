@@ -1,5 +1,25 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
-import { Archive, ArrowsClockwise, CopySimple, ListBullets, ListChecks, PencilSimple, Plus, Prohibit, SquaresFour, Trash, CheckCircle, ImageSquare } from '@phosphor-icons/react'
+import {
+  Archive,
+  ArrowsClockwise,
+  CalendarBlank,
+  CaretCircleDown,
+  CheckCircle,
+  CopySimple,
+  ImageSquare,
+  ListBullets,
+  ListChecks,
+  MagnifyingGlass,
+  PencilSimple,
+  Plus,
+  Prohibit,
+  SlidersHorizontal,
+  SquaresFour,
+  SunHorizon,
+  TextT,
+  Trash,
+  TreeStructure,
+} from '@phosphor-icons/react'
 import { STUDIO_ASSETS, STUDIO_DATABASES, assetAgentStatus, assetSource, ageMinutes, type StudioAsset } from '../../llumen-assistant/studio/studioData'
 import { AssetThumb } from '../../llumen-assistant/studio/StudioAssetVisual'
 import { StudioTypeIcon } from '../../llumen-assistant/studio/StudioTypeIcon'
@@ -155,13 +175,13 @@ export function AssetsPage() {
           columns={[
             {
               header: 'Asset',
-              width: '29%',
               order: (row) => row.title,
               cell: (row) => <NameCell lead={<AssetThumb asset={row} className={styles.rowThumb} />} name={row.title} />,
             },
-            { header: 'Category', width: '112px', order: (row) => row.category, cell: (row) => row.category },
+            { header: 'Category', width: '108px', order: (row) => row.category, cell: (row) => row.category },
             {
               header: 'Type',
+              width: '132px',
               order: (row) => row.type,
               cell: (row) => (
                 <span className={controls.inline}>
@@ -170,8 +190,8 @@ export function AssetsPage() {
                 </span>
               ),
             },
-            { header: 'Source', width: '120px', order: assetSource, cell: assetSource },
-            { header: 'User status', width: '120px', cell: (row) => <Chip>{row.archived ? 'Archived' : row.status}</Chip> },
+            { header: 'Source', width: '112px', order: assetSource, cell: assetSource },
+            { header: 'User status', width: '128px', cell: (row) => <Chip>{row.archived ? 'Archived' : row.status}</Chip> },
             { header: 'Agent status', width: '112px', cell: (row) => <Chip>{row.agent}</Chip> },
             { header: 'Last updated', width: '112px', order: (row) => row.updated, cell: (row) => row.updated },
           ]}
@@ -203,6 +223,17 @@ export function AssetsPage() {
 }
 
 /* Filters */
+const FILTER_ICONS: Record<string, ReactNode> = {
+  Dropdown: <CaretCircleDown size={20} aria-hidden />,
+  'Multi-select': <ListChecks size={20} aria-hidden />,
+  Range: <SlidersHorizontal size={20} aria-hidden />,
+  Calendar: <CalendarBlank size={20} aria-hidden />,
+  'Season picker': <SunHorizon size={20} aria-hidden />,
+  Hierarchical: <TreeStructure size={20} aria-hidden />,
+  'Text input': <TextT size={20} aria-hidden />,
+  Autocomplete: <MagnifyingGlass size={20} aria-hidden />,
+}
+
 const NEEDS_SOURCE = (filter: Filter) => filter.category === 'Categorical' || filter.category === 'Time Horizon' || filter.type === 'Autocomplete'
 
 export function FiltersPage() {
@@ -254,11 +285,11 @@ export function FiltersPage() {
             header: 'Filter',
             width: '36%',
             order: (row) => row.name,
-            cell: (row) => <NameCell name={row.name} detail={row.description} onOpen={() => setEditing(row)} />,
+            cell: (row) => <NameCell lead={FILTER_ICONS[row.type]} name={row.name} detail={row.description} onOpen={() => setEditing(row)} />,
           },
           { header: 'Category', order: (row) => row.category, cell: (row) => row.category },
           { header: 'Type', order: (row) => row.type, cell: (row) => row.type },
-          { header: 'Scope', order: (row) => row.scope, cell: (row) => <Chip icon={null}>{row.scope}</Chip> },
+          { header: 'Scope', order: (row) => row.scope, cell: (row) => <Chip>{row.scope}</Chip> },
           { header: 'Last updated', order: (row) => row.updated, cell: (row) => formatDate(row.updated) },
         ]}
         actions={(row) => [

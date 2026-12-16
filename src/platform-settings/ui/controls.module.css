@@ -178,6 +178,12 @@
   cursor: pointer;
 }
 
+/* The native clock leads, as the design draws it, and still opens the picker. */
+.field input[type='time']::-webkit-calendar-picker-indicator {
+  order: -1;
+  margin: 0 var(--spacing-sm) 0 0;
+}
+
 .field input:disabled {
   cursor: not-allowed;
 }
@@ -615,18 +621,6 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-sm);
-}
-
-.dateRange {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  color: var(--foreground-muted);
-  font: var(--text-body);
-}
-
-.dateRange .field {
-  width: 150px;
 }
 
 .spin {

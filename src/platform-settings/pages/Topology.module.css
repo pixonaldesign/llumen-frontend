@@ -165,6 +165,9 @@
 }
 
 .updated {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   color: var(--foreground-secondary);
   font: var(--text-body-sm);
   white-space: nowrap;

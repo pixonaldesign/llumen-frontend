@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { ArrowsClockwise, Eye, Plus, Prohibit, Trash, X } from '@phosphor-icons/react'
 import { SHARE_LINKS, type ShareLink } from '../data/logs'
 import { PROVIDER_TYPES, SIGN_IN_PROVIDERS, type ProviderType, type SignInProvider } from '../data/security'
-import { formatDate, formatDateTime, isoDay } from '../data/time'
+import { ANY_DAY, inRange } from '../data/calendar'
+import { formatDate, formatDateTime } from '../data/time'
+import { DateFilter } from '../ui/DateFilter'
 import { ConfirmDialog, Dialog, FormDialog } from '../ui/Dialog'
-import { DataTable, ListFilters, Mono, NameCell } from '../ui/DataTable'
+import { DataTable, ListFilters, Mono, NameCell, SortSelect } from '../ui/DataTable'
 import { Upload } from '../ui/Upload'
-import { Button, CheckList, Checkbox, Chip, ColorField, CopyField, DateRangeField, IconButton, NumberField, SecretField, Select, Slider, Tabs, TextField, Toggle, type DateRange } from '../ui/controls'
+import { Button, CheckList, Checkbox, Chip, ColorField, CopyField, IconButton, NumberField, SecretField, Select, Slider, Tabs, TextField, Toggle } from '../ui/controls'
 import { newId, useBusy, useCollection, useDraft } from '../ui/demoState'
-import { Card, CollapsibleCard, Column, Columns, Note, Overline, Page, Row, SubField } from '../ui/layout'
+import { Card, CollapsibleCard, Column, Columns, Note, Page, Row, SaveButton, SubField } from '../ui/layout'
 import { toast } from '../ui/toast'
 import { useList } from '../ui/useList'
 import styles from './pages.module.css'
@@ -116,7 +118,6 @@ function ProviderCard({
               </Button>
             )}
             <Button
-              variant="solid"
               disabled={!form.dirty || value.name.trim() === ''}
               onClick={() => {
                 const next = { ...value, enabled: provider.enabled, secretStored: value.secretStored || value.secret !== '', secret: '' }
@@ -289,15 +290,16 @@ const STATES = ['Active', 'Expired', 'Revoked'] as const
 export function SharingPage() {
   const links = useCollection<ShareLink>('share-links', SHARE_LINKS)
   const [state, setState] = useState<'All' | (typeof STATES)[number]>('All')
-  const [dates, setDates] = useState<DateRange>({ from: '', to: '' })
+  const [dates, setDates] = useState(ANY_DAY)
   const [viewing, setViewing] = useState<ShareLink | null>(null)
   const [revoking, setRevoking] = useState<ShareLink | null>(null)
   const { busy, run } = useBusy()
   const within = links.rows.filter(
-    (row) => (state === 'All' || row.status === state) && (!dates.from || isoDay(row.created) >= dates.from) && (!dates.to || isoDay(row.created) <= dates.to),
+    (row) => (state === 'All' || row.status === state) && inRange(row.created, dates),
   )
   const list = useList(within, {
     text: (row) => `${row.title} ${row.by}`,
+    at: (row) => row.created,
     filters: [
       { label: 'Type', of: (row) => row.type },
       { label: 'Permission', of: (row) => row.permission },
@@ -306,8 +308,8 @@ export function SharingPage() {
       Entity: (row) => row.title,
       'Created by': (row) => row.by,
       Accessed: (row) => row.visits.length,
-      Created: (row) => row.created,
-      Expires: (row) => row.expires ?? Infinity,
+      'Created at': (row) => row.created,
+      'Expires at': (row) => row.expires ?? Infinity,
     },
   })
   return (
@@ -331,9 +333,10 @@ export function SharingPage() {
             onChange={setState}
           />
           <ListFilters list={list} />
-          <DateRangeField value={dates} onChange={setDates} />
+          <DateFilter inline value={dates} onChange={setDates} />
         </>
       }
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Share links"
@@ -342,24 +345,31 @@ export function SharingPage() {
         rowName={(row) => row.title}
         minWidth={1000}
         columns={[
-          { header: 'Entity', width: '26%', order: (row) => row.title, cell: (row) => <NameCell name={row.title} detail={`${row.type} · ${row.id}`} /> },
-          { header: 'Created by', width: '15%', order: (row) => row.by, cell: (row) => row.by },
-          { header: 'Permission', cell: (row) => row.permission },
+          { header: 'Entity', order: (row) => row.title, cell: (row) => <NameCell name={row.title} detail={`${row.type} · ${row.entity}`} /> },
+          { header: 'Created by', width: '140px', order: (row) => row.by, cell: (row) => row.by },
+          { header: 'Permission', width: '112px', cell: (row) => row.permission },
           { header: 'Status', width: '120px', cell: (row) => <Chip>{row.status}</Chip> },
           {
             header: 'Accessed',
+            width: '104px',
             order: (row) => row.visits.length,
             cell: (row) =>
               row.visits.length ? (
-                <Button size="sm" variant="flat" onClick={() => setViewing(row)}>
-                  {row.visits.length} {row.visits.length === 1 ? 'time' : 'times'}
-                </Button>
+                <button type="button" className={styles.visits} aria-label={`${row.visits.length} visits to ${row.title}`} onClick={() => setViewing(row)}>
+                  <Eye size={16} aria-hidden />
+                  {row.visits.length}
+                </button>
               ) : (
                 'Never'
               ),
           },
-          { header: 'Created', width: '130px', order: (row) => row.created, cell: (row) => formatDate(row.created) },
-          { header: 'Expires', width: '130px', order: (row) => row.expires ?? Infinity, cell: (row) => (row.expires === null ? 'Never' : formatDate(row.expires)) },
+          { header: 'Created at', width: '128px', order: (row) => row.created, cell: (row) => <span title={formatDateTime(row.created)}>{formatDate(row.created)}</span> },
+          {
+            header: 'Expires at',
+            width: '128px',
+            order: (row) => row.expires ?? Infinity,
+            cell: (row) => (row.expires === null ? 'Never' : <span title={formatDateTime(row.expires)}>{formatDate(row.expires)}</span>),
+          },
         ]}
         actions={(row) => [
           { label: 'View visits', icon: <Eye size={20} aria-hidden />, disabled: row.visits.length === 0, run: () => setViewing(row) },
@@ -414,24 +424,19 @@ export function FileUploadsPage() {
           title="Source file uploads"
           description="The largest file people can add as a source or attach in chat."
           footer={
-            <Button
-              variant="solid"
-              disabled={!form.dirty}
-              onClick={() => {
+            <SaveButton
+              dirty={form.dirty}
+              onSave={() => {
                 form.save()
                 toast('Upload limit saved')
               }}
-            >
-              Save
-            </Button>
+            />
           }
         >
           <Row label="Allow large file uploads" help={`Files can be up to ${DEFAULT_LIMIT} MB unless you turn this on.`}>
             <div className={styles.split}>
-              <span className={styles.limit}>
-                <Overline>Effective limit</Overline>
-                {large ? limit.toLocaleString('en-US') : DEFAULT_LIMIT} MB
-              </span>
+              Effective limit
+              <Chip>{`${large ? limit.toLocaleString('en-US') : DEFAULT_LIMIT} MB`}</Chip>
               <span className={styles.push}>
                 <Toggle label="Allow large file uploads" checked={large} onChange={(next) => form.set({ large: next })} />
               </span>

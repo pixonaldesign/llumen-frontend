@@ -19,9 +19,6 @@ export const formatDate = (at: number) => DATE.format(at)
 export const formatDateTime = (at: number) => DATE_TIME.format(at)
 export const formatTime = (at: number) => TIME.format(at)
 
-/** A date input's value for a moment, in UTC. */
-export const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10)
-
 export function formatAgo(at: number | null) {
   if (at === null) return 'Never'
   const minutes = Math.round((Date.now() - at) / MINUTE)

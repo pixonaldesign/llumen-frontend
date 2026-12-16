@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowsClockwise, FilePdf, FileText, GlobeHemisphereWest, MapTrifold, PencilSimple, Plus, Star, Trash, X } from '@phosphor-icons/react'
+import { ArrowsClockwise, FilePdf, FileText, MapTrifold, PencilSimple, Plus, Star, Trash, X } from '@phosphor-icons/react'
 import { STUDIO_SLIDES } from '../../llumen-assistant/studio/studioData'
 import { saveOrganizationLogo, useOrganizationLogo, type OrganizationLogo } from '../../organization-logo/logoStore'
 import { ResizableTextarea } from '../../ui/ResizableTextarea'
@@ -24,6 +24,7 @@ import {
   type StepUnit,
 } from '../data/organization'
 import { formatDate } from '../data/time'
+import { COUNTRY_DOTS, WORLD_DOTS, dotPath } from '../data/worldMap'
 import { LogoField } from '../logo/LogoField'
 import { ConfirmDialog, FormDialog } from '../ui/Dialog'
 import { DataTable, Mono, NameCell } from '../ui/DataTable'
@@ -31,8 +32,10 @@ import { DataTable, Mono, NameCell } from '../ui/DataTable'
 import { Upload } from '../ui/Upload'
 import {
   Button,
+  Checkbox,
   Chip,
   NumberField,
+  SearchField,
   SecretField,
   Select,
   Slider,
@@ -416,71 +419,71 @@ function BasemapDialog({ basemap, isNew, onSave, onClose }: { basemap: Basemap; 
   )
 }
 
+const WORLD = dotPath(WORLD_DOTS)
+
 export function GeographyPage() {
   const countries = useCollection('geography', COUNTRIES)
+  const installed = countries.rows.filter((country) => country.installed)
+  const [picked, setPicked] = useState<readonly string[]>(() => installed.map((country) => country.id))
+  const [query, setQuery] = useState('')
+  const [removing, setRemoving] = useState(false)
   const { busy, run } = useBusy()
-  const [removing, setRemoving] = useState<(typeof COUNTRIES)[number] | null>(null)
+  const leaving = installed.filter((country) => !picked.includes(country.id))
+  const joining = countries.rows.filter((country) => !country.installed && picked.includes(country.id))
+  const found = countries.rows.filter((country) => country.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const apply = () => {
+    countries.setRows((prev) => prev.map((country) => ({ ...country, installed: picked.includes(country.id) })))
+    toast('Map data is up to date')
+  }
   return (
-    <Page title="Geography">
+    <Page title="Geography" actions={<SaveButton dirty={leaving.length + joining.length > 0} onSave={() => (leaving.length ? setRemoving(true) : apply())} />}>
       <Column>
-        <Card
-          title="Geographic Data"
-          description="Boundaries and place names for each country. Location filters and choropleth maps use them once a country is installed."
-        >
-          {countries.rows.map((country) => (
-            <Row key={country.id} label={country.name} help={country.levels} wide>
-              <div className={styles.split}>
-                <span className={styles.flag} aria-hidden>
-                  {country.flag}
+        <Card title="Geographic Data" description="Choose the countries whose boundaries and place names are installed. Location filters and choropleth maps use them.">
+          <Row label="Countries">
+            <SearchField value={query} onChange={setQuery} placeholder="Search..." />
+            <div className={styles.picks}>
+              {found.map((country) => (
+                <span key={country.id} className={styles.pick}>
+                  <Checkbox
+                    checked={picked.includes(country.id)}
+                    onChange={(on) => setPicked(on ? [...picked, country.id] : picked.filter((id) => id !== country.id))}
+                  >
+                    {country.name}
+                  </Checkbox>
                 </span>
-                {country.installed ? <Chip>Installed</Chip> : <Chip>Not installed</Chip>}
-                <span className={styles.push}>
-                  {country.installed ? (
-                    <>
-                      <Button
-                        variant="flat"
-                        icon={<ArrowsClockwise size={20} aria-hidden />}
-                        busy={busy === country.id}
-                        onClick={() => run(country.id, () => toast(`${country.name} map data is up to date`))}
-                      >
-                        Check for updates
-                      </Button>
-                      <Button variant="flat" icon={<Trash size={20} aria-hidden />} onClick={() => setRemoving(country)}>
-                        Remove
-                      </Button>
-                    </>
-                  ) : (
+              ))}
+              {found.length ? null : <Note>No country matches.</Note>}
+            </div>
+          </Row>
+          {installed.length ? (
+            <Row label="Installed data" help="Updates bring new boundaries and place names." wide>
+              <List>
+                {installed.map((country) => (
+                  <ListRow key={country.id} title={country.name} detail={`${country.levels} · ${country.size}`}>
                     <Button
-                      icon={<GlobeHemisphereWest size={20} aria-hidden />}
+                      variant="flat"
+                      icon={<ArrowsClockwise size={20} aria-hidden />}
                       busy={busy === country.id}
-                      onClick={() =>
-                        run(
-                          country.id,
-                          () => {
-                            countries.patch(country.id, { installed: true })
-                            toast(`${country.name} map data installed`)
-                          },
-                          1600,
-                        )
-                      }
+                      onClick={() => run(country.id, () => toast(`${country.name} map data is up to date`))}
                     >
-                      Install ({country.size})
+                      Check for updates
                     </Button>
-                  )}
-                </span>
-              </div>
+                  </ListRow>
+                ))}
+              </List>
             </Row>
-          ))}
+          ) : null}
         </Card>
+        <svg className={styles.world} viewBox="0 0 86 47" role="img" aria-label={`World map. Chosen: ${countries.rows.filter((country) => picked.includes(country.id)).map((country) => country.name).join(', ') || 'none'}`}>
+          <path d={WORLD} />
+          {picked.map((id) => (
+            <path key={id} data-picked d={dotPath(COUNTRY_DOTS[id] ?? [])} />
+          ))}
+        </svg>
       </Column>
       {removing ? (
-        <ConfirmDialog
-          title="Remove map data"
-          action="Remove"
-          onClose={() => setRemoving(null)}
-          onConfirm={() => countries.patch(removing.id, { installed: false })}
-        >
-          Location filters for {removing.name} stop offering places until its map data is installed again.
+        <ConfirmDialog title="Remove map data" action="Remove" onClose={() => setRemoving(false)} onConfirm={apply}>
+          Location filters for {leaving.map((country) => country.name).join(' and ')} stop offering places until the map data is installed again.
         </ConfirmDialog>
       ) : null}
     </Page>

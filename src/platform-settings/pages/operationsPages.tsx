@@ -24,7 +24,7 @@ import {
 } from '../data/operations'
 import { DAY, NOW, formatAgo, formatDateTime } from '../data/time'
 import { ConfirmDialog, Dialog, FormDialog, WizardDialog } from '../ui/Dialog'
-import { DataTable, ListFilters, Mono } from '../ui/DataTable'
+import { DataTable, ListFilters, Mono, SortSelect } from '../ui/DataTable'
 import { PickList } from '../ui/PickList'
 import { RowMenu } from '../ui/RowMenu'
 import { Upload } from '../ui/Upload'
@@ -52,6 +52,7 @@ export function BackupsPage() {
   const [removing, setRemoving] = useState<Backup | null>(null)
   const list = useList(backups.rows, {
     text: (row) => `${backupName(row.at)} ${row.storage}`,
+    at: (row) => row.at,
     filters: [
       { label: 'Status', of: (row) => row.status },
       { label: 'Storage', of: (row) => row.storage },
@@ -68,6 +69,7 @@ export function BackupsPage() {
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Backups"
@@ -81,6 +83,7 @@ export function BackupsPage() {
           { header: 'Status', width: '140px', cell: (row) => <Chip>{row.status}</Chip> },
           { header: 'Storage', width: '130px', cell: (row) => row.storage },
         ]}
+        inlineActions={3}
         actions={(row) => [
           { label: 'Download', icon: download, disabled: row.status !== 'Completed', run: () => saveBackup(backupName(row.at)) },
           { label: 'Restore', icon: <ArrowCounterClockwise size={20} aria-hidden />, disabled: row.status !== 'Completed', run: () => setRestoring(row) },
@@ -326,6 +329,7 @@ export function RestorePage() {
   const label = (strategy: RestoreStrategy) => STRATEGIES.find((item) => item.value === strategy)?.label ?? ''
   const list = useList(restores.rows, {
     text: (row) => `${row.file} ${row.source} ${row.target}`,
+    at: (row) => row.at,
     filters: [
       { label: 'Strategy', of: (row) => label(row.strategy) },
       { label: 'Status', of: (row) => row.status },
@@ -342,6 +346,7 @@ export function RestorePage() {
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Restore history"
@@ -355,7 +360,7 @@ export function RestorePage() {
           { header: 'Source', width: '112px', cell: (row) => row.source },
           { header: 'Target', width: '112px', cell: (row) => row.target },
           { header: 'Strategy', width: '140px', cell: (row) => label(row.strategy) },
-          { header: 'Status', width: '140px', cell: (row) => (row.status === 'Partial' ? <Chip tone="warning">Partial</Chip> : <Chip>{row.status}</Chip>) },
+          { header: 'Status', width: '140px', cell: (row) => <Chip>{row.status}</Chip> },
         ]}
       />
       {restoring ? <RestoreWizard onClose={() => setRestoring(false)} /> : null}
@@ -504,14 +509,19 @@ export function DeploymentPage() {
 /* Storage */
 export function StoragePage() {
   const destinations = useCollection<Destination>('storage', DESTINATIONS)
-  const [use, setUse] = useState<'All' | StorageUse>('All')
-  const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Destination | null>(null)
   const [browsing, setBrowsing] = useState<Destination | null>(null)
   const [removing, setRemoving] = useState<Destination | null>(null)
   const { busy, run } = useBusy()
-  const shown = destinations.rows.filter((row) => (use === 'All' || row.uses.includes(use)) && `${row.name} ${row.type}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const list = useList(destinations.rows, {
+    text: (row) => `${row.name} ${row.type}`,
+    name: (row) => row.name,
+    filters: [
+      { label: 'Type', of: (row) => row.type },
+      { label: 'Used For', of: (row) => row.uses },
+    ],
+  })
   /** One destination is the default at a time. */
   const save = (next: Destination) =>
     destinations.setRows((prev) => {
@@ -521,17 +531,18 @@ export function StoragePage() {
   return (
     <Page
       title="Storage"
-      search={{ value: query, onChange: setQuery, placeholder: 'Search destinations...' }}
+      search={{ value: list.query, onChange: list.setQuery, placeholder: 'Search destinations...' }}
       actions={
         <Button icon={add} onClick={() => setAdding(true)}>
           Add Destination
         </Button>
       }
-      filters={<Select inline label="Used for" options={[{ value: 'All' as const, label: 'All uses' }, ...STORAGE_USES.map((value) => ({ value, label: value }))]} value={use} onChange={setUse} />}
+      filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
-      {shown.length ? (
+      {list.total ? (
         <CardGrid>
-          {shown.map((row) => (
+          {list.matches.map((row) => (
             <Tile key={row.id}>
               <div className={styles.split}>
                 <Chip icon={<HardDrives size={16} aria-hidden />}>{row.type}</Chip>
@@ -567,38 +578,28 @@ export function StoragePage() {
               </div>
               <h2 className={styles.tileTitle}>{row.name}</h2>
               <Chips items={row.uses} tone="brand" />
-              <span className={controls.inline}>
-                <ListChecks size={16} aria-hidden />
-                {busy === row.id ? 'Testing...' : `Tested ${formatAgo(row.tested).toLowerCase()}`}
-                {row.passed ? <CheckCircle className={styles.good} size={16} aria-label="Passed" /> : <XCircle className={styles.bad} size={16} aria-label="Failed" />}
-              </span>
               <div className={styles.tileFoot}>
-                Enable
-                <Toggle
-                  label={`Enable ${row.name}`}
-                  title={row.isDefault ? 'The default destination stays on' : undefined}
-                  checked={row.enabled}
-                  disabled={row.isDefault}
-                  onChange={(enabled) => destinations.patch(row.id, { enabled })}
-                />
+                <span className={controls.inline} title="Last tested">
+                  <ListChecks size={16} aria-hidden />
+                  {busy === row.id ? 'Testing...' : formatAgo(row.tested)}
+                  {row.passed ? <CheckCircle className={styles.good} size={16} aria-label="Passed" /> : <XCircle className={styles.bad} size={16} aria-label="Failed" />}
+                </span>
+                <span className={styles.push}>
+                  Enable
+                  <Toggle
+                    label={`Enable ${row.name}`}
+                    title={row.isDefault ? 'The default destination stays on' : undefined}
+                    checked={row.enabled}
+                    disabled={row.isDefault}
+                    onChange={(enabled) => destinations.patch(row.id, { enabled })}
+                  />
+                </span>
               </div>
             </Tile>
           ))}
         </CardGrid>
       ) : (
-        <EmptyState
-          title="No destinations match"
-          action={
-            <Button
-              onClick={() => {
-                setUse('All')
-                setQuery('')
-              }}
-            >
-              Clear all
-            </Button>
-          }
-        >
+        <EmptyState title="No destinations match" action={<Button onClick={list.clear}>Clear all</Button>}>
           Try another name or use.
         </EmptyState>
       )}

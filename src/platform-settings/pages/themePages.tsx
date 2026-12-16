@@ -2,11 +2,13 @@ import { useContext, useState } from 'react'
 import { CheckCircle, CopySimple, PencilSimple, Plus, Trash } from '@phosphor-icons/react'
 import { OrganizationLogoImage } from '../../organization-logo/OrganizationLogoImage'
 import { useOrganizationLogo } from '../../organization-logo/logoStore'
-import { BACK_BUTTONS, DATA_COLOR_DEFAULTS, DATA_PALETTES, DEFAULT_THEME, THEME_BACKGROUNDS, THEME_COLORS, type Theme } from '../data/theme'
+import { BACK_BUTTONS, DATA_COLOR_DEFAULTS, DATA_PALETTES, DEFAULT_THEME, PREVIEW_COLORS, THEMES, THEME_BACKGROUNDS, THEME_COLORS, type Theme } from '../data/theme'
+import { formatDateTime } from '../data/time'
 import { ConfirmDialog, FormDialog } from '../ui/Dialog'
-import { DataTable, ListFilters, NameCell } from '../ui/DataTable'
+import { DataTable, ListFilters, NameCell, SortSelect } from '../ui/DataTable'
 import { Upload } from '../ui/Upload'
 import { Button, Chip, ColorField, RadioGroup, TextField } from '../ui/controls'
+import controls from '../ui/controls.module.css'
 import { newId, useCollection, useDemoState, useDraft } from '../ui/demoState'
 import { Card, Column, Overline, Page, Row, SaveButton, SubField } from '../ui/layout'
 import { GoToPageContext } from '../ui/navigation'
@@ -14,19 +16,22 @@ import { toast } from '../ui/toast'
 import { useList } from '../ui/useList'
 import styles from './pages.module.css'
 
-const THEMES = [DEFAULT_THEME]
-
 export function ThemesPage() {
   const themes = useCollection<Theme>('themes', THEMES)
   const [active, setActive] = useDemoState('themes:active', DEFAULT_THEME.id)
   const [editing, setEditing] = useState<Theme | null>(null)
   const [removing, setRemoving] = useState<Theme | null>(null)
   const list = useList(themes.rows, {
-    text: (row) => row.name,
-    filters: [{ label: 'Status', of: (row) => (row.id === active ? 'Active' : 'Inactive') }],
-    orders: { Name: (row) => row.name },
+    text: (row) => `${row.name} ${row.description}`,
+    name: (row) => row.name,
+    updated: (row) => row.updated,
+    filters: [
+      { label: 'Kind', of: (row) => (row.builtIn ? 'System' : 'Custom') },
+      { label: 'Status', of: (row) => (row.id === active ? 'Active' : 'Inactive') },
+    ],
+    orders: { Name: (row) => row.name, 'Last updated': (row) => row.updated },
   })
-  const copy = (theme: Theme, name: string) => setEditing({ ...theme, id: newId('theme'), name, builtIn: false })
+  const copy = (theme: Theme, name: string) => setEditing({ ...theme, id: newId('theme'), name, description: 'Custom theme', builtIn: false })
   return (
     <Page
       title="System Themes"
@@ -37,11 +42,12 @@ export function ThemesPage() {
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Themes"
         list={list}
-        minWidth={560}
+        minWidth={860}
         rowKey={(row) => row.id}
         rowName={(row) => row.name}
         columns={[
@@ -50,19 +56,29 @@ export function ThemesPage() {
             order: (row) => row.name,
             cell: (row) => (
               <NameCell
-                lead={
-                  <span className={styles.themeSwatch} aria-hidden>
-                    {['surface-elevated', 'brand-start', 'brand-end'].map((key) => (
-                      <i key={key} style={{ background: row.colors[key] }} />
-                    ))}
+                name={
+                  <span className={controls.inline}>
+                    {row.name}
+                    <Chip>{row.builtIn ? 'System' : 'Custom'}</Chip>
                   </span>
                 }
-                name={row.name}
-                detail={row.builtIn ? 'Built in. Duplicate it to start from its colors.' : `Background: ${row.background}`}
+                detail={row.description}
               />
             ),
           },
+          {
+            header: 'Preview',
+            width: '190px',
+            cell: (row) => (
+              <span className={styles.themePreview} aria-hidden>
+                {PREVIEW_COLORS.map((key) => (
+                  <i key={key} style={{ background: row.colors[key] }} />
+                ))}
+              </span>
+            ),
+          },
           { header: 'Status', width: '160px', cell: (row) => <Chip>{row.id === active ? 'Active' : 'Inactive'}</Chip> },
+          { header: 'Last updated', width: '200px', order: (row) => row.updated, cell: (row) => formatDateTime(row.updated) },
         ]}
         actions={(row) => [
           {

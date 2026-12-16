@@ -19,7 +19,7 @@ import {
 } from '../data/people'
 import { formatAgo, formatDate } from '../data/time'
 import { ConfirmDialog, FormDialog, WizardDialog } from '../ui/Dialog'
-import { DataTable, ListFilters, NameCell } from '../ui/DataTable'
+import { DataTable, ListFilters, SortSelect, NameCell } from '../ui/DataTable'
 import { Button, Chip, IconButton, Select, Tabs, TextField, Toggle } from '../ui/controls'
 import controls from '../ui/controls.module.css'
 import { newId, useCollection } from '../ui/demoState'
@@ -40,8 +40,6 @@ const Avatar = ({ name }: { name: string }) => (
   </span>
 )
 
-const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
-
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 const ROLE_OPTIONS = GLOBAL_ROLES.map((role) => ({ value: role, label: role, detail: ROLE_HELP[role] }))
@@ -54,6 +52,7 @@ export function UsersPage() {
   const [asking, setAsking] = useState<{ user: User; what: 'password' | 'two-factor' | 'deactivate' | 'delete' } | null>(null)
   const list = useList(users.rows, {
     text: (row) => `${row.name} ${row.email}`,
+    name: (row) => row.name,
     filters: [
       { label: 'Global Roles', of: (row) => row.role },
       { label: 'Status', of: (row) => row.status },
@@ -70,6 +69,7 @@ export function UsersPage() {
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Users"
@@ -77,8 +77,8 @@ export function UsersPage() {
         rowKey={(row) => row.id}
         rowName={(row) => row.name}
         columns={[
-          { header: 'User', width: '44%', order: (row) => row.name, cell: (row) => <NameCell lead={<Avatar name={row.name} />} name={row.name} detail={row.email} /> },
-          { header: 'Global roles', order: (row) => row.role, cell: (row) => <Chip>{row.role}</Chip> },
+          { header: 'User', width: '44%', order: (row) => row.name, cell: (row) => <NameCell name={row.name} detail={row.email} /> },
+          { header: 'Global roles', order: (row) => row.role, cell: (row) => row.role },
           { header: 'Status', width: '150px', cell: (row) => <Chip>{row.status}</Chip> },
           { header: 'Last active', width: '160px', order: (row) => row.lastActive ?? 0, cell: (row) => formatAgo(row.lastActive) },
         ]}
@@ -224,10 +224,13 @@ function TeamsTable({ title, one, store, initial, ending }: { title: string; one
   const [removing, setRemoving] = useState<Team | null>(null)
   const list = useList(teams.rows, {
     text: (row) => `${row.name} ${row.description}`,
+    name: (row) => row.name,
+    updated: (row) => row.activity,
     filters: [{ label: 'Status', of: (row) => row.status }],
     orders: {
       [`${one} name`]: (row) => row.name,
       Members: (row) => row.members.length,
+      Created: (row) => row.created,
       'Last activity': (row) => row.activity,
     },
   })
@@ -241,6 +244,7 @@ function TeamsTable({ title, one, store, initial, ending }: { title: string; one
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label={title}
@@ -248,10 +252,10 @@ function TeamsTable({ title, one, store, initial, ending }: { title: string; one
         rowKey={(row) => row.id}
         rowName={(row) => row.name}
         columns={[
-          { header: `${one} name`, width: '26%', order: (row) => row.name, cell: (row) => row.name },
-          { header: 'Description', cell: (row) => row.description || '—' },
-          { header: 'Members', width: '120px', order: (row) => row.members.length, cell: (row) => plural(row.members.length, 'member') },
-          { header: 'Status', width: '130px', cell: (row) => <Chip>{row.status}</Chip> },
+          { header: `${one} name`, order: (row) => row.name, cell: (row) => <NameCell name={row.name} detail={row.description} /> },
+          { header: 'Status', width: '140px', cell: (row) => <Chip>{row.status}</Chip> },
+          { header: 'Members', width: '120px', order: (row) => row.members.length, cell: (row) => row.members.length },
+          { header: 'Created', width: '150px', order: (row) => row.created, cell: (row) => formatDate(row.created) },
           { header: 'Last activity', width: '150px', order: (row) => row.activity, cell: (row) => formatAgo(row.activity) },
         ]}
         actions={(row) => [
@@ -311,7 +315,7 @@ function TeamWizard({ one, onClose, onCreate }: { one: string; onClose: () => vo
       title={`Create ${one.toLowerCase()}`}
       action={`Create ${one}`}
       onClose={onClose}
-      onFinish={() => onCreate({ id: newId('team'), name: name.trim(), description, members, status: 'Active', activity: Date.now() })}
+      onFinish={() => onCreate({ id: newId('team'), name: name.trim(), description, members, status: 'Active', created: Date.now(), activity: Date.now() })}
       steps={[
         { label: 'Basic Info', ready: name.trim() !== '', content: <TeamFields one={one} {...{ name, setName, description, setDescription }} /> },
         { label: 'Add Members', content: <PeoplePicker picked={members} onChange={setMembers} /> },
@@ -407,6 +411,8 @@ export function WorkspacesPage() {
   const [removing, setRemoving] = useState<Workspace | null>(null)
   const list = useList(workspaces.rows, {
     text: (row) => row.name,
+    name: (row) => row.name,
+    updated: (row) => row.activity,
     filters: [{ label: 'Status', of: (row) => (row.isPublic ? 'Public' : 'Private') }],
     orders: {
       'Workspace name': (row) => row.name,
@@ -424,7 +430,7 @@ export function WorkspacesPage() {
       return next
     })
   /** Moving means nothing while the rows shown aren't in their own order. */
-  const ordered = !list.narrowed && !list.order
+  const ordered = !list.narrowed && !list.order && list.sort === 'Default'
   return (
     <Page
       title="Workspaces"
@@ -435,6 +441,7 @@ export function WorkspacesPage() {
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Workspaces"
@@ -449,7 +456,7 @@ export function WorkspacesPage() {
             cell: (row) => <NameCell name={row.name} detail={row.description} onOpen={() => setEditing({ workspace: row, tab: 'General' })} />,
           },
           { header: 'Status', width: '130px', cell: (row) => <Chip>{row.isPublic ? 'Public' : 'Private'}</Chip> },
-          { header: 'Members', width: '120px', order: (row) => row.members.length, cell: (row) => plural(row.members.length, 'member') },
+          { header: 'Members', width: '120px', order: (row) => row.members.length, cell: (row) => row.members.length },
           { header: 'Created', width: '150px', order: (row) => row.created, cell: (row) => formatDate(row.created) },
           { header: 'Last activity', width: '150px', order: (row) => row.activity, cell: (row) => formatAgo(row.activity) },
         ]}

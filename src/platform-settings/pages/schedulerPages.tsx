@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowsClockwise, PencilSimple, Play, Plus, Power, Trash } from '@phosphor-icons/react'
+import { ArrowsClockwise, CalendarBlank, Globe, PencilSimple, Play, Plus, Power, Stack, Trash } from '@phosphor-icons/react'
 import {
   DOWNTIME,
   DOWNTIME_SCOPES,
@@ -18,8 +18,8 @@ import {
 } from '../data/operations'
 import { DAY, NOW, formatDateTime } from '../data/time'
 import { ConfirmDialog, FormDialog } from '../ui/Dialog'
-import { DataTable, ListFilters, SortSelect } from '../ui/DataTable'
-import { Button, CheckList, Checkbox, Chip, NumberField, Select, Tabs, TextField } from '../ui/controls'
+import { DataTable, ListFilters, NameCell, SortSelect } from '../ui/DataTable'
+import { Button, Chip, MultiSelect, NumberField, Select, Tabs, TextField } from '../ui/controls'
 import { newId, useBusy, useCollection, useDraft } from '../ui/demoState'
 import { Card, Column, Columns, Kpis, Page, Row, SaveButton, SubField } from '../ui/layout'
 import { toast } from '../ui/toast'
@@ -74,8 +74,8 @@ export function SchedulesPage() {
         rowName={(row) => row.target}
         minWidth={1000}
         columns={[
+          { header: 'Target', order: (row) => row.target, cell: (row) => <NameCell name={row.target} /> },
           { header: 'Kind', width: '130px', order: (row) => row.kind, cell: (row) => row.kind },
-          { header: 'Target', order: (row) => row.target, cell: (row) => row.target },
           { header: 'Cadence', width: '150px', cell: (row) => describeCadence(row.cadence) },
           { header: 'Next run', width: '180px', order: (row) => row.next, cell: (row) => (row.enabled ? formatDateTime(row.next) : '—') },
           { header: 'Status', width: '130px', cell: (row) => <Chip>{statusOf(row)}</Chip> },
@@ -151,6 +151,7 @@ export function JobMonitoringPage() {
   const executions = useCollection<Execution>('executions', EXECUTIONS)
   const list = useList(executions.rows, {
     text: (row) => `${row.kind} ${row.target} ${row.detail}`,
+    at: (row) => row.at,
     filters: [
       { label: 'Kind', of: (row) => row.kind },
       { label: 'Trigger', of: (row) => row.trigger },
@@ -167,9 +168,7 @@ export function JobMonitoringPage() {
       title="Monitoring"
       search={{ value: list.query, onChange: list.setQuery, placeholder: 'Search runs...' }}
       actions={<RefreshButton done="Runs are up to date" />}
-      filters={<ListFilters list={list} />}
-    >
-      <div className={styles.above}>
+      above={
         <Kpis
           items={[
             ['Total jobs', String(schedules.rows.length)],
@@ -178,9 +177,12 @@ export function JobMonitoringPage() {
             ['24h executions', String(recent.length)],
             ['24h failed', String(failed)],
             ['24h avg duration', `${average.toFixed(1)}s`],
-          ].map(([label, value]) => ({ key: label, label, value }))}
+          ].map(([label, value]) => ({ key: label, label: <span className={styles.caps}>{label}</span>, value }))}
         />
-      </div>
+      }
+      filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
+    >
       <DataTable
         label="Recent runs"
         list={list}
@@ -188,13 +190,13 @@ export function JobMonitoringPage() {
         rowName={(row) => row.target}
         minWidth={1000}
         columns={[
-          { header: 'Time', width: '190px', order: (row) => row.at, cell: (row) => formatDateTime(row.at) },
-          { header: 'Kind', width: '16%', order: (row) => row.kind, cell: (row) => row.kind },
-          { header: 'Target', width: '20%', order: (row) => row.target, cell: (row) => row.target },
-          { header: 'Trigger', width: '90px', cell: (row) => row.trigger },
+          { header: 'Time', width: '200px', order: (row) => row.at, cell: (row) => formatDateTime(row.at) },
+          { header: 'Kind', width: '144px', order: (row) => row.kind, cell: (row) => row.kind },
+          { header: 'Target', order: (row) => row.target, cell: (row) => <NameCell name={row.target} /> },
+          { header: 'Trigger', width: '84px', cell: (row) => row.trigger },
           { header: 'Status', width: '130px', cell: (row) => <Chip>{row.status}</Chip> },
-          { header: 'Duration (s)', width: '120px', order: (row) => row.seconds, cell: (row) => (row.status === 'Skipped' ? '—' : row.seconds.toFixed(1)) },
-          { header: 'Detail', cell: (row) => row.detail },
+          { header: 'Duration (s)', width: '112px', order: (row) => row.seconds, cell: (row) => (row.status === 'Skipped' ? '—' : row.seconds.toFixed(1)) },
+          { header: 'Detail', width: '20%', cell: (row) => row.detail },
         ]}
       />
     </Page>
@@ -203,6 +205,8 @@ export function JobMonitoringPage() {
 
 /* Downtime windows */
 const ZONES = ['Asia/Dubai', 'Asia/Riyadh', 'Africa/Cairo', 'Europe/London', 'America/New_York', 'UTC']
+
+const MY_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const timeIn = (timeZone: string) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }).format(Date.now())
 
@@ -232,6 +236,7 @@ export function DowntimeWindowsPage() {
   const [removing, setRemoving] = useState<DowntimeWindow | null>(null)
   const list = useList(windows.rows, {
     text: (row) => `${row.scope} ${row.timezone} ${row.days.join(' ')}`,
+    name: (row) => row.scope,
     filters: [
       { label: 'Scope', of: (row) => row.scope },
       { label: 'Status', of: (row) => (row.enabled ? 'Active' : 'Inactive') },
@@ -247,6 +252,7 @@ export function DowntimeWindowsPage() {
         </Button>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Downtime windows"
@@ -316,19 +322,18 @@ function DowntimeDialog({ window: initial, isNew, onClose, onSave }: { window: D
         </SubField>
       </Columns>
       <SubField label="Timezone" help={`Current time in ${value.timezone}: ${timeIn(value.timezone)}`}>
-        <Select label="Timezone" options={ZONES} value={value.timezone} onChange={(timezone) => set({ timezone })} />
+        <div className={styles.beside}>
+          <Select label="Timezone" icon={<Globe size={20} aria-hidden />} options={[...new Set([...ZONES, MY_ZONE])]} value={value.timezone} onChange={(timezone) => set({ timezone })} />
+          <Button disabled={value.timezone === MY_ZONE} onClick={() => set({ timezone: MY_ZONE })}>
+            Use mine
+          </Button>
+        </div>
       </SubField>
       <SubField label="Downtime Days" required>
-        <CheckList inline>
-          {WEEKDAYS_SHORT.map((day) => (
-            <Checkbox key={day} checked={value.days.includes(day)} onChange={(on) => set({ days: WEEKDAYS_SHORT.filter((item) => (item === day ? on : value.days.includes(item))) })}>
-              {day}
-            </Checkbox>
-          ))}
-        </CheckList>
+        <MultiSelect label="Downtime Days" placeholder="Select days" icon={<CalendarBlank size={20} aria-hidden />} options={WEEKDAYS_SHORT} value={value.days} onChange={(days) => set({ days: WEEKDAYS_SHORT.filter((day) => days.includes(day)) })} />
       </SubField>
       <SubField label="Max Concurrent" help="How many jobs may still run at once. 0 stops them all.">
-        <NumberField aria-label="Max Concurrent" min={0} max={100} value={value.concurrent} onChange={(concurrent) => set({ concurrent })} />
+        <NumberField lead={<Stack size={20} aria-hidden />} aria-label="Max Concurrent" min={0} max={100} value={value.concurrent} onChange={(concurrent) => set({ concurrent })} />
       </SubField>
     </FormDialog>
   )
@@ -338,20 +343,21 @@ function DowntimeDialog({ window: initial, isNew, onClose, onSave }: { window: D
 export function SchedulerSettingsPage() {
   const form = useDraft('scheduler-limits', SCHEDULER_LIMITS)
   return (
-    <Page
-      title="Settings"
-      actions={
-        <SaveButton
-          dirty={form.dirty}
-          onSave={() => {
-            form.save()
-            toast('Scheduler settings saved')
-          }}
-        />
-      }
-    >
+    <Page title="Settings">
       <Column>
-        <Card title="Scheduled Refresh Limits" description="These apply from the next scheduled refresh. Nothing needs a restart.">
+        <Card
+          title="Scheduled Refresh Limits"
+          description="These apply from the next scheduled refresh. Nothing needs a restart."
+          footer={
+            <SaveButton
+              dirty={form.dirty}
+              onSave={() => {
+                form.save()
+                toast('Scheduler settings saved')
+              }}
+            />
+          }
+        >
           <Row label="Refresh Dedup Window" help="A scheduled refresh is skipped when its asset was updated within this time.">
             <NumberField aria-label="Refresh Dedup Window" min={0} max={86_400} unit="seconds" value={form.value.dedup} onChange={(dedup) => form.set({ dedup })} />
           </Row>

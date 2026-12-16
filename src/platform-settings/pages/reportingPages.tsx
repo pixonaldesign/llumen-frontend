@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CheckCircle, DownloadSimple, Eye, GearSix, ShieldWarning, Sparkle, Trash, Warning, XCircle, Pulse } from '@phosphor-icons/react'
+import { CheckCircle, DownloadSimple, Eye, FileText, GearSix, IdentificationCard, Robot, ShieldWarning, Sparkle, Trash, Warning, XCircle, Pulse } from '@phosphor-icons/react'
 import {
   ACCESS_ACTIVITY,
   ACCESS_LOG,
@@ -25,21 +25,20 @@ import {
   type RetainedLog,
   type WorkflowRun,
 } from '../data/logs'
-import { DAY, formatDate, formatDateTime, isoDay } from '../data/time'
+import { ANY_DAY, inRange, isoDay, type DateRange } from '../data/calendar'
+import { DESTINATIONS } from '../data/operations'
+import { DAY, formatDate, formatDateTime } from '../data/time'
+import { DateFilter } from '../ui/DateFilter'
 import { ConfirmDialog, Dialog, FormDialog } from '../ui/Dialog'
-import { DataTable, ListFilters, Mono, type Column as TableColumn } from '../ui/DataTable'
+import { DataTable, ListFilters, Mono, SortSelect, type Column as TableColumn } from '../ui/DataTable'
 import { StackedColumns } from '../ui/charts'
-import { Button, CheckList, Checkbox, Chip, Chips, DateRangeField, NumberField, Select, Toggle, type DateRange } from '../ui/controls'
+import { Button, CheckList, Checkbox, Chip, Chips, NumberField, Select, Toggle } from '../ui/controls'
 import { newId, useCollection, useDemoState } from '../ui/demoState'
 import { downloadText, toCsv } from '../ui/download'
-import { Card, Column, Columns, EmptyState, Kpis, Note, Overline, Page, SubField } from '../ui/layout'
+import { Card, Column, Columns, EmptyState, Kpis, Note, Page, Row, SubField } from '../ui/layout'
 import { toast } from '../ui/toast'
 import { useList, type ListFilter } from '../ui/useList'
 import styles from './pages.module.css'
-
-const ANY_DAY: DateRange = { from: '', to: '' }
-
-const inRange = (at: number, { from, to }: DateRange) => (!from || isoDay(at) >= from) && (!to || isoDay(at) <= to)
 
 /** A log's column, with the text it has in an exported file. */
 type LogColumn<T> = TableColumn<T> & { text: (row: T) => string }
@@ -48,7 +47,7 @@ type LogColumn<T> = TableColumn<T> & { text: (row: T) => string }
 const columnsOf = <T extends { at: number }>() => ({
   time: (header = 'Timestamp'): LogColumn<T> => ({
     header,
-    width: '190px',
+    width: '200px',
     order: (row) => row.at,
     cell: (row) => formatDateTime(row.at),
     text: (row) => new Date(row.at).toISOString(),
@@ -85,7 +84,7 @@ function LogPage<T extends { id: string; at: number }>({
   const [dates, setDates] = useState(ANY_DAY)
   const list = useList(
     rows.filter((row) => inRange(row.at, dates)),
-    { text: (row) => columns.map((column) => column.text(row)).join(' '), filters, orders: Object.fromEntries(columns.map((column) => [column.header, column.order])) },
+    { text: (row) => columns.map((column) => column.text(row)).join(' '), at: (row) => row.at, filters, orders: Object.fromEntries(columns.map((column) => [column.header, column.order])) },
   )
   return (
     <Page
@@ -114,16 +113,10 @@ function LogPage<T extends { id: string; at: number }>({
       filters={
         <>
           <ListFilters list={list} />
-          <span className={styles.dates} title="Whole UTC days, both ends included">
-            <DateRangeField value={dates} onChange={setDates} />
-            {dates.from || dates.to ? (
-              <Button variant="flat" onClick={() => setDates(ANY_DAY)}>
-                Any date
-              </Button>
-            ) : null}
-          </span>
+          <DateFilter inline value={dates} onChange={setDates} />
         </>
       }
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable label={title} list={list} rowKey={(row) => row.id} rowName={(row) => formatDateTime(row.at)} columns={columns} minWidth={minWidth} />
     </Page>
@@ -144,6 +137,14 @@ export const AuditLogsPage = () => (
   />
 )
 
+/** Red where the assistant was stopped, neutral where something was only noted. */
+const EVENT_ICONS: Record<string, ReactNode> = {
+  'Prompt flagged': <Robot size={16} aria-hidden />,
+  'Response redacted': <IdentificationCard size={16} aria-hidden />,
+  'Query blocked': <Robot className={styles.bad} size={16} aria-hidden />,
+  'Tool call denied': <Robot className={styles.bad} size={16} aria-hidden />,
+}
+
 export const AgentLogsPage = () => (
   <LogPage
     title="Agent Logs"
@@ -151,7 +152,7 @@ export const AgentLogsPage = () => (
     file="agent-log"
     placeholder="Search agent logs..."
     filters={[{ label: 'Event', of: (row) => row.event }]}
-    columns={[agent.time(), agent.plain('User', (row) => row.user, '200px'), agent.plain('Event', (row) => row.event, '190px'), agent.plain('Description', (row) => row.description)]}
+    columns={[agent.time(), agent.plain('User', (row) => row.user, '200px'), { header: 'Event', width: '200px', text: (row) => row.event, order: (row) => row.event, cell: (row) => <Chip icon={EVENT_ICONS[row.event]}>{row.event}</Chip> }, agent.plain('Description', (row) => row.description)]}
   />
 )
 
@@ -258,7 +259,11 @@ export function ComplianceReportsPage() {
   const [removing, setRemoving] = useState<ComplianceReport | null>(null)
   const list = useList(reports.rows, {
     text: (row) => row.type,
-    filters: [{ label: 'Report Type', of: (row) => row.type }],
+    at: (row) => row.at,
+    filters: [
+      { label: 'Report Type', of: (row) => row.type },
+      { label: 'Status', of: (row) => row.status },
+    ],
     orders: { 'Generated at': (row) => row.at, 'Report type': (row) => row.type },
   })
   const save = (report: ComplianceReport) => {
@@ -269,8 +274,13 @@ export function ComplianceReportsPage() {
     <Page
       title="Compliance Reports"
       search={{ value: list.query, onChange: list.setQuery, placeholder: 'Search reports...' }}
-      actions={<Button onClick={() => setGenerating(true)}>Generate Report</Button>}
+      actions={
+        <Button icon={<FileText size={20} aria-hidden />} onClick={() => setGenerating(true)}>
+          Generate Report
+        </Button>
+      }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Generated reports"
@@ -283,6 +293,7 @@ export function ComplianceReportsPage() {
           { header: 'Period', width: '260px', cell: (row) => `${formatDate(Date.parse(row.from))} to ${formatDate(Date.parse(row.to))}` },
           { header: 'Status', width: '150px', cell: (row) => <Chip>{row.status}</Chip> },
         ]}
+        inlineActions={3}
         actions={(row) => [
           { label: 'Preview', icon: <Eye size={20} aria-hidden />, disabled: row.status !== 'Completed', run: () => setPreviewing(row) },
           { label: 'Download CSV', icon: <DownloadSimple size={20} aria-hidden />, disabled: row.status !== 'Completed', run: () => save(row) },
@@ -316,14 +327,13 @@ export function ComplianceReportsPage() {
 function GenerateDialog({ onClose, onGenerate }: { onClose: () => void; onGenerate: (type: ReportType, dates: DateRange) => void }) {
   const [type, setType] = useState<ReportType>('Access Review')
   const [dates, setDates] = useState<DateRange>(() => ({ from: isoDay(Date.now() - 30 * DAY), to: isoDay(Date.now()) }))
-  const backwards = dates.from !== '' && dates.to !== '' && dates.from > dates.to
   return (
-    <FormDialog title="Generate report" action="Generate Report" ready={dates.from !== '' && dates.to !== '' && !backwards} onClose={onClose} onSubmit={() => onGenerate(type, dates)}>
+    <FormDialog title="Generate report" action="Generate Report" onClose={onClose} onSubmit={() => onGenerate(type, dates)}>
       <SubField label="Report Type" help={REPORT_TYPES.find((item) => item.value === type)?.detail}>
         <Select label="Report Type" options={REPORT_TYPES} value={type} onChange={setType} />
       </SubField>
-      <SubField label="Period" help="Whole UTC days, both ends included." error={backwards ? 'The end is before the start.' : null}>
-        <DateRangeField value={dates} onChange={setDates} />
+      <SubField label="Period" help="Whole UTC days, both ends included.">
+        <DateFilter label="Period" value={dates} onChange={setDates} />
       </SubField>
     </FormDialog>
   )
@@ -372,8 +382,8 @@ export function SecurityMonitoringPage() {
   )
   return (
     <Page title="Security Monitoring">
-      <Column wide>
-        <Card title="Security Activity Overview" description="A summary of recent security activity and potential risks across the platform.">
+      <Column>
+        <Card ruled title="Security Activity Overview" description="A summary of recent security activity and potential risks across the platform.">
           <Kpis
             items={[
               { key: 'total', label: tile(<Pulse size={20} aria-hidden />, 'Total events'), value: events.toLocaleString('en-US'), note: 'Last 24 hours' },
@@ -383,13 +393,15 @@ export function SecurityMonitoringPage() {
             ]}
           />
         </Card>
-        <Card title="Recent Active Alerts" description="Unusual patterns found by the scheduled security scan.">
-          <EmptyState icon={<CheckCircle size={40} aria-hidden />} title="No Recent Alerts">
+        <Card ruled title="Recent Active Alerts" description="Unusual patterns found by the scheduled security scan.">
+          <EmptyState compact icon={<CheckCircle size={40} aria-hidden />} title="No Recent Alerts">
             No recent security actions require your attention. Your environment is operating normally.
           </EmptyState>
         </Card>
-        <Card title="Access Activity" description="Track granted and denied access attempts over the past 24 hours.">
+        <Card>
           <StackedColumns
+            title="Access Activity"
+            description="Track granted and denied access attempts over the past 24 hours."
             tracked
             label="Access attempts by hour"
             series={[
@@ -414,6 +426,7 @@ export function LogRetentionPage() {
   const [browsing, setBrowsing] = useState(false)
   const list = useList<RetainedLog>(RETAINED_LOGS, {
     text: (row) => `${row.type} ${row.status}`,
+    at: (row) => row.at,
     filters: [
       { label: 'Log Type', of: (row) => row.type },
       { label: 'Status', of: (row) => row.status },
@@ -433,6 +446,7 @@ export function LogRetentionPage() {
         </>
       }
       filters={<ListFilters list={list} />}
+      filtersEnd={<SortSelect list={list} />}
     >
       <DataTable
         label="Retained logs"
@@ -481,32 +495,39 @@ function RetentionDialog({ policy, onClose, onSave }: { policy: Retention; onClo
       onClose={onClose}
       onSubmit={() => onSave(value)}
     >
-      {LOG_KINDS.map((kind) => {
-        const rule = value.rules[kind]
-        const set = (patch: Partial<typeof rule>) => setValue({ ...value, rules: { ...value.rules, [kind]: { ...rule, ...patch } } })
-        return (
-          <div key={kind} className={styles.ruled}>
-            <div className={styles.split}>
-              <Overline>{kind}</Overline>
-              <span className={styles.push}>
-                Cold storage
-                <Toggle label={`Cold storage for ${kind}`} checked={rule.cold} onChange={(cold) => set({ cold })} />
-              </span>
-            </div>
-            <Columns>
+      <div className={styles.rows}>
+        {LOG_KINDS.map((kind) => {
+          const rule = value.rules[kind]
+          const set = (patch: Partial<typeof rule>) => setValue({ ...value, rules: { ...value.rules, [kind]: { ...rule, ...patch } } })
+          return (
+            <Row key={kind} label={kind}>
               <SubField label="Hot retention">
                 <NumberField aria-label={`${kind}, hot retention`} min={1} max={3650} unit="days" value={rule.hot} onChange={(hot) => set({ hot })} />
               </SubField>
+              <div className={styles.between}>
+                Cold storage
+                <Toggle label={`Cold storage for ${kind}`} checked={rule.cold} onChange={(cold) => set({ cold })} />
+              </div>
               <SubField label="Cold retention">
                 <NumberField aria-label={`${kind}, cold retention`} min={1} max={3650} unit="days" disabled={!rule.cold} value={rule.coldDays} onChange={(coldDays) => set({ coldDays })} />
               </SubField>
-            </Columns>
-          </div>
-        )
-      })}
-      <SubField label="Cold storage backend" help="Where archives are kept.">
-        <Select label="Cold storage backend" options={['Local Storage', 'Azure Blob Storage', 'AWS S3']} value={value.backend} onChange={(backend) => setValue({ ...value, backend })} />
-      </SubField>
+            </Row>
+          )
+        })}
+        <Row label="Cold storage backend" help="Where archives are kept.">
+          <Select label="Cold storage backend" options={['Storage destination', 'Local Storage', 'Azure Blob Storage', 'AWS S3']} value={value.backend} onChange={(backend) => setValue({ ...value, backend })} />
+        </Row>
+        {value.backend === 'Storage destination' ? (
+          <Row label="Storage destination (Logs)" help="One of those set up under Storage for logs.">
+            <Select
+              label="Storage destination (Logs)"
+              options={DESTINATIONS.filter((item) => item.uses.includes('Logs')).map((item) => item.name)}
+              value={value.destination}
+              onChange={(destination) => setValue({ ...value, destination })}
+            />
+          </Row>
+        ) : null}
+      </div>
     </FormDialog>
   )
 }
@@ -521,7 +542,7 @@ function ArchiveDialog({ onClose }: { onClose: () => void }) {
           <Select label="Log Type" options={LOG_KINDS} value={kind} onChange={setKind} />
         </SubField>
         <SubField label="Period">
-          <DateRangeField value={dates} onChange={setDates} />
+          <DateFilter label="Period" value={dates} onChange={setDates} />
         </SubField>
       </Columns>
       <Note>No archives found for this date range.</Note>
@@ -537,6 +558,7 @@ export function AiAnalysisPage() {
   const [removing, setRemoving] = useState<Analysis | null>(null)
   const list = useList(analyses.rows, {
     text: (row) => `${row.name} ${row.surfaces.join(' ')}`,
+    at: (row) => row.at,
     filters: [
       { label: 'Surface', of: (row) => row.surfaces },
       { label: 'Status', of: (row) => row.status },
@@ -550,7 +572,7 @@ export function AiAnalysisPage() {
     </Button>
   )
   return (
-    <Page title="AI Analysis" search={{ value: list.query, onChange: list.setQuery, placeholder: 'Search reports...' }} actions={start} filters={<ListFilters list={list} />}>
+    <Page title="AI Analysis" search={{ value: list.query, onChange: list.setQuery, placeholder: 'Search reports...' }} actions={start} filters={<ListFilters list={list} />} filtersEnd={<SortSelect list={list} />}>
       <DataTable
         label="Log analysis reports"
         list={list}

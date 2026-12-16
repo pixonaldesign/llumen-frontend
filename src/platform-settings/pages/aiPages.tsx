@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { Asterisk, CloudArrowUp, GoogleLogo, HardDrives, OpenAiLogo, PencilSimple, Plus, Snowflake, Trash } from '@phosphor-icons/react'
+import { CloudArrowUp, HardDrives, OpenAiLogo, PencilSimple, Plus, Snowflake, Trash } from '@phosphor-icons/react'
 import { AGENTS, MODELS, MODEL_TYPES, PROVIDERS, PROVIDER_MODELS, type Agent, type AiModel, type ModelType, type Provider } from '../data/catalog'
+import claude from '../assets/claude.svg'
+import gemini from '../assets/gemini.svg'
 import { formatDateTime } from '../data/time'
 import { ConfirmDialog, FormDialog } from '../ui/Dialog'
-import { DataTable, NameCell } from '../ui/DataTable'
+import { DataTable, ListFilters, NameCell, SortSelect } from '../ui/DataTable'
 import { RowMenu } from '../ui/RowMenu'
 import { Button, Chip, NumberField, SecretField, Select, TextField } from '../ui/controls'
 import controls from '../ui/controls.module.css'
@@ -11,16 +13,15 @@ import { newId, useBusy, useCollection } from '../ui/demoState'
 import { CardGrid, Columns, EmptyState, Page, SubField, Tile } from '../ui/layout'
 import { toast } from '../ui/toast'
 import { useList } from '../ui/useList'
-import { SortSelect } from '../ui/DataTable'
 import styles from './pages.module.css'
 
 const PROVIDER_ICONS: Record<Provider, ReactNode> = {
-  anthropic: <Asterisk size={32} aria-hidden />,
-  openai: <OpenAiLogo size={32} aria-hidden />,
-  google: <GoogleLogo size={32} aria-hidden />,
-  azure: <CloudArrowUp size={32} aria-hidden />,
-  snowflake: <Snowflake size={32} aria-hidden />,
-  custom: <HardDrives size={32} aria-hidden />,
+  anthropic: <img src={claude} width={40} height={40} alt="" />,
+  openai: <OpenAiLogo size={40} aria-hidden />,
+  google: <img src={gemini} width={40} height={40} alt="" />,
+  azure: <CloudArrowUp size={40} aria-hidden />,
+  snowflake: <Snowflake size={40} aria-hidden />,
+  custom: <HardDrives size={40} aria-hidden />,
 }
 
 const PROVIDER_OPTIONS = (Object.keys(PROVIDERS) as Provider[]).map((value) => ({ value, label: PROVIDERS[value] }))
@@ -73,7 +74,7 @@ export function AiModelsPage() {
                     {row.provider} · {row.model}
                   </span>
                   <span className={controls.chips}>
-                    <Chip>Available</Chip>
+                    <Chip icon={null}>Available</Chip>
                     {row.type === 'Text Generation' ? null : <Chip>{row.type}</Chip>}
                   </span>
                 </div>
@@ -208,12 +209,20 @@ export function AiAgentsPage() {
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
   const [bulk, setBulk] = useState('')
   const [editing, setEditing] = useState<Agent | null>(null)
-  const list = useList(agents.rows, { text: (row) => `${row.name} ${row.description}`, name: (row) => row.name, updated: (row) => row.updated })
+  const modelName = (agent: Agent) => models.rows.find((model) => model.id === agent.model)?.name
+  const list = useList(agents.rows, {
+    text: (row) => `${row.name} ${row.description}`,
+    name: (row) => row.name,
+    updated: (row) => row.updated,
+    filters: [
+      { label: 'AI Model', of: (row) => modelName(row) ?? 'None' },
+      { label: 'Status', of: (row) => (modelName(row) ? 'Active' : 'Inactive') },
+    ],
+  })
   const optionsFor = (agent: Agent) => [
     ...(agent.optional ? [{ value: NONE, label: 'None' }] : []),
     ...models.rows.filter((model) => model.type === agent.type).map((model) => ({ value: model.id, label: model.name, detail: model.model })),
   ]
-  const modelName = (agent: Agent) => models.rows.find((model) => model.id === agent.model)?.name
   const chosen = agents.rows.filter((agent) => ticked.has(agent.id))
   /** Only a model every ticked agent can use. */
   const shared = chosen.length && chosen.every((agent) => agent.type === chosen[0].type) ? models.rows.filter((model) => model.type === chosen[0].type) : []
@@ -250,7 +259,9 @@ export function AiAgentsPage() {
               Cancel
             </Button>
           </>
-        ) : undefined
+        ) : (
+          <ListFilters list={list} />
+        )
       }
       filtersEnd={<SortSelect list={list} />}
     >

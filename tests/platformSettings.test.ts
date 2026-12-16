@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { EVENTS, type SeasonalEvent } from '../src/platform-settings/data/catalog'
+import { addMonths, inRange, monthWeeks, presets, pressDay } from '../src/platform-settings/data/calendar'
 import { isCron } from '../src/platform-settings/data/cron'
 import { computedRanges } from '../src/platform-settings/data/eventDates'
 import { USERS } from '../src/platform-settings/data/people'
+import { COUNTRY_DOTS, WORLD_MAP } from '../src/platform-settings/data/worldMap'
 import { bucketDays, sumBy } from '../src/platform-settings/pages/usage'
 import { parseSettingsPage, SETTINGS_GROUPS } from '../src/platform-settings/settingsPages'
 import { spreadLabels, ticksTo } from '../src/platform-settings/ui/chartScale'
@@ -110,5 +112,50 @@ describe('chart scale', () => {
 describe('CSV export', () => {
   it('quotes values and stops spreadsheets running them', () => {
     expect(toCsv(['Name', 'Note'], [['Ann "A" Lee', '=1+1']])).toBe('"Name","Note"\r\n"Ann ""A"" Lee","\'=1+1"')
+  })
+})
+
+describe('date filter', () => {
+  // A Wednesday, in a leap year's March.
+  const today = '2028-03-01'
+  const preset = (name: string) => presets(today).find(([label]) => label === name)?.[1]
+
+  it('works out the ready-made ranges across month, year and leap day', () => {
+    expect(preset('Yesterday')).toEqual({ from: '2028-02-29', to: '2028-02-29' })
+    expect(preset('This week')).toEqual({ from: '2028-02-28', to: today })
+    expect(preset('Last week')).toEqual({ from: '2028-02-21', to: '2028-02-27' })
+    expect(preset('Last month')).toEqual({ from: '2028-02-01', to: '2028-02-29' })
+    expect(preset('Last year')).toEqual({ from: '2027-01-01', to: '2027-12-31' })
+  })
+
+  it('keeps to the end of a shorter month', () => {
+    expect(addMonths('2026-01-31', 1)).toBe('2026-02-28')
+    expect(addMonths('2026-01-15', -1)).toBe('2025-12-15')
+  })
+
+  it('draws every month as six weeks from Monday', () => {
+    const weeks = monthWeeks('2026-02-01')
+    expect(weeks).toHaveLength(6)
+    expect(weeks[0][0]).toBe('2026-01-26')
+    expect(weeks.flat()).toContain('2026-02-28')
+  })
+
+  it('takes two presses in either order, then starts again', () => {
+    const first = pressDay({ from: '', to: '' }, '2026-05-10')
+    expect(pressDay(first, '2026-05-04')).toEqual({ from: '2026-05-04', to: '2026-05-10' })
+    expect(pressDay({ from: '2026-05-04', to: '2026-05-10' }, '2026-06-01')).toEqual({ from: '2026-06-01', to: '' })
+  })
+
+  it('includes both end days and treats an empty end as open', () => {
+    const range = { from: '2026-05-04', to: '2026-05-10' }
+    expect(inRange(Date.parse('2026-05-10T23:59:59Z'), range)).toBe(true)
+    expect(inRange(Date.parse('2026-05-11T00:00:00Z'), range)).toBe(false)
+    expect(inRange(0, { from: '', to: '2026-05-10' })).toBe(true)
+  })
+})
+
+describe('world map', () => {
+  it('marks only dots that are on the map', () => {
+    for (const [column, row] of Object.values(COUNTRY_DOTS).flat()) expect(WORLD_MAP[row][column]).toBe('#')
   })
 })

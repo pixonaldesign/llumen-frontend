@@ -19,8 +19,13 @@ export function StackedColumns({
   points,
   format,
   tracked,
+  title,
+  description,
 }: {
   label: string
+  /** A card title on the legend's own line, for a chart that is the whole card. */
+  title?: string
+  description?: string
   series: readonly Series[]
   points: readonly Point[]
   format: (value: number) => string
@@ -37,7 +42,13 @@ export function StackedColumns({
   const share = at === null ? 0 : (at + 0.5) / points.length
   return (
     <>
-      <div className={styles.head}>
+      <div className={styles.head} data-titled={title ? true : undefined}>
+        {title ? (
+          <div className={styles.titles}>
+            <h2>{title}</h2>
+            {description ? <p>{description}</p> : null}
+          </div>
+        ) : null}
         <ul className={styles.legend} aria-label="Legend">
           {series.map((item) => (
             <li key={item.name} style={colored(item)}>

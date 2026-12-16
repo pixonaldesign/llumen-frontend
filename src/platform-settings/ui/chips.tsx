@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { CheckCircle, Clock, EyeSlash, FileText, PencilSimple, Prohibit, SpinnerGap, Trash, WarningCircle } from '@phosphor-icons/react'
+import { CheckCircle, CircleHalf, Clock, EyeSlash, FileText, Lock, PencilSimple, Prohibit, SpinnerGap, Trash, WarningCircle } from '@phosphor-icons/react'
 
 export type Tone = 'neutral' | 'positive' | 'warning' | 'negative' | 'brand'
 
@@ -13,7 +13,7 @@ type ChipLook = { tone: Tone; icon: ReactNode }
 const LOOKS: readonly [ChipLook, readonly string[]][] = [
   [
     { tone: 'positive', icon: check },
-    ['Active', 'Enabled', 'Available', 'Published', 'Completed', 'Succeeded', 'Success', 'Granted', 'Grant', 'Create', 'Onboarded', 'Connected', 'Ready', 'Healthy', 'Installed'],
+    ['Active', 'Enabled', 'Available', 'Published', 'Completed', 'Succeeded', 'Success', 'Granted', 'Grant', 'Create', 'Onboarded', 'Connected', 'Ready', 'Healthy', 'Installed', 'Public', 'Global'],
   ],
   [{ tone: 'negative', icon: alert }, ['Failed', 'Error', 'Down', 'Critical', 'High', 'Unavailable']],
   [{ tone: 'negative', icon: stop }, ['Denied', 'Revoked', 'Revoke']],
@@ -22,6 +22,8 @@ const LOOKS: readonly [ChipLook, readonly string[]][] = [
   [{ tone: 'brand', icon: <SpinnerGap size={16} aria-hidden /> }, ['Running', 'Analyzing', 'Installing']],
   [{ tone: 'warning', icon: clock }, ['Pending', 'Scheduled', 'Expired', 'Paused']],
   [{ tone: 'warning', icon: alert }, ['Degraded', 'Warning', 'Medium', 'Awaiting approval']],
+  [{ tone: 'warning', icon: <CircleHalf size={16} aria-hidden /> }, ['Partial']],
+  [{ tone: 'neutral', icon: <Lock size={16} aria-hidden /> }, ['Private']],
   [{ tone: 'neutral', icon: stop }, ['Inactive', 'Disabled', 'Skipped', 'Not configured']],
   [{ tone: 'neutral', icon: <FileText size={16} aria-hidden /> }, ['Draft']],
   [{ tone: 'neutral', icon: <EyeSlash size={16} aria-hidden /> }, ['Archived']],

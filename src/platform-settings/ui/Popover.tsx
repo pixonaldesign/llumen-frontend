@@ -23,7 +23,8 @@ export function Popover({
 }: {
   anchor: RefObject<HTMLElement | null>
   onClose: () => void
-  role: 'menu' | 'listbox'
+  /** A menu or list is walked with the arrow keys; a dialog holds its own controls and keeps Tab inside. */
+  role: 'menu' | 'listbox' | 'dialog'
   label: string
   align?: 'start' | 'end'
   matchWidth?: boolean
@@ -47,13 +48,13 @@ export function Popover({
     const below = window.innerHeight - rect.bottom - GAP - EDGE
     const above = rect.top - GAP - EDGE
     const up = menu.offsetHeight > below && above > below
-    menu.style.maxHeight = `${Math.min(360, up ? above : below)}px`
+    menu.style.maxHeight = `${Math.min(role === 'dialog' ? 600 : 360, up ? above : below)}px`
     menu.style.left = `${Math.max(EDGE, Math.min(left, window.innerWidth - menu.offsetWidth - EDGE))}px`
     menu.style.top = `${up ? rect.top - GAP - menu.offsetHeight : rect.bottom + GAP}px`
     const items = menuItems(menu)
-    const start = items.find((item) => item.getAttribute('aria-selected') === 'true') ?? items[0]
+    const start = role === 'dialog' ? menu.querySelector<HTMLElement>('[tabindex="0"]') : (items.find((item) => item.getAttribute('aria-selected') === 'true') ?? items[0])
     start?.focus({ preventScroll: false })
-  }, [anchor, align, matchWidth])
+  }, [anchor, align, matchWidth, role])
 
   useEffect(() => {
     const onPointer = (event: PointerEvent) => {
@@ -85,6 +86,13 @@ export function Popover({
 
   const onKeyDown = (event: KeyboardEvent) => {
     event.stopPropagation()
+    if (role === 'dialog') {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      } else if (event.key === 'Tab') keepInside(event, panel.current)
+      return
+    }
     const items = panel.current ? menuItems(panel.current) : []
     const at = items.indexOf(document.activeElement as HTMLElement)
     const go = (index: number) => {
@@ -112,6 +120,7 @@ export function Popover({
       className={styles.menu}
       role={role}
       aria-label={label}
+      aria-modal={role === 'dialog' || undefined}
       aria-multiselectable={multiple || undefined}
       onKeyDown={onKeyDown}
       onClick={(event) => event.stopPropagation()}
@@ -120,6 +129,15 @@ export function Popover({
     </div>,
     document.body,
   )
+}
+
+/** Tab from the last control goes to the first, and back. */
+function keepInside(event: KeyboardEvent, panel: HTMLElement | null) {
+  const stops = [...(panel?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"])') ?? [])].filter((stop) => stop.checkVisibility({ visibilityProperty: true }))
+  const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]]
+  if (document.activeElement !== from) return
+  event.preventDefault()
+  to?.focus()
 }
 
 function menuItems(menu: HTMLElement) {

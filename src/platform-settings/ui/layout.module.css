@@ -75,6 +75,30 @@
   overflow: auto;
 }
 
+.status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-lg);
+  min-height: 52px;
+  padding: var(--spacing-sm) var(--spacing-2xl);
+  border-bottom: 1px solid var(--border-default);
+  background: var(--surface-on-shader);
+  color: var(--foreground-secondary);
+}
+
+/* Holds still while a wide table scrolls sideways. */
+.above {
+  position: sticky;
+  left: 0;
+}
+
+.summary {
+  padding: var(--spacing-3xl) var(--spacing-2xl);
+  border-bottom: 1px solid var(--border-default);
+}
+
 /* Form pages: a 1000 wide column of cards. */
 .column {
   display: flex;
@@ -151,6 +175,13 @@
 
 .cardBody {
   padding: 0 var(--spacing-2xl) var(--spacing-2xl);
+}
+
+.cardBody[data-ruled]::before {
+  display: block;
+  margin-bottom: var(--spacing-2xl);
+  border-top: 1px solid var(--border-default);
+  content: '';
 }
 
 .row {
@@ -376,6 +407,15 @@
   margin: 0 auto;
   padding: var(--spacing-8xl) var(--spacing-2xl);
   text-align: center;
+}
+
+.empty[data-fill] {
+  min-height: 100%;
+  justify-content: center;
+}
+
+.empty[data-compact] {
+  padding: var(--spacing-2xl);
 }
 
 .empty > svg {

@@ -24,6 +24,7 @@ export function DataTable<T>({
   rowKey,
   rowName,
   actions,
+  inlineActions = 0,
   onOpen,
   selection,
   minWidth = 860,
@@ -38,6 +39,8 @@ export function DataTable<T>({
   rowKey: (row: T) => string
   rowName: (row: T) => string
   actions?: (row: T) => readonly RowAction[]
+  /** Draws each row's actions as this many buttons instead of a menu. */
+  inlineActions?: number
   onOpen?: (row: T) => void
   selection?: Selection
   minWidth?: number
@@ -78,7 +81,7 @@ export function DataTable<T>({
           {columns.map((column) => (
             <col key={column.header} style={{ width: column.width }} />
           ))}
-          {actions ? <col style={{ width: 64 }} /> : null}
+          {actions ? <col style={{ width: inlineActions ? inlineActions * 36 + 20 : 64 }} /> : null}
         </colgroup>
         <thead>
           <tr>
@@ -120,7 +123,19 @@ export function DataTable<T>({
                 <td key={column.header}>{column.cell(row)}</td>
               ))}
               {actions ? (
-                <td className={styles.menuCell}>{actions(row).length ? <RowMenu label={rowName(row)} actions={actions(row)} /> : null}</td>
+                inlineActions ? (
+                  <td>
+                    <div className={styles.inlineActions}>
+                      {actions(row).map((action) => (
+                        <IconButton key={action.label} label={`${action.label} ${rowName(row)}`} title={action.label} disabled={action.disabled} onClick={action.run}>
+                          {action.icon}
+                        </IconButton>
+                      ))}
+                    </div>
+                  </td>
+                ) : (
+                  <td className={styles.menuCell}>{actions(row).length ? <RowMenu label={rowName(row)} actions={actions(row)} /> : null}</td>
+                )
               ) : null}
             </tr>
           ))}

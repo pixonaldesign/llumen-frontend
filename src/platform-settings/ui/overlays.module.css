@@ -21,6 +21,12 @@
   animation: rise 140ms ease backwards;
 }
 
+.menu[role='dialog'] {
+  max-width: calc(100vw - 16px);
+  padding: 0;
+  border-radius: var(--radius-2xl);
+}
+
 @keyframes rise {
   from {
     opacity: 0;
