@@ -1,12 +1,14 @@
 /** Setting-field controls for the asset settings panel: inputs, pickers, hover tips and grouped field cards. */
 import { portalRoot } from "./host";
-import { Fragment, useContext, useState, useRef, useCallback, useEffect, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useContext, useState, useRef, useCallback, useEffect, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlignBottomSimple, AlignLeftSimple, AlignRightSimple, AlignTopSimple, Lock, LockOpen, Question } from "@phosphor-icons/react";
 import { CloseIcon, SearchIcon, RequiredIcon } from "./icons";
 import type { Opt } from "./chartModel";
 import { isFieldVisible } from "./visualSettingsCatalog";
 import ColorPalette, { CategoryColorMap } from "./ColorPalette";
+import { usePaletteCategories } from "./paletteCategories";
+import { typeColors } from "./mapColors";
 import ZoomScalingControl from "./ZoomScalingControl";
 import { ControlIcon } from "./controlIcons";
 import Dropdown from "./Dropdown";
@@ -571,6 +573,7 @@ function Control({
   multiOptionExtra?: { after: string; content: ReactNode };
 }) {
   const fieldDataset = useContext(FieldDatasetContext);
+  const paletteCategories = usePaletteCategories();
   if (o.group === "Marker Shape" && o.name === "Icons") {
     return (
       <PhosphorIconPicker
@@ -828,8 +831,15 @@ function Control({
     }
 
     case "colorList": {
-      const map = (getVal(o) as Record<string, string>) ?? {};
-      const entries = Object.keys(map).length ? Object.entries(map) : Object.entries(defaultColorList(o));
+      const stored = (getVal(o) as Record<string, string>) ?? {};
+      // Map lists show the categories of the visual's own table, colored as the map colors them.
+      const ownCategories = paletteCategories.length > 0 && (o.group === "Color" || o.group === "Marker Shape");
+      const map = ownCategories
+        ? typeColors(paletteCategories, stored)
+        : Object.keys(stored).length
+          ? stored
+          : defaultColorList(o);
+      const entries = Object.entries(map);
       return (
         <div className="ia-surface ia-color-list">
           {entries.map(([label, color]) => (
@@ -1268,19 +1278,9 @@ function renderFieldRows(
   );
 }
 
-function RevealPanel({
-  open,
-  children,
-}: {
-  open: boolean;
-  children: ReactNode;
-}) {
-  const inertProps = { inert: !open || undefined } as HTMLAttributes<HTMLDivElement>;
-  return (
-    <div className={"ia-reveal" + (open ? " is-open" : "")} aria-hidden={!open} {...inertProps}>
-      <div className="ia-reveal__inner">{children}</div>
-    </div>
-  );
+/** Fields that depend on an option. They swap in place, with no slide. */
+function RevealPanel({ open, children }: { open: boolean; children: ReactNode }) {
+  return open ? <div className="ia-reveal">{children}</div> : null;
 }
 
 function fieldClusterNodes(
@@ -1347,8 +1347,9 @@ function fieldClusterNodes(
       i += 1;
       continue;
     }
-    const reveals = cluster.reveals.map((group) => (
-      <RevealPanel key={group.key} open={isFieldVisible(group.fields[0], getValByKey)}>
+    // Two groups can wait on the same choice, so the key needs the position too.
+    const reveals = cluster.reveals.map((group, index) => (
+      <RevealPanel key={`${group.key}:${index}`} open={isFieldVisible(group.fields[0], getValByKey)}>
         {renderFieldRows(pairAxes(group.fields), getVal, setVal)}
       </RevealPanel>
     ));
@@ -1372,13 +1373,8 @@ function fieldClusterNodes(
       nodes.push(renderClusterField(cluster.parent));
       continue;
     }
-    /* Tiles swap one set of fields for another in the same slot, so nothing slides. */
-    const instant = cluster.parent.type === "tiles";
     nodes.push(
-      <div
-        className={"ia-field-cluster" + (instant ? " ia-field-cluster--instant" : "")}
-        key={cluster.parent.group + cluster.parent.name}
-      >
+      <div className="ia-field-cluster" key={cluster.parent.group + cluster.parent.name}>
         {renderClusterField(cluster.parent)}
         {reveals}
       </div>,

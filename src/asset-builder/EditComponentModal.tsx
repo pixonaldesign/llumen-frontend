@@ -74,6 +74,7 @@ import {
   keyOf,
   LEGACY_SETTING_KEYS,
   sectionHasErrors,
+  isSeedPalette,
   seededPalette,
   waterSurfaceModeDefault,
   withPaletteCardinalityEdgeCase,
@@ -94,13 +95,18 @@ function LiveMapPreview({ scene }: { scene: LiveMapScene }) {
   );
 }
 
-/** Settings the user changed; a palette still equal to its selection seed counts as untouched. */
+/** Settings the user changed; a palette still on its starting look counts as untouched. */
 function liveMapExplicit(config: Record<string, unknown>, visualId: string): Record<string, unknown> {
   const paletteField = fieldsForVisual(visualId).find(isPaletteField);
   if (!paletteField) return config;
   const key = keyOf(paletteField);
   if (config[key] === undefined) return config;
-  if (JSON.stringify(config[key]) !== JSON.stringify(seededPalette(paletteField, visualId))) return config;
+  const untouched =
+    visualId === "heatmap"
+      ? // Its stops are the colors on the map, so they count too.
+        JSON.stringify(config[key]) === JSON.stringify(seededPalette(paletteField, visualId))
+      : isSeedPalette(paletteField, visualId, config[key]);
+  if (!untouched) return config;
   const rest = { ...config };
   delete rest[key];
   return rest;
@@ -118,28 +124,16 @@ function PreviewModeToggle({
   value: PreviewMode;
   onChange: (mode: PreviewMode) => void;
 }) {
-  const [hoveredMode, setHoveredMode] = useState<PreviewMode | null>(null);
-
   return (
-    <div className="preview__asset-mode-toggle" role="tablist" aria-label="Preview mode">
+    <div className="ia-toggle-group preview__asset-mode-toggle" role="tablist" aria-label="Preview mode">
       {(["asset", "data"] as PreviewMode[]).map((mode) => (
         <button
           key={mode}
           type="button"
           role="tab"
           aria-selected={value === mode}
-          className={
-            (value === mode ? "is-active" : "") +
-            (hoveredMode === mode ? " is-hovered" : "")
-          }
-          onPointerEnter={() => setHoveredMode(mode)}
-          onPointerLeave={() =>
-            setHoveredMode((current) => (current === mode ? null : current))
-          }
-          onClick={() => {
-            onChange(mode);
-            setHoveredMode(null);
-          }}
+          className={"ia-toggle-group__item" + (value === mode ? " is-active" : "")}
+          onClick={() => onChange(mode)}
         >
           {mode[0].toUpperCase() + mode.slice(1)}
         </button>
@@ -410,7 +404,6 @@ export default function EditComponentModal({
     return configured;
   };
 
-  const liveScene = liveMapScene(displayVisualId, cfg, liveMapExplicit(config, displayVisualId));
   const mapDummy = useMapDummyData(
     displayVisualId,
     displayVisualId === "water-surfaces" ? waterSurfaceSettings(cfg).mode : null,
@@ -488,7 +481,11 @@ export default function EditComponentModal({
   );
 
   const paletteCategoryLabels = useMemo(() => {
-    const candidates = previewSeries.groups?.length
+    // An arc's ends are places, not categories, so arcs read theirs from the rows.
+    const arcRows = mapDummy?.geo.arc ? mapDummy.dataset.rows : null;
+    const candidates = arcRows
+      ? arcRows.map((row) => row[mapDummy!.geo.category])
+      : previewSeries.groups?.length
       ? previewSeries.groups.map((group) => group.name)
       : previewSeries.mapPoints?.some((point) => point.category)
         ? previewSeries.mapPoints.map((point) => point.category)
@@ -510,7 +507,7 @@ export default function EditComponentModal({
     return Array.from(
       new Set(candidates.map((candidate) => String(candidate).trim()).filter(Boolean)),
     );
-  }, [previewSeries]);
+  }, [previewSeries, mapDummy]);
 
   const isHeatmap = displayVisualId === "heatmap";
   const isWaterSurfaces = displayVisualId === "water-surfaces";
@@ -527,6 +524,11 @@ export default function EditComponentModal({
       ? numericPercentileExtent(measure, 10, 99, mapDummy?.dataset)
       : numericExtent(measure, mapDummy?.dataset);
   }, [resolvedConfig, clipOutliers, mapDummy]);
+  const liveScene = liveMapScene(displayVisualId, cfg, liveMapExplicit(config, displayVisualId), {
+    table: mapDummy,
+    categories: paletteCategoryLabels,
+    range: colorDataRange,
+  });
   const fadeSetting = isMapLayer && waterMode !== "Spill" ? valueFade(cfg) : undefined;
   const fadeKey = fadeSetting ? `${fadeSetting.strength}:${fadeSetting.curve}` : String(fadeSetting);
   const valueOpacity = useMemo(
@@ -581,14 +583,23 @@ export default function EditComponentModal({
     goNext();
   };
 
+  /** Which visual each palette setting was last seeded for. */
+  const paletteSeedRef = useRef<Record<string, string>>({});
   const selectVisual = (visual: VisualType) => {
     const paletteField = fieldsForVisual(visual.id).find(isPaletteField);
     if (paletteField) {
+      const paletteKey = keyOf(paletteField);
+      const seededFor = paletteSeedRef.current[paletteKey];
+      const seededField = seededFor ? fieldsForVisual(seededFor).find(isPaletteField) : undefined;
+      paletteSeedRef.current[paletteKey] = visual.id;
       setConfig((current) => {
-        const paletteKey = keyOf(paletteField);
+        const chosen = current[paletteKey];
+        // A palette the user picked follows them to the next visual; a starting one does not.
+        const untouched =
+          chosen === undefined || (seededFor && seededField && isSeedPalette(seededField, seededFor, chosen));
         return {
           ...current,
-          [paletteKey]: seededPalette(paletteField, visual.id, current[paletteKey]),
+          [paletteKey]: seededPalette(paletteField, visual.id, untouched ? undefined : chosen),
         };
       });
     }
@@ -623,6 +634,9 @@ export default function EditComponentModal({
   const mappingIncomplete = sectionHasErrors(mappingFields, getVal, visualFields);
   const hasCompletedVisual =
     vizPhase === "settings" && Boolean(selectedVisualId) && !mappingIncomplete;
+  /** A map visual previews its own table; everything else shares the query's rows. */
+  const sampleDataset = isDataSourceStep && !hasCompletedVisual ? null : (mapDummy?.dataset ?? null);
+  const rowCount = (sampleDataset?.rows.length ?? 1467).toLocaleString("en-US");
   const generalInfoIncomplete =
     !generalInfo.name.trim() ||
     !generalInfo.description.trim() ||
@@ -1256,7 +1270,7 @@ export default function EditComponentModal({
                           }
                           onClick={() => setDataPreviewMode("results")}
                         >
-                          Data (1,467 rows)
+                          Data ({rowCount} rows)
                         </button>
                         <button
                           type="button"
@@ -1281,7 +1295,7 @@ export default function EditComponentModal({
                       dataSourceQuery.trim() ? (
                         dataPreviewMode === "results" ? (
                           <div className="preview__stage preview__stage--query" role="tabpanel">
-                            <DataSourceQueryPreview />
+                            <DataSourceQueryPreview dataset={sampleDataset} />
                           </div>
                         ) : (
                           <div className="preview__stage preview__stage--profile" role="tabpanel">
@@ -1408,7 +1422,7 @@ export default function EditComponentModal({
                         }
                         onClick={() => setDataPreviewMode("results")}
                       >
-                        Data (1,467 rows)
+                        Data ({rowCount} rows)
                       </button>
                       <button
                         type="button"
@@ -1425,7 +1439,7 @@ export default function EditComponentModal({
                     </div>
                     {dataPreviewMode === "results" ? (
                       <div className="preview__stage preview__stage--query" role="tabpanel">
-                        <DataSourceQueryPreview />
+                        <DataSourceQueryPreview dataset={sampleDataset} />
                       </div>
                     ) : (
                       <div className="preview__stage preview__stage--profile" role="tabpanel">

@@ -192,7 +192,7 @@ const TOOLTIPS: NotionVisualType[] = [
 ];
 const BARS: NotionVisualType[] = ["Vertical Bar", "Horizontal Bar"];
 const LINE_AREA: NotionVisualType[] = ["Line", "Area"];
-const MAP_COLOR: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Wind", "Points", "Areas"];
+const MAP_COLOR: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Wind", "Pillars", "Points", "Areas"];
 const MAP_TOOLTIPS: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Heatmap", "Water Surfaces", "Pillars", "Points", "Areas"];
 
 const SUBCATEGORY_ORDER = [
@@ -899,7 +899,7 @@ const FIELDS: FieldDef[] = [
   f("Color by category field", "field", "Color", ["Points"]),
   f("Marker color", "color", "Color", ["Points"]),
   f("Normalize values", "toggle", "Color", ["Pillars"]),
-  f("Border Thickness", "slider", "Color", ["Arcs"], { desc: "0–10 px." }),
+  f("Border Thickness", "slider", "Color", ["Arcs"], { desc: "0–10 px. Default 2." }),
 
   /* ---- Map type-specific ---- */
   f("Source → Destination Indicator", "toggle", "Line Customization", ["Arcs"], {
@@ -1097,15 +1097,15 @@ const FIELDS: FieldDef[] = [
     values: ["Gradient", "Steps"],
     defaultValue: HEATMAP_DEFAULT_PALETTE,
   }),
-  f("Opacity from value", "toggle", "Color", ["Heatmap", "Pillars"], {
+  f("Opacity from value", "toggle", "Color", ["Heatmap"], {
     desc: "Fade low values so the basemap shows through. Sets each stop's opacity; edit a stop to override it.",
   }),
-  f("Fade strength", "slider", "Color", ["Heatmap", "Pillars"], {
+  f("Fade strength", "slider", "Color", ["Heatmap"], {
     desc: "0–1. Default 1.",
     advanced: true,
     visibleWhen: FADE_ON,
   }),
-  f("Fade curve", "slider", "Color", ["Heatmap", "Pillars"], {
+  f("Fade curve", "slider", "Color", ["Heatmap"], {
     desc: "0.2–2. Default 0.8. Below 1 brightens low values sooner.",
     advanced: true,
     visibleWhen: FADE_ON,
@@ -1829,11 +1829,6 @@ const FIELDS: FieldDef[] = [
   }),
 
   /* ---- Advanced: map layers ---- */
-  f("High value color", "color", "Color", ["Pillars"], {
-    desc: "Color used at the high end of the pillar ramp.",
-    advanced: true,
-    defaultValue: "#25C1E6",
-  }),
   f("Disc border opacity", "slider", "Disc Scaling", ["Discs"], {
     desc: "0.1–1.0. Default 0.7.",
     advanced: true,

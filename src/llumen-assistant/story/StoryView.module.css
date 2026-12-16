@@ -2784,35 +2784,11 @@ button.summaryStatus:disabled {
   -webkit-backdrop-filter: blur(30px);
 }
 
+/* Appears at once in edit mode; switching modes never slides the toolbar open. */
 .modeActions {
-  display: grid;
-  grid-template-columns: 0fr;
-  min-width: 0;
-  overflow: hidden;
-  transition: grid-template-columns 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s;
-}
-
-.modeSwitchEdit .modeActions {
-  grid-template-columns: 1fr;
-  transition: grid-template-columns 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.modeActionsClip {
-  min-width: 0;
-  overflow: hidden;
-}
-
-.modeActionsInner {
   display: flex;
   align-items: center;
   height: 36px;
-  opacity: 0;
-  transition: opacity 0.1s ease;
-}
-
-.modeSwitchEdit .modeActionsInner {
-  opacity: 1;
-  transition: opacity 0.16s ease 0.08s;
 }
 
 .modeAction {

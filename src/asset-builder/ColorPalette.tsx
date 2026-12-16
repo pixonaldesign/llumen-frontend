@@ -84,6 +84,7 @@ import {
   toUiStops,
   validHex,
 } from "./colorPaletteModel";
+import { PaletteCategoriesContext, usePaletteCategories } from "./paletteCategories";
 
 const PaletteContext = createContext<{
   selection: PaletteSelection;
@@ -91,7 +92,6 @@ const PaletteContext = createContext<{
 } | null>(null);
 
 const DataRangeContext = createContext<DataRange | null>(null);
-const PaletteCategoriesContext = createContext<string[]>([]);
 const ValueOpacityContext = createContext<ValueOpacity | null | undefined>(undefined);
 const PaletteEdgeCaseContext =
   createContext<PaletteCardinalityEdgeCase>(null);
@@ -1238,7 +1238,7 @@ export default function ColorPalette({
   const providedFade = useContext(ValueOpacityContext);
   const fade = valueOpacity !== undefined ? valueOpacity : isFull ? providedFade : undefined;
   const dataRange = useContext(DataRangeContext);
-  const previewCategoryLabels = useContext(PaletteCategoriesContext);
+  const previewCategoryLabels = usePaletteCategories();
   const paletteEdgeCase = useContext(PaletteEdgeCaseContext);
   const [local, setLocal] = useState<ColorModeConfig>(() => asColorMode(value ?? { ...DEFAULT_COLOR_MODE, color }));
   const config = asColorMode(value ?? local);

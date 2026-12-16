@@ -580,7 +580,8 @@ export type ColorModeConfig = {
   categoryField: string;
   categoryColors: Record<string, string>;
   categoryLabels: string[];
-  categoryOpacities: number[];
+  /** One per category, by position; a gap means the category keeps its palette opacity. */
+  categoryOpacities: (number | undefined)[];
   sequentialBasis: "Value" | "Category";
   distribution: string;
   gradientAxis: "X" | "Y";
@@ -659,8 +660,8 @@ export function asColorMode(v: unknown): ColorModeConfig {
         ? o.categoryLabels.map(String)
         : DEFAULT_COLOR_MODE.categoryLabels,
       categoryOpacities: Array.isArray(o.categoryOpacities)
-        ? o.categoryOpacities.map((opacity) =>
-            Math.max(0, Math.min(100, Number(opacity) || 0)),
+        ? Array.from(o.categoryOpacities, (opacity) =>
+            opacity == null ? undefined : Math.max(0, Math.min(100, Number(opacity) || 0)),
           )
         : DEFAULT_COLOR_MODE.categoryOpacities,
       sequentialBasis:

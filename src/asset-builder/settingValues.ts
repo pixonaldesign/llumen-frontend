@@ -1,7 +1,7 @@
 /** Reading, defaulting and formatting the values of a visual's settings fields. */
 import type { Opt } from "./chartModel";
 import { defaultGradientAxisForVisual, isFieldVisible } from "./visualSettingsCatalog";
-import { OPACITY_PRESETS, type PaletteCardinalityEdgeCase } from "./colorPaletteModel";
+import { OPACITY_PRESETS, PRESETS, type PaletteCardinalityEdgeCase } from "./colorPaletteModel";
 import { visualTypeById } from "./visualCatalog";
 import { WATER_CURRENT_PALETTE, WATER_PLUME_PALETTE, WATER_SPILL_PALETTE } from "./waterPalettes";
 import { allColumnNames, uniqueValues } from "./mockDataset";
@@ -9,13 +9,28 @@ import { defaultMapColumn } from "./mapDummyData";
 import { BRAND, PALETTE, DEFAULT_COLOR_MODE, DEFAULT_GRADIENT, DEFAULT_REPEATABLE, DEFAULT_ZOOM_SCALING, asColorMode } from "./previewTheme";
 import type { PreviewSeries } from "./componentPreviewProfiles";
 
+/** Areas tell their categories apart from the start; every other visual opens on one color. */
+const seedStyle = (visualId: string) => (visualId === "map-area" ? "Per Category" : "Single");
+
 export function seededPalette(paletteField: Opt, visualId: string, existing?: unknown) {
   return {
     ...asColorMode(existing ?? defaultFor(paletteField, visualId)),
-    style: "Single",
+    style: seedStyle(visualId),
     sequentialBasis: "Value",
     gradientAxis: defaultGradientAxisForVisual(visualId),
   };
+}
+
+/**
+ * Whether a palette still looks like the visual's starting one. Stops are left out: opening the Color tab
+ * fits them to the data range without the user choosing anything.
+ */
+export function isSeedPalette(paletteField: Opt, visualId: string, value: unknown): boolean {
+  const look = (palette: unknown) => {
+    const p = asColorMode(palette);
+    return JSON.stringify([p.paletteName, p.colors, p.style, p.color, p.opacity, p.categoryColors, p.categoryOpacities]);
+  };
+  return look(value) === look(seededPalette(paletteField, visualId));
 }
 
 export function isValueFilled(o: Opt, value: unknown): boolean {
@@ -297,6 +312,20 @@ const MAP_DEFAULT_PALETTE = {
   colors: OPACITY_PRESETS[0].colors,
 };
 
+const CATEGORICAL_PALETTE = PRESETS.find((preset) => preset.type === "Categorical")!;
+const AREA_DEFAULT_PALETTE = {
+  paletteName: CATEGORICAL_PALETTE.name,
+  paletteFamily: "Categorical" as const,
+  colors: CATEGORICAL_PALETTE.colors,
+  color: CATEGORICAL_PALETTE.colors[0],
+  style: "Per Category" as const,
+};
+
+function mapPaletteDefault(visualId: string | undefined) {
+  if (visualId === "map-area") return AREA_DEFAULT_PALETTE;
+  return visualTypeById(visualId ?? "")?.category === "map-layer" ? MAP_DEFAULT_PALETTE : null;
+}
+
 export function defaultFor(o: Opt, visualId?: string): unknown {
   if (o.defaultValue !== undefined) return o.defaultValue;
   switch (o.type) {
@@ -318,7 +347,7 @@ export function defaultFor(o: Opt, visualId?: string): unknown {
       return isPaletteField(o)
         ? {
             ...DEFAULT_COLOR_MODE,
-            ...(visualTypeById(visualId ?? "")?.category === "map-layer" ? MAP_DEFAULT_PALETTE : null),
+            ...mapPaletteDefault(visualId),
             gradientAxis: defaultGradientAxisForVisual(visualId ?? "vertical-bar"),
             stops: DEFAULT_COLOR_MODE.stops.map((s) => ({ ...s })),
           }

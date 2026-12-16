@@ -25,4 +25,15 @@ describe('design rules', () => {
     expect(css).toMatch(/^textarea \{\s*resize: none;/m)
     expect(css).toMatch(/::-webkit-resizer \{\s*display: none;/)
   })
+
+  it('never slides a panel open when an option or tab is chosen', () => {
+    const offenders = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.css'))
+      .flatMap((file) =>
+        (readFileSync(join(SRC, file), 'utf8').match(/transition(?:-property)?\s*:[^;}]*grid-template-rows/g) ?? []).map(
+          (hit) => `${file}: ${hit}`,
+        ),
+      )
+    expect(offenders).toEqual([])
+  })
 })

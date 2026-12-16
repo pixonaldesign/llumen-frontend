@@ -1077,7 +1077,7 @@ export function EstateStoryView({
   ) : null
 
   const modeSwitch = (
-    <div ref={modeRef} className={`${styles.modeSwitch}${editing ? ` ${styles.modeSwitchEdit}` : ''}`} role="group" aria-label="Story mode">
+    <div ref={modeRef} className={styles.modeSwitch} role="group" aria-label="Story mode">
       <button
         type="button"
         className={`${styles.modeBtn}${editing ? '' : ` ${styles.modeBtnActive}`}`}
@@ -1108,29 +1108,27 @@ export function EstateStoryView({
       >
         <PencilSimple size={20} weight="regular" aria-hidden />
       </button>
-      <div className={styles.modeActions} aria-hidden={!editing} inert={!editing}>
-        <div className={styles.modeActionsClip}>
-          <div className={styles.modeActionsInner}>
-            <span className={styles.modeDivider} aria-hidden />
-            <button
-              type="button"
-              className={`${styles.modeAction}${editSection === 'assets' ? ` ${styles.modeActionActive}` : ''}`}
-              onClick={() => toggleSection('assets')}
-            >
-              <Plus size={18} weight="bold" aria-hidden />
-              Assets
-            </button>
-            <button
-              type="button"
-              className={`${styles.modeAction}${editSection === 'tools' ? ` ${styles.modeActionActive}` : ''}`}
-              onClick={() => toggleSection('tools')}
-            >
-              <Toolbox size={18} weight="regular" aria-hidden />
-              Tools
-            </button>
-          </div>
+      {editing ? (
+        <div className={styles.modeActions}>
+          <span className={styles.modeDivider} aria-hidden />
+          <button
+            type="button"
+            className={`${styles.modeAction}${editSection === 'assets' ? ` ${styles.modeActionActive}` : ''}`}
+            onClick={() => toggleSection('assets')}
+          >
+            <Plus size={18} weight="bold" aria-hidden />
+            Assets
+          </button>
+          <button
+            type="button"
+            className={`${styles.modeAction}${editSection === 'tools' ? ` ${styles.modeActionActive}` : ''}`}
+            onClick={() => toggleSection('tools')}
+          >
+            <Toolbox size={18} weight="regular" aria-hidden />
+            Tools
+          </button>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 
