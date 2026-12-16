@@ -1,5 +1,5 @@
 /**
- * Draws lines of any width, and the walls under them, straight onto the map: arcs, links and wind trails.
+ * Draws lines of any width, and the walls under them, straight onto the map: arcs, links, wind trails and stems.
  * One raw WebGL layer, because Mapbox lines neither rise off the ground nor carry a moving highlight.
  */
 
@@ -11,7 +11,12 @@ export type RibbonMotion =
   /** A highlight runs along each line over its steady color. */
   | { kind: "shimmer" }
   /** Only a moving piece of each line shows. `length` is its share of the line, `rate` runs per second. */
-  | { kind: "trail"; length: number; rate: number };
+  | { kind: "trail"; length: number; rate: number }
+  /**
+   * Upright stems, lit like the outfall stems: the color at the tip, dark at the foot. Their heights are in
+   * screen pixels, so they keep their size as the map zooms.
+   */
+  | { kind: "stem" };
 
 export type LineScene = {
   ribbons: RibbonData;
@@ -38,15 +43,17 @@ in vec2 a_toAlong;
 uniform mat4 u_matrix;
 uniform vec2 u_viewport;
 uniform float u_half;
+uniform float u_rise;
 out vec4 v_color;
 out vec2 v_along;
 out float v_side;
 
 vec2 screen(vec4 clip) { return clip.xy / clip.w * u_viewport; }
+vec4 project(vec4 point) { return u_matrix * vec4(point.xy, point.z * u_rise, 1.0); }
 
 void main() {
-  vec4 from = u_matrix * vec4(a_from.xyz, 1.0);
-  vec4 to = u_matrix * vec4(a_to.xyz, 1.0);
+  vec4 from = project(a_from);
+  vec4 to = project(a_to);
   if (a_from.w != a_to.w || from.w <= 0.0 || to.w <= 0.0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -58,7 +65,7 @@ void main() {
   vec4 other = end ? a_after : a_before;
   vec2 bend = along;
   if (other.w == a_from.w) {
-    vec4 clip = u_matrix * vec4(other.xyz, 1.0);
+    vec4 clip = project(other);
     vec2 step = end ? screen(clip) - screen(to) : screen(from) - screen(clip);
     if (clip.w > 0.0 && length(step) > 1e-4) {
       vec2 sum = along + normalize(step);
@@ -97,6 +104,9 @@ void main() {
   } else if (u_motion == 2) {
     float behind = fract(u_time * u_rate + v_along.y) * (1.0 + u_trail) - v_along.x;
     alpha *= behind < 0.0 || behind > u_trail ? 0.0 : pow(1.0 - behind / u_trail, 1.4);
+  } else if (u_motion == 3) {
+    color = min(color * mix(0.14, 1.08, pow(v_along.x, 0.55)), vec3(1.0));
+    alpha *= mix(0.78, 1.0, v_along.x);
   }
   if (alpha < 0.004) discard;
   fragColor = vec4(color * alpha, alpha);
@@ -119,7 +129,7 @@ out vec4 fragColor;
 void main() { fragColor = vec4(v_color.rgb * v_color.a, v_color.a); }`;
 
 const CORNERS = new Float32Array([0, -1, 1, -1, 1, 1, 0, -1, 1, 1, 0, 1]);
-const MOTION = { still: 0, shimmer: 1, trail: 2 } as const;
+const MOTION = { still: 0, shimmer: 1, trail: 2, stem: 3 } as const;
 const SHIMMER_RATE = 0.32;
 
 function link(gl: WebGL2RenderingContext, vertex: string, fragment: string): WebGLProgram {
@@ -274,7 +284,7 @@ export class LineLayer implements CustomLayerInterface {
     }
 
     const { motion, ribbons } = scene;
-    const moving = motion.kind !== "still" && !this.still.matches;
+    const moving = (motion.kind === "shimmer" || motion.kind === "trail") && !this.still.matches;
     if (ribbons.count > 1 && scene.widthPx > 0) {
       const { program } = ribbon;
       const uniform = (name: string) => gl.getUniformLocation(program, name);
@@ -282,6 +292,8 @@ export class LineLayer implements CustomLayerInterface {
       gl.bindVertexArray(ribbon.vao);
       gl.uniformMatrix4fv(uniform("u_matrix"), false, localMatrix(matrix, ribbons.origin));
       gl.uniform2f(uniform("u_viewport"), gl.drawingBufferWidth / 2, gl.drawingBufferHeight / 2);
+      // The map is 512 pixels wide at zoom 0, and heights use the same unit as widths.
+      gl.uniform1f(uniform("u_rise"), motion.kind === "stem" ? 1 / (512 * 2 ** map.getZoom()) : 1);
       gl.uniform1f(uniform("u_half"), (scene.widthPx * window.devicePixelRatio) / 2);
       // Without motion a trail still shows as the piece it would start on; a shimmer has nothing to add.
       gl.uniform1i(uniform("u_motion"), motion.kind === "shimmer" && !moving ? MOTION.still : MOTION[motion.kind]);

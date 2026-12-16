@@ -51,7 +51,7 @@ import {
   numericExtent,
   numericPercentileExtent,
 } from "./mockDataset";
-import { useMapDummyData } from "./mapDummyData";
+import { CATEGORY_KEY, useMapDummyData } from "./mapDummyData";
 import {
   asColorMode,
   expandPaletteToCount,
@@ -74,8 +74,11 @@ import {
   keyOf,
   LEGACY_SETTING_KEYS,
   sectionHasErrors,
+  categoryKeyOf,
+  hasStartingColors,
   isSeedPalette,
   seededPalette,
+  storeKeyOf,
   waterSurfaceModeDefault,
   withPaletteCardinalityEdgeCase,
 } from "./settingValues";
@@ -329,10 +332,12 @@ export default function EditComponentModal({
   }, [devMenuOpen]);
 
   const getVal = (o: Opt) => {
-    const currentKey = keyOf(o);
+    const currentKey = storeKeyOf(o, displayVisualId);
     const legacyKey = LEGACY_SETTING_KEYS[currentKey];
     const v = config[currentKey] ?? (legacyKey !== undefined ? config[legacyKey] : undefined);
-    if (o.type === "field" && o.level === "required" && !isValueFilled(o, v)) {
+    // Categories always come from some column, so this field is never empty.
+    const alwaysFilled = o.type === "field" && (o.level === "required" || keyOf(o) === CATEGORY_KEY);
+    if (alwaysFilled && !isValueFilled(o, v)) {
       return defaultFor(o, displayVisualId);
     }
     const modeDefault = waterSurfaceModeDefault(displayVisualId, config["Surface Style::Mode"], o);
@@ -341,7 +346,19 @@ export default function EditComponentModal({
     }
     return v;
   };
-  const setVal = (o: Opt, v: unknown) => setConfig((c) => ({ ...c, [keyOf(o)]: v }));
+  const setVal = (o: Opt, v: unknown) =>
+    setConfig((c) => {
+      const storeKey = storeKeyOf(o, displayVisualId);
+      const next: Config = { ...c, [storeKey]: v };
+      const palette = baseVisualFields.find(isPaletteField);
+      if (!palette) return next;
+      const paletteKey = keyOf(palette);
+      if (storeKey === categoryKeyOf(displayVisualId) && c[paletteKey] !== undefined) {
+        // These follow the old column's order, so they would land on the wrong categories.
+        next[paletteKey] = { ...asColorMode(c[paletteKey]), categoryLabels: [], categoryOpacities: [] };
+      }
+      return next;
+    });
   const visualFields = useMemo(
     () =>
       withConditionalRequired(baseVisualFields, (group, name) => {
@@ -451,6 +468,7 @@ export default function EditComponentModal({
         next[k] = defaultFor(o, displayVisualId);
       }
     }
+    if (next[CATEGORY_KEY] !== undefined) next[CATEGORY_KEY] = next[categoryKeyOf(displayVisualId)];
     return next;
   }, [config, visualFields, displayVisualId]);
 
@@ -483,8 +501,10 @@ export default function EditComponentModal({
   const paletteCategoryLabels = useMemo(() => {
     // An arc's ends are places, not categories, so arcs read theirs from the rows.
     const arcRows = mapDummy?.geo.arc ? mapDummy.dataset.rows : null;
+    const picked = String(resolvedConfig[CATEGORY_KEY] ?? "");
+    const arcCategory = arcRows?.[0] && picked in arcRows[0] ? picked : (mapDummy?.geo.category ?? "");
     const candidates = arcRows
-      ? arcRows.map((row) => row[mapDummy!.geo.category])
+      ? arcRows.map((row) => row[arcCategory])
       : previewSeries.groups?.length
       ? previewSeries.groups.map((group) => group.name)
       : previewSeries.mapPoints?.some((point) => point.category)
@@ -507,7 +527,7 @@ export default function EditComponentModal({
     return Array.from(
       new Set(candidates.map((candidate) => String(candidate).trim()).filter(Boolean)),
     );
-  }, [previewSeries, mapDummy]);
+  }, [previewSeries, mapDummy, resolvedConfig]);
 
   const isHeatmap = displayVisualId === "heatmap";
   const isWaterSurfaces = displayVisualId === "water-surfaces";
@@ -596,9 +616,13 @@ export default function EditComponentModal({
         const chosen = current[paletteKey];
         // A palette the user picked follows them to the next visual; a starting one does not.
         const untouched =
-          chosen === undefined || (seededFor && seededField && isSeedPalette(seededField, seededFor, chosen));
+          chosen === undefined ||
+          (visualTypeById(seededFor ?? "")?.category === "map-layer" && hasStartingColors(chosen)) ||
+          (seededFor && seededField && isSeedPalette(seededField, seededFor, chosen));
         return {
           ...current,
+          // Each map layer has its own table, so the last one's category column does not carry over.
+          [CATEGORY_KEY]: seededFor === visual.id ? current[CATEGORY_KEY] : undefined,
           [paletteKey]: seededPalette(paletteField, visual.id, untouched ? undefined : chosen),
         };
       });

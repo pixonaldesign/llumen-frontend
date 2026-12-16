@@ -275,7 +275,8 @@ const HEATMAP_SOFT = { group: "Heatmap Style", name: "Mode", is: "Soft" as const
 const HEATMAP_PARTICLES = { group: "Heatmap Style", name: "Mode", is: "Particles" as const };
 const CONTOURS_ON = { group: "Heatmap Style", name: "Show contours", is: "true" as const };
 const FADE_ON = { group: "Color", name: "Opacity from value", is: "true" };
-const VALUE_COLOR = { group: "Color", name: "Color Source", is: "Value" };
+/** A palette answers conditions with its type; one solid color has no low values to fade. */
+const RAMP_COLOR = { group: "Color", name: "Palette", is: ["Gradient", "Steps"] };
 const SURFACE_PLUME = { group: "Surface Style", name: "Mode", is: "Plume" as const };
 const SURFACE_SPILL = { group: "Surface Style", name: "Mode", is: "Spill" as const };
 const SURFACE_CURRENT = { group: "Surface Style", name: "Mode", is: "Current" as const };
@@ -284,6 +285,12 @@ const SURFACE_NOT_FLOOD = { group: "Surface Style", name: "Mode", isNot: "Flood"
 const SURFACE_TINTED = { group: "Surface Style", name: "Mode", isNot: ["Spill", "Flood"] as string[] };
 const SURFACE_TIMED = { group: "Surface Style", name: "Mode", is: ["Spill", "Current", "Flood"] as string[] };
 const FILL_KEY = (group: string, is: string | string[]): VisibleWhenCondition => ({ group, name: FILL_FIELD.fill, is });
+/** Stem heights of 2D markers, in marker heights. */
+const STEM_STEPS = ["1x", "2x", "3x", "4x"];
+const MARKER_2D = { group: "Marker Shape", name: "Marker type", is: "2D" };
+/** 3D shapes carry no icon. */
+const ICON_SHOWN = [MARKER_2D, { group: "Marker Shape", name: "Show icon", is: "true" }];
+
 const pxHints = (table: Record<string, number>) =>
   Object.fromEntries(Object.entries(table).map(([k, v]) => [k, `${v} px`]));
 
@@ -885,20 +892,15 @@ const FIELDS: FieldDef[] = [
   }),
 
   /* ---- Map: Color ---- */
-  f("Color Source", "dropdown", "Color", MAP_COLOR, {
-    values: ["Value", "Type"],
-    defaultValue: "Value",
-  }),
+  /* The palette alone decides what colors a layer. */
   f("Palette", "color", "Color", MAP_COLOR, {
-    desc: "Pick a palette, then apply it as a single color, a gradient, or discrete steps.",
-    visibleWhen: { group: "Color", name: "Color Source", is: "Value" },
+    desc: "Pick a palette, then apply it as a single color, a color per category, a gradient, or discrete steps.",
   }),
-  f("Categorical color stops + Other", "colorList", "Color", MAP_COLOR, {
-    visibleWhen: { group: "Color", name: "Color Source", is: "Type" },
+  /* Shown inside the palette control, right above the category colors it fills. */
+  f("Color by category field", "field", "Color", MAP_COLOR, {
+    desc: "The column whose values each get their own color.",
+    visibleWhen: { group: "Color", name: "Palette", is: "Per Category" },
   }),
-  f("Color by category field", "field", "Color", ["Points"]),
-  f("Marker color", "color", "Color", ["Points"]),
-  f("Normalize values", "toggle", "Color", ["Pillars"]),
   f("Border Thickness", "slider", "Color", ["Arcs"], { desc: "0–10 px. Default 2." }),
 
   /* ---- Map type-specific ---- */
@@ -920,7 +922,6 @@ const FIELDS: FieldDef[] = [
   }),
   f("Show ground disc", "toggle", "Ground disc", ["Points"]),
   f("Fill style", "segmented", "Ground disc", ["Points"], { values: ["None", "Solid"], defaultValue: "Solid" }),
-  f("Disc color", "color", "Ground disc", ["Points"]),
   f("Disc radius multiplier", "slider", "Ground disc", ["Points"], { desc: "0.2–4. Default 1.2." }),
   f("Disc fill opacity", "slider", "Ground disc", ["Points"], {
     desc: "0–1. Default 0.18.",
@@ -932,32 +933,36 @@ const FIELDS: FieldDef[] = [
   f("Marker type", "segmented", "Marker Shape", ["Points"], { values: ["2D", "3D"], defaultValue: "2D" }),
   f("2D shape", "dropdown", "Marker Shape", ["Points"], {
     values: ["Circle", "Square", "Diamond"],
-    visibleWhen: { group: "Marker Shape", name: "Marker type", is: "2D" },
+    visibleWhen: MARKER_2D,
   }),
   f("3D shape", "dropdown", "Marker Shape", ["Points"], {
     values: ["Sphere", "Cube", "Cone", "Vehicle model"],
     visibleWhen: { group: "Marker Shape", name: "Marker type", is: "3D" },
   }),
-  f("Empty filled shape (no icon)", "toggle", "Marker Shape", ["Points"], { def: false }),
+  f("Show icon", "toggle", "Marker Shape", ["Points"], {
+    desc: "Off leaves the shape filled with its color, with no icon in it.",
+    visibleWhen: MARKER_2D,
+  }),
   f("Icon mode", "segmented", "Marker Shape", ["Points"], {
     values: ["Static", "By category"],
-    visibleWhen: { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
+    visibleWhen: ICON_SHOWN,
   }),
   f("Icons", "dropdown", "Marker Shape", ["Points"], {
     values: ["MapPin", "Circle", "Warning", "Flag"],
     defaultValue: "MapPin",
-    visibleWhen: [
-      { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
-      { group: "Marker Shape", name: "Icon mode", isNot: "By category" },
-    ],
+    visibleWhen: [...ICON_SHOWN, { group: "Marker Shape", name: "Icon mode", isNot: "By category" }],
   }),
-  f("Icon category field + mapping", "colorList", "Marker Shape", ["Points"], {
-    visibleWhen: [
-      { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
-      { group: "Marker Shape", name: "Icon mode", is: "By category" },
-    ],
+  f("Category icons", "iconList", "Marker Shape", ["Points"], {
+    desc: "The icon each category's markers carry.",
+    visibleWhen: [...ICON_SHOWN, { group: "Marker Shape", name: "Icon mode", is: "By category" }],
   }),
   f("Point Size", "slider", "Marker appearance", ["Points"], { desc: "0.2–8. Default 1.2." }),
+  f("Stem height", "steps", "Marker appearance", ["Points"], {
+    desc: "How far markers stand off the ground, in marker heights.",
+    values: STEM_STEPS,
+    defaultValue: "2x",
+    visibleWhen: MARKER_2D,
+  }),
   f("Marker size by data", "repeatable", "Marker appearance", ["Points"], {
     desc: "Scales each marker by its value.",
   }),
@@ -1112,17 +1117,17 @@ const FIELDS: FieldDef[] = [
   }),
   f("Opacity from value", "toggle", "Color", MAP_COLOR, {
     desc: "Fade low values so the basemap shows through. Sets each stop's opacity; edit a stop to override it.",
-    visibleWhen: VALUE_COLOR,
+    visibleWhen: RAMP_COLOR,
   }),
   f("Fade strength", "slider", "Color", MAP_COLOR, {
     desc: "0–1. Default 0.85.",
     advanced: true,
-    visibleWhen: [FADE_ON, VALUE_COLOR],
+    visibleWhen: [FADE_ON, RAMP_COLOR],
   }),
   f("Fade curve", "slider", "Color", MAP_COLOR, {
     desc: "0.2–2. Default 0.8. Below 1 brightens low values sooner.",
     advanced: true,
-    visibleWhen: [FADE_ON, VALUE_COLOR],
+    visibleWhen: [FADE_ON, RAMP_COLOR],
   }),
   ...fillPatternFieldDefs("Color", ["Areas"]),
   f("Clip outliers", "toggle", "Color", ["Heatmap"], {
@@ -1838,10 +1843,6 @@ const FIELDS: FieldDef[] = [
     defaultValue: "Static",
     advanced: true,
   }),
-  f("Stem Height", "slider", "Marker appearance", ["Points"], {
-    desc: "0–1500. Default 80.",
-    advanced: true,
-  }),
   f("Render full detail", "toggle", "Advanced", ["Areas"], {
     desc: "Off simplifies polygons for a faster map. On renders every vertex.",
     advanced: true,
@@ -2085,7 +2086,8 @@ function conditionMatches(
   c: VisibleWhenCondition,
   getValByKey: (group: string, name: string) => unknown,
 ): boolean {
-  const current = String(getValByKey(c.group, c.name) ?? "");
+  const value = getValByKey(c.group, c.name);
+  const current = String((value as { style?: unknown } | null)?.style ?? value ?? "");
   const listed = (v: string | string[]) => (Array.isArray(v) ? v.includes(current) : current === v);
   return "is" in c ? listed(c.is) : !listed(c.isNot);
 }

@@ -1,13 +1,16 @@
-/** Canvas pictures of the 2D point markers: the shape in its color with the icon on top. */
+/** Canvas pictures of the 2D point markers: an outline in the color, a lighter fill of it, and the icon. */
 
 import { hexToRgb } from "./previewTheme";
 import type { FlatMarkers } from "./mapOverlay";
 
 const PIXEL_RATIO = 2;
-/** Room around the shape for its outline and shadow. */
+/** Room around the shape for its outline. */
 const MARGIN = 4;
+const OUTLINE = 2;
+/** The outline carries the color in full; the fill is this much of it. */
+export const FILL_OPACITY = 0.8;
 
-export type MarkerLook = Pick<FlatMarkers, "shape" | "filled"> & {
+export type MarkerLook = Pick<FlatMarkers, "shape"> & {
   color: string;
   radiusPx: number;
   /** Outlines of the icon on Phosphor's 256-unit grid. */
@@ -31,13 +34,18 @@ function outline(ctx: CanvasRenderingContext2D, shape: MarkerLook["shape"], r: n
   ctx.closePath();
 }
 
+/** From the middle of the shape down to its lowest edge, where the stem meets it. */
+export function markerFoot(shape: MarkerLook["shape"], r: number): number {
+  return r * { Circle: 1, Square: 0.9, Diamond: 1.1 }[shape] + OUTLINE / 2;
+}
+
 /** Black or white, whichever reads better on `color`. */
-function inkOn(color: string): string {
+export function inkOn(color: string): string {
   const [r, g, b] = hexToRgb(color);
   return (r * 0.299 + g * 0.587 + b * 0.114) / 255 > 0.6 ? "#101114" : "#ffffff";
 }
 
-export function drawMarker({ shape, filled, color, radiusPx, iconPaths }: MarkerLook): {
+export function drawMarker({ shape, color, radiusPx, iconPaths }: MarkerLook): {
   image: ImageData;
   pixelRatio: number;
 } {
@@ -49,17 +57,14 @@ export function drawMarker({ shape, filled, color, radiusPx, iconPaths }: Marker
   ctx.translate(size / 2, size / 2);
   ctx.scale(PIXEL_RATIO, PIXEL_RATIO);
   outline(ctx, shape, radiusPx);
-  if (filled) {
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-    ctx.lineWidth = 1.25;
-  } else {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-  }
+  ctx.fillStyle = color;
+  ctx.globalAlpha = FILL_OPACITY;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = OUTLINE;
   ctx.stroke();
-  if (filled && iconPaths.length) {
+  if (iconPaths.length) {
     const scale = (radiusPx * (shape === "Circle" ? 1.25 : 1.1)) / 256;
     ctx.scale(scale, scale);
     ctx.translate(-128, -128);

@@ -1,15 +1,24 @@
 /**
- * Draws the visuals that sit flat on the live map (arcs, links, discs, wind and 2D points) with Mapbox
- * layers and one WebGL line layer, next to the Three.js scene the 3D visuals use.
+ * Draws the visuals that are not 3D shapes (arcs, links, discs, wind and 2D points) with Mapbox layers
+ * and one WebGL line layer, next to the Three.js scene the 3D visuals use.
  */
 
 import type { CircleLayerSpecification, GeoJSONSource, Map as MapboxMap } from "mapbox-gl";
 import { featureColor, numericRange } from "./mapColors";
 import type { MapGeo } from "./mapDummyData";
 import type { ArcsOverlay, DiscsOverlay, FlatMarkers, LinksOverlay, MapOverlay, WindOverlay } from "./mapOverlay";
-import { drawMarker } from "./markerImages";
+import { drawMarker, markerFoot } from "./markerImages";
 import { LineLayer } from "./map3d/lineLayer";
-import { buildArcs, buildLinks, buildWindGrid, buildWindTrails, NO_RIBBONS, type WindGrid } from "./map3d/overlayGeometry";
+import {
+  buildArcs,
+  buildLinks,
+  buildStems,
+  buildWindGrid,
+  buildWindTrails,
+  metersPerPixelAtZoom0,
+  NO_RIBBONS,
+  type WindGrid,
+} from "./map3d/overlayGeometry";
 import { hexToRgb, parsedZoomStops, sampleZoomScale } from "./previewTheme";
 
 type Row = Record<string, unknown>;
@@ -18,7 +27,8 @@ export type OverlayInput = {
   overlay: MapOverlay;
   rows: readonly Row[];
   geo: MapGeo;
-  iconPaths: readonly string[];
+  /** Outlines of the icons the markers use, by icon name. */
+  iconPaths: Readonly<Record<string, readonly string[]>>;
 };
 
 const GROUND = "llumen-ground-discs";
@@ -26,6 +36,9 @@ const LINES = "llumen-lines";
 const DISCS = "llumen-discs";
 const MARKERS = "llumen-markers";
 const IMAGE_PREFIX = "llumen-marker-";
+
+const STEM_WIDTH = 2;
+const ANCHOR_RADIUS = 3.5;
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -88,6 +101,7 @@ export class LiveMapOverlay {
   /** The view the current wind trails were laid out for. */
   private windView: { zoom: number; west: number; east: number; south: number; north: number } | null = null;
   private images = new Set<string>();
+  private stemPx = 0;
 
   constructor(map: MapboxMap) {
     this.map = map;
@@ -122,15 +136,22 @@ export class LiveMapOverlay {
         "icon-size": ["get", "scale"],
         "icon-allow-overlap": true,
         "icon-ignore-placement": true,
+        "symbol-z-elevate": true,
       },
-      paint: { "icon-opacity": ["get", "opacity"], "icon-emissive-strength": 1 },
+      paint: {
+        "icon-opacity": ["get", "opacity"],
+        "icon-emissive-strength": 1,
+        "symbol-z-offset-transition": { duration: 0 },
+      },
     });
     map.on("moveend", this.relayWind);
+    map.on("move", this.liftMarkers);
   }
 
   show(input: OverlayInput) {
     const { overlay } = input;
     if (overlay.kind !== "wind") this.wind = null;
+    this.stemPx = 0;
     const drawn: { ground?: GeoJSON.Feature[]; discs?: GeoJSON.Feature[]; markers?: GeoJSON.Feature[] } = {};
     switch (overlay.kind) {
       case "arcs":
@@ -147,9 +168,7 @@ export class LiveMapOverlay {
         drawn.discs = this.discs(overlay, input);
         break;
       case "markers":
-        this.lines.set(null);
-        drawn.ground = this.groundDiscs(overlay, input);
-        drawn.markers = this.markers(overlay, input);
+        Object.assign(drawn, this.showMarkers(overlay, input));
         break;
     }
     this.setData(GROUND, drawn.ground);
@@ -159,12 +178,14 @@ export class LiveMapOverlay {
 
   clear() {
     this.wind = null;
+    this.stemPx = 0;
     this.lines.set(null);
     for (const source of [GROUND, DISCS, MARKERS]) this.setData(source);
   }
 
   dispose() {
     this.map.off("moveend", this.relayWind);
+    this.map.off("move", this.liftMarkers);
   }
 
   private setData(source: string, features: GeoJSON.Feature[] = []) {
@@ -308,10 +329,12 @@ export class LiveMapOverlay {
     this.lines.setRibbons(buildWindTrails(grid, area, trails));
   };
 
-  private groundDiscs({ groundDisc }: FlatMarkers, { rows, geo }: OverlayInput): GeoJSON.Feature[] {
+  private groundDiscs({ groundDisc, colors, value }: FlatMarkers, { rows, geo }: OverlayInput): GeoJSON.Feature[] {
     if (!groundDisc) return [];
-    const { color, filled, radiusPx, opacity } = groundDisc;
+    const { filled, radiusPx, opacity } = groundDisc;
+    const range = numericRange(rows, value);
     return rows.map((row) => {
+      const { color } = featureColor(colors, row, range);
       const { lng, lat } = position(row, geo);
       return feature(lng, lat, {
         color,
@@ -323,8 +346,22 @@ export class LiveMapOverlay {
     });
   }
 
-  private markers(overlay: FlatMarkers, { rows, geo, iconPaths }: OverlayInput): GeoJSON.Feature[] {
+  /**
+   * Mapbox lifts symbols in metres, so the same height on screen is a new one at each zoom. Setting it as
+   * the camera moves keeps the heads on their stems; Mapbox's own zoom expressions drift between levels.
+   */
+  private liftMarkers = () => {
+    if (!this.stemPx) return;
     const { map } = this;
+    const metersPerPixel = metersPerPixelAtZoom0(map.getCenter().lat) / 2 ** map.getZoom();
+    map.setPaintProperty(MARKERS, "symbol-z-offset", this.stemPx * metersPerPixel);
+  };
+
+  /** Each marker stands on a stem in its own color, with a dot where the stem meets the ground. */
+  private showMarkers(overlay: FlatMarkers, input: OverlayInput) {
+    const { map } = this;
+    const { rows, geo, iconPaths } = input;
+    const { shape, icon } = overlay;
     const range = numericRange(rows, overlay.value);
     const stops = parsedZoomStops(overlay.sizeByData);
     const low = stops[0]?.zoom ?? 0;
@@ -333,21 +370,31 @@ export class LiveMapOverlay {
     const grow = (value: number) =>
       (sampleZoomScale(overlay.sizeByData, low + (range?.max ? value / range.max : 0) * (high - low)) / peak) * 5;
     const largest = overlay.radiusPx + 5;
-    const look = [overlay.shape, overlay.filled, overlay.icon, iconPaths.length, largest.toFixed(2)].join("-");
+    this.stemPx = overlay.stem * largest * 2;
 
     const used = new Set<string>();
-    const features = rows.map((row) => {
-      const { lng, lat } = position(row, geo);
-      const { color, opacity } = featureColor(overlay.colors, row, range);
-      const image = `${IMAGE_PREFIX}${look}-${color}`;
+    const stems: Parameters<typeof buildStems>[0] = [];
+    const anchors: GeoJSON.Feature[] = [];
+    const markers = rows.map((row) => {
+      const at = position(row, geo);
+      const look = featureColor(overlay.colors, row, range);
+      const { color, opacity } = look;
+      const name =
+        icon && typeof icon === "object"
+          ? (icon.byCategory[String(row[icon.property] ?? "")] ?? icon.byCategory.Other ?? "")
+          : (icon ?? "");
+      const paths = iconPaths[name] ?? [];
+      const image = IMAGE_PREFIX + [shape, name, paths.length, largest.toFixed(2), color].join("-");
       if (!used.has(image)) {
         used.add(image);
         if (!map.hasImage(image)) {
-          const drawn = drawMarker({ ...overlay, color, radiusPx: largest, iconPaths });
+          const drawn = drawMarker({ shape, color, radiusPx: largest, iconPaths: paths });
           map.addImage(image, drawn.image, { pixelRatio: drawn.pixelRatio });
         }
       }
-      return feature(lng, lat, {
+      stems.push({ at, color: rgba(look), heightPx: this.stemPx });
+      anchors.push(feature(at.lng, at.lat, { color, opacity, radius: ANCHOR_RADIUS, stroke: 0, strokeOpacity: 0 }));
+      return feature(at.lng, at.lat, {
         image,
         opacity,
         scale: (overlay.radiusPx + grow(number(row, overlay.value))) / largest,
@@ -358,6 +405,9 @@ export class LiveMapOverlay {
       if (image.startsWith(IMAGE_PREFIX) && !used.has(image) && !this.images.has(image)) map.removeImage(image);
     }
     this.images = used;
-    return features;
+    this.liftMarkers();
+    map.setLayoutProperty(MARKERS, "icon-offset", [0, -markerFoot(shape, largest)]);
+    this.lines.set({ ribbons: buildStems(stems), widthPx: STEM_WIDTH, motion: { kind: "stem" } });
+    return { ground: [...this.groundDiscs(overlay, input), ...anchors], markers };
   }
 }

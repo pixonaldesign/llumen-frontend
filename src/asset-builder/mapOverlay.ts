@@ -34,17 +34,20 @@ export type WindOverlay = {
   speed: number;
 };
 
-/** Points with the 2D marker type. */
+/** Points with the 2D marker type: upright pictures, each on a stem. */
 export type FlatMarkers = {
   kind: "markers";
   colors: MapColors;
   value: string;
   shape: "Circle" | "Square" | "Diamond";
-  filled: boolean;
-  icon: string | null;
+  /** One icon for every marker, an icon per category, or none. */
+  icon: string | { property: string; byCategory: Record<string, string> } | null;
+  /** How far the markers stand off the ground, in marker heights. */
+  stem: number;
   radiusPx: number;
   sizeByData: ZoomScalingValue;
-  groundDisc: { color: string; filled: boolean; radiusPx: number; opacity: number } | null;
+  /** Takes each marker's own color. */
+  groundDisc: { filled: boolean; radiusPx: number; opacity: number } | null;
 };
 
 export type MapOverlay = ArcsOverlay | LinksOverlay | DiscsOverlay | WindOverlay | FlatMarkers;

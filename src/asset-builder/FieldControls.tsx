@@ -8,14 +8,15 @@ import type { Opt } from "./chartModel";
 import { isFieldVisible } from "./visualSettingsCatalog";
 import ColorPalette, { CategoryColorMap } from "./ColorPalette";
 import { usePaletteCategories } from "./paletteCategories";
-import { typeColors } from "./mapColors";
+import { CATEGORY_KEY } from "./mapDummyData";
+import { categoryIcons } from "./markerIcons";
 import ZoomScalingControl from "./ZoomScalingControl";
 import { ControlIcon } from "./controlIcons";
 import Dropdown from "./Dropdown";
 import PhosphorIconPicker from "./PhosphorIconPicker";
 import { FieldDatasetContext, fieldOptionsFor } from "./mockDataset";
-import { BRAND, PALETTE, DEFAULT_COLOR_MODE, asColorMode, asGradient, asRepeatable, asStringArray, repeatableToStops, stopsToRepeatable, type GradientStop, type PaletteStyle, type RepeatableRow } from "./previewTheme";
-import { decimalsOf, defaultColorList, isDataRangeScalingField, isMinMaxNumber, isMultiToggle, isPaletteField, isZoomScalingField, joinMinMax, type MarginsValue, multiChoices, opacityPercent, opacityPercentToSlider, parseMargins, sliderDisplay, sliderScale, sliderValue, splitMinMax } from "./settingValues";
+import { BRAND, PALETTE, DEFAULT_COLOR_MODE, asColorMode, asGradient, asRecord, asRepeatable, asStringArray, repeatableToStops, stopsToRepeatable, type GradientStop, type PaletteStyle, type RepeatableRow } from "./previewTheme";
+import { decimalsOf, isDataRangeScalingField, isMinMaxNumber, isMultiToggle, isPaletteField, isZoomScalingField, joinMinMax, keyOf, type MarginsValue, multiChoices, opacityPercent, opacityPercentToSlider, paletteForStyle, parseMargins, sliderDisplay, sliderScale, sliderValue, splitMinMax } from "./settingValues";
 import { clusterFields, isXField, isYField, pairAxes } from "./fieldRows";
 
 /* ---------- low-level interactive primitives ---------- */
@@ -566,11 +567,13 @@ function Control({
   getVal,
   setVal,
   multiOptionExtra,
+  categoryField,
 }: {
   o: Opt;
   getVal: (o: Opt) => unknown;
   setVal: (o: Opt, v: unknown) => void;
   multiOptionExtra?: { after: string; content: ReactNode };
+  categoryField?: ReactNode;
 }) {
   const fieldDataset = useContext(FieldDatasetContext);
   const paletteCategories = usePaletteCategories();
@@ -794,6 +797,8 @@ function Control({
             setColor={() => {}}
             value={current}
             onChange={(next) => setVal(o, next)}
+            categoryField={categoryField}
+            restyle={categoryField ? paletteForStyle : undefined}
             styles={
               o.values.length
                 ? (o.values as PaletteStyle[])
@@ -830,25 +835,17 @@ function Control({
       );
     }
 
-    case "colorList": {
-      const stored = (getVal(o) as Record<string, string>) ?? {};
-      // Map lists show the categories of the visual's own table, colored as the map colors them.
-      const ownCategories = paletteCategories.length > 0 && (o.group === "Color" || o.group === "Marker Shape");
-      const map = ownCategories
-        ? typeColors(paletteCategories, stored)
-        : Object.keys(stored).length
-          ? stored
-          : defaultColorList(o);
-      const entries = Object.entries(map);
+    case "iconList": {
+      const icons = categoryIcons(paletteCategories, asRecord(getVal(o)));
       return (
-        <div className="ia-surface ia-color-list">
-          {entries.map(([label, color]) => (
-            <div key={label} className="ia-color-list__row">
-              <span className="ia-color-list__label">{label}</span>
-              <ColorPalette
-                color={color}
-                setColor={(c) => setVal(o, { ...map, [label]: c })}
-                variant="swatch"
+        <div className="ia-icon-list">
+          {Object.entries(icons).map(([label, icon]) => (
+            <div key={label} className="ia-icon-list__row">
+              <span className="ia-icon-list__label" title={label}>{label}</span>
+              <PhosphorIconPicker
+                label={label}
+                value={icon}
+                onChange={(name) => setVal(o, { ...asRecord(getVal(o)), [label]: name })}
               />
             </div>
           ))}
@@ -1044,7 +1041,7 @@ function Control({
         <Dropdown
           value={String(getVal(o))}
           onChange={(v) => setVal(o, v)}
-          allowEmpty={o.type === "field" && o.level !== "required"}
+          allowEmpty={o.type === "field" && o.level !== "required" && keyOf(o) !== CATEGORY_KEY}
           searchable={o.type === "field"}
           placeholder={o.type === "field" ? `Select ${o.name.toLowerCase()}` : undefined}
           options={list}
@@ -1060,16 +1057,19 @@ function FieldBlock({
   getVal,
   setVal,
   multiOptionExtra,
+  categoryField,
 }: {
   o: Opt;
   getVal: (o: Opt) => unknown;
   setVal: (o: Opt, v: unknown) => void;
   multiOptionExtra?: { after: string; content: ReactNode };
+  /** The category column's picker, shown right above the category colors. */
+  categoryField?: ReactNode;
 }) {
   if (isPaletteField(o)) {
     return (
       <div className="ia-color-mode">
-        <Control o={o} getVal={getVal} setVal={setVal} />
+        <Control o={o} getVal={getVal} setVal={setVal} categoryField={categoryField} />
       </div>
     );
   }
@@ -1290,7 +1290,8 @@ function fieldClusterNodes(
   getValByKey: (group: string, name: string) => unknown,
   tickLabelAdvanced?: ReactNode,
 ): ReactNode[] {
-  const clusters = clusterFields(items);
+  const category = items.find((o) => keyOf(o) === CATEGORY_KEY);
+  const clusters = clusterFields(items.filter((o) => o !== category));
   const nodes: ReactNode[] = [];
   const renderClusterField = (o: Opt, key = `${o.group}:${o.name}`) => (
     <FieldBlock
@@ -1298,6 +1299,7 @@ function fieldClusterNodes(
       o={o}
       getVal={getVal}
       setVal={setVal}
+      categoryField={category && isPaletteField(o) && <FieldBlock o={category} getVal={getVal} setVal={setVal} />}
       multiOptionExtra={
         o.name === "Show ticks / tick labels / gridlines" && tickLabelAdvanced
           ? { after: "Show Tick Labels", content: tickLabelAdvanced }

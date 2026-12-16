@@ -12,16 +12,20 @@ import { ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
 import {
   PHOSPHOR_ICON_OPTIONS,
   getPhosphorIcon,
+  phosphorIconLabel,
 } from "./phosphorIconCatalog";
 
 type PhosphorIconPickerProps = {
   value: string;
   onChange: (value: string) => void;
+  /** Names the control where no visible label is tied to it. */
+  label?: string;
 };
 
 export default function PhosphorIconPicker({
   value,
   onChange,
+  label,
 }: PhosphorIconPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -99,6 +103,7 @@ export default function PhosphorIconPicker({
         className={"cp-picker-trigger icon-picker__trigger" + (open ? " is-open" : "")}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-label={label ? `${label}: ${phosphorIconLabel(value || "MapPin")}` : undefined}
         onClick={() => {
           if (open) {
             close();
@@ -111,7 +116,7 @@ export default function PhosphorIconPicker({
       >
         <span className="icon-picker__selection">
           {createElement(getPhosphorIcon(value), { size: 18, weight: "regular", "aria-hidden": "true" })}
-          <span className="cp-picker-trigger-name">{value || "MapPin"}</span>
+          <span className="cp-picker-trigger-name">{phosphorIconLabel(value || "MapPin")}</span>
         </span>
         <ChevronDownIcon className="cp-caret" width={16} height={16} aria-hidden="true" />
       </button>

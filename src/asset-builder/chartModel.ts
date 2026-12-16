@@ -18,7 +18,7 @@ export type ControlType =
   | "number"
   | "text"
   | "color"
-  | "colorList"
+  | "iconList"
   | "colorPair"
   | "multi"
   | "repeatable"

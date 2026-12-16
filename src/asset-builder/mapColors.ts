@@ -7,7 +7,6 @@
 import { isPlaceholderStops } from "./colorPaletteModel";
 import {
   BRAND,
-  PALETTE,
   colorWithOpacityPercent,
   mixHex,
   opacityPercentFromColor,
@@ -67,14 +66,6 @@ export function paletteCategoryColors(palette: ColorModeConfig, labels: readonly
   );
 }
 
-/** A map's "Type" colours: its own categories then Other, each on its picked colour or the next default. */
-export function typeColors(labels: readonly string[], picked: Record<string, string> = {}): Record<string, string> {
-  const palette = PALETTE(BRAND);
-  return Object.fromEntries(
-    [...labels, "Other"].map((label, i) => [label, picked[label] ?? palette[i % palette.length]]),
-  );
-}
-
 /** Colour of one feature, with its opacity split out for layers that take the two apart. */
 export function featureColor(
   colors: MapColors,
@@ -86,7 +77,7 @@ export function featureColor(
     hex = colors.color;
   } else if (colors.mode === "categorical") {
     const label = String(properties[colors.property] ?? "unknown");
-    hex = colors.byCategory[label] ?? colors.byCategory.Other ?? colors.rest[0] ?? BRAND;
+    hex = colors.byCategory[label] ?? colors.rest[0] ?? BRAND;
   } else {
     const value = Number(properties[colors.property]);
     const t =

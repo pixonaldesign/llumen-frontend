@@ -18,11 +18,11 @@ import {
 import type { FloodSimSource, PlaygroundConfig, PrimitiveType } from "./map3d/types";
 import type { Opt } from "./chartModel";
 import { heatmapConfigFromSettings } from "./heatmapSettings";
-import { paletteCategoryColors, stopColor, typeColors, valueRamp, type MapColors } from "./mapColors";
+import { paletteCategoryColors, stopColor, valueRamp, type MapColors } from "./mapColors";
 import type { MapDummyData } from "./mapDummyData";
+import { categoryIcons } from "./markerIcons";
 import type { FlatMarkers, MapOverlay } from "./mapOverlay";
 import {
-  BRAND,
   asColorMode,
   asRecord,
   asZoomScaling,
@@ -105,9 +105,20 @@ function liveColumn(cfg: Cfg, group: string, name: string, properties: readonly 
 }
 
 const VEHICLE_NUMBERS = ["speed_kmh", "bearing"] as const;
-const VEHICLE_CATEGORIES = ["vehicle_type", "highway", "name"] as const;
+const VEHICLE_CATEGORIES = ["vehicle_type", "highway", "name", "id"] as const;
 const COUNTRY_NUMBERS = ["POP_EST", "GDP_MD"] as const;
 const COUNTRY_CATEGORIES = ["CONTINENT", "SUBREGION", "INCOME_GRP", "NAME", "ADM0_A3"] as const;
+
+/** The column a layer's categories come from, for its colors and its icons. */
+const categoryColumn = (cfg: Cfg, properties: readonly string[], fallback: string) =>
+  liveColumn(cfg, "Color", "Color by category field", properties, fallback);
+
+const tableCategory = (cfg: Cfg, { dataset, geo }: MapDummyData) =>
+  categoryColumn(
+    cfg,
+    dataset.columns.filter((column) => column.type !== "geometry").map((column) => column.name),
+    geo.category,
+  );
 
 type Explicit = Record<string, unknown>;
 const isSet = (explicit: Explicit, group: string, name: string) =>
@@ -116,14 +127,6 @@ const isSet = (explicit: Explicit, group: string, name: string) =>
 /** Category and value colors, read from the same settings and labels the color panel shows. */
 function mapColors(cfg: Cfg, data: LiveMapData, valueProperty: string, categoryProperty: string): MapColors {
   const palette = asColorMode(cfg("Color", "Palette", undefined));
-  if (String(cfg("Color", "Color Source", "Value")) === "Type") {
-    return {
-      mode: "categorical",
-      property: categoryProperty,
-      byCategory: typeColors(data.categories, asRecord(cfg("Color", "Categorical color stops + Other", {}))),
-      rest: palette.colors,
-    };
-  }
   if (palette.style === "Per Category") {
     return {
       mode: "categorical",
@@ -183,7 +186,7 @@ function pillarsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   const maxHeight = slider("pillars", cfg, "Size", "Max Height");
   const valueProperty = liveColumn(cfg, "Mapping", "Value", VEHICLE_NUMBERS, "speed_kmh");
   const config: PlaygroundConfig = {
-    ...withColor(base, mapColors(cfg, data, valueProperty, "vehicle_type")),
+    ...withColor(base, mapColors(cfg, data, valueProperty, categoryColumn(cfg, VEHICLE_CATEGORIES, "vehicle_type"))),
     datasetId: VEHICLES,
     pointVisual: "marker",
     primitive: "pillar",
@@ -194,53 +197,43 @@ function pillarsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   return { datasetId: config.datasetId, config };
 }
 
-function pointColors(cfg: Cfg, explicit: Explicit, data: LiveMapData): MapColors {
-  const categoryField = text("points", cfg, "Color", "Color by category field");
-  const categoryProperty = liveColumn(cfg, "Color", "Color by category field", VEHICLE_CATEGORIES, "vehicle_type");
-  const colors = mapColors(cfg, data, "speed_kmh", categoryProperty);
-  if (colors.mode !== "none") return colors;
-  if (categoryField && categoryField !== "None") {
-    const byCategory = typeColors(data.categories);
-    return { mode: "categorical", property: categoryProperty, byCategory, rest: Object.values(byCategory) };
-  }
-  if (!isSet(explicit, "Color", "Palette") && isSet(explicit, "Color", "Marker color")) {
-    return { mode: "none", color: String(cfg("Color", "Marker color", colors.color)) };
-  }
-  return colors;
-}
+const pointCategory = (cfg: Cfg) => categoryColumn(cfg, VEHICLE_CATEGORIES, "vehicle_type");
 
 function groundDisc(cfg: Cfg): FlatMarkers["groundDisc"] {
   if (cfg("Ground disc", "Show ground disc", true) === false) return null;
   const scaling = asZoomScaling(cfg("Ground disc", "Ground disc scaling", undefined));
   const growth = Math.max(0.3, Math.min(2, sampleZoomScale(scaling, 350) / 10));
   return {
-    color: stripHexAlpha(String(cfg("Ground disc", "Disc color", BRAND))),
     filled: text("points", cfg, "Ground disc", "Fill style") !== "None",
     radiusPx: 15 * slider("points", cfg, "Ground disc", "Disc radius multiplier") * growth,
     opacity: slider("points", cfg, "Ground disc", "Disc fill opacity"),
   };
 }
 
-function flatMarkers(cfg: Cfg, colors: MapColors, size: number): FlatMarkers {
-  const filled = cfg("Marker Shape", "Empty filled shape (no icon)", false) !== true;
-  const iconShown = filled && text("points", cfg, "Marker Shape", "Icon mode") !== "By category";
+function flatMarkers(cfg: Cfg, colors: MapColors, size: number, categories: string[]): FlatMarkers {
+  const iconShown = cfg("Marker Shape", "Show icon", true) !== false;
+  const byCategory = text("points", cfg, "Marker Shape", "Icon mode") === "By category";
   return {
     kind: "markers",
     colors,
     value: "speed_kmh",
     shape: text("points", cfg, "Marker Shape", "2D shape") as FlatMarkers["shape"],
-    filled,
-    icon: iconShown ? text("points", cfg, "Marker Shape", "Icons") : null,
+    icon: !iconShown
+      ? null
+      : byCategory
+        ? { property: pointCategory(cfg), byCategory: categoryIcons(categories, asRecord(cfg("Marker Shape", "Category icons", {}))) }
+        : text("points", cfg, "Marker Shape", "Icons"),
+    stem: parseFloat(text("points", cfg, "Marker appearance", "Stem height")) || 2,
     radiusPx: 6 + size * 4,
     sizeByData: asZoomScaling(cfg("Marker appearance", "Marker size by data", undefined)),
     groundDisc: groundDisc(cfg),
   };
 }
 
-function pointsScene(cfg: Cfg, explicit: Explicit, data: LiveMapData): LiveMapScene {
+function pointsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   const base = LLUMEN_DEFAULT_CONFIG;
   const size = slider("points", cfg, "Marker appearance", "Point Size");
-  const colors = pointColors(cfg, explicit, data);
+  const colors = mapColors(cfg, data, "speed_kmh", pointCategory(cfg));
   const config: PlaygroundConfig = {
     ...withColor(base, colors),
     datasetId: VEHICLES,
@@ -252,7 +245,7 @@ function pointsScene(cfg: Cfg, explicit: Explicit, data: LiveMapData): LiveMapSc
     markerLod: markerLod("points", cfg, base),
   };
   if (text("points", cfg, "Marker Shape", "Marker type") === "3D") return { datasetId: VEHICLES, config };
-  return { datasetId: VEHICLES, config, overlay: flatMarkers(cfg, colors, size) };
+  return { datasetId: VEHICLES, config, overlay: flatMarkers(cfg, colors, size, data.categories) };
 }
 
 function areaScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
@@ -260,7 +253,7 @@ function areaScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   const mode = text("map-area", cfg, "Extrusion", "Extrusion mode") || "None";
   const fixed = slider("map-area", cfg, "Extrusion", "Extrusion scaling");
   const valueProperty = liveColumn(cfg, "Mapping", "Value", COUNTRY_NUMBERS, "POP_EST");
-  const categoryProperty = liveColumn(cfg, "Mapping", "Type", COUNTRY_CATEGORIES, "CONTINENT");
+  const categoryProperty = categoryColumn(cfg, COUNTRY_CATEGORIES, "CONTINENT");
   const config: PlaygroundConfig = {
     ...withColor(base, mapColors(cfg, data, valueProperty, categoryProperty)),
     datasetId: "countries",
@@ -393,9 +386,9 @@ const numberColumn = (cfg: Cfg, table: MapDummyData, name: string, fallback: str
   );
 
 function arcsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
-  return tableScene(data, ({ geo }) => ({
+  return tableScene(data, (table) => ({
     kind: "arcs",
-    colors: mapColors(cfg, data, geo.value, geo.category),
+    colors: mapColors(cfg, data, table.geo.value, tableCategory(cfg, table)),
     widthPx: slider("arcs", cfg, "Color", "Border Thickness"),
     shimmer: cfg("Line Customization", "Source → Destination Indicator", false) === true,
     discScale:
@@ -409,18 +402,18 @@ const FLAT_FENCE_METERS = 900;
 
 function linksScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   const raised = cfg("Height", "Height Exaggeration", false) === true;
-  return tableScene(data, ({ geo }) => ({
+  return tableScene(data, (table) => ({
     kind: "links",
-    colors: mapColors(cfg, data, geo.value, geo.category),
+    colors: mapColors(cfg, data, table.geo.value, tableCategory(cfg, table)),
     heightMeters: raised ? slider("fences", cfg, "Height", "Fence height") : FLAT_FENCE_METERS,
   }));
 }
 
 function discsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
-  return tableScene(data, ({ geo }) => ({
+  return tableScene(data, (table) => ({
     kind: "discs",
-    colors: mapColors(cfg, data, geo.value, geo.category),
-    value: geo.value,
+    colors: mapColors(cfg, data, table.geo.value, tableCategory(cfg, table)),
+    value: table.geo.value,
     scale: slider("discs", cfg, "Disc Scaling", "Disc radius multiplier"),
     borderOpacity: slider("discs", cfg, "Disc Scaling", "Disc border opacity"),
   }));
@@ -429,7 +422,7 @@ function discsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
 function windScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   return tableScene(data, (table) => ({
     kind: "wind",
-    colors: mapColors(cfg, data, table.geo.value, table.geo.category),
+    colors: mapColors(cfg, data, table.geo.value, tableCategory(cfg, table)),
     value: table.geo.value,
     u: numberColumn(cfg, table, "U Component (Eastward)", "u"),
     v: numberColumn(cfg, table, "V Component (Northward)", "v"),
@@ -458,7 +451,7 @@ export function liveMapScene(
     case "pillars":
       return pillarsScene(cfg, data);
     case "points":
-      return pointsScene(cfg, explicit, data);
+      return pointsScene(cfg, data);
     case "map-area":
       return areaScene(cfg, data);
     case "heatmap":

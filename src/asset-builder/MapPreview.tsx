@@ -5,10 +5,11 @@ import HeatmapPreview from "./HeatmapPreview";
 import WaterSurfacesPreview from "./WaterSurfacesPreview";
 import { valueFade } from "./heatmapSettings";
 import { patternTile } from "./patternGlyph";
+import { categoryIcons } from "./markerIcons";
+import { FILL_OPACITY, inkOn } from "./markerImages";
 import { getPhosphorIcon } from "./phosphorIconCatalog";
 import {
   BRAND,
-  PALETTE,
   asColorMode,
   asRecord,
   asZoomScaling,
@@ -29,48 +30,22 @@ const str = (v: unknown, d: string) => (typeof v === "string" && v ? v : d);
 const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
 
 function mapPalette(cfg: Cfg) {
-  return asColorMode(cfg("Color", "Palette", cfg("Color", "Solid color", BRAND)));
+  return asColorMode(cfg("Color", "Palette", BRAND));
 }
 
-function colorsByType(cfg: Cfg): boolean {
-  return str(cfg("Color", "Color Source", "Value"), "Value") === "Type";
-}
-
-function mapColor(cfg: Cfg, value: number, max: number, category: string, index: number): string {
-  const mode = mapPalette(cfg);
-  const stepped = max ? value / max : 0;
-  if (mode.style !== "Single") {
-    return resolveColorMode(
-      mode,
-      stepped,
-      index,
-      category,
-      mode.categoryLabels.length,
-    );
-  }
-  if (colorsByType(cfg)) {
-    const catMap = asRecord(cfg("Color", "Categorical color stops + Other", {}));
-    if (category && catMap[category]) return catMap[category];
-    return resolveColorMode(mode, 0, index, category, mode.categoryLabels.length);
-  }
-  return resolveColorMode(
-    mode,
-    stepped,
-    index,
-    category,
-    mode.categoryLabels.length,
-  );
-}
-
-function catColor(cfg: Cfg, category: string, fallback: string, index: number) {
-  if (mapPalette(cfg).style !== "Single") return fallback;
-  if (!colorsByType(cfg)) return fallback;
-  const map = {
-    ...asRecord(cfg("Color", "Categorical color stops + Other", {})),
-    ...asRecord(cfg("Marker Shape", "Icon category field + mapping", {})),
-  };
-  if (category && map[category]) return map[category];
-  return PALETTE(fallback)[index % 6];
+function mapColor(
+  cfg: Cfg,
+  labels: string[],
+  value: number,
+  max: number,
+  category: string,
+  index: number,
+): string {
+  const palette = mapPalette(cfg);
+  // Labels saved for another category column match nothing here, so the drawn ones take over.
+  const known = palette.categoryLabels.some((label) => labels.includes(label));
+  const mode = known ? palette : { ...palette, categoryLabels: labels };
+  return resolveColorMode(mode, max ? value / max : 0, index, category, mode.categoryLabels.length);
 }
 
 type Props = {
@@ -103,7 +78,7 @@ function Ground({ cfg }: { cfg: Cfg }) {
   const show = bool(cfg("Ground disc", "Show ground disc", true), true);
   if (!show) return FLOOR;
   const fill = str(cfg("Ground disc", "Fill style", "Solid"), "Solid");
-  const color = str(cfg("Ground disc", "Disc color", BRAND), BRAND);
+  const color = mapPalette(cfg).color;
   const scaling = asZoomScaling(cfg("Ground disc", "Ground disc scaling", undefined));
   const zoomGrowth = Math.max(0.3, Math.min(2, sampleZoomScale(scaling, 350) / 10));
   const r = sliderMapped(cfg("Ground disc", "Disc radius multiplier", 30), 0.2, 4, 1.2) * zoomGrowth;
@@ -130,6 +105,8 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
   const idPrefix = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const points = series?.mapPoints ?? [];
   const arcs = series?.mapArcs ?? [];
+  const hubs = new Set(arcs.map((arc) => arc.from));
+  const labels = Array.from(new Set(points.filter((p) => !hubs.has(p.label)).map((p) => p.category).filter(Boolean)));
   const max = Math.max(...points.map((p) => p.value), 1);
   const solid = mapPalette(cfg).color;
   const showLegend = !compact && bool(cfg("Map Legend", "Show legend in Map Data", true), true);
@@ -142,7 +119,9 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
   const zoomScale = sampleZoomScale(zoomScaling, 350);
   const zoomFactor = Math.max(0.5, Math.min(2, 1 + zoomScale * 0.025));
   const fade =
-    visualId === "heatmap" || visualId === "water-surfaces" ? null : valueFade(cfg);
+    visualId === "heatmap" || visualId === "water-surfaces" || !["Gradient", "Steps"].includes(mapPalette(cfg).style)
+      ? null
+      : valueFade(cfg);
   const faded = (base: number, value: number) =>
     fade ? base * (valueOpacityAt(max ? value / max : 0, fade) / 100) : base;
 
@@ -165,7 +144,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
           const y1 = P + from.y * (H - 2 * P);
           const x2 = P + to.x * (W - 2 * P);
           const y2 = P + to.y * (H - 2 * P);
-          const color = mapColor(cfg, a.value, max, from.category, i);
+          const color = mapColor(cfg, labels, a.value, max, to.category || from.category, i);
           const d = `M ${x1} ${y1} Q ${(x1 + x2) / 2} ${Math.min(y1, y2) - 28} ${x2} ${y2}`;
           const sw = Math.max(1, stroke + zoomScale * 0.15);
           return (
@@ -203,6 +182,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
       .join(" ");
     const fenceColor = mapColor(
       cfg,
+      labels,
       visible.reduce((sum, point) => sum + point.value, 0) /
         Math.max(visible.length, 1),
       max,
@@ -227,15 +207,13 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
     );
   } else if (visualId === "pillars") {
     const maxH = sliderMapped(cfg("Size", "Max Height", 38), 0, 8000, 3000);
-    const normalize = bool(cfg("Color", "Normalize values", true), true);
-    const peak = normalize ? max : Math.max(max, 80);
     layer = (
       <>
         {FLOOR}
         {visible.map((p, i) => {
           const x = P + p.x * (W - 2 * P);
-          const bh = (p.value / peak) * (28 + maxH / 220 + zoomScale * 0.4);
-          const color = mapColor(cfg, p.value, max, p.category, i);
+          const bh = (p.value / max) * (28 + maxH / 220 + zoomScale * 0.4);
+          const color = mapColor(cfg, labels, p.value, max, p.category, i);
           return <rect key={p.id} x={x - 7} y={H - 32 - bh} width={14} height={bh} rx={3} fill={color} opacity={faded(0.86, p.value)} {...hit(orig(p))} />;
         })}
       </>
@@ -254,7 +232,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
           const x = P + p.x * (W - 2 * P);
           const y = P + p.y * (H - 2 * P);
           const r = (6 + (p.value / max) * 16 + zoomScale * 0.35) * mult;
-          const color = mapColor(cfg, p.value, max, p.category, i);
+          const color = mapColor(cfg, labels, p.value, max, p.category, i);
           return (
             <ellipse
               key={p.id}
@@ -301,7 +279,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
               : extrusion === "Fixed height" || extrusion === "Height"
                 ? 4 + (extScale / 100) * 20
                 : 4 + sampleZoomScale(dataRange, p.value) * 0.8;
-          const color = catColor(cfg, p.category, mapColor(cfg, p.value, max, p.category, i), i);
+          const color = mapColor(cfg, labels, p.value, max, p.category, i);
           const outline = `${x},${y - topHeight - lift} ${x + halfWidth},${y - lift} ${x},${y + bottomHeight - lift} ${x - halfWidth},${y - lift}`;
           const opacity = faded(0.45, p.value);
           if (!patterned) {
@@ -370,7 +348,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
           const x = P + (p?.x ?? 0.2 + (i % 5) * 0.15) * (W - 2 * P);
           const y = P + (p?.y ?? 0.3) * (H - 2 * P) + (i % 4) * 6;
           const len = 10 + trail * 28 + zoomScale * 0.8;
-          const color = mapColor(cfg, p?.value ?? 1, max, p?.category ?? "", i);
+          const color = mapColor(cfg, labels, p?.value ?? 1, max, p?.category ?? "", i);
           return (
             <line
               key={i}
@@ -399,12 +377,11 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
     const kind = str(cfg("Marker Shape", "Marker type", "2D"), "2D");
     const shape2d = str(cfg("Marker Shape", "2D shape", "Circle"), "Circle");
     const shape3d = str(cfg("Marker Shape", "3D shape", "Sphere"), "Sphere");
-    const empty = bool(cfg("Marker Shape", "Empty filled shape (no icon)", false), false);
+    const showIcon = bool(cfg("Marker Shape", "Show icon", true), true);
     const iconMode = str(cfg("Marker Shape", "Icon mode", "Static"), "Static");
-    const icon = str(
-      cfg("Marker Shape", "Icons", cfg("Marker Shape", "Static Phosphor icon", "MapPin")),
-      "MapPin",
-    );
+    const icon = str(cfg("Marker Shape", "Icons", "MapPin"), "MapPin");
+    const icons = categoryIcons(points.map((p) => p.category), asRecord(cfg("Marker Shape", "Category icons", {})));
+    const stemSteps = parseFloat(str(cfg("Marker appearance", "Stem height", "2x"), "2x"));
     const sizeScaling = asZoomScaling(cfg("Marker appearance", "Marker size by data", undefined));
     const sizeStops = parsedZoomStops(sizeScaling);
     const sizeLo = sizeStops[0]?.zoom ?? 0;
@@ -412,30 +389,57 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
     const sizePeak = Math.max(...sizeStops.map((s) => s.scale), 1);
     const sizeByData = (value: number) =>
       sampleZoomScale(sizeScaling, sizeLo + (max ? value / max : 0) * (sizeHi - sizeLo)) / sizePeak;
+    const radius = (value: number) => 4 + size * 2 + sizeByData(value) * 5 + zoomScale * 0.3;
+    const shape = kind === "3D" ? shape3d : shape2d;
+    const iconOf = (category: string) =>
+      !showIcon || kind === "3D" ? null : iconMode === "By category" ? (icons[category] ?? icons.Other) : icon;
+    // 2D markers stand on stems, so the points keep room above them for the tallest one.
+    const stem = kind === "3D" ? 0 : stemSteps * radius(max) * 0.8;
+    const top = kind === "3D" ? P : Math.min(H - P * 2, stem + radius(max) * 2.2 + 1);
+    const shade = `${idPrefix}-stem`;
     layer = (
       <>
+        <defs>
+          <linearGradient id={shade} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#000" stopOpacity={0} />
+            <stop offset="1" stopColor="#000" stopOpacity={0.86} />
+          </linearGradient>
+        </defs>
         <Ground cfg={cfg} />
         {visible.map((p, i) => {
           const x = P + p.x * (W - 2 * P);
-          const y = P + p.y * (H - 2 * P);
-          const r = 4 + size * 2 + sizeByData(p.value) * 5 + zoomScale * 0.3;
-          const color = catColor(cfg, p.category, mapColor(cfg, p.value, max, p.category, i), i);
-          const shape = kind === "3D" ? shape3d : shape2d;
+          const y = top + p.y * (H - P - top);
+          const r = radius(p.value);
+          const color = mapColor(cfg, labels, p.value, max, p.category, i);
+          const name = iconOf(p.category);
+          const paint = { fill: color, fillOpacity: kind === "3D" ? 1 : FILL_OPACITY, stroke: color, strokeWidth: 1 };
+          const head = kind === "3D" ? 0 : -stem - r;
           return (
-            <g key={p.id} transform={`translate(${x} ${y})`} {...hit(orig(p))}>
-              {shape === "Square" || shape === "Cube" ? (
-                <rect x={-r} y={-r - (kind === "3D" ? 3 : 0)} width={r * 2} height={r * 2} rx={1} fill={empty ? "none" : color} stroke={color} opacity={faded(1, p.value)} />
-              ) : shape === "Diamond" || shape === "Cone" ? (
-                <polygon points={`0,${-r - 2} ${r},${r} ${-r},${r}`} fill={empty ? "none" : color} stroke={color} opacity={faded(1, p.value)} />
-              ) : (
-                <circle cx={0} cy={0} r={r} fill={empty ? "none" : color} stroke={color} opacity={faded(kind === "3D" ? 0.95 : 0.88, p.value)} />
+            <g key={p.id} transform={`translate(${x} ${y})`} opacity={faded(1, p.value)} {...hit(orig(p))}>
+              {kind !== "3D" && (
+                <>
+                  <rect x={-0.6} y={-stem} width={1.2} height={stem} fill={color} />
+                  <rect x={-0.6} y={-stem} width={1.2} height={stem} fill={`url(#${shade})`} />
+                  <ellipse cx={0} cy={0} rx={1.8} ry={1} fill={color} />
+                </>
               )}
-              {kind === "3D" && shape === "Sphere" && <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.25} fill="#fff" opacity={0.35} />}
-              {!empty && iconMode !== "By category" && (
-                <foreignObject x={-7} y={-18} width={14} height={14}>
-                  <MarkerIcon name={icon} color={color} size={12} />
-                </foreignObject>
-              )}
+              <g transform={`translate(0 ${head})`}>
+                {shape === "Square" || shape === "Cube" ? (
+                  <rect x={-r} y={-r - (kind === "3D" ? 3 : 0)} width={r * 2} height={r * 2} rx={1} {...paint} />
+                ) : shape === "Diamond" ? (
+                  <polygon points={`0,${-r * 1.1} ${r * 1.1},0 0,${r * 1.1} ${-r * 1.1},0`} {...paint} />
+                ) : shape === "Cone" ? (
+                  <polygon points={`0,${-r - 2} ${r},${r} ${-r},${r}`} {...paint} />
+                ) : (
+                  <circle cx={0} cy={0} r={r} {...paint} />
+                )}
+                {kind === "3D" && shape === "Sphere" && <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.25} fill="#fff" opacity={0.35} />}
+                {name && (
+                  <g transform={`translate(${-r * 0.62} ${-r * 0.62})`}>
+                    <MarkerIcon name={name} color={inkOn(color)} size={r * 1.24} />
+                  </g>
+                )}
+              </g>
             </g>
           );
         })}

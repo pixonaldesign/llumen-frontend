@@ -2,6 +2,8 @@ import {
   type Icon,
   ArrowsOut,
   CalendarCheck,
+  Car,
+  CarProfile,
   ChartBar,
   ChartLine,
   ChatTeardropText,
@@ -17,17 +19,21 @@ import {
   Gauge,
   GearSix,
   GridNine,
+  Jeep,
   Layout,
   ListBullets,
   MagnifyingGlass,
   MapPin,
   MapTrifold,
   Mountains,
+  Package,
   PaintBrush,
   Palette,
   Path,
   PencilLine,
+  PoliceCar,
   Polygon,
+  Recycle,
   Ruler,
   ShareNetwork,
   Sparkle,
@@ -35,6 +41,8 @@ import {
   Stack,
   Table,
   Target,
+  Truck,
+  Van,
   WarningCircle,
   Wind,
 } from "@phosphor-icons/react";
@@ -58,6 +66,14 @@ export const PHOSPHOR_ICON_OPTIONS: PhosphorIconOption[] = [
   { name: "Target", label: "Target", Icon: Target },
   { name: "Compass", label: "Compass", Icon: Compass },
   { name: "Map", label: "Map", Icon: MapTrifold },
+  { name: "Car", label: "Car", Icon: Car },
+  { name: "CarProfile", label: "Car, side", Icon: CarProfile },
+  { name: "Jeep", label: "SUV", Icon: Jeep },
+  { name: "Van", label: "Van", Icon: Van },
+  { name: "Truck", label: "Truck", Icon: Truck },
+  { name: "PoliceCar", label: "Police car", Icon: PoliceCar },
+  { name: "Package", label: "Package", Icon: Package },
+  { name: "Recycle", label: "Recycle", Icon: Recycle },
   { name: "Mountains", label: "Mountains", Icon: Mountains },
   { name: "Wind", label: "Wind", Icon: Wind },
   { name: "Fire", label: "Fire", Icon: Fire },
@@ -84,6 +100,10 @@ export const PHOSPHOR_ICON_OPTIONS: PhosphorIconOption[] = [
   { name: "Layout", label: "Layout", Icon: Layout },
   { name: "List", label: "List", Icon: ListBullets },
 ];
+
+export function phosphorIconLabel(name: string): string {
+  return PHOSPHOR_ICON_OPTIONS.find((option) => option.name === name)?.label ?? name;
+}
 
 export function getPhosphorIcon(name: string): Icon {
   return PHOSPHOR_ICON_OPTIONS.find((option) => option.name === name)?.Icon ?? MapPin;

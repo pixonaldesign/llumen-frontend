@@ -1,6 +1,6 @@
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import { Cursor, Minus, Plus } from "@phosphor-icons/react";
+import { Cursor, Minus, Plus, type IconProps } from "@phosphor-icons/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { createMapboxThreeLayer, type ThreeLayerApi } from "./map3d/mapboxThreeLayer";
 import { getDatasetMeta } from "./map3d/geo/catalog";
@@ -169,18 +169,15 @@ function densestPoint(points: { lng: number; lat: number }[]): [number, number] 
   return [best.lng, best.lat];
 }
 
-/** Flat markers are seen from above; 3D ones need the tilt to show their shape. */
-const FLAT_VIEW = { pitch: 0, bearing: 0 };
-const STREET_VIEW = { pitch: 60, bearing: -24 };
-
 /** Street-scale markers are metres wide, so a whole-city fit in a card would hide them. */
-function frame(map: mapboxgl.Map, dataset: VizDataset, cfg: PlaygroundConfig, flat: boolean) {
+function frame(map: mapboxgl.Map, dataset: VizDataset, cfg: PlaygroundConfig) {
   if (dataset.kind === "point" && cfg.pointVisual === "marker" && cfg.pointScaleProfile === "local") {
     if (!dataset.points.length) return;
     map.jumpTo({
       center: densestPoint(dataset.points),
       zoom: 15.4,
-      ...(flat ? FLAT_VIEW : STREET_VIEW),
+      pitch: 60,
+      bearing: -24,
     });
     return;
   }
@@ -211,6 +208,15 @@ function frameTable(map: mapboxgl.Map, { dataset, geo }: MapDummyData, kind: Map
 const POINT_GEO: MapGeo = { lat: "lat", lng: "lng", label: "id", value: "speed_kmh", category: "vehicle_type" };
 const pointRows = (points: VizPoint[]) =>
   points.map(({ id, lng, lat, properties }) => ({ ...properties, id, lng, lat }));
+
+/** The path data of each icon rendered in `host`, by icon name. */
+const iconOutlines = (host: HTMLElement | null): Record<string, string[]> =>
+  Object.fromEntries(
+    Array.from(host?.querySelectorAll<SVGElement>("[data-icon]") ?? [], (svg) => [
+      svg.dataset.icon ?? "",
+      Array.from(svg.querySelectorAll("path"), (path) => path.getAttribute("d") ?? ""),
+    ]),
+  );
 
 /** Stands in for a 3D build key while the points are flat and the 3D scene is empty. */
 const FLAT_KEY = "flat";
@@ -346,7 +352,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
         framedTableRef.current = table.dataset.id;
         frameTable(map, table, overlay.kind);
       }
-      flat.show({ overlay, rows: table.dataset.rows, geo: table.geo, iconPaths: [] });
+      flat.show({ overlay, rows: table.dataset.rows, geo: table.geo, iconPaths: {} });
       return;
     }
 
@@ -356,12 +362,11 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     applyLook(api, cfg);
     const isFlat = Boolean(overlay) && current.dataset.kind === "point";
     if (isFlat && overlay && current.dataset.kind === "point") {
-      const paths = iconRef.current?.querySelectorAll("path") ?? [];
       flat.show({
         overlay,
         rows: pointRows(current.dataset.points),
         geo: POINT_GEO,
-        iconPaths: Array.from(paths, (path) => path.getAttribute("d") ?? ""),
+        iconPaths: iconOutlines(iconRef.current),
       });
     }
     const key = isFlat ? FLAT_KEY : identityKey(cfg);
@@ -370,8 +375,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     builtKeyRef.current = key;
     if (!isFlat) flat.clear();
     build(api, isFlat ? { ...current, dataset: NO_POINTS } : current, cfg);
-    if (last === null) frame(map, current.dataset, cfg, isFlat);
-    else if (isFlat !== (last === FLAT_KEY)) map.easeTo({ ...(isFlat ? FLAT_VIEW : STREET_VIEW), duration: 420 });
+    if (last === null) frame(map, current.dataset, cfg);
   }, [ready, loaded, cfgKey, overlayKey, table]);
 
   if (!TOKEN) {
@@ -383,13 +387,14 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
   }
 
   const icon = scene.overlay?.kind === "markers" ? scene.overlay.icon : null;
+  const icons = icon && typeof icon === "object" ? [...new Set(Object.values(icon.byCategory))] : icon ? [icon] : [];
 
   return (
     <div className="live-map-stage">
       <div ref={containerRef} className="live-map-stage__map" />
-      {/* Markers are drawn on canvas from this icon's outlines. */}
+      {/* Markers are drawn on canvas from these icons' outlines. */}
       <span ref={iconRef} hidden>
-        {icon ? createElement(getPhosphorIcon(icon), { weight: "fill" }) : null}
+        {icons.map((name) => createElement(getPhosphorIcon(name), { key: name, weight: "fill", "data-icon": name } as IconProps))}
       </span>
       <div className="live-map-stage__controls" role="group" aria-label="Map controls">
         <button

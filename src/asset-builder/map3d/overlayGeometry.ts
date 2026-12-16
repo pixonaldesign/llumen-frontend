@@ -1,5 +1,5 @@
 /**
- * Vertex data for the flat map layers: arcs, link curtains and wind trails. Positions are Mercator
+ * Vertex data for the flat map layers: arcs, link curtains, wind trails and stems. Positions are Mercator
  * units relative to an origin, so they keep their precision as 32-bit floats at street zoom.
  */
 
@@ -83,6 +83,24 @@ export function buildArcs(arcs: { from: LngLat; to: LngLat; color: Rgba }[]): Ri
   }
   return writer.finish();
 }
+
+/** An upright stem at each spot. Its height is in pixels, see the line layer's stem motion. */
+export function buildStems(stems: { at: LngLat; color: Rgba; heightPx: number }[]): RibbonData {
+  const first = stems[0]?.at ?? { lng: 0, lat: 0 };
+  const writer = new RibbonWriter([mercatorX(first.lng), mercatorY(first.lat)]);
+  for (const { at, color, heightPx } of stems) {
+    const x = mercatorX(at.lng);
+    const y = mercatorY(at.lat);
+    // The shading bends along the stem, and it is worked out per pixel, so the two ends are enough.
+    writer.point(x, y, 0, color, 0, 0);
+    writer.point(x, y, heightPx, color, 1, 0);
+    writer.endLine();
+  }
+  return writer.finish();
+}
+
+/** How many metres one pixel of height covers at zoom 0. */
+export const metersPerPixelAtZoom0 = (lat: number) => 1 / (512 * mercatorPerMeter(lat));
 
 const CURTAIN_FOOT = 0.6;
 const CURTAIN_TOP = 0.16;

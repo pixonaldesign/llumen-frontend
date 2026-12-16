@@ -96,9 +96,8 @@ function toggle(cfg: Cfg, group: string, name: string): boolean {
   return v === true || v === "true";
 }
 
-/** Shared by every map layer. Hidden, and ignored, when color comes from a category. */
+/** Shared by every map layer. Only Gradient and Steps palettes use it. */
 export function valueFade(cfg: Cfg): ValueOpacity | null {
-  if (cfg("Color", "Color Source", "") === "Type") return null;
   if (!toggle(cfg, "Color", "Opacity from value")) return null;
   return {
     strength: slider(cfg, "Color", "Fade strength"),
