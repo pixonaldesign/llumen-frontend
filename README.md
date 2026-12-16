@@ -60,7 +60,6 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 .
 ├── .cursor/rules/                       # Agent rules (performance, scrollbars, demo recorder)
 ├── .github/workflows/deploy-pages.yml   # Build + Pages deploy and PR previews
-├── component-library/                   # Llumen design-system reference CSS/HTML
 ├── demo-studio/                         # Demo recorder: replay, encode, Remotion composition, CLI
 ├── demos/                               # Saved demo recordings (JSON)
 ├── fonts/                               # Innovator Grotesk (self-hosted WOFF2)
@@ -155,7 +154,6 @@ The token is a public (`pk.`) token, which ships in the browser bundle by design
 
 Visual language comes from:
 
-- `component-library/llumen-design-system.css`: reference tokens and patterns
 - `src/styles/tokens.css`: app-facing CSS variables (`--lc-*`, spacing, radii, materials)
 - Per-component CSS Modules under `src/llumen-assistant/**`
 
