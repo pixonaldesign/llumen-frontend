@@ -96,6 +96,64 @@ export function mixHex(a: string, b: string, t: number): string {
     .padStart(2, "0")}`;
 }
 
+/** The most distinct colors a sequential palette yields; closer shades stop being tellable apart. */
+export const MAX_RAMP_COLORS = 15;
+
+function hexToOklab(hex: string): [number, number, number] {
+  const [r, g, b] = hexToRgb(stripHexAlpha(hex)).map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+function oklabToHex([lightness, a, b]: [number, number, number]): string {
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const [red, green, blue] = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map((c) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+  return rgbToHex(red, green, blue);
+}
+
+/**
+ * `count` colors spread end to end over a sequential palette. Up to the palette's own length they are palette
+ * colors; past it, in-between steps are blended in OKLab so they stay evenly spaced to the eye. Colors only
+ * start repeating after MAX_RAMP_COLORS.
+ */
+export function rampColorsFor(colors: string[], count: number): string[] {
+  const source = colors.length ? colors : DEFAULT_COLOR_MODE.colors;
+  const total = Math.max(1, Math.round(count));
+  const distinct = Math.min(total, Math.max(MAX_RAMP_COLORS, source.length));
+  const last = source.length - 1;
+  const ramp = Array.from({ length: distinct }, (_, i) => {
+    const at = distinct === 1 ? last / 2 : (i / (distinct - 1)) * last;
+    if (distinct <= source.length) return source[Math.round(at)];
+    const from = Math.min(Math.floor(at), last - 1);
+    const t = at - from;
+    if (last === 0 || t === 0) return source[Math.max(0, from)];
+    if (t === 1) return source[from + 1];
+    const start = hexToOklab(source[from]);
+    const end = hexToOklab(source[from + 1]);
+    const blend = (x: number, y: number) => x + (y - x) * t;
+    return colorWithOpacityPercent(
+      oklabToHex([blend(start[0], end[0]), blend(start[1], end[1]), blend(start[2], end[2])]),
+      blend(hexAlpha(source[from]), hexAlpha(source[from + 1])) * 100,
+    );
+  });
+  return Array.from({ length: total }, (_, i) => ramp[i % distinct]);
+}
+
 function rampFromStops(stops: GradientStop[], t: number): string {
   if (!stops.length) return BRAND;
   const sorted = [...stops].sort((a, b) => a.at - b.at);
@@ -533,7 +591,7 @@ export type ColorModeConfig = {
 export const DEFAULT_COLOR_MODE: ColorModeConfig = {
   paletteName: "Blue",
   paletteFamily: "Sequential",
-  colors: ["#163ba2", "#1d47bd", "#2454d8", "#2b61f5", "#3c77f5", "#528bf4", "#6a9ef3"],
+  colors: ["#13328d", "#1c41ae", "#2550d1", "#2b61f5", "#4c87fa", "#74a8fd", "#a0c6ff"],
   style: "Single",
   color: "#2b61f5",
   opacity: 100,
@@ -546,9 +604,9 @@ export const DEFAULT_COLOR_MODE: ColorModeConfig = {
   gradientAxis: "Y",
   gradientReverse: false,
   stops: [
-    { value: 194, color: "#163ba2", opacity: 100 },
+    { value: 194, color: "#13328d", opacity: 100 },
     { value: 350, color: "#2b61f5", opacity: 100 },
-    { value: 600, color: "#6a9ef3", opacity: 100 },
+    { value: 600, color: "#a0c6ff", opacity: 100 },
   ],
 };
 
@@ -558,11 +616,6 @@ export function asColorMode(v: unknown): ColorModeConfig {
   }
   if (v && typeof v === "object" && !Array.isArray(v)) {
     const o = v as Partial<ColorModeConfig>;
-    const legacyBlueShades =
-      o.paletteName === "Blue" &&
-      o.paletteFamily === "Sequential" &&
-      Array.isArray(o.colors) &&
-      o.colors.every((color) => /^#[0-9a-f]{6}$/i.test(String(color)));
     const legacyOpacityNames: Record<string, string> = {
       Blue: "Transparent → Blue",
       Purple: "Transparent → Purple",
@@ -580,14 +633,12 @@ export function asColorMode(v: unknown): ColorModeConfig {
     return {
       ...DEFAULT_COLOR_MODE,
       ...o,
-      paletteName: legacyBlueShades
-        ? DEFAULT_COLOR_MODE.paletteName
-        : legacyOpacityName ??
-          o.paletteName ??
-          DEFAULT_COLOR_MODE.paletteName,
-      colors: legacyBlueShades
-        ? DEFAULT_COLOR_MODE.colors
-        : Array.isArray(o.colors) && o.colors.length
+      paletteName:
+        legacyOpacityName ??
+        o.paletteName ??
+        DEFAULT_COLOR_MODE.paletteName,
+      colors:
+        Array.isArray(o.colors) && o.colors.length
           ? o.colors
           : DEFAULT_COLOR_MODE.colors,
       categoryField:
@@ -616,9 +667,8 @@ export function asColorMode(v: unknown): ColorModeConfig {
         o.sequentialBasis === "Category" ? "Category" : "Value",
       gradientAxis: o.gradientAxis === "X" ? "X" : "Y",
       gradientReverse: Boolean(o.gradientReverse),
-      stops: legacyBlueShades
-        ? DEFAULT_COLOR_MODE.stops
-        : Array.isArray(o.stops) && o.stops.length
+      stops:
+        Array.isArray(o.stops) && o.stops.length
           ? o.stops
           : DEFAULT_COLOR_MODE.stops,
     };
@@ -745,7 +795,11 @@ export function resolveColorMode(
       mode.paletteFamily === "Categorical"
         ? index % Math.max(mode.colors.length || stops.length, 1)
         : Math.min(stops.length - 1, Math.floor(u * stops.length));
-    const color = mode.colors[i] ?? stops[i]?.color ?? mode.color;
+    // The stops carry the editor's colors, hand-picked ones included; categorical steps follow the palette order.
+    const color =
+      (mode.paletteFamily === "Categorical"
+        ? mode.colors[i] ?? stops[i]?.color
+        : stops[i]?.color ?? mode.colors[i]) ?? mode.color;
     return withOpacity(color, stops[i]?.opacity ?? mode.opacity);
   }
   const mapped = stops.map((s) => ({ color: s.color, at: ((s.value - min) / span) * 100 }));

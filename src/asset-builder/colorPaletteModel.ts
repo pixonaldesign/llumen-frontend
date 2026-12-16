@@ -1,6 +1,6 @@
 /** Palette presets, stop maths and colour conversion for the colour palette control. */
 import { MULTI_HUE_PALETTES } from "./heatmapPalettes";
-import { DEFAULT_COLOR_MODE, hexToRgb, paletteColorAt, rgbToHex, type ColorStop, type PaletteStyle } from "./previewTheme";
+import { DEFAULT_COLOR_MODE, hexToRgb, opacityPercentFromColor, paletteColorAt, rampColorsFor, rgbToHex, stripHexAlpha, type ColorStop, type PaletteStyle } from "./previewTheme";
 
 export type PaletteType = "Sequential" | "Categorical" | "Diverging";
 
@@ -49,13 +49,14 @@ const LLUX_CATEGORICAL = [
 ];
 
 export const PRESETS: PalettePreset[] = [
-  // Shades run from a deep tone to a 400-level tint (evenly spaced OKLCH lightness 0.40 → ~0.70),
-  // so the lightest stop still reads as the hue instead of washing out to near-white.
-  { name: "Blue", type: "Sequential", sequentialMode: "Shades", colors: ["#163ba2", "#1d47bd", "#2454d8", "#2b61f5", "#3c77f5", "#528bf4", "#6a9ef3"] },
-  { name: "Purple", type: "Sequential", sequentialMode: "Shades", colors: ["#472f98", "#552fba", "#623bcc", "#704dd4", "#7e5ddc", "#8c6de4", "#9b7cec"] },
-  { name: "Teal", type: "Sequential", sequentialMode: "Shades", colors: ["#005543", "#006853", "#107c64", "#0d9175", "#21a589", "#34b9a1", "#45cdb9"] },
-  { name: "Red", type: "Sequential", sequentialMode: "Shades", colors: ["#851617", "#9b1c1d", "#b32323", "#c92d2d", "#d84443", "#e65857", "#f56b6b"] },
-  { name: "Gold", type: "Sequential", sequentialMode: "Shades", colors: ["#653e01", "#7f5001", "#9a630d", "#b87502", "#d58907", "#f39d08", "#fbbf24"] },
+  // Shades run from a deep tone to a 300-level tint (OKLCH lightness ~0.36 → 0.82, up to 0.90 for Gold): wide enough
+  // for rampColorsFor to blend distinct in-between steps, while the lightest color keeps its hue instead of
+  // washing out to near-white.
+  { name: "Blue", type: "Sequential", sequentialMode: "Shades", colors: DEFAULT_COLOR_MODE.colors },
+  { name: "Purple", type: "Sequential", sequentialMode: "Shades", colors: ["#3c2686", "#5139a6", "#674cc7", "#7e5fea", "#987df1", "#b19af7", "#cbb7fd"] },
+  { name: "Teal", type: "Sequential", sequentialMode: "Shades", colors: ["#004939", "#00634f", "#027e66", "#119b7e", "#37b59c", "#54d1bb", "#70eddb"] },
+  { name: "Red", type: "Sequential", sequentialMode: "Shades", colors: ["#740e0f", "#941d1d", "#b62c2b", "#d93b3a", "#e76561", "#f48886", "#feaaa9"] },
+  { name: "Gold", type: "Sequential", sequentialMode: "Shades", colors: ["#5c3600", "#7b4b00", "#9c6201", "#be7902", "#d59930", "#e9ba54", "#fddb77"] },
   // Every categorical palette, including its last-to-first wrap, is validated
   // at ΔE2000 >= 20.2 and WCAG contrast >= 1.51.
   { name: "Default", type: "Categorical", colors: LLUX_CATEGORICAL },
@@ -233,22 +234,19 @@ function isMultiHueRamp(colors: string[]): boolean {
 
 export function gradientStops(
   colors: string[],
+  family: PaletteType,
   min = 0,
   max = 100,
   distribution = "Linear",
   count?: number,
 ): Stop[] {
   const ramp = colors.length ? colors : DEFAULT_COLOR_MODE.colors;
-  const multiHue = isMultiHueRamp(ramp);
-  const stopCount = Math.max(2, count ?? (multiHue ? MULTI_HUE_STOP_COUNT : 2));
-  const sequentialColors =
-    stopCount === 2
-      ? [ramp[0], ramp[ramp.length - 1]]
-      : multiHue
-        ? Array.from(
-            { length: stopCount },
-            (_, i) => ramp[Math.round((i / (stopCount - 1)) * (ramp.length - 1))],
-          )
+  const stopCount = Math.max(2, count ?? (isMultiHueRamp(ramp) ? MULTI_HUE_STOP_COUNT : 2));
+  const stopColors =
+    family === "Sequential"
+      ? rampColorsFor(ramp, stopCount)
+      : stopCount === 2
+        ? [ramp[0], ramp[ramp.length - 1]]
         : [
           ramp[0],
           ...Array.from(
@@ -258,7 +256,7 @@ export function gradientStops(
           ramp[ramp.length - 1],
         ];
   return spreadStops(
-    sequentialColors,
+    stopColors,
     min,
     max,
     stopCount,
@@ -287,10 +285,44 @@ export function persistable(list: Stop[]): ColorStop[] {
   }));
 }
 
-export function stepStops(colors: string[], min = 0, max = 100): Stop[] {
+/**
+ * Recolor a sequential palette's stops after one was added or removed, so they keep spanning the whole ramp.
+ * Stops the user recolored, or whose opacity they changed, keep what they picked.
+ */
+export function respreadRampStops(before: Stop[], after: Stop[], colors: string[]): Stop[] {
+  const byValue = (list: Stop[]) => [...list].sort((a, b) => a.value - b.value);
+  const assigned = (count: number) =>
+    rampColorsFor(colors, count).map((color) => ({
+      color: stripHexAlpha(color),
+      opacity: opacityPercentFromColor(color),
+    }));
+  const previous = assigned(before.length);
+  const picked = new Map(
+    byValue(before).map((stop, i) => [
+      stop.id,
+      {
+        color: !sameHex(stop.color, previous[i].color),
+        opacity: Boolean(stop.opacityPinned) || stop.opacity !== previous[i].opacity,
+      },
+    ]),
+  );
+  const next = assigned(after.length);
+  return byValue(after).map(({ baseOpacity, ...stop }, i) => {
+    const keep = picked.get(stop.id);
+    if (keep?.color) return { ...stop, ...(baseOpacity !== undefined ? { baseOpacity } : {}) };
+    return {
+      ...stop,
+      color: next[i].color,
+      opacity: keep?.opacity ? stop.opacity : next[i].opacity,
+      ...(next[i].opacity < 100 ? { baseOpacity: next[i].opacity } : {}),
+    };
+  });
+}
+
+export function stepStops(colors: string[], family: PaletteType, min = 0, max = 100): Stop[] {
   const ramp = colors.length ? colors : DEFAULT_COLOR_MODE.colors;
   const stops = spreadStops(
-    [ramp[0], ramp[Math.min(1, ramp.length - 1)]],
+    family === "Sequential" ? rampColorsFor(ramp, 2) : [ramp[0], ramp[Math.min(1, ramp.length - 1)]],
     min,
     max,
     2,

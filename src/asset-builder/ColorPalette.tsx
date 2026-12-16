@@ -30,6 +30,7 @@ import {
   colorWithOpacityPercent,
   opacityPercentFromColor,
   paletteColorAt,
+  rampColorsFor,
   rgbToHex,
   stripHexAlpha,
   withOpacity,
@@ -49,6 +50,7 @@ import {
   dragPercent,
   formatRangeNum,
   gradientStops,
+  respreadRampStops,
   hslToHex,
   hsvToHex,
   isPlaceholderStops,
@@ -1256,13 +1258,14 @@ export default function ColorPalette({
   const [gStops, setGStops] = useState<Stop[]>(() =>
     config.style === "Gradient" && config.stops.length
       ? toUiStops(config.stops)
-      : gradientStops(config.colors, domainMin ?? 0, domainMax ?? 100),
+      : gradientStops(config.colors, config.paletteFamily, domainMin ?? 0, domainMax ?? 100),
   );
   const [sStops, setSStops] = useState<Stop[]>(() =>
-    config.style === "Steps" && config.stops.length ? toUiStops(config.stops) : stepStops(config.colors, domainMin ?? 0, domainMax ?? 100),
+    config.style === "Steps" && config.stops.length ? toUiStops(config.stops) : stepStops(config.colors, config.paletteFamily, domainMin ?? 0, domainMax ?? 100),
   );
 
   const [ctxSelection] = usePaletteSelection();
+  const paletteFamily = isStepsOnly ? ctxSelection.type : config.paletteFamily;
   const configuredPaletteColors =
     (isStepsOnly ? ctxSelection.colors : config.colors).length
       ? isStepsOnly
@@ -1273,7 +1276,7 @@ export default function ColorPalette({
     ? expandPaletteToCount(
         configuredPaletteColors,
         paletteEdgeCase === "more-values" ? 10 : 3,
-        isStepsOnly ? ctxSelection.type : config.paletteFamily,
+        paletteFamily,
       )
     : configuredPaletteColors;
   const categoryLabels = previewCategoryLabels.length
@@ -1304,7 +1307,7 @@ export default function ColorPalette({
       if (aligned) return;
       const s = (
         current.length <= 2
-          ? stepStops(paletteColors, domainMin, domainMax)
+          ? stepStops(paletteColors, paletteFamily, domainMin, domainMax)
           : remapStopValues(current, domainMin, domainMax)
       ).map((stop, i) =>
         current[i]?.opacityPinned ? { ...stop, opacity: current[i].opacity, opacityPinned: true } : stop,
@@ -1317,6 +1320,7 @@ export default function ColorPalette({
     if (aligned && !isPlaceholderStops(current)) return;
     const g = gradientStops(
       paletteColors,
+      paletteFamily,
       domainMin,
       domainMax,
       config.distribution,
@@ -1333,14 +1337,14 @@ export default function ColorPalette({
   const applyPreset = (preset: PalettePreset) => {
     const min = domainMin ?? 0;
     const max = domainMax ?? 100;
-    const g = gradientStops(preset.colors, min, max, config.distribution);
-    const s = stepStops(preset.colors, min, max);
+    const g = gradientStops(preset.colors, preset.type, min, max, config.distribution);
+    const s = stepStops(preset.colors, preset.type, min, max);
     setGStops(g);
     setSStops(s);
     const opaque = preset.colors.filter((c) => !/^#[0-9a-f]{8}$/i.test(c));
     const representativeColor =
       preset.type === "Sequential"
-        ? (preset.sequentialMode === "Opacity" ? opaque[opaque.length - 1] : undefined) ?? preset.colors[0]
+        ? (preset.sequentialMode === "Opacity" ? opaque[opaque.length - 1] : undefined) ?? rampColorsFor(preset.colors, 1)[0]
         : preset.colors[preset.colors.length - 1] ?? config.color;
     commit({
       paletteName: preset.name,
@@ -1426,6 +1430,7 @@ export default function ColorPalette({
     setStops((list) => {
       if (list.length <= 2) return list;
       let updated = list.filter((s) => s.id !== id);
+      if (paletteFamily === "Sequential") updated = respreadRampStops(list, updated, paletteColors);
       if (style === "Gradient") updated = redistributeStops(updated, min, max, distribution);
       persistStops(updated);
       return updated;
@@ -1452,7 +1457,7 @@ export default function ColorPalette({
         paletteColors,
         style === "Gradient" ? Math.max(list.length - 1, 0) : list.length,
       );
-      let updated = [
+      let updated: Stop[] = [
         ...list,
         {
           id: nextId(),
@@ -1461,6 +1466,7 @@ export default function ColorPalette({
           opacity: assigned.opacity,
         },
       ];
+      if (paletteFamily === "Sequential") updated = respreadRampStops(list, updated, paletteColors);
       if (style === "Gradient") updated = redistributeStops(updated, min, max, distribution);
       persistStops(updated);
       return updated;

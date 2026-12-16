@@ -9,12 +9,20 @@ import {
   type SavedConversation,
 } from '../src/llumen-assistant/savedConversations'
 import {
+  OPACITY_PRESETS,
+  PRESETS,
+  gradientStops,
   hslToHex,
   hsvToHex,
+  nextId,
+  respreadRampStops,
   rgbToHslColor,
   rgbToHsvColor,
+  stepStops,
   validHex,
+  type Stop,
 } from '../src/asset-builder/colorPaletteModel'
+import { asColorMode, MAX_RAMP_COLORS, rampColorsFor, resolveColorMode } from '../src/asset-builder/previewTheme'
 
 describe('word segments', () => {
   it('keeps whitespace runs and numbers words from the offset', () => {
@@ -123,6 +131,77 @@ describe('colour conversion', () => {
     ] as const) {
       expect(hsvToHex(rgbToHsvColor(r, g, b))).toBe(hex)
       expect(hslToHex(rgbToHslColor(r, g, b))).toBe(hex)
+    }
+  })
+})
+
+describe('sequential palette steps', () => {
+  const shades = PRESETS.filter((preset) => preset.type === 'Sequential')
+  const blue = shades[0].colors
+  const addStops = (stops: Stop[], colors: string[], count: number) => {
+    let list = stops
+    while (list.length < count) {
+      const added = { id: nextId(), value: list.length * 100, color: '#000000', opacity: 100 }
+      list = respreadRampStops(list, [...list, added], colors)
+    }
+    return list
+  }
+
+  it('uses palette colours first, then in-between steps, and repeats only past the limit', () => {
+    for (const { colors } of shades) {
+      expect(rampColorsFor(colors, 1)).toEqual([colors[3]])
+      expect(rampColorsFor(colors, 2)).toEqual([colors[0], colors[6]])
+      expect(rampColorsFor(colors, 7)).toEqual(colors)
+      expect(rampColorsFor(colors, 13).filter((_, i) => i % 2 === 0)).toEqual(colors)
+      for (let count = 2; count <= MAX_RAMP_COLORS; count++) {
+        const ramp = rampColorsFor(colors, count)
+        expect(new Set(ramp).size).toBe(count)
+        expect([ramp[0], ramp[count - 1]]).toEqual([colors[0], colors[6]])
+      }
+      const over = rampColorsFor(colors, MAX_RAMP_COLORS + 2)
+      expect(over.slice(MAX_RAMP_COLORS)).toEqual(over.slice(0, 2))
+    }
+  })
+
+  it('draws every added step in its own colour', () => {
+    for (const { name, colors } of shades) {
+      const stops = addStops(stepStops(colors, 'Sequential'), colors, 15)
+      const mode = asColorMode({ paletteName: name, paletteFamily: 'Sequential', colors, style: 'Steps', stops })
+      const drawn = Array.from({ length: 15 }, (_, i) => resolveColorMode(mode, (i + 0.5) / 15, i))
+      expect(drawn).toEqual(rampColorsFor(colors, 15))
+    }
+  })
+
+  it('keeps a hand-picked step colour on the chart and through later additions', () => {
+    const start = addStops(stepStops(blue, 'Sequential'), blue, 4)
+    const picked = start.map((stop, i) => (i === 2 ? { ...stop, color: '#ff0000' } : stop))
+    const stops = addStops(picked, blue, 8)
+    expect(stops.map((stop) => stop.color)).toEqual(
+      rampColorsFor(blue, 8).map((color, i) => (i === 2 ? '#ff0000' : color)),
+    )
+    const mode = asColorMode({ paletteName: 'Blue', paletteFamily: 'Sequential', colors: blue, style: 'Steps', stops })
+    expect(resolveColorMode(mode, 2.5 / 8, 2)).toBe('#ff0000')
+  })
+
+  it('spreads opacity palettes by opacity and keeps a hand-set one', () => {
+    const { colors } = OPACITY_PRESETS[0]
+    const start = addStops(stepStops(colors, 'Sequential'), colors, 3)
+    const stops = addStops(start.map((stop, i) => (i === 1 ? { ...stop, opacity: 5 } : stop)), colors, 10)
+    const opacities = stops.map((stop) => stop.opacity)
+    expect(new Set(opacities).size).toBe(10)
+    expect([opacities[0], opacities[1], opacities[9]]).toEqual([10, 5, 100])
+    expect(new Set(stops.map((stop) => stop.color)).size).toBe(1)
+  })
+
+  it('leaves categorical and diverging stops as they were', () => {
+    for (const { type, colors } of PRESETS.filter((preset) => preset.type !== 'Sequential')) {
+      expect(stepStops(colors, type).map((stop) => stop.color)).toEqual(colors.slice(0, 2))
+      expect(gradientStops(colors, type, 0, 100, 'Linear', 4).map((stop) => stop.color)).toEqual([
+        colors[0],
+        colors[1],
+        colors[2],
+        colors[colors.length - 1],
+      ])
     }
   })
 })
