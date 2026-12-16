@@ -33,10 +33,9 @@ export const describeCadence = (cadence: Cadence) =>
 export const nextRun = (cadence: Cadence, from: number) => from + ('cron' in cadence ? DAY : cadence.every * UNIT_MS[cadence.unit])
 
 const job = (kind: JobKind, target: string, cadence: Cadence, agoHours: number, failures = 0, enabled = true): Omit<Schedule, 'id'> => {
-  const last = NOW - agoHours * HOUR
-  let next = nextRun(cadence, last)
-  while (next < NOW) next = nextRun(cadence, next)
-  return { kind, target, cadence, last, next, failures, enabled }
+  let last = NOW - agoHours * HOUR
+  while (enabled && nextRun(cadence, last) < NOW) last = nextRun(cadence, last)
+  return { kind, target, cadence, last, next: nextRun(cadence, last), failures, enabled }
 }
 
 export const SCHEDULES: Schedule[] = [
@@ -149,7 +148,7 @@ export const DEPLOYMENT = { channel: 'stable' as (typeof CHANNELS)[number], pinn
 export const VERSION = '1.42.0'
 export const SCHEMA_CHANGES = [
   { id: 'audit-index', text: 'Add an index to the audit log', destructive: false },
-  { id: 'legacy-palettes', text: 'Drop the table of legacy colour palettes', destructive: true },
+  { id: 'legacy-palettes', text: 'Drop the table of legacy color palettes', destructive: true },
   { id: 'old-tokens', text: 'Drop the column of retired share tokens', destructive: true },
 ]
 export const DEPLOY_LOG = [

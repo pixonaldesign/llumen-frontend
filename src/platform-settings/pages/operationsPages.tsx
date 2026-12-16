@@ -76,6 +76,7 @@ export function BackupsPage() {
         list={list}
         rowKey={(row) => row.id}
         rowName={(row) => backupName(row.at)}
+        minWidth={1000}
         columns={[
           { header: 'Date', width: '200px', order: (row) => row.at, cell: (row) => formatDateTime(row.at) },
           { header: 'Filename', cell: (row) => backupName(row.at) },

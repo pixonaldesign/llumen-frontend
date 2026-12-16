@@ -25,6 +25,7 @@
   max-width: calc(100vw - 16px);
   padding: 0;
   border-radius: var(--radius-2xl);
+  overflow: hidden;
 }
 
 @keyframes rise {

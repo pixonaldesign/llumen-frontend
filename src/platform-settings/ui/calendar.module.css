@@ -1,12 +1,16 @@
 /* The Figma date picker: ready-made ranges, two months and the chosen range. */
 .calendar {
   display: flex;
+  min-height: 0;
   flex-direction: column;
   font: var(--text-body);
 }
 
+/* On a short window the months scroll and the buttons stay in view. */
 .body {
   display: flex;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .presets {
@@ -42,6 +46,7 @@
 
 .months {
   display: flex;
+  flex: none;
 }
 
 .month {
@@ -147,6 +152,7 @@
 
 .foot {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-lg);

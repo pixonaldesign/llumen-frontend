@@ -113,7 +113,7 @@ export const DATA_PALETTES: { key: 'categorical' | 'sequential' | 'diverging'; l
     label: 'Diverging',
     help: 'Shows distance either side of a middle, such as above and below target.',
     options: [
-      { value: 'teal-magenta', label: 'Teal and magenta', detail: 'Easy to tell apart with any colour vision', tokens: diverge('refract-teal', 'refract-magenta') },
+      { value: 'teal-magenta', label: 'Teal and magenta', detail: 'Easy to tell apart with any color vision', tokens: diverge('refract-teal', 'refract-magenta') },
       { value: 'blue-orange', label: 'Blue and orange', detail: 'Cool below, warm above', tokens: diverge('categorical-blue', 'categorical-orange') },
     ],
   },
