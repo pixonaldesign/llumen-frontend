@@ -1,0 +1,12 @@
+.frame {
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+
+.frame img {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
