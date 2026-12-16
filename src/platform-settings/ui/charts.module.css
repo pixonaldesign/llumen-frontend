@@ -1,0 +1,235 @@
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-xl);
+  margin: 0;
+  padding: 0;
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.legend li::before {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--series);
+  content: '';
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.frame {
+  position: relative;
+  margin-top: var(--spacing-md);
+  display: grid;
+  height: 240px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  color: var(--foreground-muted);
+  font: var(--text-data-sm);
+}
+
+.scale {
+  position: relative;
+  min-width: 40px;
+}
+
+.scale span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+}
+
+.plot {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--radius-3xs);
+}
+
+.grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.band {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+}
+
+.band[data-tracked]::before {
+  position: absolute;
+  inset: 0 max(8%, calc(50% - 12px));
+  border-radius: var(--radius-2xs);
+  background: var(--surface-subtle);
+  content: '';
+}
+
+.band[data-current]::after {
+  position: absolute;
+  inset: 0;
+  background: var(--background-default-hover);
+  content: '';
+  pointer-events: none;
+}
+
+.mark {
+  position: relative;
+  width: 84%;
+  max-width: 24px;
+  min-height: 1px;
+  flex: none;
+  background: var(--series);
+}
+
+.mark[data-end] {
+  border-radius: 4px 4px 0 0;
+}
+
+.times {
+  position: relative;
+  height: 16px;
+  grid-column: 2;
+}
+
+.times span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.times span:first-child {
+  transform: none;
+}
+
+.times span:last-child:not(:first-child) {
+  transform: translateX(-100%);
+}
+
+.tip {
+  position: absolute;
+  z-index: 2;
+  top: var(--spacing-xs);
+  display: flex;
+  min-width: 150px;
+  flex-direction: column;
+  gap: var(--spacing-2xs);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.tip div {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.tip div::before {
+  width: 12px;
+  height: 2px;
+  background: var(--series);
+  content: '';
+}
+
+.tip strong {
+  color: var(--foreground-primary);
+  font: var(--text-label-sm);
+}
+
+/* Horizontal bars */
+.bars {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(60px, 1fr) max-content;
+  align-items: center;
+  gap: var(--spacing-md) var(--spacing-lg);
+  margin: 0;
+  color: var(--foreground-secondary);
+}
+
+.bars > div {
+  display: contents;
+}
+
+.bars dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bars dd {
+  margin: 0;
+}
+
+.bar {
+  height: 16px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--data-categorical-blue-600);
+}
+
+.value {
+  color: var(--foreground-primary);
+  font: var(--text-data-sm);
+  text-align: right;
+}
+
+/* The same numbers as a table */
+.table {
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: var(--spacing-xs) var(--spacing-lg);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--foreground-secondary);
+  font: var(--text-data-sm);
+  text-align: right;
+}
+
+.table th:first-child,
+.table td:first-child {
+  text-align: left;
+}
+
+.table th {
+  color: var(--foreground-muted);
+}

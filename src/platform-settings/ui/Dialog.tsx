@@ -1,0 +1,262 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Check, X } from '@phosphor-icons/react'
+import { useRevealScrollbarOnScroll } from '../../llumen-assistant/useRevealScrollbarOnScroll'
+import { Button, IconButton } from './controls'
+import { SubField } from './layout'
+import { TextField } from './controls'
+import styles from './overlays.module.css'
+
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]'
+
+/**
+ * A dialog over the page. Focus starts in the first field, stays inside, and goes back where it was on close.
+ * Escape and the close button both cancel. Given `onSubmit`, Enter in a field submits it.
+ */
+export function Dialog({
+  title,
+  description,
+  width = 600,
+  onClose,
+  onSubmit,
+  footer,
+  footerStart,
+  children,
+}: {
+  title: string
+  description?: ReactNode
+  width?: number
+  onClose: () => void
+  onSubmit?: () => void
+  footer?: ReactNode
+  footerStart?: ReactNode
+  children?: ReactNode
+}) {
+  const ref = useRef<HTMLFormElement>(null)
+  const titleId = useId()
+  const aboutId = useId()
+  const scrollRef = useRevealScrollbarOnScroll()
+
+  useLayoutEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    const dialog = ref.current
+    const first = dialog?.querySelector<HTMLElement>(
+      '[data-autofocus], [data-dialog-body] input:not(:disabled):not([type=file]):not([type=radio]):not([readonly]), [data-dialog-body] textarea',
+    )
+    ;(first ?? dialog)?.focus({ preventScroll: true })
+    return () => {
+      if (before?.isConnected) before.focus({ preventScroll: true })
+    }
+  }, [])
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    onSubmit?.()
+  }
+
+  return createPortal(
+    <div className={styles.scrim} onClick={(event) => event.stopPropagation()}>
+      <form
+        ref={ref}
+        className={styles.dialog}
+        style={{ maxWidth: width }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? aboutId : undefined}
+        tabIndex={-1}
+        noValidate
+        onSubmit={submit}
+        onKeyDown={(event) => {
+          event.stopPropagation()
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            onClose()
+          }
+          if (event.key !== 'Tab') return
+          const items = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter((item) => item.offsetParent)
+          const edge = event.shiftKey ? items[0] : items[items.length - 1]
+          if (document.activeElement !== edge && document.activeElement !== ref.current) return
+          event.preventDefault()
+          ;(event.shiftKey ? items[items.length - 1] : items[0])?.focus()
+        }}
+      >
+        <header className={styles.dialogHead}>
+          <div className={styles.dialogTitles}>
+            <h2 id={titleId}>{title}</h2>
+            {description ? <p id={aboutId}>{description}</p> : null}
+          </div>
+          <IconButton label="Close" onClick={onClose}>
+            <X size={20} aria-hidden />
+          </IconButton>
+        </header>
+        {children ? (
+          <div className={styles.dialogBody} ref={scrollRef} data-dialog-body>
+            <div className={styles.dialogContent}>{children}</div>
+          </div>
+        ) : null}
+        {footer || footerStart ? (
+          <footer className={styles.dialogFoot}>
+            {footerStart ? <div className={styles.dialogFootStart}>{footerStart}</div> : null}
+            {footer}
+          </footer>
+        ) : null}
+      </form>
+    </div>,
+    document.body,
+  )
+}
+
+/** A dialog with Cancel and one main action. */
+export function FormDialog({
+  action,
+  ready = true,
+  busy,
+  onSubmit,
+  ...rest
+}: Omit<Parameters<typeof Dialog>[0], 'footer' | 'onSubmit'> & {
+  action: string
+  ready?: boolean
+  busy?: boolean
+  onSubmit: () => void
+}) {
+  return (
+    <Dialog
+      {...rest}
+      onSubmit={() => {
+        if (ready && !busy) onSubmit()
+      }}
+      footer={
+        <>
+          <Button variant="neutral" onClick={rest.onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="solid" disabled={!ready} busy={busy}>
+            {action}
+          </Button>
+        </>
+      }
+    />
+  )
+}
+
+/** Asks before something that can't be taken back. `confirmText` must be typed first when given. */
+export function ConfirmDialog({
+  title,
+  children,
+  action,
+  danger = true,
+  confirmText,
+  onConfirm,
+  onClose,
+}: {
+  title: string
+  children: ReactNode
+  action: string
+  danger?: boolean
+  confirmText?: string
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  const [typed, setTyped] = useState('')
+  const ready = confirmText === undefined || typed.trim() === confirmText
+  const confirm = () => {
+    if (!ready) return
+    onClose()
+    onConfirm()
+  }
+  return (
+    <Dialog
+      title={title}
+      width={480}
+      onClose={onClose}
+      onSubmit={confirm}
+      footer={
+        <>
+          <Button variant="neutral" onClick={onClose} data-autofocus={confirmText === undefined || undefined}>
+            Cancel
+          </Button>
+          <Button type="submit" variant={danger ? 'danger' : 'solid'} disabled={!ready}>
+            {action}
+          </Button>
+        </>
+      }
+    >
+      <p>{children}</p>
+      {confirmText === undefined ? null : (
+        <SubField label={`Type ${confirmText} to confirm`}>
+          <TextField aria-label={`Type ${confirmText} to confirm`} value={typed} onChange={setTyped} />
+        </SubField>
+      )}
+    </Dialog>
+  )
+}
+
+export type WizardStep = { label: string; ready?: boolean; content: ReactNode; description?: string }
+
+/** A dialog in steps. The last step's button does the work; Back keeps everything entered. */
+export function WizardDialog({
+  title,
+  steps,
+  action,
+  width = 700,
+  onFinish,
+  onClose,
+}: {
+  title: string
+  steps: readonly WizardStep[]
+  action: string
+  width?: number
+  onFinish: () => void
+  onClose: () => void
+}) {
+  const [at, setAt] = useState(0)
+  const step = steps[Math.min(at, steps.length - 1)]
+  const last = at >= steps.length - 1
+  const body = useRef<HTMLDivElement>(null)
+  const moved = useRef(false)
+  useEffect(() => {
+    if (moved.current) body.current?.focus({ preventScroll: true })
+    moved.current = true
+  }, [at])
+  const next = () => {
+    if (step.ready === false) return
+    if (last) onFinish()
+    else setAt(at + 1)
+  }
+  return (
+    <Dialog
+      title={title}
+      description={step.description}
+      width={width}
+      onClose={onClose}
+      onSubmit={next}
+      footerStart={`Step ${at + 1} of ${steps.length}`}
+      footer={
+        <>
+          <Button variant="neutral" onClick={at === 0 ? onClose : () => setAt(at - 1)}>
+            {at === 0 ? 'Cancel' : 'Back'}
+          </Button>
+          <Button type="submit" variant="solid" disabled={step.ready === false}>
+            {last ? action : 'Next'}
+          </Button>
+        </>
+      }
+    >
+      <ol className={styles.steps} aria-label="Steps">
+        {steps.map((item, index) => (
+          <li key={item.label} aria-current={index === at ? 'step' : undefined} data-done={index < at || undefined}>
+            <span className={styles.stepDot} aria-hidden>
+              {index < at ? <Check size={12} weight="bold" /> : index + 1}
+            </span>
+            {item.label}
+          </li>
+        ))}
+      </ol>
+      <div ref={body} tabIndex={-1} role="group" aria-label={step.label} style={{ display: 'contents' }}>
+        {step.content}
+      </div>
+    </Dialog>
+  )
+}
