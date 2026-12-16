@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Figma tokens only
 
-`src/styles/tokens.css` holds the variables of the Figma file "Llumen Design System V1", with the same names. It is the only token file.
+`src/styles/tokens.css` holds the variables, text styles and effect styles of the Figma file "Llumen Design System V1", with the same names. It is the only token file.
 
 - Use the tokens directly: `color: var(--foreground-secondary)`. Pick them by meaning (`--background-negative-subtle`), not by how the value looks.
 - Never add, rename or change a token here unless the Figma file changed. Update `FIGMA_TOKEN_COUNT` in the test only then.

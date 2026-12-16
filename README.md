@@ -154,7 +154,7 @@ The token is a public (`pk.`) token, which ships in the browser bundle by design
 
 Visual language comes from the Figma file **Llumen Design System V1**.
 
-- `src/styles/tokens.css`: the 342 Figma variables as CSS variables, with the same names (`Colors/background/default` is `--background-default`). Nothing else lives in this file.
+- `src/styles/tokens.css`: the 342 entries of that file (312 variables, 19 text styles and 11 shadow, focus and effect styles) as CSS variables, with the same names (`Colors/background/default` is `--background-default`). Nothing else lives in this file.
 - Component styles: CSS Modules under `src/llumen-assistant/**`, and `src/asset-builder/styles.css` for the asset builder. They use the tokens directly.
 
 There are no other token layers. Three small files hold what Figma doesn't have yet; each says when it can be deleted:

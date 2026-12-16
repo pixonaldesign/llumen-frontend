@@ -28,8 +28,8 @@ describe('design rules', () => {
 })
 
 /**
- * The tokens are the Figma variables of "Llumen Design System V1", and nothing else. Update the number only when
- * variables are added to or removed from the Figma file.
+ * The tokens are the variables (312), text styles (19) and effect styles (11) of the Figma file "Llumen Design System
+ * V1", and nothing else. Update the number only when one is added to or removed from that file.
  */
 const FIGMA_TOKEN_COUNT = 342
 
