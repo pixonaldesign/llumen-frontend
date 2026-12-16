@@ -201,7 +201,7 @@ export function LogoEditor({
       }
       footer={
         <>
-          <Button variant="neutral" onClick={onClose}>
+          <Button onClick={onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="solid">

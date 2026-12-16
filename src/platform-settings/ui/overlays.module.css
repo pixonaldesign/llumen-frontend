@@ -5,7 +5,7 @@
   z-index: 120;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-3xs);
+  gap: var(--spacing-2xs);
   min-width: 160px;
   max-width: min(420px, calc(100vw - 16px));
   padding: var(--spacing-xs);
@@ -24,7 +24,6 @@
 .menu[role='dialog'] {
   max-width: calc(100vw - 16px);
   padding: 0;
-  border-radius: var(--radius-2xl);
   overflow: hidden;
 }
 
@@ -55,8 +54,18 @@
 
 .menuItem:hover:not(:disabled),
 .menuItem:focus-visible {
-  background: var(--background-default);
+  background: var(--background-default-hover);
   box-shadow: none;
+}
+
+.menuItem[data-selected],
+.menuItem[data-selected]:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--background-default);
+}
+
+/* A chosen option still has to show that the arrow keys are on it. */
+.menuItem[data-selected]:focus-visible {
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .menuItem[data-danger] {
@@ -77,11 +86,12 @@
   flex: 1 1 auto;
   min-width: 0;
   flex-direction: column;
+  gap: var(--spacing-3xs);
   overflow-wrap: anywhere;
 }
 
 .menuText small {
-  color: var(--foreground-secondary);
+  color: var(--foreground-muted);
   font: var(--text-body-sm);
 }
 
@@ -98,7 +108,7 @@
 }
 
 .menuCheck[data-checked] {
-  border-color: var(--background-brand);
+  border-color: var(--border-brand);
   background: var(--background-brand);
 }
 
@@ -146,8 +156,8 @@
   display: flex;
   flex: none;
   align-items: flex-start;
-  gap: var(--spacing-xl);
-  padding: var(--spacing-xl) var(--spacing-2xl);
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl);
   border-bottom: 1px solid var(--border-default);
 }
 
@@ -180,7 +190,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xl);
-  padding: var(--spacing-2xl);
+  padding: var(--spacing-xl);
 }
 
 .dialogContent > p {
@@ -194,9 +204,53 @@
   align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-xl) var(--spacing-2xl);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-xl);
   border-top: 1px solid var(--border-default);
+}
+
+/* The Figma alert dialog: smaller, with its icon over the question. */
+.dialog[data-alert] {
+  border-radius: var(--radius-default);
+}
+
+.dialog[data-alert] .dialogContent {
+  gap: var(--spacing-lg);
+}
+
+.dialog[data-alert] .dialogFoot {
+  padding-top: var(--spacing-lg);
+}
+
+.alertIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--radius-xs);
+  background: var(--background-default);
+  color: var(--foreground-secondary);
+}
+
+.alertText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.alertText h2,
+.alertText p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.alertText h2 {
+  font: var(--text-body-lg);
+}
+
+.alertText p {
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
 }
 
 .dialogFootStart {
@@ -208,11 +262,10 @@
   font: var(--text-body-sm);
 }
 
-/* Wizard steps */
+/* Wizard steps: the Figma stepper, as the asset builder draws it. The line after a step takes that step's state. */
 .steps {
   display: flex;
-  gap: var(--spacing-xs) var(--spacing-xl);
-  flex-wrap: wrap;
+  gap: var(--spacing-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -220,31 +273,78 @@
 
 .steps li {
   display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--spacing-sm);
   color: var(--foreground-muted);
-  font: var(--text-label-sm);
+  font: var(--text-label);
+}
+
+.stepLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepMarker {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: 24px;
+}
+
+.steps li:not(:last-child) .stepMarker::after {
+  height: 2px;
+  flex: 1 1 auto;
+  border-radius: var(--radius-full);
+  background: var(--background-default);
+  content: '';
 }
 
 .stepDot {
   display: grid;
+  width: 16px;
+  height: 16px;
+  flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
   background: var(--background-default);
+  color: var(--foreground-inverse);
+}
+
+.steps li[data-done] {
+  color: var(--foreground-brand);
+}
+
+.steps li[data-done] .stepDot {
+  border-color: transparent;
+  background: var(--background-brand) border-box;
+}
+
+.steps li[data-done] .stepMarker::after {
+  background: var(--foreground-brand);
 }
 
 .steps li[aria-current] {
   color: var(--foreground-primary);
 }
 
-.steps li[aria-current] .stepDot,
-.steps li[data-done] .stepDot {
-  border-color: var(--background-brand);
-  background: var(--background-brand);
-  color: var(--foreground-inverse);
+.steps li[aria-current] .stepDot {
+  border-color: var(--border-full-white);
+}
+
+.steps li[aria-current] .stepDot::before {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--foreground-primary);
+  content: '';
+}
+
+.steps li[aria-current] .stepMarker::after {
+  background: var(--border-full-white);
 }
 
 /* Toasts */

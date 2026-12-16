@@ -133,7 +133,7 @@ export function Popover({
 
 /** Tab from the last control goes to the first, and back. */
 function keepInside(event: KeyboardEvent, panel: HTMLElement | null) {
-  const stops = [...(panel?.querySelectorAll<HTMLElement>('button:not(:disabled):not([tabindex="-1"])') ?? [])].filter((stop) => stop.checkVisibility({ visibilityProperty: true }))
+  const stops = [...(panel?.querySelectorAll<HTMLElement>(':is(button, input):not(:disabled, [tabindex="-1"])') ?? [])].filter((stop) => stop.checkVisibility({ visibilityProperty: true }))
   const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]]
   if (document.activeElement !== from) return
   event.preventDefault()
@@ -173,6 +173,7 @@ export function MenuItem({
       tabIndex={-1}
       className={styles.menuItem}
       aria-selected={role === 'option' ? Boolean(selected) : undefined}
+      data-selected={(selected && !checkbox) || undefined}
       data-danger={danger || undefined}
       disabled={disabled}
       onClick={onPick}

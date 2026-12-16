@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, X } from '@phosphor-icons/react'
+import { Check, Info, WarningCircle, X } from '@phosphor-icons/react'
 import { useRevealScrollbarOnScroll } from '../../llumen-assistant/useRevealScrollbarOnScroll'
 import { Button, IconButton } from './controls'
 import { SubField } from './layout'
@@ -21,10 +21,13 @@ export function Dialog({
   onSubmit,
   footer,
   footerStart,
+  alert,
   children,
 }: {
   title: string
   description?: ReactNode
+  /** The icon of an alert: a short question with no header bar or close button. */
+  alert?: ReactNode
   width?: number
   onClose: () => void
   onSubmit?: () => void
@@ -61,7 +64,8 @@ export function Dialog({
         ref={ref}
         className={styles.dialog}
         style={{ maxWidth: width }}
-        role="dialog"
+        role={alert ? 'alertdialog' : 'dialog'}
+        data-alert={alert ? true : undefined}
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? aboutId : undefined}
@@ -82,18 +86,31 @@ export function Dialog({
           ;(event.shiftKey ? items[items.length - 1] : items[0])?.focus()
         }}
       >
-        <header className={styles.dialogHead}>
-          <div className={styles.dialogTitles}>
-            <h2 id={titleId}>{title}</h2>
-            {description ? <p id={aboutId}>{description}</p> : null}
-          </div>
-          <IconButton label="Close" onClick={onClose}>
-            <X size={20} aria-hidden />
-          </IconButton>
-        </header>
-        {children ? (
+        {alert ? null : (
+          <header className={styles.dialogHead}>
+            <div className={styles.dialogTitles}>
+              <h2 id={titleId}>{title}</h2>
+              {description ? <p id={aboutId}>{description}</p> : null}
+            </div>
+            <IconButton label="Close" onClick={onClose}>
+              <X size={16} aria-hidden />
+            </IconButton>
+          </header>
+        )}
+        {alert || children ? (
           <div className={styles.dialogBody} ref={scrollRef} data-dialog-body>
-            <div className={styles.dialogContent}>{children}</div>
+            <div className={styles.dialogContent}>
+              {alert ? (
+                <>
+                  <span className={styles.alertIcon}>{alert}</span>
+                  <div className={styles.alertText}>
+                    <h2 id={titleId}>{title}</h2>
+                    <p id={aboutId}>{description}</p>
+                  </div>
+                </>
+              ) : null}
+              {children}
+            </div>
           </div>
         ) : null}
         {footer || footerStart ? (
@@ -129,7 +146,7 @@ export function FormDialog({
       }}
       footer={
         <>
-          <Button variant="neutral" onClick={rest.onClose}>
+          <Button onClick={rest.onClose}>
             Cancel
           </Button>
           <Button type="submit" variant="solid" disabled={!ready} busy={busy}>
@@ -169,21 +186,22 @@ export function ConfirmDialog({
   return (
     <Dialog
       title={title}
-      width={480}
+      description={children}
+      alert={danger ? <WarningCircle size={24} aria-hidden /> : <Info size={24} aria-hidden />}
+      width={400}
       onClose={onClose}
       onSubmit={confirm}
       footer={
         <>
-          <Button variant="neutral" onClick={onClose} data-autofocus={confirmText === undefined || undefined}>
+          <Button size="sm" onClick={onClose} data-autofocus={confirmText === undefined || undefined}>
             Cancel
           </Button>
-          <Button type="submit" variant={danger ? 'danger' : 'solid'} disabled={!ready}>
+          <Button type="submit" size="sm" variant={danger ? 'danger' : 'solid'} disabled={!ready}>
             {action}
           </Button>
         </>
       }
     >
-      <p>{children}</p>
       {confirmText === undefined ? null : (
         <SubField label={`Type ${confirmText} to confirm`}>
           <TextField aria-label={`Type ${confirmText} to confirm`} value={typed} onChange={setTyped} />
@@ -235,7 +253,7 @@ export function WizardDialog({
       footerStart={`Step ${at + 1} of ${steps.length}`}
       footer={
         <>
-          <Button variant="neutral" onClick={at === 0 ? onClose : () => setAt(at - 1)}>
+          <Button onClick={at === 0 ? onClose : () => setAt(at - 1)}>
             {at === 0 ? 'Cancel' : 'Back'}
           </Button>
           <Button type="submit" variant="solid" disabled={step.ready === false}>
@@ -247,10 +265,10 @@ export function WizardDialog({
       <ol className={styles.steps} aria-label="Steps">
         {steps.map((item, index) => (
           <li key={item.label} aria-current={index === at ? 'step' : undefined} data-done={index < at || undefined}>
-            <span className={styles.stepDot} aria-hidden>
-              {index < at ? <Check size={12} weight="bold" /> : index + 1}
+            <span className={styles.stepMarker} aria-hidden>
+              <span className={styles.stepDot}>{index < at ? <Check size={12} weight="bold" /> : null}</span>
             </span>
-            {item.label}
+            <span className={styles.stepLabel}>{item.label}</span>
           </li>
         ))}
       </ol>
