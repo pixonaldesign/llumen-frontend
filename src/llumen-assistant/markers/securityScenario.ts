@@ -26,6 +26,9 @@ const CAMERA: EstateCamera = {
   bearing: -28.74,
 }
 
+/** The Briefing turns around the southern zones, far enough out that all five stay above the finding. */
+const BRIEFING_CAMERA: EstateCamera = { center: [46.6805, 24.6995], zoom: 13.7, pitch: 62, bearing: -28.74 }
+
 type Zone = { id: string; name: string; at: LngLat; now: number; next: number; risk: number; why: string }
 
 const ZONES: Zone[] = [
@@ -81,7 +84,7 @@ const SCENE: EstateMapScene = {
   markers: RISK_MARKERS,
 }
 
-export const SECURITY_PLACE: EstatePlace = { id: 'olaya', camera: CAMERA, scene: SCENE }
+export const SECURITY_PLACE: EstatePlace = { id: 'olaya', camera: BRIEFING_CAMERA, scene: SCENE }
 
 export const SECURITY_STORY: EstateStory = {
   id: SECURITY_STORY_ID,

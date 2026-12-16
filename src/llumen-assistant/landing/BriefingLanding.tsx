@@ -66,13 +66,18 @@ type StoryOpening = { place: BriefingPlace; enter: BriefingMapEnter }
 
 /** A story opens on its first scene, framed clear of its insight column. */
 const STORY_OPENINGS: Record<string, StoryOpening> = Object.fromEntries(
-  Object.values(ESTATE_STORIES).map((story) => [
-    story.id,
-    {
-      place: { ...ESTATE_PLACES[story.place], scene: story.pages[0].scene },
-      enter: { camera: story.pages[0].camera, padding: STORY_CAMERA_PADDING },
-    },
-  ]),
+  Object.values(ESTATE_STORIES).map((story) => {
+    const place = ESTATE_PLACES[story.place]
+    const { camera, scene } = story.pages[0]
+    return [
+      story.id,
+      {
+        /* The same scene keeps the same place, so the map holds it through the flight rather than redrawing it. */
+        place: place.scene === scene ? place : { ...place, scene },
+        enter: { camera, padding: STORY_CAMERA_PADDING },
+      },
+    ]
+  }),
 )
 /** The column stories share the story map's first scene, over Abu Dhabi. */
 const COLUMN_STORY_OPENING: StoryOpening = {

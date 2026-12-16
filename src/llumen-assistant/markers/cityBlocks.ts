@@ -10,6 +10,12 @@ const HANDOVER_ZOOM = 15.6
 /** Taller buildings are landmarks with models of their own, which a plain block would hide. */
 const MAX_HEIGHT_M = 45
 
+/** For a map that also visits other cities, which keep their bare streets. */
+export function showCityBlocks(map: MapboxMap, visible: boolean) {
+  if (visible) mountCityBlocks(map)
+  if (map.getLayer(ID)) map.setLayoutProperty(ID, 'visibility', visible ? 'visible' : 'none')
+}
+
 export function mountCityBlocks(map: MapboxMap) {
   if (map.getSource(ID)) return
   map.addSource(ID, { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' })

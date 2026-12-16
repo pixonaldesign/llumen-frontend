@@ -2,6 +2,7 @@ import { bySpace } from '../demoSpace'
 import { MDG } from '../madagascar/mdgLoad'
 import { FACILITIES_BRIEFING } from '../municipality/facilitiesScenario'
 import { fmt, TOTAL_GROWTH } from '../municipality/growthAreas'
+import { SECURITY_STORY_ID } from '../markers/securityScenario'
 import { INFRASTRUCTURE_BRIEFING } from '../municipality/infrastructureScenario'
 import type { BriefingPlaceId } from './briefingMapPlaces'
 
@@ -101,7 +102,7 @@ const NETWORK_PRESSURE: FeedChart = {
   ],
 }
 
-/** Llumen's findings across Abu Dhabi. Each map stop (its own place and palette) is followed by one or more blurred ones. */
+/** Llumen's findings, across Abu Dhabi and over Olaya in Riyadh. Each map stop (its own place and palette) is followed by one or more blurred ones. */
 const LLUMEN_STOPS: FeedStop[] = [
   {
     id: 'island-dumping',
@@ -120,6 +121,16 @@ const LLUMEN_STOPS: FeedStop[] = [
     before: 'A cluster of 38 complaints in MBZ City usually precedes ',
     highlight: 'service-center delays of 40 minutes',
     after: '.',
+  },
+  {
+    id: 'proactive-security',
+    place: 'olaya',
+    domain: 'Public Safety',
+    title: 'Proactive Security in Olaya',
+    before: 'Olaya is forecast to reach ',
+    highlight: '35 incidents at 22:00',
+    after: ' on a Riyadh Season night, so 4 of 14 patrols should move before then.',
+    storyId: SECURITY_STORY_ID,
   },
   {
     id: 'land-use',

@@ -57,6 +57,7 @@ export class RiskMarkerLayer {
   private hovered: string | null = null
   private selected: string | null = null
   private raf = 0
+  private paused = false
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(map: mapboxgl.Map, style: MarkerStyleId) {
@@ -122,6 +123,12 @@ export class RiskMarkerLayer {
     if (style === (this.next?.style ?? this.style)) return
     this.next = { style, at: performance.now() }
     this.wake()
+  }
+
+  /** Stops the animated designs while the map is covered. */
+  setPaused(paused: boolean) {
+    this.paused = paused
+    if (!paused) this.wake()
   }
 
   /** Whether a marker took the pointer, so the map's own tooltips stand aside. */
@@ -259,7 +266,7 @@ export class RiskMarkerLayer {
     this.placed.sort((a, b) => b.depth - a.depth)
     for (const { frame } of this.placed) style.draw(frame)
     this.placeCard(style)
-    if (moving || (style.animated && !still)) this.wake()
+    if (!this.paused && (moving || (style.animated && !still))) this.wake()
   }
 
   private placeCard(style: ReturnType<typeof markerStyle>) {
