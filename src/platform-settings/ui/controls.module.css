@@ -127,7 +127,7 @@
 }
 
 .field:hover {
-  border-color: color-mix(in srgb, var(--border-default), var(--border-default-hover));
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
   background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
@@ -204,6 +204,10 @@
   color: var(--foreground-primary);
   font: var(--text-body);
   transition: border-color 150ms ease;
+}
+
+.textarea:hover {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
 }
 
 .textarea:focus {

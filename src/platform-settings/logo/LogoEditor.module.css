@@ -10,6 +10,13 @@
   user-select: none;
 }
 
+/* Short screens give up stage room first, so the previews below stay in view. */
+@media (max-height: 860px) {
+  .stage {
+    height: 208px;
+  }
+}
+
 .stage[data-dragging] {
   cursor: grabbing;
 }

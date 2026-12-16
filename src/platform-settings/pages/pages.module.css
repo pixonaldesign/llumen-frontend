@@ -87,6 +87,12 @@
   padding-bottom: 0;
 }
 
+/* A dialog's own header already separates its first section. */
+[role='dialog'] .ruled:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
 .allowances {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
