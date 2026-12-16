@@ -1115,7 +1115,7 @@ export function BriefingLanding({
       {intro !== null || introEpoch > 0 ? (
         <BriefingIntro
           key={introEpoch}
-          shown={introShown}
+          shown={introShown && !inSettings}
           delay={introEpoch > 0 ? INTRO_RETURN_DELAY_MS : INTRO_FIRST_DELAY_MS}
           onEnter={enterPlatform}
         />
