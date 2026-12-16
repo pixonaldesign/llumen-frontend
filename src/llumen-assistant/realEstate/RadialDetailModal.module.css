@@ -322,7 +322,7 @@
   margin: auto 0 0;
   padding-top: 24px;
   font-family: var(--font-family-numeric);
-  font-size: var(--font-size-display-md);
+  font-size: var(--display-size-44);
   font-weight: var(--font-weight-regular);
   line-height: var(--line-height-48);
 }

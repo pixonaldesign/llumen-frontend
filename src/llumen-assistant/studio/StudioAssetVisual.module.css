@@ -385,7 +385,7 @@
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
-  font-size: var(--font-size-display-xs);
+  font-size: var(--display-size-26);
   font-weight: var(--font-weight-medium);
   line-height: 1;
   font-variant-numeric: tabular-nums;

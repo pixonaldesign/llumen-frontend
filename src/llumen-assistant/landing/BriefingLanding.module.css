@@ -2004,10 +2004,10 @@
 .bubbleText {
   margin: 0;
   color: var(--foreground-primary);
-  font-size: var(--font-size-display-xs);
+  font-size: var(--display-size-26);
   font-weight: var(--font-weight-regular);
   letter-spacing: -0.01em;
-  line-height: var(--line-height-32);
+  line-height: 1.3;
 }
 
 /*

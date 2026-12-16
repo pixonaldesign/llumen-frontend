@@ -382,8 +382,8 @@
 
 .timer[data-size='2x2'] .field {
   height: 64px;
-  font-size: var(--font-size-display-sm);
-  line-height: var(--line-height-56);
+  font-size: var(--display-size-34);
+  line-height: 62px;
 }
 
 .configureActions {

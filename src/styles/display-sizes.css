@@ -1,0 +1,12 @@
+/**
+ * Provisional: main's large text sizes that Figma's type scale has no step for (it goes 20, 24, 32, 40, 48).
+ * Snapping them to the scale made the biggest text on the page smaller, so they stay at main's sizes until the
+ * design system takes them in. When it does, point these rules at the new tokens and delete this file.
+ */
+:root {
+  --display-size-26: 26px; /* Briefing finding headline, asset KPI value */
+  --display-size-27: 27px; /* Briefing intro, second title */
+  --display-size-33: 33px; /* Asset chart value */
+  --display-size-34: 34px; /* Briefing intro and Studio home titles, story timer */
+  --display-size-44: 44px; /* Detail modal priority value */
+}
