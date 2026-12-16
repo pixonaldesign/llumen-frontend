@@ -260,44 +260,6 @@
   background: linear-gradient(90deg, #73adf5, #5ec4b0);
 }
 
-.windDial {
-  position: relative;
-  flex: 1;
-  min-height: 110px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border-radius: 999px;
-  border: 1px solid var(--lc-border-subtle);
-  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--lc-text-brand) 18%, transparent), transparent 60%);
-}
-
-.windNeedle {
-  position: absolute;
-  top: 18%;
-  width: 3px;
-  height: 34%;
-  border-radius: 999px;
-  background: var(--lc-text-primary);
-  transform: rotate(-35deg);
-  transform-origin: bottom center;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--lc-text-brand) 55%, transparent);
-}
-
-.windValue {
-  margin: 0;
-  font-size: var(--lc-text-heading-lg);
-  font-weight: var(--lc-weight-bold);
-  line-height: var(--lc-leading-heading-lg);
-}
-
-.windSub {
-  margin: 2px 0 0;
-  font-size: var(--lc-text-small);
-  color: var(--lc-text-tertiary);
-}
-
 .widgetTitleMuted {
   margin: 0;
   font-size: var(--lc-text-caption);

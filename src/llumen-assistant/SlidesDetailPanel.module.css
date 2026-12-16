@@ -17,25 +17,6 @@
   flex-shrink: 0;
 }
 
-.backBtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 6px 10px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: rgba(226, 232, 240, 0.9);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.backBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
 .iconBtn {
   display: flex;
   align-items: center;

@@ -167,49 +167,6 @@
   gap: 12px;
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.fieldLabel {
-  font-size: 12px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.segBtn {
-  margin: 0;
-  padding: 5px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.7);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 16px;
-  cursor: pointer;
-}
-
-.segBtn:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-}
-
-.segBtnActive {
-  border-color: rgba(232, 168, 92, 0.55);
-  background: rgba(232, 168, 92, 0.16);
-  color: #fff;
-}
-
 .sliderRow {
   display: flex;
   flex-direction: column;

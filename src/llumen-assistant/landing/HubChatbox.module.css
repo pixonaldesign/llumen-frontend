@@ -416,14 +416,6 @@
   opacity: 0.6;
 }
 
-.composeActions {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
 .toolbar {
   display: flex;
   align-items: center;
@@ -587,7 +579,6 @@
   }
 }
 
-.toastAction,
 .toastActionPrimary {
   display: inline-flex;
   align-items: center;
@@ -607,20 +598,14 @@
   flex-shrink: 0;
 }
 
-.toastAction {
-  color: rgba(255, 255, 255, 0.62);
-}
-
 .toastActionPrimary {
   color: #fff;
 }
 
-.toastAction:hover,
 .toastActionPrimary:hover {
   color: #fff;
 }
 
-.toastAction:focus-visible,
 .toastActionPrimary:focus-visible {
   outline: var(--lc-focus-ring);
   outline-offset: var(--lc-focus-offset);

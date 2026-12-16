@@ -181,39 +181,6 @@
   flex-shrink: 0;
 }
 
-.closeRing {
-  position: absolute;
-  inset: 0;
-  width: 28px;
-  height: 28px;
-  transform: rotate(-90deg);
-  pointer-events: none;
-}
-
-.closeRingTrack,
-.closeRingProgress {
-  fill: none;
-  stroke-width: 1.5;
-}
-
-.closeRingTrack {
-  stroke: rgba(255, 255, 255, 0.22);
-}
-
-.closeRingProgress {
-  stroke: rgba(255, 255, 255, 0.92);
-  stroke-linecap: round;
-  stroke-dasharray: 69.12;
-  stroke-dashoffset: 0;
-  animation: findingDismiss var(--finding-dismiss, 10s) linear forwards;
-}
-
-@keyframes findingDismiss {
-  to {
-    stroke-dashoffset: 69.12;
-  }
-}
-
 .close:hover {
   color: #fff;
   background: rgba(255, 255, 255, 0.1);
@@ -342,8 +309,7 @@
 
 .navBtn:focus-visible,
 .actionBtn:focus-visible,
-.voteBtn:focus-visible,
-.dashboardItem:focus-visible {
+.voteBtn:focus-visible {
   outline: var(--lc-focus-ring);
   outline-offset: var(--lc-focus-offset);
 }
@@ -361,55 +327,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.dashboardAnchor {
-  position: relative;
-}
-
-.dashboardMenu {
-  position: fixed;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  min-width: 260px;
-  margin: 0;
-  padding: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  background: rgba(14, 16, 20, 0.45);
-  backdrop-filter: blur(24px) saturate(1.4);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
-}
-
-.dashboardItem {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #fff;
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.3;
-  text-align: left;
-  cursor: pointer;
-}
-
-.dashboardItem:hover {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.dashboardCreate {
-  margin-top: 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 0 0 8px 8px;
-  padding-top: 10px;
 }
 
 .voteBtn {
@@ -703,13 +620,5 @@
 
   .findingHighlightReady {
     background-size: 100% 1px;
-  }
-
-  .beam[data-beam][data-active]::after,
-  .beam[data-beam][data-fading]::after,
-  .beam[data-beam][data-active]::before,
-  .beam[data-beam][data-fading]::before,
-  .beam[data-beam] [data-beam-bloom] {
-    transform: none;
   }
 }

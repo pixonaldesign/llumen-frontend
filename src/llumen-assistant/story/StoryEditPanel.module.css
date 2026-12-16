@@ -103,24 +103,6 @@
   }
 }
 
-.toolList {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-md);
-}
-
-.toolList .secondaryBtn,
-.toolList .dangerBtn {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-md);
-  width: 100%;
-  border-radius: var(--lc-ui-radius);
-  cursor: pointer;
-}
-
 .header {
   display: flex;
   align-items: flex-start;
@@ -246,8 +228,7 @@
   cursor: default;
 }
 
-.headerActions,
-.slideActions {
+.headerActions {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
@@ -260,9 +241,7 @@
 .backBtn,
 .closeBtn,
 .addBtn,
-.secondaryBtn,
-.dangerBtn,
-.removeBtn {
+.secondaryBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -277,8 +256,7 @@
 }
 
 .closeBtn,
-.backBtn,
-.removeBtn {
+.backBtn {
   width: 30px;
   height: 30px;
   padding: 0;
@@ -290,19 +268,16 @@
 }
 
 .backBtn:hover,
-.closeBtn:hover,
-.removeBtn:hover {
+.closeBtn:hover {
   background: var(--lc-bg-default);
   color: var(--lc-text-primary);
 }
 
 .backBtn:focus-visible,
 .closeBtn:focus-visible,
-.removeBtn:focus-visible,
 .titleMenuBtn:focus-visible,
 .addBtn:focus-visible,
 .secondaryBtn:focus-visible,
-.dangerBtn:focus-visible,
 .slideItemSelect:focus-visible,
 .slideActionBtn:focus-visible,
 .segmentedBtn:focus-visible,
@@ -407,22 +382,6 @@
 .textarea:focus {
   border-color: var(--lc-border-control-focus);
   box-shadow: var(--lc-shadow-control-focus);
-}
-
-.logoField {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-sm) var(--space-lg);
-}
-
-.logoField .settingHelp {
-  grid-column: 1 / -1;
-}
-
-.logoSelectWrap {
-  position: relative;
-  min-width: 0;
 }
 
 .logoSelect {
@@ -554,32 +513,6 @@
   white-space: nowrap;
 }
 
-.fileSelect {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: auto;
-  min-width: 112px;
-  min-height: 36px;
-  padding: var(--space-md) var(--space-lg);
-  overflow: hidden;
-  border: 1px solid var(--lc-border-default);
-  border-radius: var(--radius-full);
-  background: var(--lc-bg-default);
-  color: var(--lc-text-primary);
-  font: var(--lc-font-body);
-  font-weight: var(--lc-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.fileSelect:hover {
-  border-color: var(--lc-border-hover);
-  background: var(--lc-bg-default-hover);
-}
-
 .settingHelp {
   margin: 0;
   color: var(--lc-text-tertiary);
@@ -596,8 +529,7 @@
 }
 
 .addBtn,
-.secondaryBtn,
-.dangerBtn {
+.secondaryBtn {
   min-height: 36px;
   padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--lc-border-default);
@@ -617,20 +549,6 @@
   border-color: var(--lc-border-hover);
   background: var(--lc-bg-default-hover);
   color: var(--lc-text-primary);
-}
-
-.dangerBtn {
-  color: var(--lc-text-negative);
-}
-
-.dangerBtn:hover:not(:disabled) {
-  border-color: #f1747433;
-  background: #be414133;
-}
-
-.dangerBtn:disabled {
-  opacity: 0.35;
-  cursor: default;
 }
 
 .slideActionBtn.inlineEditBtn {
@@ -852,74 +770,6 @@
   margin-right: var(--space-sm);
   color: var(--lc-text-disabled);
   content: '·';
-}
-
-.mapCard {
-  display: flex;
-  align-items: center;
-  gap: var(--space-md);
-  min-height: 64px;
-  padding: var(--space-sm) var(--space-md) var(--space-sm) var(--space-sm);
-  border: 1px solid var(--lc-border-default);
-  border-radius: var(--lc-ui-radius);
-  background: var(--lc-bg-subtle);
-}
-
-.mapThumb {
-  position: relative;
-  flex: 0 0 72px;
-  width: 72px;
-  height: 48px;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background: #0c0e10;
-}
-
-.mapThumb img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.mapCopy {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.mapName {
-  color: var(--lc-text-primary);
-  font: var(--lc-font-body);
-  font-weight: var(--lc-weight-medium);
-}
-
-.mapStyleName {
-  color: var(--lc-text-tertiary);
-  font: var(--lc-font-small);
-}
-
-.mapChange {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 32px;
-  margin: 0;
-  padding: 0 var(--space-lg);
-  border: 1px solid var(--lc-border-default);
-  border-radius: var(--radius-full);
-  background: var(--lc-bg-default);
-  color: var(--lc-text-primary);
-  font: var(--lc-font-body);
-  font-weight: var(--lc-weight-medium);
-  cursor: pointer;
-}
-
-.mapChange:hover {
-  border-color: var(--lc-border-hover);
-  background: var(--lc-bg-default-hover);
 }
 
 .filterList {
@@ -1535,11 +1385,6 @@
   background: transparent;
   color: #fff;
   font: var(--lc-font-small);
-}
-
-.assetCardPlain {
-  justify-content: center;
-  min-height: 72px;
 }
 
 .assetFilter {
@@ -2256,11 +2101,6 @@
   border-radius: calc(var(--radius-2xl) - 1px) calc(var(--radius-2xl) - 1px) 0 0;
 }
 
-.panel.modal.comparisonModal {
-  width: min(1080px, calc(100vw - 64px));
-  height: min(760px, calc(100vh - 64px));
-}
-
 .visuallyHidden {
   position: absolute;
   width: 1px;
@@ -2268,67 +2108,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.comparisonToolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: var(--space-xl) var(--space-2xl) 0;
-}
-
-.comparisonToolbar > .field {
-  width: 240px;
-}
-
-.comparisonToolbar .assetsSearch {
-  width: 100%;
-  box-sizing: border-box;
-  border-radius: var(--lc-ui-radius);
-}
-
-.comparisonScroll {
-  flex: 1;
-  min-height: 0;
-  padding: var(--space-xl) 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--lc-scrollbar-thumb) transparent;
-}
-
-.comparisonGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  padding: 0 var(--space-2xl);
-}
-
-.comparisonEmpty {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: var(--space-3xl) 0;
-  color: var(--lc-text-tertiary);
-  font: var(--lc-font-body);
-  text-align: center;
-}
-
-.comparisonCard {
-  width: 100%;
-  aspect-ratio: 16 / 11;
-}
-
-.comparisonCard .assetCardImage {
-  pointer-events: none;
-}
-
-.comparisonCard .assetCardImage :global(.mapboxgl-ctrl-bottom-left) {
-  display: none;
-}
-
-.comparisonCard .assetCardTitle {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .cardConfigNote {

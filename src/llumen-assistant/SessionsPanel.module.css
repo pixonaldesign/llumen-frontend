@@ -51,18 +51,6 @@
   box-sizing: border-box;
 }
 
-.panelTitle {
-  margin: 0;
-  min-width: 0;
-  font-size: var(--lc-text-heading-sm);
-  font-weight: var(--lc-weight-semibold);
-  line-height: var(--lc-leading-heading);
-  color: var(--lc-text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .panelTabs {
   display: inline-flex;
   align-items: center;

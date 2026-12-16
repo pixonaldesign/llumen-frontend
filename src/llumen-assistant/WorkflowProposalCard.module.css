@@ -36,21 +36,6 @@
 /*
  * Same fade as landing story cards: opaque through 55%, gone at the bottom edge.
  */
-.thumbMedia {
-  display: block;
-  width: 100%;
-  aspect-ratio: 363.2 / 204.3;
-  overflow: hidden;
-  background-color: #10131a;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
-  background-size: 14px 14px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0% 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 0% 55%, transparent 100%);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
 
 .thumbGraph {
   width: 100%;
@@ -321,7 +306,6 @@
 .showError:focus-visible,
 .action:focus-visible,
 .saveItem:focus-visible,
-.close:focus-visible,
 .graphNode:focus-visible {
   outline: 2px solid var(--color-primary-500);
   outline-offset: 2px;
@@ -435,77 +419,6 @@
   left: 0;
   top: calc(100% + 6px);
   z-index: 8;
-}
-
-.modalRoot {
-  position: fixed;
-  inset: 0;
-  z-index: 12000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4vh 4vw;
-  box-sizing: border-box;
-}
-
-.backdrop {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: rgba(3, 7, 18, 0.72);
-  cursor: default;
-}
-
-.modal {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  width: 85vw;
-  height: 85vh;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(8, 10, 14, 0.92);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
-  box-shadow: var(--lc-shadow-4);
-  overflow: hidden;
-}
-
-.modalHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-lg);
-  padding: 20px 20px 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  margin: 0;
-  padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-full);
-  background: transparent;
-  color: #fff;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.close:hover {
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
 }
 
 .canvas {
