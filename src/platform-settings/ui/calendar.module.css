@@ -1,4 +1,4 @@
-/* The Figma date picker: ready-made ranges, two months and the chosen range. */
+/* The Figma date filter: ready-made ranges, the two ends as fields, two months and the chosen range. */
 .calendar {
   display: flex;
   min-height: 0;
@@ -15,53 +15,77 @@
 
 .presets {
   display: flex;
-  width: 200px;
+  width: 180px;
   flex: none;
   flex-direction: column;
   gap: var(--spacing-2xs);
-  padding: var(--spacing-xl);
+  padding: var(--spacing-xs);
   border-right: 1px solid var(--border-default);
 }
 
 .presets button {
-  height: 32px;
+  height: 28px;
   padding: 0 var(--spacing-sm);
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--foreground-primary);
-  font: var(--text-body);
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
   text-align: left;
   cursor: pointer;
 }
 
 .presets button:hover {
-  background: var(--background-default);
+  background: var(--background-default-hover);
+  color: var(--foreground-primary);
 }
 
 .presets button[aria-pressed='true'] {
-  background: var(--background-brand-subtle);
-  color: var(--foreground-brand);
+  background: var(--background-active);
+  color: var(--foreground-primary);
+  font: var(--text-label-sm);
+}
+
+.range {
+  flex: none;
+}
+
+.ends {
+  display: flex;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.ends > * {
+  flex: 1 1 0;
+}
+
+/* The months are right below, so the browser's own calendar stays out of the way. */
+.ends input::-webkit-calendar-picker-indicator {
+  display: none;
 }
 
 .months {
   display: flex;
-  flex: none;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg);
 }
 
-.month {
-  padding: var(--spacing-xl);
+.month + .month {
+  padding-left: var(--spacing-lg);
+  border-left: 1px solid var(--border-default);
 }
 
 .monthHead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-sm);
 }
 
 .monthHead strong {
-  font: var(--text-heading-sm);
+  font: var(--text-label);
 }
 
 /* One pair of arrows turns both months; the other keeps the title centred. */
@@ -70,31 +94,31 @@
 }
 
 .month table {
+  margin: 0 -4px;
   border-collapse: separate;
-  border-spacing: 0 var(--spacing-2xs);
+  border-spacing: var(--spacing-2xs);
 }
 
 .month th {
-  height: 40px;
+  height: 20px;
+  padding: 0;
   color: var(--foreground-secondary);
-  font: var(--text-body);
+  font: var(--text-body-sm);
 }
 
 .month td {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
-  text-align: center;
 }
 
 .month td > * {
   display: grid;
-  position: relative;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   place-items: center;
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--foreground-primary);
@@ -103,7 +127,6 @@
 
 .month td[data-outside] > * {
   color: var(--foreground-muted);
-  opacity: var(--opacity-disabled);
 }
 
 .month td > button {
@@ -114,35 +137,24 @@
   background: var(--background-default-hover);
 }
 
-.month td[data-within] {
+.month td > button[data-today] {
+  border-color: var(--border-default);
+  background: var(--background-default);
+}
+
+.month td[data-within] > button {
   background: var(--background-brand-subtle);
+  color: var(--foreground-brand);
 }
 
-.month td[data-first],
-.month td:first-child {
-  border-top-left-radius: var(--radius-full);
-  border-bottom-left-radius: var(--radius-full);
-}
-
-.month td[data-last],
-.month td:last-child {
-  border-top-right-radius: var(--radius-full);
-  border-bottom-right-radius: var(--radius-full);
+.month td[data-within] > button[data-today] {
+  border-color: var(--border-brand);
 }
 
 .month td > button[aria-pressed='true'] {
-  background: var(--background-brand);
+  border-color: transparent;
+  background: var(--background-brand) border-box;
   color: var(--foreground-inverse);
-}
-
-.month td > button[data-today]::after {
-  position: absolute;
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: currentcolor;
-  content: '';
 }
 
 .month td > button:focus-visible {
@@ -156,7 +168,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-lg);
-  padding: var(--spacing-xl);
+  padding: var(--spacing-lg);
   border-top: 1px solid var(--border-default);
 }
 
