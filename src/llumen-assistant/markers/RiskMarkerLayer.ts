@@ -4,7 +4,7 @@
  * frame, so markers stay fixed to the ground as the camera moves. Clicking one opens its details.
  */
 import mapboxgl from 'mapbox-gl'
-import { markerStyle, type MarkerFrame, type MarkerStyleId } from './markerStyles'
+import { groupsHiddenBy, markerStyle, type MarkerFrame, type MarkerStyleId } from './markerStyles'
 import { RISK_BANDS, type RiskMarker } from './riskAreas'
 import './riskMarkers.css'
 
@@ -18,6 +18,8 @@ const LEAVE_MS = 220
 const ARRIVE_MS = 460
 const RIPPLE_MS = 620
 const FOCUS_RATE = 0.22
+/** The map shrinks by each of these in turn, and drawing it back up blurs it. */
+const BLUR_STEPS = [4, 14]
 /** The card stands this far from its marker's centre, closer where the map's edge is near, and never past that edge. */
 const STEM_PX = 94
 /** The least of the stem left showing between the card and the marker's rim. */
@@ -62,6 +64,8 @@ export class RiskMarkerLayer {
   private selected: string | null = null
   private raf = 0
   private cardSize = [0, 0]
+  private blurs = BLUR_STEPS.map(() => document.createElement('canvas'))
+  private blurred = false
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(map: mapboxgl.Map, style: MarkerStyleId) {
@@ -86,7 +90,7 @@ export class RiskMarkerLayer {
         this.matrix = [...matrix]
       },
     }
-    map.on('render', this.draw)
+    map.on('render', this.onRender)
     window.addEventListener('keydown', this.onKey)
   }
 
@@ -122,10 +126,16 @@ export class RiskMarkerLayer {
     this.map.triggerRepaint()
   }
 
+  /** The map groups its design leaves out. */
+  get hiddenGroups() {
+    return groupsHiddenBy(this.next?.style ?? this.style)
+  }
+
   setStyle(style: MarkerStyleId) {
     if (style === (this.next?.style ?? this.style)) return
     this.next = { style, at: performance.now() }
     this.wake()
+    if (markerStyle(style).frosted) this.map.triggerRepaint()
   }
 
   /** Whether a marker took the pointer, so the map's own tooltips stand aside. */
@@ -147,7 +157,7 @@ export class RiskMarkerLayer {
   dispose() {
     window.cancelAnimationFrame(this.raf)
     window.removeEventListener('keydown', this.onKey)
-    this.map.off('render', this.draw)
+    this.map.off('render', this.onRender)
     this.canvas.remove()
     this.card.remove()
   }
@@ -191,6 +201,32 @@ export class RiskMarkerLayer {
     })
   }
 
+  private onRender = () => {
+    this.blurMap()
+    this.draw()
+  }
+
+  /** The map's pixels can only be read in the frame it draws them; later redraws reuse this copy. */
+  private blurMap() {
+    if (!markerStyle(this.style).frosted && !(this.next && markerStyle(this.next.style).frosted)) return
+    if (this.grow <= 0 || !this.items.length) return
+    let source = this.map.getCanvas()
+    const { clientWidth, clientHeight } = source
+    this.blurs.forEach((canvas, index) => {
+      const width = Math.max(1, Math.round(clientWidth / BLUR_STEPS[index]))
+      const height = Math.max(1, Math.round(clientHeight / BLUR_STEPS[index]))
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
+      const ctx = canvas.getContext('2d')!
+      ctx.imageSmoothingQuality = 'high'
+      ctx.drawImage(source, 0, 0, width, height)
+      source = canvas
+    })
+    this.blurred = true
+  }
+
   private draw = () => {
     const { ctx, canvas, matrix } = this
     const mapCanvas = this.map.getCanvas()
@@ -227,6 +263,11 @@ export class RiskMarkerLayer {
         w,
       ]
     }
+    const blur = this.blurs[this.blurs.length - 1]
+    const backdrop =
+      style.frosted && this.blurred
+        ? { image: blur, scale: [blur.width / width, blur.height / height] as const }
+        : undefined
     let moving = this.next !== null
     for (const item of this.items) {
       const [x, y, depth] = project(item.at)
@@ -253,6 +294,7 @@ export class RiskMarkerLayer {
           up: y - uy,
           grow: Math.max(0, easeOutBack(t)) * leaving * this.grow,
           focus: item.focus,
+          backdrop,
         },
       })
     }

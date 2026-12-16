@@ -7,7 +7,7 @@
  */
 import { RISK_BANDS, type RiskMarker } from './riskAreas'
 
-export type MarkerStyleId = 'disc' | 'outline' | 'tag' | 'original'
+export type MarkerStyleId = 'glass' | 'disc' | 'outline' | 'tag' | 'original'
 
 export type MarkerFrame = {
   ctx: CanvasRenderingContext2D
@@ -25,12 +25,18 @@ export type MarkerFrame = {
   grow: number
   /** 0 to 1 under the pointer or selected. */
   focus: number
+  /** The map under the markers, blurred, and its px per screen px. Only for `frosted` designs. */
+  backdrop?: { image: CanvasImageSource; scale: readonly [number, number] }
 }
 
 export type MarkerStyle = {
   id: MarkerStyleId
   name: string
   hint: string
+  /** Draws with the blurred map behind it. */
+  frosted?: boolean
+  /** Stands alone on the map: the patrol blocks and their Map Data layer are left out. */
+  hidesPatrols?: boolean
   draw: (frame: MarkerFrame) => void
   /** Px above its place where its body's centre sits, and how far that body reaches, for the pointer and the details card. */
   anchor: (frame: Pick<MarkerFrame, 'marker' | 'size' | 'up'>) => { rise: number; radius: number }
@@ -124,7 +130,86 @@ function pointer(ctx: Ctx, x: number, top: number, half: number, color: string) 
   ctx.fill()
 }
 
-/* —— 1 · Disc: a flat token lying on the streets, with a dashed ring round the worst. —— */
+/** The map behind a circle on the ground, blurred: what makes a disc read as glass. */
+function frost(frame: MarkerFrame, radius: number) {
+  const { ctx, backdrop, x, y, east, north } = frame
+  if (!backdrop) return
+  const { image, scale } = backdrop
+  const halfW = radius * Math.hypot(east[0], north[0]) + 1
+  const halfH = radius * Math.hypot(east[1], north[1]) + 1
+  ctx.save()
+  groundCircle(frame, radius)
+  ctx.clip()
+  ctx.drawImage(
+    image,
+    (x - halfW) * scale[0],
+    (y - halfH) * scale[1],
+    halfW * 2 * scale[0],
+    halfH * 2 * scale[1],
+    x - halfW,
+    y - halfH,
+    halfW * 2,
+    halfH * 2,
+  )
+  ctx.restore()
+}
+
+function dashedRing(frame: MarkerFrame, radius: number, color = WHITE, weight = 1) {
+  const { ctx, size } = frame
+  groundCircle(frame, radius)
+  ctx.setLineDash([3.2 * size, 2.6 * size])
+  ctx.strokeStyle = color
+  ctx.lineWidth = Math.max(0.8, size) * weight
+  ctx.stroke()
+  ctx.setLineDash([])
+}
+
+/* —— 1 · Glass: a frosted disc with its band's colour at the centre; a wide, faint one opens round it on hover. —— */
+
+const GLASS_M = [17, 36, 42, 46]
+/** The coloured centre, and the disc that opens on hover, as shares of the glass. */
+const CORE = 0.48
+const HALO = 2.45
+/** A halo stops here, short of the neighbouring areas' discs. */
+const HALO_MAX_M = 98
+
+const glass: MarkerStyle = {
+  id: 'glass',
+  name: 'Glass disc',
+  hint: 'Frosted, with the risk colour at its centre',
+  frosted: true,
+  hidesPatrols: true,
+  draw: (frame) => {
+    const { ctx, marker: { band }, grow, focus } = frame
+    const radius = GLASS_M[band] * grow
+    if (focus > 0.02) {
+      const halo = radius + (Math.min(HALO_MAX_M, radius * HALO) - radius) * focus
+      ctx.save()
+      ctx.globalAlpha = focus
+      frost(frame, halo)
+      groundCircle(frame, halo)
+      ctx.fillStyle = tint(band, 0.1)
+      ctx.fill()
+      ctx.fillStyle = 'rgba(226, 231, 238, 0.12)'
+      ctx.fill()
+      dashedRing(frame, halo, 'rgba(255, 255, 255, 0.5)', 0.55)
+      ctx.restore()
+    }
+    frost(frame, radius)
+    groundCircle(frame, radius)
+    ctx.fillStyle = 'rgba(166, 172, 184, 0.4)'
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)'
+    ctx.lineWidth = 0.8
+    ctx.stroke()
+    groundCircle(frame, radius * CORE)
+    ctx.fillStyle = COLORS[band]
+    ctx.fill()
+  },
+  anchor: ({ size }) => ({ rise: 0, radius: Math.max(MIN_HIT_PX, 12 * size) }),
+}
+
+/* —— 2 · Disc: a flat token lying on the streets, with a dashed ring round the worst. —— */
 
 const DISC_M = [12, 31, 42, 52]
 const DASHED_M = 74
@@ -132,32 +217,23 @@ const DASHED_M = 74
 const token: MarkerStyle = {
   id: 'disc',
   name: 'Ground disc',
-  hint: 'From the traffic management screen',
+  hint: 'Flat colour with a thin white outline',
+  hidesPatrols: true,
   draw: (frame) => {
-    const { ctx, marker, x, y, east, north, size, grow, focus } = frame
-    const { band } = marker
+    const { ctx, marker: { band, value }, grow, focus } = frame
     const radius = DISC_M[band] * grow * (1 + focus * 0.16)
-    if (marker.value >= WORST_FROM || focus > 0.02) {
-      groundCircle(frame, Math.max(DASHED_M, radius * 1.22) * Math.min(1, grow))
-      ctx.setLineDash([3.2 * size, 2.6 * size])
-      ctx.strokeStyle = WHITE
-      ctx.lineWidth = Math.max(0.8, size)
-      ctx.stroke()
-      ctx.setLineDash([])
-    }
+    if (value >= WORST_FROM || focus > 0.02) dashedRing(frame, Math.max(DASHED_M, radius * 1.22) * Math.min(1, grow))
     groundCircle(frame, radius)
     ctx.fillStyle = band === 0 ? '#c3c9d6' : COLORS[band]
     ctx.fill()
-    if (band === 0) return
-    ctx.save()
-    ctx.transform(east[0], east[1], -north[0], -north[1], x, y)
-    glyph(ctx, band, 0, 0, radius * 0.56, INK, COLORS[band])
-    ctx.restore()
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'
+    ctx.lineWidth = 1
+    ctx.stroke()
   },
   anchor: ({ size }) => ({ rise: 0, radius: Math.max(MIN_HIT_PX, 12 * size) }),
 }
 
-/* —— 2 · Outline: a thin ring and its mark in one colour, floating over a hollow dot on the ground. —— */
+/* —— 3 · Outline: a thin ring and its mark in one colour, floating over a hollow dot on the ground. —— */
 
 const OUTLINE = [0, 6, 8.6, 10.6]
 /** From the dot on the ground up to the ring. */
@@ -193,7 +269,7 @@ const outline: MarkerStyle = {
   }),
 }
 
-/* —— 3 · Tag: every area wears its reading on a small plate; the worst also raise a warning. —— */
+/* —— 4 · Tag: every area wears its reading on a small plate; the worst also raise a warning. —— */
 
 const tag: MarkerStyle = {
   id: 'tag',
@@ -253,10 +329,16 @@ const original: MarkerStyle = {
 }
 
 /** The chosen designs, then the original. */
-export const MARKER_STYLES: readonly MarkerStyle[] = [token, outline, tag, original]
-export const DEFAULT_MARKER_STYLE: MarkerStyleId = 'disc'
+export const MARKER_STYLES: readonly MarkerStyle[] = [glass, token, outline, tag, original]
+export const DEFAULT_MARKER_STYLE: MarkerStyleId = 'glass'
 
 export const markerStyle = (id: MarkerStyleId) => MARKER_STYLES.find((style) => style.id === id) ?? MARKER_STYLES[0]
+
+const NOTHING: ReadonlySet<string> = new Set()
+const PATROLS: ReadonlySet<string> = new Set(['patrols'])
+
+/** The map groups a design leaves out. */
+export const groupsHiddenBy = (id: MarkerStyleId) => (markerStyle(id).hidesPatrols ? PATROLS : NOTHING)
 
 const STYLE_PARAM = 'marker'
 

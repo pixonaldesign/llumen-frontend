@@ -69,7 +69,7 @@ import { CardActionButton, ColumnsControl } from '../story/storyCardChrome'
 import { cardActionsWidth, filterIcon, makePresentationSettings } from '../story/storyCardHelpers'
 import { useMenuDismiss } from '../story/useMenuDismiss'
 import { MarkerStyleMenu } from '../markers/MarkerStyleMenu'
-import { readMarkerStyle, writeMarkerStyle, type MarkerStyleId } from '../markers/markerStyles'
+import { groupsHiddenBy, readMarkerStyle, writeMarkerStyle, type MarkerStyleId } from '../markers/markerStyles'
 import { EstateBuildingPanel } from './EstateBuildingPanel'
 import { EstateCardBody } from './EstateCharts'
 import { EstateLegendGlyph } from './EstateLegendGlyph'
@@ -326,8 +326,14 @@ export function EstateStoryView({
   const pageCamera = pageView?.camera ?? page.camera
   const pageCards = scenario?.cards ?? pageView?.cards ?? page.cards
   const pageScene = scenario?.scene ?? pageView?.scene ?? page.scene
-  const pageLayers = scenario?.layers ?? pageView?.layers ?? page.layers
   const hasMarkers = Boolean(pageScene.markers)
+  /** Some marker designs stand alone on the map; what they leave out leaves Map Data too. */
+  const designHides = hasMarkers ? groupsHiddenBy(markerDesign) : null
+  const allLayers = scenario?.layers ?? pageView?.layers ?? page.layers
+  const pageLayers = useMemo(
+    () => (designHides?.size ? allLayers.filter((layer) => !designHides.has(layer.group)) : allLayers),
+    [allLayers, designHides],
+  )
   const hasBuildings = pageScene.towers.some((tower) => isBuildingId(tower.id))
   const cards = useMemo(
     () => [...pageCards, ...(added ?? [])].filter((card) => !removed?.includes(card.id)),
@@ -365,8 +371,9 @@ export function EstateStoryView({
   /** Layers deleted from Map Data leave the map too. */
   const mapHiddenGroups = useMemo(() => {
     const gone = pageLayers.filter((layer) => !layers.includes(layer)).map((layer) => layer.group)
+    if (designHides) gone.push(...designHides)
     return gone.length ? new Set([...hidden, ...gone]) : hidden
-  }, [hidden, layers, pageLayers])
+  }, [designHides, hidden, layers, pageLayers])
   const summaryAccent = pageCards.find((card) => card.kind === 'summary')?.accent
   const summaryConfig = summaryConfigs[slide.id] ?? {
     ...defaultSummaryConfig(slide.id),

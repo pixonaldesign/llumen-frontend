@@ -172,7 +172,7 @@ function drawPlace(map: mapboxgl.Map, drawn: { current: Drawn }, place: Briefing
     ;(map.getSource('briefing-junctions') as mapboxgl.GeoJSONSource | undefined)?.setData(junctionData(place, grow))
     return
   }
-  drawEstateScene(map, LAYERS, place.scene, grow)
+  drawEstateScene(map, LAYERS, place.scene, grow, place.scene.markers && markersByMap.get(map)?.hiddenGroups)
   labelsByMap.get(map)?.sync(sceneLabels(place.scene), grow)
   markersByMap.get(map)?.sync(place.scene.markers, grow)
 }
