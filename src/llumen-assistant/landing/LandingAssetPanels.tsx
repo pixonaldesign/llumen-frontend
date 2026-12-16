@@ -4,7 +4,6 @@ import DataSourceDataProfile from '../../asset-builder/DataSourceDataProfile'
 import DataSourceQueryPreview from '../../asset-builder/DataSourceQueryPreview'
 import HighlightedSourceSql from '../../asset-builder/HighlightedSourceSql'
 import { ASSET_BASE, SCOPE_CLASS } from '../../asset-builder/host'
-import '../../asset-builder/llumen-design-system.css'
 import '../../asset-builder/styles.css'
 import styles from './LandingAssetPanels.module.css'
 

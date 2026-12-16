@@ -5,8 +5,8 @@
   min-height: 0;
   min-width: 0;
   height: 100%;
-  color: #fff;
-  background: rgb(from var(--lc-surface-1) r g b / 1);
+  color: var(--foreground-primary);
+  background: var(--surface-level-0);
 }
 
 .topBar {
@@ -21,15 +21,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--lc-header-icon-btn-size);
-  height: var(--lc-header-icon-btn-size);
+  width: 32px;
+  height: 32px;
   margin: 0;
   padding: 0;
   flex-shrink: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   cursor: pointer;
   transition: opacity var(--lc-duration) var(--lc-ease);
 }
@@ -40,16 +40,16 @@
 }
 
 .iconBtn:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.65);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .slideTitle {
   margin: 0;
   flex: 1;
   min-width: 0;
-  font: var(--lc-font-heading);
-  color: var(--lc-text-primary);
+  font: var(--text-heading-lg);
+  color: var(--foreground-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -58,7 +58,7 @@
 .topBarActions {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--spacing-2xs);
   flex-shrink: 0;
 }
 
@@ -73,13 +73,13 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-primary);
-  font-family: var(--lc-font-sans);
-  font-size: 16px;
-  font-weight: var(--lc-weight-medium);
-  line-height: 20px;
+  color: var(--foreground-primary);
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-24);
   white-space: nowrap;
   cursor: pointer;
   transition: opacity var(--lc-duration) var(--lc-ease);
@@ -90,13 +90,13 @@
 }
 
 .showInConversationBtn:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.55);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .slideCount {
-  font-size: 12px;
-  color: rgba(148, 163, 184, 0.9);
+  font-size: var(--font-size-text-xs);
+  color: var(--foreground-muted);
   white-space: nowrap;
 }
 
@@ -105,10 +105,10 @@
   flex: 1;
   min-height: 0;
   margin: 0 16px;
-  border-radius: 18px;
+  border-radius: var(--radius-xl);
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(12, 16, 28, 0.85);
+  border: 1px solid var(--border-default);
+  background: var(--surface-overlay);
 }
 
 .canvas {
@@ -145,22 +145,22 @@
   z-index: 2;
   max-width: 520px;
   padding: 16px 18px;
-  border-radius: 14px;
-  background: rgba(8, 11, 23, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-lg);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-default);
 }
 
 .finding,
 .confidence {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: rgba(241, 245, 249, 0.95);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
+  color: var(--foreground-primary);
 }
 
 .confidence {
   margin-top: 10px;
-  color: rgba(147, 197, 253, 0.95);
+  color: color-mix(in srgb, var(--brand-500) 95%, transparent);
 }
 
 .bullets {
@@ -169,9 +169,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 14px;
-  line-height: 1.45;
-  color: rgba(241, 245, 249, 0.95);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
+  color: var(--foreground-primary);
 }
 
 .mapControls {
@@ -185,9 +185,9 @@
   align-items: center;
   justify-content: center;
   padding: 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  background: rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-focus-white);
+  background: var(--surface-sunken);
 }
 
 .mapCtrlBtn {
@@ -199,14 +199,14 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   cursor: pointer;
 }
 
 .mapCtrlBtn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .mapData {
@@ -215,9 +215,9 @@
   bottom: 16px;
   z-index: 3;
   width: min(100% - 32px, 280px);
-  border-radius: 16px;
-  border: 1px solid #999;
-  background: rgba(48, 52, 57, 0.5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--neutral-400);
+  background: var(--surface-level-2);
   overflow: hidden;
 }
 
@@ -229,12 +229,12 @@
   margin: 0;
   padding: 12px 16px;
   border: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border-default);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 15px;
-  font-weight: 500;
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
 }
 
@@ -253,8 +253,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: var(--font-size-text-sm);
+  color: var(--foreground-muted);
 }
 
 .eyeBtn {
@@ -266,9 +266,9 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   cursor: pointer;
 }
 
@@ -277,8 +277,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
-  color: #fff;
+  font-size: var(--font-size-text-xs);
+  color: var(--foreground-primary);
 }
 
 .pillars {
@@ -291,8 +291,8 @@
 .pillars i {
   display: block;
   width: 10px;
-  border-radius: 2px 2px 0 0;
-  background: #7f8ea3;
+  border-radius: var(--radius-3xs) var(--radius-3xs) 0 0;
+  background: var(--neutral-500);
 }
 
 .pillars i:nth-child(1) {
@@ -310,8 +310,8 @@
 .gradientBar {
   flex: 1;
   height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #e0c27a, #e43963);
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--data-refract-yellow-200), var(--data-categorical-rose-500));
 }
 
 .lowerNav {
@@ -329,9 +329,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(8, 11, 23, 0.5);
-  color: #fff;
+  border: 1px solid color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: var(--surface-level-1);
+  color: var(--foreground-primary);
 }
 
 .navChip {
@@ -339,7 +339,7 @@
   height: 50px;
   margin: 0;
   padding: 0;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
 }
 
@@ -347,7 +347,7 @@
   height: 50px;
   gap: 24px;
   padding: 0 16px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .navTextBtn {
@@ -358,9 +358,9 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--font-size-text-md);
   cursor: pointer;
 }
 
@@ -373,7 +373,7 @@
   height: 50px;
   gap: 4px;
   padding: 0 6px;
-  border-radius: 16px;
+  border-radius: var(--radius-lg);
 }
 
 .navActionBtn {
@@ -385,13 +385,13 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   cursor: pointer;
 }
 
 .navActionActive {
-  background: #1a212b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--neutral-900);
+  border: 1px solid var(--border-default);
 }

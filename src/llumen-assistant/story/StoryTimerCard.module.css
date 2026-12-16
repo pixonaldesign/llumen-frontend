@@ -3,8 +3,8 @@
  * inside: the tick dial, which takes the card's shape at every size, and the configure form.
  */
 .timer {
-  --timer-accent: var(--color-primary-500, #73adf5);
-  --timer-track: rgba(255, 255, 255, 0.14);
+  --timer-accent: var(--brand-600);
+  --timer-track: var(--background-default);
   gap: 8px;
 }
 
@@ -20,9 +20,9 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 14px;
-  line-height: 20px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -33,7 +33,7 @@
 }
 
 .colon {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--foreground-disabled);
 }
 
 .segment {
@@ -45,21 +45,21 @@
 /* Same text as the configure field labels. */
 .unit {
   margin-top: 4px;
-  color: rgba(255, 255, 255, 0.56);
-  font-family: var(--lc-font-sans);
-  font-size: 11px;
-  font-weight: 400;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-16);
   text-shadow: none;
 }
 
 .timer[data-size='2x2'] .unit {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .timer[data-done] {
-  --timer-accent: var(--color-negative-300, #f17474);
+  --timer-accent: var(--negative-400);
 }
 
 /* —— Dial —— */
@@ -108,13 +108,13 @@
   display: flex;
   align-items: flex-start;
   margin: 0;
-  color: #fff;
-  font-family: var(--lc-font-mono);
-  font-weight: 500;
+  color: var(--foreground-primary);
+  font-family: var(--font-family-numeric);
+  font-weight: var(--font-weight-medium);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
-  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 4px 30px color-mix(in srgb, var(--base-black) 50%, transparent);
 }
 
 /* Fills the width inside the ticks (--tick-clear each side; a mono character is 0.6em); fewer characters read larger. */
@@ -133,14 +133,14 @@
 
 .dialStatus {
   margin: 0;
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 12px;
-  line-height: 16px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .timer[data-size='2x2'] .dialStatus {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .timer[data-done] .dialStatus {
@@ -183,13 +183,13 @@
   overflow-y: auto;
   overflow-y: overlay;
   list-style: none;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .timer[data-size='2x2'] .laps {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .lap {
@@ -197,16 +197,16 @@
   justify-content: space-between;
   gap: 8px;
   padding: 5px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.72);
+  border-bottom: 1px solid var(--border-default);
+  color: var(--foreground-secondary);
 }
 
 .lap:first-child {
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .lapTime {
-  font-family: var(--lc-font-mono);
+  font-family: var(--font-family-numeric);
   font-variant-numeric: tabular-nums;
 }
 
@@ -224,10 +224,10 @@
   height: 28px;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--border-default);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.86);
+  background: var(--background-subtle);
+  color: var(--foreground-primary);
   cursor: pointer;
   transition:
     border-color 140ms ease,
@@ -236,8 +236,8 @@
 }
 
 .control:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  color: var(--foreground-primary);
 }
 
 .control:disabled {
@@ -246,8 +246,8 @@
 }
 
 .control:focus-visible {
-  outline: 2px solid var(--lc-focus-color, #70aeff);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .controlPrimary {
@@ -291,10 +291,10 @@
   box-sizing: border-box;
   min-width: 0;
   margin: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  background: var(--background-subtle);
+  color: var(--foreground-primary);
   font: inherit;
   transition:
     border-color 140ms ease,
@@ -303,13 +303,13 @@
 
 .titleInput:hover,
 .field:hover {
-  border-color: rgba(255, 255, 255, 0.24);
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
 }
 
 .titleInput:focus,
 .field:focus-within {
-  border-color: var(--lc-focus-color, #70aeff);
-  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-focus-brand);
+  background: var(--background-default);
   outline: none;
 }
 
@@ -317,12 +317,12 @@
   width: 100%;
   height: 28px;
   padding: 0 8px;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .titleInput::placeholder {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--foreground-disabled);
 }
 
 .fields {
@@ -338,10 +338,10 @@
   justify-content: center;
   height: 40px;
   padding: 0 4px;
-  font-family: var(--lc-font-mono);
-  font-size: 20px;
-  font-weight: 500;
-  line-height: 38px;
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xl);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-40);
   cursor: text;
 }
 
@@ -354,17 +354,17 @@
 
 .fieldLabel {
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 11px;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .timer[data-size='2x2'] .fieldLabel {
-  font-size: 13px;
-  line-height: 18px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .fieldInput {
@@ -382,8 +382,8 @@
 
 .timer[data-size='2x2'] .field {
   height: 64px;
-  font-size: 34px;
-  line-height: 62px;
+  font-size: var(--font-size-display-sm);
+  line-height: var(--line-height-56);
 }
 
 .configureActions {
@@ -397,11 +397,11 @@
   height: 28px;
   margin: 0;
   padding: 0 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-16);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -414,8 +414,8 @@
 
 .primary {
   border: none;
-  background: var(--lc-bg-brand, #73adf5);
-  color: var(--lc-text-on-brand, #0b1220);
+  background: var(--background-brand);
+  color: var(--foreground-inverse);
 }
 
 .primary:hover:not(:disabled) {
@@ -428,21 +428,21 @@
 }
 
 .secondary {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--border-default);
+  background: var(--background-subtle);
+  color: var(--foreground-secondary);
 }
 
 .secondary:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  color: #fff;
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  color: var(--foreground-primary);
 }
 
 .primary:focus-visible,
 .secondary:focus-visible,
 .resize:focus-visible {
-  outline: 2px solid var(--lc-focus-color, #70aeff);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 /* —— Resize corner, as on macOS widgets —— */
@@ -459,9 +459,9 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 0 0 10px 0;
+  border-radius: 0 0 var(--radius-sm) 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--foreground-disabled);
   cursor: nwse-resize;
   opacity: 0;
   touch-action: none;
@@ -478,7 +478,7 @@
 
 .resize:hover,
 .resize:active {
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .resize svg {

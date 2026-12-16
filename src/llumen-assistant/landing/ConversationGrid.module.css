@@ -1,25 +1,25 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--spacing-lg);
   container-type: inline-size;
 }
 
 .eyebrow {
   margin: 0;
-  font-family: var(--lc-font-mono);
-  font-size: 16px;
-  font-weight: var(--lc-weight-semibold);
-  line-height: 24px;
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-24);
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--space-xl);
+  gap: var(--spacing-xl);
 }
 
 /* Five columns while each card stays near the Figma width; four when tighter. */
@@ -57,11 +57,11 @@
   margin: 0;
   padding: 22px 20px 20px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: var(--radius-xl);
-  background: rgba(0, 0, 0, 0.56);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--surface-modal-scrim);
+  -webkit-backdrop-filter: blur(var(--blur-2xl));
+  backdrop-filter: blur(var(--blur-2xl));
   color: inherit;
   font: inherit;
   text-align: left;
@@ -69,12 +69,12 @@
 }
 
 .card:hover {
-  background: rgba(0, 0, 0, 0.68);
+  background: var(--surface-modal-scrim);
 }
 
 .card:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .copy {
@@ -86,21 +86,21 @@
 }
 
 .time {
-  font-size: 15px;
-  font-weight: var(--lc-weight-semibold);
-  line-height: 20px;
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-24);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--foreground-muted);
 }
 
 .title {
   margin: 0;
   overflow: hidden;
-  font-size: 24px;
-  font-weight: var(--lc-weight-semibold);
-  line-height: 30px;
-  color: var(--lc-text-primary);
+  font-size: var(--font-size-display-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-32);
+  color: var(--foreground-primary);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -109,10 +109,10 @@
 
 .summary {
   overflow: hidden;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 22px;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-24);
+  color: var(--foreground-secondary);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -121,6 +121,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card:hover {
-    background: rgba(0, 0, 0, 0.56);
+    background: var(--surface-modal-scrim);
   }
 }

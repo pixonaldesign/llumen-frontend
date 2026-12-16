@@ -17,22 +17,22 @@
   height: 36px;
   margin: 0;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(14, 16, 20, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  color: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  backdrop-filter: blur(var(--blur-lg));
+  -webkit-backdrop-filter: blur(var(--blur-lg));
+  color: var(--foreground-primary);
   cursor: pointer;
   pointer-events: auto;
   flex-shrink: 0;
   align-self: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--shadow-lg);
 }
 
 .navBtn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+  color: var(--foreground-primary);
 }
 
 .navBtn:disabled {
@@ -53,8 +53,8 @@
 }
 
 .navBtn:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .stackWrap {
@@ -78,13 +78,13 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  background: rgba(14, 16, 20, 0.42);
-  color: #fff;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-level-1);
+  color: var(--foreground-primary);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(var(--blur-xl)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--blur-xl)) saturate(1.2);
   /* Peek offset via box geometry — transform/perspective ancestors kill frost. */
   transition:
     left 320ms var(--lc-ease, cubic-bezier(0.2, 0, 0, 1)),
@@ -100,11 +100,11 @@
 
 /* Frost on this node (not a child of a transformed card). */
 .cardBehind {
-  background: rgba(18, 22, 30, 0.22);
-  border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  background: var(--surface-level-1);
+  border-color: var(--border-default);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(var(--blur-lg)) saturate(1.25);
+  -webkit-backdrop-filter: blur(var(--blur-lg)) saturate(1.25);
 }
 
 /* Depth dimming via scrim instead of CSS filter: brightness() on the card. */
@@ -113,7 +113,7 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--base-white) 14%, transparent);
 }
 
 .body {
@@ -156,9 +156,9 @@
   margin: 0;
   flex: 1;
   min-width: 0;
-  font-size: 11px;
-  line-height: 14px;
-  color: rgba(255, 255, 255, 0.55);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
+  color: var(--foreground-muted);
   letter-spacing: 0.01em;
   white-space: nowrap;
   overflow: hidden;
@@ -175,21 +175,21 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--foreground-muted);
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .dismiss:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--foreground-primary);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .dismiss:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .dismissRing {
@@ -208,11 +208,11 @@
 }
 
 .dismissRingTrack {
-  stroke: rgba(255, 255, 255, 0.22);
+  stroke: color-mix(in srgb, var(--base-white) 22%, transparent);
 }
 
 .dismissRingProgress {
-  stroke: rgba(255, 255, 255, 0.92);
+  stroke: var(--foreground-primary);
   stroke-linecap: round;
   stroke-dasharray: 100;
   stroke-dashoffset: 0;
@@ -228,10 +228,10 @@
 .finding {
   margin: 0;
   width: 100%;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.3;
-  color: #fff;
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-24);
+  color: var(--foreground-primary);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -273,13 +273,13 @@
   height: 30px;
   margin: 0;
   padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font-family: inherit;
-  font-size: 12px;
-  line-height: 1.2;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -289,20 +289,20 @@
   gap: 8px;
   margin-left: auto;
   padding: 0 12px;
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--border-default);
 }
 
 .actionBtn:hover,
 .voteBtn:hover,
 .linkBtn:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .actionBtn:focus-visible,
 .voteBtn:focus-visible,
 .linkBtn:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .voteBtn {
@@ -311,7 +311,7 @@
 }
 
 .voteBtnActive {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--background-default);
 }
 
 .voteGroup {

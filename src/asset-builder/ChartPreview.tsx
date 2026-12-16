@@ -41,8 +41,8 @@ const SIZE_PLOT: Record<ChartPreviewSize, PlotMetrics> = {
 const PlotContext = createContext<PlotMetrics>(SIZE_PLOT.medium);
 const usePlot = () => useContext(PlotContext);
 
-const INK = "var(--lc-text-secondary)";
-const INK_STRONG = "var(--lc-text-primary)";
+const INK = "var(--foreground-secondary)";
+const INK_STRONG = "var(--foreground-primary)";
 const FS_TICK = 11;
 const FS_CAPTION = 11;
 
@@ -689,7 +689,7 @@ function Bars({ cfg, minimal, compact, series, decorate, hover, setHover, onMark
         width={width}
         height={box.height}
         rx={r}
-        fill="color-mix(in srgb, var(--lc-text-primary) 14%, transparent)"
+        fill="color-mix(in srgb, var(--foreground-primary) 14%, transparent)"
       />
     ) : null;
 
@@ -1291,7 +1291,7 @@ function HBars({ cfg, chartId, minimal, compact, series, setHover, onMarkEnter, 
                 width={plotW}
                 height={bh}
                 rx={bh / 2}
-                fill="color-mix(in srgb, var(--lc-text-primary) 14%, transparent)"
+                fill="color-mix(in srgb, var(--foreground-primary) 14%, transparent)"
               />
             )}
             {(fillTo || !isScore) && (

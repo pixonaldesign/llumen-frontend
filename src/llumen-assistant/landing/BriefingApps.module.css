@@ -34,10 +34,10 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  background: #0b0d12;
-  box-shadow: 0 18px 44px rgba(4, 8, 20, 0.3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--surface-level-0);
+  box-shadow: none;
 }
 
 .description {
@@ -47,9 +47,9 @@
   max-width: 72ch;
   margin: 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 14px;
-  line-height: 20px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -89,16 +89,16 @@
 
 .blurSoft {
   height: 50%;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(var(--blur-sm));
+  backdrop-filter: blur(var(--blur-sm));
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 55%);
 }
 
 .blurStrong {
   height: 35%;
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(var(--blur-lg));
+  backdrop-filter: blur(var(--blur-lg));
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 70%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 70%);
 }
@@ -107,14 +107,14 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, rgba(4, 6, 12, 0.88) 0%, rgba(4, 6, 12, 0.5) 22%, transparent 48%),
-    linear-gradient(90deg, rgba(4, 6, 12, 0.32) 0%, transparent 60%);
+    linear-gradient(0deg, color-mix(in srgb, var(--base-black) 88%, transparent) 0%, color-mix(in srgb, var(--base-black) 50%, transparent) 22%, transparent 48%),
+    linear-gradient(90deg, color-mix(in srgb, var(--base-black) 32%, transparent) 0%, transparent 60%);
   pointer-events: none;
 }
 
 .app:not(.appHero) .scrim {
   background:
-    linear-gradient(0deg, rgba(4, 6, 12, 0.9) 0%, rgba(4, 6, 12, 0.55) 30%, transparent 60%), rgba(4, 6, 12, 0.18);
+    linear-gradient(0deg, color-mix(in srgb, var(--base-black) 90%, transparent) 0%, color-mix(in srgb, var(--base-black) 55%, transparent) 30%, transparent 60%), color-mix(in srgb, var(--base-black) 18%, transparent);
 }
 
 .info {
@@ -127,7 +127,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .kind {
@@ -135,35 +135,35 @@
   align-items: center;
   gap: 6px;
   padding: 5px 11px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.36);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-sunken);
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  backdrop-filter: blur(var(--blur-md));
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-16);
 }
 
 .name {
   max-width: 24ch;
   margin: 4px 0 0;
   font-size: clamp(24px, 1.9vw, 34px);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
 .app:not(.appHero) .name {
-  font-size: 20px;
-  line-height: 1.2;
+  font-size: var(--font-size-text-xl);
+  line-height: var(--line-height-28);
 }
 
 .meta {
   margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 /*
@@ -197,21 +197,21 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
   cursor: pointer;
 }
 
 .rowMenuBtn:hover,
 .rowMenuBtn[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+  color: var(--foreground-primary);
 }
 
 .rowMenuBtn:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset-inset);
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--border-focus-brand);
 }
 
 .rowMenu {
@@ -221,12 +221,12 @@
   z-index: 5;
   min-width: 180px;
   padding: 6px 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: rgba(10, 16, 28, 0.94);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-level-3);
+  backdrop-filter: blur(var(--blur-3xl));
+  -webkit-backdrop-filter: blur(var(--blur-3xl));
+  box-shadow: var(--shadow-lg);
 }
 
 .rowMenuBelow {
@@ -248,18 +248,18 @@
   grid-template-columns: minmax(0, 47%) minmax(0, 1fr);
   margin-inline-end: var(--apps-inset, 32px);
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--background-default);
+  color: var(--foreground-primary);
 }
 
 .highlightShot {
   position: relative;
   min-height: 0;
   overflow: hidden;
-  border-radius: 15px 0 0 15px;
-  background: #0b0d12;
+  border-radius: var(--radius-full) 0 0 var(--radius-full);
+  background: var(--surface-level-0);
 }
 
 .highlightShot img {
@@ -294,9 +294,9 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 17px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -310,9 +310,9 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.64);
-  font-size: 12px;
-  line-height: 15px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
   line-clamp: 5;
@@ -324,12 +324,12 @@
   margin: 0 6px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -337,7 +337,7 @@
 
 .rowMenuItem:hover,
 .rowMenuItem:focus-visible {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--background-default-hover);
   outline: none;
 }
 

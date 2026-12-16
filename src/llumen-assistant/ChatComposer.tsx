@@ -471,7 +471,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
     const middle = dock?.parentElement
     if (!dock || !middle) return
     const px = heightPx ?? dock.offsetHeight
-    middle.style.setProperty('--lc-composer-reserve', `${Math.ceil(px)}px`)
+    middle.style.setProperty('--composer-reserve', `${Math.ceil(px)}px`)
   }, [])
 
   const syncEditorHeight = useCallback(() => {

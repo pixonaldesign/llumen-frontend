@@ -12,11 +12,11 @@
   width: 100%;
   margin: 0;
   padding: 8px 14px 8px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
-  -webkit-backdrop-filter: blur(30px);
-  backdrop-filter: blur(30px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--background-default);
+  -webkit-backdrop-filter: blur(var(--blur-2xl));
+  backdrop-filter: blur(var(--blur-2xl));
   color: inherit;
   font: inherit;
   text-align: left;
@@ -37,19 +37,19 @@
 }
 
 .tab:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.11);
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .tab:focus-visible {
-  outline: 2px solid rgba(109, 233, 225, 0.7);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .tabActive,
 .tabActive:hover {
-  border-color: rgba(112, 174, 255, 0.6);
-  box-shadow: 0 0 0 1px rgba(112, 174, 255, 0.28), 0 0 18px rgba(112, 174, 255, 0.18);
+  border-color: var(--border-focus-brand);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-600) 28%, transparent), 0 0 18px color-mix(in srgb, var(--brand-600) 18%, transparent);
 }
 
 @keyframes solutionIn {
@@ -70,8 +70,8 @@
   width: 132px;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-xs);
+  background: var(--background-subtle);
 }
 
 .thumbImage {
@@ -103,7 +103,7 @@
 .thumbPlaceholder {
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%) 0 0 / 220% 100%;
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--base-white) 8%, transparent) 50%, transparent 70%) 0 0 / 220% 100%;
   animation: thumbShimmer 1400ms linear infinite;
 }
 
@@ -129,10 +129,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-16);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -145,31 +145,31 @@
 }
 
 .tabTitle {
-  color: #fff;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-24);
 }
 
 .tabMeta {
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 12px;
-  line-height: 16px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .tabCaret {
   flex: 0 0 auto;
-  color: rgba(255, 255, 255, 0.48);
+  color: var(--foreground-muted);
   transition:
     color 200ms ease,
     transform 200ms ease;
 }
 
 .tab:hover .tabCaret {
-  color: #fff;
+  color: var(--foreground-primary);
   transform: translateX(2px);
 }
 
@@ -185,8 +185,8 @@
   overflow-y: auto;
   overflow-y: overlay;
   overscroll-behavior: contain;
-  padding: var(--space-xl) 0 calc(var(--lc-composer-reserve, 200px) + var(--space-lg));
-  --solution-fade-end: calc(100% - var(--lc-composer-reserve, 200px));
+  padding: var(--spacing-xl) 0 calc(var(--composer-reserve, 200px) + var(--spacing-lg));
+  --solution-fade-end: calc(100% - var(--composer-reserve, 200px));
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(var(--solution-fade-end) - 32px), transparent var(--solution-fade-end));
   mask-image: linear-gradient(to bottom, #000 calc(var(--solution-fade-end) - 32px), transparent var(--solution-fade-end));
 }
@@ -194,8 +194,8 @@
 .detailOverlay .detail {
   max-width: var(--ask-read-w, 800px);
   margin-inline: auto;
-  padding-left: var(--space-xl);
-  padding-right: calc(var(--lc-transcript-gutter, 12px) + var(--lc-transcript-scrollbar-inset, 4px));
+  padding-left: var(--spacing-xl);
+  padding-right: calc(var(--transcript-gutter, 12px) + var(--transcript-scrollbar-inset, 4px));
   box-sizing: border-box;
 }
 
@@ -223,7 +223,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--spacing-xl);
 }
 
 .back {
@@ -233,12 +233,12 @@
   margin: 0;
   padding: 6px 10px 6px 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition:
     background 160ms ease,
@@ -246,16 +246,16 @@
 }
 
 .back:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  background: var(--background-default-hover);
+  color: var(--foreground-primary);
 }
 
 .switcher {
   display: inline-flex;
   padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--background-subtle);
 }
 
 .switch {
@@ -265,12 +265,12 @@
   margin: 0;
   padding: 5px 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--foreground-muted);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -279,32 +279,32 @@
 }
 
 .switch:hover {
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .switchActive {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: var(--background-default);
+  color: var(--foreground-primary);
 }
 
 .title {
-  margin: 8px 0 var(--space-md);
-  font: var(--lc-font-heading-md);
-  color: rgba(241, 245, 249, 0.98);
+  margin: 8px 0 var(--spacing-sm);
+  font: var(--text-heading);
+  color: var(--foreground-primary);
   letter-spacing: -0.01em;
 }
 
 .summary {
-  margin: 0 0 var(--space-xl);
-  font: var(--lc-font-body-lg);
-  color: rgba(241, 245, 249, 0.95);
+  margin: 0 0 var(--spacing-xl);
+  font: var(--text-body-lg);
+  color: var(--foreground-primary);
 }
 
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 8px;
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--spacing-lg);
 }
 
 .statsPairs {
@@ -316,43 +316,43 @@
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--background-default);
 }
 
 .statValue {
-  color: #fff;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 26px;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-xl);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-28);
   white-space: nowrap;
 }
 
 .statLabel {
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 12px;
-  line-height: 16px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .chart {
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--spacing-lg);
 }
 
 /* The chart's own card, on the detail's lighter surface. */
 .chart > div {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.07);
+  border-color: var(--border-default);
+  background: var(--background-default);
 }
 
 .mapNote {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 0 0 var(--space-2xl);
-  color: rgba(255, 255, 255, 0.64);
-  font-size: 13px;
-  line-height: 19px;
+  margin: 0 0 var(--spacing-2xl);
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .mapNote svg {
@@ -361,11 +361,11 @@
 }
 
 .actionsHeading {
-  margin: 0 0 var(--space-md);
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+  margin: 0 0 var(--spacing-sm);
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-16);
   text-transform: uppercase;
 }
 
@@ -383,9 +383,9 @@
   align-items: flex-start;
   gap: 12px;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--background-default);
 }
 
 .code {
@@ -393,10 +393,10 @@
   min-width: 26px;
   padding: 2px 6px;
   border: 1px solid;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 16px;
+  border-radius: var(--radius-2xs);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-16);
   text-align: center;
 }
 
@@ -409,22 +409,22 @@
 }
 
 .actionTitle {
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-20);
 }
 
 .actionSubtitle {
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 12px;
-  line-height: 16px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .actionDetail {
-  color: rgba(241, 245, 249, 0.86);
-  font-size: 13px;
-  line-height: 19px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .metrics {
@@ -436,11 +436,11 @@
 
 .metric {
   padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 12px;
-  line-height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--background-default);
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   white-space: nowrap;
 }
 

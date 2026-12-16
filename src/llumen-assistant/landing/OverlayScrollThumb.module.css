@@ -12,8 +12,8 @@
   top: 0;
   right: 0;
   width: 8px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--base-white) 55%, transparent);
   opacity: 0;
   pointer-events: none;
   transition: opacity 220ms ease, background 220ms ease;
@@ -27,7 +27,7 @@
 
 .thumbOn:hover,
 .thumbOn:active {
-  background: rgba(255, 255, 255, 0.82);
+  background: color-mix(in srgb, var(--base-white) 82%, transparent);
 }
 
 .thumbOn:active {

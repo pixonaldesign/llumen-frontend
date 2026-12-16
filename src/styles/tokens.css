@@ -1,6 +1,8 @@
 /**
- * App tokens — typography, spacing, and semantics from component-library/llumen-design-system.css.
- * Dark-theme lc-* semantics are defined on :root (app is dark-only).
+ * Llumen design tokens — the single source of truth.
+ * Generated from the Llumen Design System V1 Figma file (IEipD1hKFb0H7jCLU53nP2), Dark mode.
+ * Names mirror the Figma variable paths: `Colors/` is dropped, `/` becomes `-`.
+ * Do not add tokens that are not in Figma.
  */
 @font-face {
   font-family: "Innovator Grotesk";
@@ -27,240 +29,367 @@
 }
 
 :root {
-  /* Spacing + radius — component-library :root */
-  --space-none: 0;
-  --space-xxs: 2px;
-  --space-xs: 4px;
-  --space-sm: 6px;
-  --space-md: 8px;
-  --space-lg: 12px;
-  --space-xl: 16px;
-  --space-2xl: 20px;
-  --space-3xl: 24px;
-  --space-4xl: 32px;
-  --space-5xl: 40px;
-  --space-6xl: 48px;
-  --space-7xl: 64px;
-  --space-8xl: 80px;
-  --space-9xl: 96px;
-  --space-10xl: 128px;
-  --space-11xl: 160px;
+  /* Primitives */
+  --base-white: #ffffff;
+  --base-black: #000000;
+  --base-transparent: #ffffff00;
+  --neutral-100: #eaebec;
+  --neutral-200: #d4d5d7;
+  --neutral-300: #b2b5b8;
+  --neutral-400: #93979c;
+  --neutral-500: #72777d;
+  --neutral-600: #51575f;
+  --neutral-700: #303740;
+  --neutral-800: #242930;
+  --neutral-900: #181c20;
+  --neutral-950: #0c0e10;
+  --brand-100: #eff6fe;
+  --brand-200: #e3f0ff;
+  --brand-300: #c9e1ff;
+  --brand-400: #b0d3ff;
+  --brand-500: #8fc0ff;
+  --brand-600: #70aeff;
+  --brand-700: #5f92d9;
+  --brand-800: #4b74ad;
+  --brand-900: #2c4466;
+  --brand-950: #152030;
+  --positive-100: #e9f8ef;
+  --positive-200: #d3f1df;
+  --positive-300: #a8e3be;
+  --positive-400: #7cd69e;
+  --positive-500: #51c87d;
+  --positive-600: #25ba5d;
+  --positive-700: #1e954a;
+  --positive-800: #167038;
+  --positive-900: #0f4a25;
+  --positive-950: #072513;
+  --warning-100: #fef7ea;
+  --warning-200: #feefd4;
+  --warning-300: #fde0aa;
+  --warning-400: #fcd07f;
+  --warning-500: #fbc155;
+  --warning-600: #fab12a;
+  --warning-700: #c88e22;
+  --warning-800: #966a19;
+  --warning-900: #644711;
+  --warning-950: #322308;
+  --negative-100: #fdeeee;
+  --negative-200: #fbdcdc;
+  --negative-300: #f8b9b9;
+  --negative-400: #f49797;
+  --negative-500: #f17474;
+  --negative-600: #ed5151;
+  --negative-700: #be4141;
+  --negative-800: #8e3131;
+  --negative-900: #5f2020;
+  --negative-950: #2f1010;
+  --data-refract-violet-100: #d6d2f7;
+  --data-refract-violet-200: #c0bbf2;
+  --data-refract-violet-300: #b2abf5;
+  --data-refract-violet-400: #a098f1;
+  --data-refract-violet-500: #8b81ee;
+  --data-refract-violet-600: #6f67be;
+  --data-refract-violet-700: #534d8f;
+  --data-refract-violet-800: #38345f;
+  --data-refract-violet-900: #1c1a30;
+  --data-refract-violet-950: #11101f;
+  --data-refract-teal-100: #bae8e3;
+  --data-refract-teal-200: #9adbd5;
+  --data-refract-teal-300: #72ccc3;
+  --data-refract-teal-400: #4cbdb2;
+  --data-refract-teal-500: #26ada0;
+  --data-refract-teal-600: #1d877d;
+  --data-refract-teal-700: #176961;
+  --data-refract-teal-800: #104742;
+  --data-refract-teal-900: #0b302c;
+  --data-refract-teal-950: #061a17;
+  --data-refract-magenta-100: #f2c7e0;
+  --data-refract-magenta-200: #ebb0d1;
+  --data-refract-magenta-300: #e597c6;
+  --data-refract-magenta-400: #e177b5;
+  --data-refract-magenta-500: #cc589c;
+  --data-refract-magenta-600: #a6477f;
+  --data-refract-magenta-700: #78345c;
+  --data-refract-magenta-800: #52243e;
+  --data-refract-magenta-900: #331727;
+  --data-refract-magenta-950: #1c0c16;
+  --data-refract-yellow-100: #edd9b4;
+  --data-refract-yellow-200: #e8c68b;
+  --data-refract-yellow-300: #e3b059;
+  --data-refract-yellow-400: #db9d32;
+  --data-refract-yellow-500: #d08a10;
+  --data-refract-yellow-600: #a66e0d;
+  --data-refract-yellow-700: #7d530a;
+  --data-refract-yellow-800: #533706;
+  --data-refract-yellow-900: #302003;
+  --data-refract-yellow-950: #1a1102;
+  --data-categorical-blue-100: #cbdbf2;
+  --data-categorical-blue-200: #b1caf2;
+  --data-categorical-blue-300: #96baf2;
+  --data-categorical-blue-400: #81adf3;
+  --data-categorical-blue-500: #6a9ef0;
+  --data-categorical-blue-600: #5687d6;
+  --data-categorical-blue-700: #456eb0;
+  --data-categorical-blue-800: #2b456e;
+  --data-categorical-blue-900: #1a2940;
+  --data-categorical-blue-950: #0d1521;
+  --data-categorical-green-100: #cef0d3;
+  --data-categorical-green-200: #b3e5ba;
+  --data-categorical-green-300: #98dfa3;
+  --data-categorical-green-400: #77d485;
+  --data-categorical-green-500: #59c96a;
+  --data-categorical-green-600: #48a356;
+  --data-categorical-green-700: #388043;
+  --data-categorical-green-800: #26542c;
+  --data-categorical-green-900: #17331b;
+  --data-categorical-green-950: #0b1a0d;
+  --data-categorical-orange-100: #f7cfc3;
+  --data-categorical-orange-200: #f5b8a6;
+  --data-categorical-orange-300: #f29e85;
+  --data-categorical-orange-400: #f07d5b;
+  --data-categorical-orange-500: #f06840;
+  --data-categorical-orange-600: #cc5633;
+  --data-categorical-orange-700: #a14328;
+  --data-categorical-orange-800: #6e2e1b;
+  --data-categorical-orange-900: #3d1a0f;
+  --data-categorical-orange-950: #210e08;
+  --data-categorical-pink-100: #f2cbdf;
+  --data-categorical-pink-200: #ebabca;
+  --data-categorical-pink-300: #e58eb8;
+  --data-categorical-pink-400: #db6ea2;
+  --data-categorical-pink-500: #d45090;
+  --data-categorical-pink-600: #b24479;
+  --data-categorical-pink-700: #8a335d;
+  --data-categorical-pink-800: #5c223e;
+  --data-categorical-pink-900: #361324;
+  --data-categorical-pink-950: #1f0b15;
+  --data-categorical-purple-100: #d3cef5;
+  --data-categorical-purple-200: #c0bbf2;
+  --data-categorical-purple-300: #a8a1f0;
+  --data-categorical-purple-400: #9187ed;
+  --data-categorical-purple-500: #7b6fe8;
+  --data-categorical-purple-600: #6259ba;
+  --data-categorical-purple-700: #4a438b;
+  --data-categorical-purple-800: #312c5d;
+  --data-categorical-purple-900: #19162e;
+  --data-categorical-purple-950: #0e0c1a;
+  --data-categorical-rose-100: #f7d0d4;
+  --data-categorical-rose-200: #f5b5bd;
+  --data-categorical-rose-300: #f0929c;
+  --data-categorical-rose-400: #ed7482;
+  --data-categorical-rose-500: #e85868;
+  --data-categorical-rose-600: #c24654;
+  --data-categorical-rose-700: #91343e;
+  --data-categorical-rose-800: #5d2128;
+  --data-categorical-rose-900: #361316;
+  --data-categorical-rose-950: #1f0b0d;
+  --data-categorical-turquoise-100: #c5edea;
+  --data-categorical-turquoise-200: #a8e5e1;
+  --data-categorical-turquoise-300: #84dcd3;
+  --data-categorical-turquoise-400: #62d0c6;
+  --data-categorical-turquoise-500: #3ec4b8;
+  --data-categorical-turquoise-600: #31998f;
+  --data-categorical-turquoise-700: #267a72;
+  --data-categorical-turquoise-800: #1c5752;
+  --data-categorical-turquoise-900: #113835;
+  --data-categorical-turquoise-950: #091f1d;
+  --data-categorical-yellow-100: #f7e5c6;
+  --data-categorical-yellow-200: #f5d39a;
+  --data-categorical-yellow-300: #f2c16f;
+  --data-categorical-yellow-400: #f0b14a;
+  --data-categorical-yellow-500: #f0a830;
+  --data-categorical-yellow-600: #c08626;
+  --data-categorical-yellow-700: #90651d;
+  --data-categorical-yellow-800: #604313;
+  --data-categorical-yellow-900: #402d0d;
+  --data-categorical-yellow-950: #1a1205;
 
-  --radius-none: 0;
-  --radius-xxs: 2px;
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
-  --radius-4xl: 24px;
+  /* Semantic colors (Figma Semantic collection, Dark mode) */
+  --background-default: color-mix(in srgb, var(--base-white) 10%, transparent);
+  --background-default-hover: color-mix(in srgb, var(--base-white) 5%, transparent);
+  --background-default-pressed: color-mix(in srgb, var(--base-black) 7%, transparent);
+  --background-active: color-mix(in srgb, var(--base-white) 20%, transparent);
+  --background-subtle: color-mix(in srgb, var(--base-white) 4%, transparent);
+  --background-disabled: color-mix(in srgb, var(--base-white) 7%, transparent);
+  --background-inverse: var(--neutral-950);
+  --background-protected: var(--surface-level-1);
+  --background-neutral: var(--neutral-600);
+  --background-neutral-subtle: color-mix(in srgb, var(--neutral-700) 20%, transparent);
+  --background-brand: var(--brand-600);
+  --background-brand-subtle: color-mix(in srgb, var(--brand-700) 20%, transparent);
+  --background-positive: var(--positive-500);
+  --background-positive-subtle: color-mix(in srgb, var(--positive-700) 20%, transparent);
+  --background-warning: var(--warning-500);
+  --background-warning-subtle: color-mix(in srgb, var(--warning-700) 20%, transparent);
+  --background-negative: var(--negative-500);
+  --background-negative-subtle: color-mix(in srgb, var(--negative-700) 20%, transparent);
+  --border-default: color-mix(in srgb, var(--base-white) 10%, transparent);
+  --border-default-hover: color-mix(in srgb, var(--base-white) 7%, transparent);
+  --border-subtle: color-mix(in srgb, var(--base-white) 4%, transparent);
+  --border-disabled: color-mix(in srgb, var(--base-white) 4%, transparent);
+  --border-full-white: var(--base-white);
+  --border-neutral: var(--neutral-600);
+  --border-neutral-subtle: color-mix(in srgb, var(--neutral-600) 40%, transparent);
+  --border-brand: var(--brand-600);
+  --border-brand-subtle: color-mix(in srgb, var(--brand-600) 40%, transparent);
+  --border-positive: var(--positive-500);
+  --border-positive-subtle: color-mix(in srgb, var(--positive-500) 40%, transparent);
+  --border-warning: var(--warning-500);
+  --border-warning-subtle: color-mix(in srgb, var(--warning-500) 40%, transparent);
+  --border-negative: var(--negative-500);
+  --border-negative-subtle: color-mix(in srgb, var(--negative-500) 40%, transparent);
+  --border-focus-white: color-mix(in srgb, var(--base-white) 56%, transparent);
+  --border-focus-brand: color-mix(in srgb, var(--brand-600) 56%, transparent);
+  --border-focus-negative: color-mix(in srgb, var(--negative-600) 56%, transparent);
+  --foreground-primary: var(--base-white);
+  --foreground-secondary: color-mix(in srgb, var(--base-white) 70%, transparent);
+  --foreground-muted: color-mix(in srgb, var(--base-white) 50%, transparent);
+  --foreground-disabled: color-mix(in srgb, var(--base-white) 40%, transparent);
+  --foreground-inverse: var(--neutral-950);
+  --foreground-neutral: var(--neutral-200);
+  --foreground-brand: var(--brand-600);
+  --foreground-positive: var(--positive-500);
+  --foreground-warning: var(--warning-500);
+  --foreground-negative: var(--negative-500);
+  --surface-level-0: #0e1014;
+  --surface-level-1: #1f1f1f99;
+  --surface-level-2: #33333399;
+  --surface-level-3: #47474799;
+  --surface-subtle: color-mix(in srgb, var(--base-white) 4%, transparent);
+  --surface-sunken: color-mix(in srgb, var(--base-black) 24%, transparent);
+  --surface-overlay: #121314cc;
+  --surface-on-shader: #0a182b4d;
+  --surface-modal-scrim: color-mix(in srgb, var(--base-black) 64%, transparent);
+
+  /* Workflow (Figma Workflow collection, trigger mode) */
+  --node-glow: #2485e5;
+  --node-edge: #292e33;
+  --node-tint: #2485e533;
+  --node-tint-end: #21232633;
+  --node-value: #66aaed;
+  --node-panel: #00000099;
+  --node-chip: #ffffff14;
+  --node-port-in: #ffffff4d;
+  --node-glow-hover: #2fadff;
+  --node-edge-hover: #353c42;
+  --node-tint-strong: #2485e566;
+  --node-halo: #2485e54d;
+  --line-stroke: #ffffff4d;
+  --line-label: #414143;
+
+  /* Illustrations */
+  --water-surfaces-light: #53a9e8;
+  --water-surfaces-deep: #1174bd;
+
+  /* Spacing */
+  --spacing-none: 0;
+  --spacing-3xs: 2px;
+  --spacing-2xs: 4px;
+  --spacing-xs: 6px;
+  --spacing-sm: 8px;
+  --spacing-md: 10px;
+  --spacing-lg: 12px;
+  --spacing-xl: 16px;
+  --spacing-2xl: 20px;
+  --spacing-3xl: 24px;
+  --spacing-4xl: 32px;
+  --spacing-5xl: 40px;
+  --spacing-6xl: 48px;
+  --spacing-7xl: 64px;
+  --spacing-8xl: 80px;
+  --spacing-9xl: 96px;
+  --spacing-10xl: 128px;
+  --spacing-11xl: 160px;
+
+  /* Radius */
+  --radius-3xs: 4px;
+  --radius-2xs: 6px;
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-default: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
   --radius-full: 9999px;
+  --radius-action: var(--radius-full);
 
-  --lc-ui-radius: var(--radius-xl);
-  /* Frosted surface blur (levels 1–3). Keep modest for paint cost. */
-  --lc-backdrop-blur-ui: 24px;
+  /* Typography */
+  --font-family-text: "Innovator Grotesk", "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-family-numeric: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-size-text-2xs: 10px;
+  --font-size-text-xs: 12px;
+  --font-size-text-sm: 14px;
+  --font-size-text-md: 16px;
+  --font-size-text-lg: 18px;
+  --font-size-text-xl: 20px;
+  --font-size-display-xs: 24px;
+  --font-size-display-sm: 32px;
+  --font-size-display-md: 40px;
+  --font-size-display-lg: 48px;
+  --line-height-14: 14px;
+  --line-height-16: 16px;
+  --line-height-18: 18px;
+  --line-height-20: 20px;
+  --line-height-24: 24px;
+  --line-height-28: 28px;
+  --line-height-30: 30px;
+  --line-height-32: 32px;
+  --line-height-40: 40px;
+  --line-height-48: 48px;
+  --line-height-56: 56px;
+  --letter-spacing-tight: -2px;
+  --letter-spacing-normal: 0;
+  --letter-spacing-wide: 1.5px;
 
-  /* Typography — families (component-library) */
-  --lc-font-sans: "Innovator Grotesk", "Google Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --lc-font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --lc-font-data: var(--lc-font-mono);
+  /* Text styles (font shorthand; all letter-spacing 0) */
+  --text-display: var(--font-weight-semibold) var(--font-size-display-sm) / var(--line-height-40) var(--font-family-text);
+  --text-heading-lg: var(--font-weight-semibold) var(--font-size-display-xs) / var(--line-height-32) var(--font-family-text);
+  --text-heading: var(--font-weight-semibold) var(--font-size-text-xl) / var(--line-height-28) var(--font-family-text);
+  --text-heading-sm: var(--font-weight-semibold) var(--font-size-text-lg) / var(--line-height-24) var(--font-family-text);
+  --text-body-lg: var(--font-weight-regular) var(--font-size-text-md) / var(--line-height-24) var(--font-family-text);
+  --text-body: var(--font-weight-regular) var(--font-size-text-sm) / var(--line-height-20) var(--font-family-text);
+  --text-body-sm: var(--font-weight-regular) var(--font-size-text-xs) / var(--line-height-16) var(--font-family-text);
+  --text-label: var(--font-weight-medium) var(--font-size-text-sm) / var(--line-height-20) var(--font-family-text);
+  --text-label-sm: var(--font-weight-medium) var(--font-size-text-xs) / var(--line-height-16) var(--font-family-text);
+  --text-metadata: var(--font-weight-regular) var(--font-size-text-xs) / var(--line-height-16) var(--font-family-text);
+  --text-hint: var(--font-weight-regular) var(--font-size-text-xs) / var(--line-height-16) var(--font-family-text);
+  --text-caption: var(--font-weight-regular) var(--font-size-text-2xs) / var(--line-height-14) var(--font-family-text);
+  --text-overline: var(--font-weight-medium) var(--font-size-text-xs) / var(--line-height-16) var(--font-family-text);
+  --text-data: var(--font-weight-medium) var(--font-size-text-sm) / var(--line-height-20) var(--font-family-numeric);
+  --text-data-sm: var(--font-weight-medium) var(--font-size-text-xs) / var(--line-height-16) var(--font-family-numeric);
+  --text-data-lg: var(--font-weight-medium) var(--font-size-text-xl) / var(--line-height-28) var(--font-family-numeric);
+  --text-data-display: var(--font-weight-medium) var(--font-size-display-sm) / var(--line-height-40) var(--font-family-numeric);
+  --text-section-title: var(--font-weight-semibold) var(--font-size-text-md) / var(--line-height-24) var(--font-family-numeric);
+  --text-section-title-lg: var(--font-weight-semibold) var(--font-size-text-xl) / var(--line-height-28) var(--font-family-numeric);
 
-  /* Typography — scale (component-library) */
-  --lc-font-display-size: 32px;
-  --lc-font-display-weight: 700;
-  --lc-font-display-line-height: 1.1;
-  --lc-font-heading-lg-size: 24px;
-  --lc-font-heading-lg-weight: 700;
-  --lc-font-heading-lg-line-height: 1.2;
-  --lc-font-heading-md-size: 20px;
-  --lc-font-heading-md-weight: 500;
-  --lc-font-heading-md-line-height: 1.3;
-  --lc-font-heading-sm-size: 18px;
-  --lc-font-heading-sm-weight: 500;
-  --lc-font-heading-sm-line-height: 1.3;
-  --lc-font-body-lg-size: 16px;
-  --lc-font-body-lg-weight: 400;
-  --lc-font-body-lg-line-height: 1.5;
-  --lc-font-body-size: 14px;
-  --lc-font-body-weight: 400;
-  --lc-font-body-line-height: 1.5;
-  --lc-font-caption-size: 13px;
-  --lc-font-caption-weight: 400;
-  --lc-font-caption-line-height: 1.5;
-  --lc-font-small-size: 12px;
-  --lc-font-small-weight: 400;
-  --lc-font-small-line-height: 1.4;
-  --lc-font-micro-size: 11px;
-  --lc-font-micro-weight: 400;
-  --lc-font-micro-line-height: 1.4;
-  --lc-font-unit-size: 10px;
-  --lc-font-unit-weight: 400;
-  --lc-font-unit-line-height: 1.4;
+  /* Blur */
+  --blur-xs: 4px;
+  --blur-sm: 8px;
+  --blur-md: 12px;
+  --blur-lg: 16px;
+  --blur-xl: 24px;
+  --blur-2xl: 30px;
+  --blur-3xl: 60px;
 
-  /* Typography — shorthands (component-library) */
-  --lc-font-display: var(--lc-font-display-weight) var(--lc-font-display-size) /
-    var(--lc-font-display-line-height) var(--lc-font-sans);
-  --lc-font-heading-lg: var(--lc-font-heading-lg-weight) var(--lc-font-heading-lg-size) /
-    var(--lc-font-heading-lg-line-height) var(--lc-font-sans);
-  --lc-font-heading-md: var(--lc-font-heading-md-weight) var(--lc-font-heading-md-size) /
-    var(--lc-font-heading-md-line-height) var(--lc-font-sans);
-  --lc-font-heading-sm: var(--lc-font-heading-sm-weight) var(--lc-font-heading-sm-size) /
-    var(--lc-font-heading-sm-line-height) var(--lc-font-sans);
-  --lc-font-body-lg: var(--lc-font-body-lg-weight) var(--lc-font-body-lg-size) /
-    var(--lc-font-body-lg-line-height) var(--lc-font-sans);
-  --lc-font-body: var(--lc-font-body-weight) var(--lc-font-body-size) /
-    var(--lc-font-body-line-height) var(--lc-font-sans);
-  --lc-font-caption: var(--lc-font-caption-weight) var(--lc-font-caption-size) /
-    var(--lc-font-caption-line-height) var(--lc-font-sans);
-  --lc-font-small: var(--lc-font-small-weight) var(--lc-font-small-size) /
-    var(--lc-font-small-line-height) var(--lc-font-sans);
-  --lc-font-micro: var(--lc-font-micro-weight) var(--lc-font-micro-size) /
-    var(--lc-font-micro-line-height) var(--lc-font-sans);
-  --lc-font-unit: var(--lc-font-unit-weight) var(--lc-font-unit-size) /
-    var(--lc-font-unit-line-height) var(--lc-font-mono);
-  /* Alias: panel H2 uses heading-lg */
-  --lc-font-heading: var(--lc-font-heading-lg);
+  /* Opacity */
+  --opacity-disabled: 0.4;
+  --opacity-loading: 0.7;
+  --opacity-foreground-disabled: 0.6;
 
-  /* Compat size aliases (prefer --lc-font-*-size; keep --lc-text-* off color namespace long-term) */
-  --lc-text-display: var(--lc-font-display-size);
-  --lc-text-heading-lg: var(--lc-font-heading-lg-size);
-  --lc-text-heading-md: var(--lc-font-heading-md-size);
-  --lc-text-heading-sm: var(--lc-font-heading-sm-size);
-  --lc-text-body-lg: var(--lc-font-body-lg-size);
-  --lc-text-body: var(--lc-font-body-size);
-  --lc-text-caption: var(--lc-font-caption-size);
-  --lc-text-small: var(--lc-font-small-size);
-  --lc-text-micro: var(--lc-font-micro-size);
-  --lc-text-unit: var(--lc-font-unit-size);
-
-  --lc-weight-regular: 400;
-  --lc-weight-medium: 500;
-  --lc-weight-semibold: 600;
-  --lc-weight-bold: 700;
-
-  --lc-leading-display: var(--lc-font-display-line-height);
-  --lc-leading-heading-lg: var(--lc-font-heading-lg-line-height);
-  --lc-leading-heading: var(--lc-font-heading-md-line-height);
-  --lc-leading-body-lg: var(--lc-font-body-lg-line-height);
-  --lc-leading-body: var(--lc-font-body-line-height);
-  --lc-leading-caption: var(--lc-font-caption-line-height);
-  --lc-leading-small: var(--lc-font-small-line-height);
-
-  /* Dark surfaces — Tailwind gray scale (950 → 700).
-     Levels 1–3 are frosted materials: translucent fill + backdrop blur(24px)
-     via --lc-backdrop-blur-ui (part of the material, not companion tokens).
-     Surface-0 / base stays solid (no blur). */
-  --lc-surface-base: #030712; /* gray-950 */
-  --lc-surface-0: var(--lc-surface-base);
-  --lc-surface-1: color-mix(in srgb, #111827 85%, transparent); /* gray-900 */
-  --lc-surface-2: color-mix(in srgb, #1f2937 85%, transparent); /* gray-800 */
-  --lc-surface-3: color-mix(in srgb, #374151 85%, transparent); /* gray-700 */
-
-  --lc-bg-base: var(--lc-surface-base);
-  --lc-bg-header: color-mix(in srgb, var(--color-neutral-800) 6%, transparent);
-  --lc-bg-card: color-mix(in srgb, var(--color-neutral-100) 10%, transparent);
-  --lc-bg-dropdown: color-mix(in srgb, var(--color-neutral-100) 20%, transparent);
-  --lc-bg-control: color-mix(in srgb, var(--color-neutral-500) 20%, transparent);
-  --lc-bg-neutral-subtle: color-mix(in srgb, var(--color-neutral-800) 50%, transparent);
-
-  --lc-border-default: color-mix(in srgb, var(--color-neutral-100) 10%, transparent);
-  --lc-border-strong: color-mix(in srgb, var(--color-neutral-50) 20%, transparent);
-  --lc-border-subtle: color-mix(in srgb, var(--color-neutral-50) 10%, transparent);
-  --lc-border-control: color-mix(in srgb, var(--color-neutral-100) 20%, transparent);
-  --lc-border-dropdown: var(--lc-border-default);
-
-  --lc-text-primary: #ffffff;
-  --lc-text-secondary: var(--color-neutral-100);
-  --lc-text-tertiary: var(--color-neutral-300);
-  --lc-text-disabled: var(--color-neutral-100);
-  --lc-text-placeholder: var(--lc-text-tertiary);
-  --lc-text-positive: var(--color-positive-300);
-  --lc-text-brand: var(--color-primary-300);
-
-  --lc-shadow-color: var(--color-neutral-900);
-  --lc-shadow-1: 0 1px 2px 0 color-mix(in srgb, var(--lc-shadow-color) 40%, transparent);
-  --lc-shadow-2: 0 4px 6px -1px color-mix(in srgb, var(--lc-shadow-color) 50%, transparent);
-  --lc-shadow-3: 0 10px 15px -3px color-mix(in srgb, var(--lc-shadow-color) 60%, transparent);
-  --lc-shadow-4: 0 20px 25px -5px color-mix(in srgb, var(--lc-shadow-color) 70%, transparent);
-
-  /* Neutral palette (required by lc semantic color-mix above) */
-  --color-neutral-50: #eaebec;
-  --color-neutral-100: #d4d5d7;
-  --color-neutral-300: #93979c;
-  --color-neutral-500: #51575f;
-  --color-neutral-800: #181c20;
-  --color-neutral-900: #0c0e10;
-  --color-primary-300: #abcef9;
-  --color-primary-500: #73adf5;
-  --color-primary-800: #2e4562;
-  --color-positive-300: #7cd69e;
-  --color-negative-300: #f49797;
-  --color-negative-500: #ed5151;
-  --lc-text-negative: var(--color-negative-300);
-
-  /* Motion */
-  --lc-duration: 220ms;
-  --lc-ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* Assistant layout (app-specific) */
-  --lc-radius-panel-shell: var(--radius-3xl);
-  --lc-bg-launcher: rgba(37, 40, 45, 0.4);
-  --lc-blur-launcher: 24px;
-  --lc-gradient-chat-separator: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.12) 50%,
-    transparent 100%
-  );
-
-  --lc-panel-width: 34vw;
-  --lc-panel-min-width: 600px;
-  /* Docked left agent rail (pushes landing / story content) */
-  --lc-rail-width: min(520px, 40vw);
-  --lc-rail-enter-duration: 320ms;
-  --lc-panel-detail-width: 55vw;
-  /* Responsive split rail: track viewport changes without retaining the compact panel's 600px minimum. */
-  --lc-panel-chat-split-width: clamp(320px, 42dvw, 640px);
-  --lc-sessions-sidebar-width: 300px;
-  --lc-panel-split-width: min(
-    calc(var(--lc-panel-chat-split-width) + var(--lc-panel-detail-width)),
-    calc(100dvw - 2 * var(--space-3xl))
-  );
-  --lc-panel-stack-bottom: calc(var(--space-3xl) + 50px + var(--space-lg));
-  --lc-panel-compact-height: min(90dvh, calc(100dvh - var(--lc-panel-stack-bottom)));
-  /* Chat shell height — compact by default; fullscreen overrides to 100dvh */
-  --lc-chat-window-height: var(--lc-panel-compact-height);
-
-  /* Shared cap for composer + inline visuals (fill chat column up to this) */
-  --lc-chat-content-max: 900px;
-
-  --lc-header-icon-btn-size: var(--space-4xl);
-  --lc-search-expanded-width: 6.875rem;
-  --lc-search-expand-duration: 0.38s;
-  --lc-search-expand-ease: cubic-bezier(0.33, 1, 0.68, 1);
-
-  /* Keyboard focus, one ring everywhere. Controls whose outer edge would be clipped use the inset offset. */
-  --lc-focus-color: #70aeff;
-  --lc-focus-ring: 2px solid var(--lc-focus-color);
-  --lc-focus-offset: 2px;
-  --lc-focus-offset-inset: -2px;
-
-  --lc-scrollbar-size: 4px;
-  --lc-scrollbar-thumb: rgba(132, 177, 245, 0.14);
-  --lc-scrollbar-thumb-hover: rgba(132, 177, 245, 0.24);
-  /* Content inset from the overlay scrollbar (scrollbar itself sits on the rail edge) */
-  --lc-transcript-gutter: var(--space-lg);
-
-  /* Chart accents used by KPI widgets */
-  --lc-chart-teal: #5ec4b0;
-  --lc-chart-blue: #73adf5;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --lc-duration: 0ms;
-    --lc-rail-enter-duration: 0ms;
-  }
+  /* Effects */
+  --shadow-xs: 0 1px 2px 0 #0a0d120d;
+  --shadow-sm: 0 1px 2px -1px #0a0d121a, 0 1px 3px 0 #0a0d121a;
+  --shadow-md: 0 2px 4px -2px #0a0d120f, 0 4px 6px -1px #0a0d121a;
+  --shadow-lg: 0 2px 2px -1px #0a0d120a, 0 4px 6px -2px #0a0d1208, 0 12px 16px -4px #0a0d1214;
+  --shadow-xl: 0 3px 3px -1.5px #0a0d120a, 0 8px 8px -4px #0a0d1208, 0 20px 24px -4px #0a0d1214;
+  --shadow-2xl: 0 4px 4px -2px #0a0d120a, 0 24px 48px -12px #0a0d122e;
+  --shadow-3xl: 0 5px 5px -2.5px #0a0d120a, 0 32px 64px -12px #0a0d1224;
+  --workflow-node-card: 0 8px 24px 0 #0000003d;
+  --focus-white: 0 0 0 3px var(--border-focus-white);
+  --focus-brand: 0 0 0 3px var(--border-focus-brand);
+  --focus-negative: 0 0 0 3px var(--border-focus-negative);
 }

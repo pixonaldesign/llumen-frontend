@@ -51,21 +51,20 @@
   box-sizing: border-box;
   padding: 16px 18px 14px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 20px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
   /* Neutral glass over the map while peeking, tinting to the Assets palette as --assets-t reaches 1. */
   --tint: calc(var(--assets-t, 1) * 100%);
   background: linear-gradient(
     160deg,
-    color-mix(in srgb, rgba(30, 34, 42, 0.64) var(--tint), rgba(6, 12, 20, 0.5)),
-    color-mix(in srgb, rgba(30, 34, 42, 0.4) var(--tint), rgba(6, 12, 20, 0.3))
+    color-mix(in srgb, color-mix(in srgb, var(--neutral-800) 64%, transparent) var(--tint), color-mix(in srgb, var(--base-black) 50%, transparent)),
+    color-mix(in srgb, color-mix(in srgb, var(--neutral-800) 40%, transparent) var(--tint), color-mix(in srgb, var(--base-black) 30%, transparent))
   );
-  backdrop-filter: blur(24px) saturate(1.2);
-  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(var(--blur-xl)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--blur-xl)) saturate(1.2);
   box-shadow:
-    0 18px 44px rgba(12, 15, 22, 0.26),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  color: #fff;
+    none;
+  color: var(--foreground-primary);
   container-type: inline-size;
 }
 
@@ -82,19 +81,19 @@
 }
 
 .category {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 11px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
   letter-spacing: 0.06em;
-  line-height: 14px;
+  line-height: var(--line-height-16);
   text-transform: uppercase;
 }
 
 .cardTitle {
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-24);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,27 +114,27 @@
   flex-direction: column;
   gap: 2px;
   padding: 6px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 10px;
-  background: rgba(16, 19, 25, 0.88);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-size: 11px;
-  line-height: 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  background: var(--surface-level-3);
+  backdrop-filter: blur(var(--blur-md));
+  -webkit-backdrop-filter: blur(var(--blur-md));
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   white-space: nowrap;
   pointer-events: none;
   transform: translate(-50%, calc(-100% - 10px));
 }
 
 .tip span {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--foreground-secondary);
 }
 
 .tip strong {
-  font-family: var(--lc-font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 16px;
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
 }
 
 .tipLeft {
@@ -150,13 +149,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--foreground-secondary);
 }
 
 .tipRow strong {
   margin-left: auto;
   padding-left: 12px;
-  font-size: 12px;
+  font-size: var(--font-size-text-xs);
 }
 
 .guide {
@@ -164,7 +163,7 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--background-active);
   pointer-events: none;
 }
 
@@ -173,8 +172,8 @@
   width: 8px;
   height: 8px;
   border: 2px solid var(--accent);
-  border-radius: 999px;
-  background: #fff;
+  border-radius: var(--radius-full);
+  background: var(--base-white);
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
@@ -205,12 +204,12 @@
 
 .value {
   margin: 0;
-  font-family: var(--lc-font-mono);
+  font-family: var(--font-family-numeric);
   font-size: clamp(26px, 11cqi, 44px);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.03em;
   line-height: 1;
-  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 4px 30px color-mix(in srgb, var(--base-black) 35%, transparent);
 }
 
 .valueLarge {
@@ -218,25 +217,25 @@
 }
 
 .unit {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 13px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
 }
 
 .delta {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--accent) 22%, transparent);
-  color: color-mix(in srgb, var(--accent) 65%, #fff);
-  font-size: 12px;
-  line-height: 18px;
+  color: color-mix(in srgb, var(--accent) 65%, var(--base-white));
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   opacity: 0;
 }
 
 .caption {
   margin: 0;
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 12px;
-  line-height: 1.35;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 /* Area chart: the line and fill wipe in from the left, then the live dot pulses. */
@@ -244,7 +243,7 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 60px;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-image: linear-gradient(color-mix(in srgb, var(--base-white) 7%, transparent) 1px, transparent 1px);
   background-size: 100% 25%;
 }
 
@@ -274,7 +273,7 @@
   position: absolute;
   width: 10px;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--accent);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.4);
@@ -292,7 +291,7 @@
   position: absolute;
   right: 0;
   left: 0;
-  border-top: 1px dashed rgba(255, 255, 255, 0.4);
+  border-top: 1px dashed var(--border-focus-white);
   opacity: 0;
 }
 
@@ -300,16 +299,16 @@
   position: absolute;
   right: 0;
   bottom: 4px;
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 11px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
 }
 
 .axis {
   display: flex;
   justify-content: space-between;
-  color: rgba(255, 255, 255, 0.5);
-  font-family: var(--lc-font-mono);
-  font-size: 11px;
+  color: var(--foreground-muted);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xs);
 }
 
 /* Bars grow from their baseline, one after another. */
@@ -332,16 +331,16 @@
 
 .hbarLabel {
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 12px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .hbarValue {
-  color: #fff;
-  font-family: var(--lc-font-mono);
-  font-size: 12px;
+  color: var(--foreground-primary);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xs);
   text-align: right;
   white-space: nowrap;
   opacity: 0;
@@ -351,8 +350,8 @@
   position: relative;
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
 }
 
 .fill {
@@ -399,7 +398,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  border-radius: 6px 6px 2px 2px;
+  border-radius: var(--radius-2xs) var(--radius-2xs) var(--radius-3xs) var(--radius-3xs);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--accent) 60%, transparent),
@@ -421,8 +420,8 @@
 }
 
 .vlabel {
-  color: rgba(255, 255, 255, 0.55);
-  font-size: 11px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
   text-align: center;
 }
 
@@ -460,7 +459,7 @@
 
 .ringTrack {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.08);
+  stroke: var(--border-default);
   stroke-width: 14;
 }
 
@@ -493,15 +492,15 @@
 }
 
 .ringCentre strong {
-  font-family: var(--lc-font-mono);
+  font-family: var(--font-family-numeric);
   font-size: clamp(16px, 11cqi, 30px);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   line-height: 1.1;
 }
 
 .ringCentre span {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 11px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
 }
 
 .legend {
@@ -518,28 +517,28 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  line-height: 14px;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .legendDot {
   flex-shrink: 0;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .legendName {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--foreground-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .legendPct {
-  font-family: var(--lc-font-mono);
+  font-family: var(--font-family-numeric);
 }
 
 .seriesLegend {
@@ -597,22 +596,22 @@
 
 .kpiRadarRing {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: var(--border-default);
   stroke-width: 0.4;
 }
 
 .kpiRadarSpoke {
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: var(--border-default);
   stroke-width: 0.3;
 }
 
 .kpiRadarDiamond {
-  fill: #d9d9d9;
+  fill: var(--foreground-neutral);
 }
 
 .kpiRadarHole {
-  fill: rgba(10, 14, 24, 0.85);
-  stroke: rgba(255, 255, 255, 0.16);
+  fill: color-mix(in srgb, var(--neutral-950) 85%, transparent);
+  stroke: color-mix(in srgb, var(--base-white) 16%, transparent);
   stroke-width: 0.5;
 }
 
@@ -661,7 +660,7 @@
   gap: 6px;
   min-width: 0;
   padding: 0 12px;
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 1px solid var(--border-default);
   opacity: 0;
   transform: translateY(10px);
 }
@@ -680,14 +679,14 @@
 }
 
 .metricLabel {
-  color: rgba(255, 255, 255, 0.65);
-  font-size: 12px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
 }
 
 .metricValue {
-  font-family: var(--lc-font-mono);
+  font-family: var(--font-family-numeric);
   font-size: clamp(20px, 7cqi, 40px);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
@@ -695,17 +694,17 @@
 
 .metricValue small {
   margin-left: 2px;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--foreground-muted);
   font-size: 0.5em;
 }
 
 .metricDelta {
-  color: color-mix(in srgb, var(--accent) 75%, #fff);
-  font-size: 11px;
+  color: color-mix(in srgb, var(--accent) 75%, var(--base-white));
+  font-size: var(--font-size-text-xs);
 }
 
 .metricDeltaBad {
-  color: #ffa596;
+  color: var(--data-categorical-orange-300);
 }
 
 /* Gauge */
@@ -731,7 +730,7 @@
 }
 
 .gaugeTrack {
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: var(--border-default);
 }
 
 .gaugeFill {
@@ -749,10 +748,10 @@
 }
 
 .gaugeText {
-  fill: #fff;
-  font-family: var(--lc-font-mono);
-  font-size: 20px;
-  font-weight: 500;
+  fill: var(--foreground-primary);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xl);
+  font-weight: var(--font-weight-medium);
 }
 
 @media (prefers-reduced-motion: reduce) {

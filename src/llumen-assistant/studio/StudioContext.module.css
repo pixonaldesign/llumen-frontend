@@ -1,4 +1,4 @@
-/* Studio context graph. Tokens (--st-*) come from StudioView.module.css's .root. */
+/* Studio context graph. */
 
 .viewport {
   position: relative;
@@ -7,7 +7,7 @@
   min-height: 0;
   overflow: hidden;
   outline: 0;
-  background: var(--st-on-shader);
+  background: var(--surface-sunken);
   user-select: none;
   animation: appear 320ms ease backwards;
 }
@@ -47,9 +47,9 @@
   gap: 2px;
   height: 36px;
   padding: 0 2px;
-  border: 1px solid var(--st-border);
-  border-radius: 999px;
-  background: var(--st-fill);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
 }
 
 .barIcon,
@@ -59,9 +59,9 @@
   justify-content: center;
   height: 30px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: var(--st-text-secondary) !important;
+  color: var(--foreground-secondary) !important;
   cursor: pointer;
   transition: background-color 150ms ease;
 }
@@ -74,20 +74,20 @@
 .barText {
   gap: 8px;
   padding: 0 12px 0 10px;
-  font-weight: 500 !important;
+  font-weight: var(--font-weight-medium) !important;
   white-space: nowrap;
 }
 
 .barIcon:hover,
 .barText:hover {
-  background: var(--st-fill-hover);
-  color: var(--st-text) !important;
+  background: var(--background-default-hover);
+  color: var(--foreground-primary) !important;
 }
 
 .barIcon:focus-visible,
 .barText:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 /* ── Floating chrome: the legend sits bottom right as on Llumen maps; the inspector covers it while open ── */
@@ -106,11 +106,11 @@
 .legend,
 .inspector,
 .tooltip {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(12, 16, 24, 0.86);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-default);
+  background: var(--surface-level-3);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(var(--blur-lg));
+  -webkit-backdrop-filter: blur(var(--blur-lg));
 }
 
 .legend {
@@ -125,29 +125,29 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--st-text-secondary) !important;
+  color: var(--foreground-secondary) !important;
   cursor: pointer;
 }
 
 .zoomButton:hover {
-  background: var(--st-fill-hover);
-  color: var(--st-text) !important;
+  background: var(--background-default-hover);
+  color: var(--foreground-primary) !important;
 }
 
 .rule {
   width: 1px;
   height: 18px;
   margin: 0 4px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--background-default);
 }
 
 .zoomValue {
   min-width: 48px;
-  color: var(--st-text-secondary);
-  font-family: var(--lc-font-mono);
-  font-size: 12px;
+  color: var(--foreground-secondary);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xs);
   text-align: center;
 }
 
@@ -158,7 +158,7 @@
   gap: 2px;
   min-width: 156px;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
 
 .legendItem {
@@ -168,25 +168,25 @@
   height: 30px;
   padding: 0 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--st-text) !important;
-  font-size: 13px !important;
+  color: var(--foreground-primary) !important;
+  font-size: var(--font-size-text-sm) !important;
   text-align: left;
   cursor: pointer;
 }
 
 .legendItem:hover {
-  background: var(--st-fill-hover);
+  background: var(--background-default-hover);
 }
 
 .legendItem[aria-pressed='false'] {
-  color: var(--st-text-muted) !important;
+  color: var(--foreground-muted) !important;
 }
 
 .legendItem[aria-pressed='false'] .legendLabel {
   text-decoration: line-through;
-  text-decoration-color: rgba(255, 255, 255, 0.3);
+  text-decoration-color: var(--foreground-disabled);
 }
 
 .legendLabel {
@@ -194,9 +194,9 @@
 }
 
 .legendCount {
-  color: var(--st-text-muted);
-  font-family: var(--lc-font-mono);
-  font-size: 11px;
+  color: var(--foreground-muted);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xs);
 }
 
 .glyph {
@@ -207,7 +207,7 @@
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 /* ── Hover card ── */
@@ -222,7 +222,7 @@
   gap: 2px;
   max-width: 300px;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-default);
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms ease;
@@ -236,9 +236,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-20);
 }
 
 /* The kind mark sits at the far end so the title and the meta line share one left edge. */
@@ -248,8 +248,8 @@
 }
 
 .tooltipMeta {
-  color: var(--st-text-muted);
-  font-size: 12px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
 }
 
 /* ── Inspector ── */
@@ -262,7 +262,7 @@
   flex-direction: column;
   width: 360px;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   animation: slide-in 240ms cubic-bezier(0.2, 0, 0, 1);
   user-select: text;
 }
@@ -286,9 +286,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--st-text-muted);
-  font-family: var(--lc-font-mono);
-  font-size: 11px;
+  color: var(--foreground-muted);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -302,11 +302,11 @@
   overflow-y: overlay;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--lc-scrollbar-thumb, rgba(255, 255, 255, 0.24)) transparent;
+  scrollbar-color: var(--background-default) transparent;
 }
 
 .inspectorScroll::-webkit-scrollbar {
-  width: var(--lc-scrollbar-size, 4px);
+  width: var(--spacing-2xs);
 }
 
 .inspectorScroll::-webkit-scrollbar-track {
@@ -314,8 +314,8 @@
 }
 
 .inspectorScroll::-webkit-scrollbar-thumb {
-  border-radius: 99px;
-  background: var(--lc-scrollbar-thumb, rgba(255, 255, 255, 0.24));
+  border-radius: var(--radius-full);
+  background: var(--background-default);
 }
 
 .inspectorBody {
@@ -327,15 +327,15 @@
 
 .inspectorTitle {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: var(--font-size-text-lg);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-24);
 }
 
 .inspectorLede {
   margin: 0;
-  color: var(--st-text-secondary);
-  font-size: 13px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -343,11 +343,11 @@
 .inspectorQuote {
   margin: 0;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--st-text);
-  font-size: 13px;
-  line-height: 20px;
+  border-radius: var(--radius-default);
+  background: var(--background-subtle);
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
   overflow-wrap: anywhere;
 }
 
@@ -358,30 +358,30 @@
 .facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-xl) var(--space-lg);
+  gap: var(--spacing-xl) var(--spacing-lg);
   margin: 0;
 }
 
 .facts dt {
-  color: var(--st-text-muted);
-  font-size: 12px;
-  line-height: 16px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .facts dd {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
-  margin: var(--space-xxs) 0 0;
-  font-size: 13px;
-  line-height: 20px;
+  gap: var(--spacing-xs);
+  margin: var(--spacing-3xs) 0 0;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .relation {
   display: flex;
   flex-direction: column;
   padding: 8px 0 0;
-  border-top: 1px solid var(--st-border-subtle);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .relationLabel {
@@ -389,16 +389,16 @@
   align-items: center;
   gap: 8px;
   padding: 4px 16px 4px;
-  color: var(--st-text-muted);
-  font-size: 11px;
-  font-weight: 600;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .relationCount {
-  font-family: var(--lc-font-mono);
-  font-weight: 500;
+  font-family: var(--font-family-numeric);
+  font-weight: var(--font-weight-medium);
 }
 
 .relationItem {
@@ -408,9 +408,9 @@
   margin: 0 8px;
   padding: 7px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  font-size: 13px !important;
+  font-size: var(--font-size-text-sm) !important;
   text-align: left;
   cursor: pointer;
 }
@@ -418,7 +418,7 @@
 .relationItem:hover,
 .relationItem:focus-visible {
   outline: 0;
-  background: var(--st-brand-subtle);
+  background: var(--background-brand-subtle);
 }
 
 .relationText {
@@ -436,8 +436,8 @@
 }
 
 .relationVia {
-  color: var(--st-text-muted);
-  font-size: 12px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
 }
 
 .relationKind {
@@ -445,8 +445,8 @@
   flex: none;
   align-items: center;
   gap: 8px;
-  color: var(--st-text-muted);
-  font-size: 12px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
 }
 
 .relationGo {
@@ -464,7 +464,7 @@
   flex: none;
   gap: 8px;
   padding: 12px 16px 16px;
-  border-top: 1px solid var(--st-border-subtle);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .primary,
@@ -475,22 +475,22 @@
   justify-content: center;
   gap: 6px;
   height: 38px;
-  border: 1px solid var(--st-border);
-  border-radius: 999px;
-  background: var(--st-fill);
-  font-weight: 500;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .primary {
   border-color: transparent;
-  background: #fff;
-  color: #04101f !important;
+  background: var(--base-white);
+  color: var(--foreground-inverse) !important;
 }
 
 .secondary:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 @media (prefers-reduced-motion: reduce) {

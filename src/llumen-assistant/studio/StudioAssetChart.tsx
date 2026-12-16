@@ -830,7 +830,7 @@ let titleContext: CanvasRenderingContext2D | null = null
 function fitTitle(title: string) {
   titleContext ??= document.createElement('canvas').getContext('2d')
   if (!titleContext) return title
-  const family = getComputedStyle(document.documentElement).getPropertyValue('--lc-font-sans').trim() || 'sans-serif'
+  const family = getComputedStyle(document.documentElement).getPropertyValue('--font-family-text').trim() || 'sans-serif'
   titleContext.font = `14px ${family}`
   let fitted = title
   while (fitted.length > 1 && titleContext.measureText(fitted).width > RIGHT - PAD * 2) {

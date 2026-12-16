@@ -2,19 +2,20 @@
 .estate-label,
 .estate-tip {
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  background: rgba(26, 26, 26, 0.5);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 12px;
-  line-height: 16px;
-  backdrop-filter: blur(30px) saturate(140%);
-  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--surface-level-3);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
+  backdrop-filter: blur(var(--blur-3xl)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-3xl)) saturate(140%);
 }
 
 /* A tower's name on its roof, pinned by a neutral stem; `--estate-stem` also lifts the label clear of it. */
 .estate-label {
+  background: var(--surface-level-1);
   --estate-stem: 22px;
   position: absolute;
   top: 0;
@@ -43,12 +44,12 @@
 .estate-label:hover,
 .estate-label[data-active='true'] {
   border-color: color-mix(in srgb, var(--tower) 60%, transparent);
-  background: rgba(40, 40, 40, 0.64);
+  background: var(--surface-level-2);
 }
 
 .estate-label:focus-visible {
-  outline: 2px solid #70aeff;
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 /* Keep in step with the story map's `.annotationStem`. */
@@ -59,7 +60,7 @@
   left: calc(50% - var(--estate-shift, 0px) - 0.75px);
   width: 1.5px;
   height: var(--estate-stem);
-  background: linear-gradient(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.06));
+  background: linear-gradient(color-mix(in srgb, var(--base-white) 72%, transparent), color-mix(in srgb, var(--base-white) 6%, transparent));
   pointer-events: none;
 }
 /* A tooltip that stays open over its place, read like the hover `.estate-tip`. */
@@ -93,7 +94,7 @@
   width: 8px;
   height: 8px;
   margin-top: 5px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--tower);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--tower) 24%, transparent);
 }
@@ -105,17 +106,17 @@
 }
 
 .estate-label b {
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-20);
 }
 
 /* The label's second tier: smaller and dimmer than the figure above it. */
 .estate-label small {
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 11px;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 /* A tower's details, beside the pointer. */
@@ -132,10 +133,10 @@
 
 .estate-tip-title {
   margin: 0;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-20);
 }
 
 .estate-tip-head {
@@ -148,12 +149,12 @@
 .estate-tip-badge {
   flex: none;
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--badge) 16%, transparent);
   color: var(--badge);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-16);
   white-space: nowrap;
 }
 
@@ -162,7 +163,7 @@
   gap: 4px;
   margin: 8px 0 0;
   padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--border-default);
 }
 
 .estate-tip-rows div {
@@ -174,25 +175,25 @@
 
 .estate-tip-rows dt {
   flex: none;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--foreground-muted);
   white-space: nowrap;
 }
 
 .estate-tip-rows dd {
   min-width: 0;
   margin: 0;
-  color: #fff;
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-weight: 500;
+  color: var(--foreground-primary);
+  font-family: var(--font-family-numeric);
+  font-weight: var(--font-weight-medium);
   text-align: right;
   overflow-wrap: anywhere;
 }
 
 .estate-tip-hint {
   margin: 8px 0 0;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 11px;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 /* Stacked rows (Madagascar): each label above its value, the value in the text face with only its figures in mono. */
@@ -216,14 +217,14 @@
 }
 
 .estate-tip-num {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-family: var(--font-family-numeric);
 }
 
 /* A tooltip pinned open by a click, with its actions. */
 .estate-tip-pinned {
   z-index: 105;
   padding-right: 32px;
-  background: rgba(26, 26, 26, 0.72);
+  background: var(--surface-level-3);
   pointer-events: auto;
 }
 
@@ -238,15 +239,15 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: rgba(255, 255, 255, 0.56);
+  color: var(--foreground-muted);
   cursor: pointer;
 }
 
 .estate-tip-close:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+  color: var(--foreground-primary);
 }
 
 .estate-tip-actions {
@@ -254,7 +255,7 @@
   display: flex;
   margin: 10px -20px 0 0;
   padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--border-default);
 }
 
 .estate-tip-action {
@@ -262,27 +263,27 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--background-subtle);
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-16);
   cursor: pointer;
   transition: background 120ms ease;
 }
 
 .estate-tip-action:hover,
 .estate-tip-action[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .estate-tip-close:focus-visible,
 .estate-tip-action:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 /* The directives menu drops from the button's left edge, over the map. */
@@ -305,16 +306,16 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .estate-tip-issued svg {
   flex: none;
-  color: #6fd3a4;
+  color: var(--foreground-positive);
 }
 
 .estate-tip-issued span {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--foreground-muted);
 }
 
 /* A camera's feed pinned over its place: the picture with its live overlays, then the tooltip's rows. */
@@ -324,16 +325,16 @@
   width: 320px;
   overflow: hidden;
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: rgba(20, 22, 28, 0.72);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 12px;
-  line-height: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   transform: translate(-50%, calc(-100% - 18px));
-  backdrop-filter: blur(30px) saturate(140%);
-  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  backdrop-filter: blur(var(--blur-2xl)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-2xl)) saturate(140%);
   animation: estate-cam-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -348,7 +349,7 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #0b0d12;
+  background: var(--surface-level-0);
 }
 
 .estate-cam-picture img,
@@ -376,8 +377,8 @@
   position: absolute;
   inset: 0;
   background:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--base-black) 16%, transparent) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, color-mix(in srgb, var(--base-black) 55%, transparent) 100%);
   animation: estate-cam-flicker 3.2s steps(8) infinite;
   pointer-events: none;
 }
@@ -393,13 +394,13 @@
 .estate-cam-clock {
   position: absolute;
   padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-family: var(--lc-font-mono, ui-monospace, monospace);
-  font-size: 10px;
+  border-radius: var(--radius-3xs);
+  background: var(--surface-modal-scrim);
+  color: var(--foreground-primary);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-2xs);
   letter-spacing: 0.06em;
-  line-height: 14px;
+  line-height: var(--line-height-14);
 }
 
 .estate-cam-live {
@@ -408,14 +409,14 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .estate-cam-live i {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #f05252;
+  background: var(--background-negative);
   animation: estate-cam-rec 1.2s steps(2) infinite;
 }
 
@@ -446,15 +447,15 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
-  font-size: 16px;
+  background: var(--surface-modal-scrim);
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-md);
   line-height: 1;
   cursor: pointer;
 }
 
 .estate-cam-close:hover {
-  background: rgba(0, 0, 0, 0.8);
+  background: color-mix(in srgb, var(--surface-modal-scrim), var(--base-black) 40%);
 }
 
 .estate-cam-body {

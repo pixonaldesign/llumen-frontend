@@ -3,7 +3,7 @@ import styles from './LandingHome.module.css'
 
 /**
  * Specular rim overlay adapted from React Bits SpecularButton.
- * Highlight: --color-primary-500. Rest-state edge: --lc-text-secondary.
+ * Highlight: --brand-600. Rest-state edge: --foreground-secondary.
  *
  * WebGL is created once the first time the button is on-stage and kept for
  * the component lifetime (no getContext / loseContext on carousel slides).
@@ -347,8 +347,8 @@ export function SpecularActionButton({
       fx.appendChild(canvas)
       fx.style.visibility = 'hidden'
       skipKeyRef.current = motionKeyRef.current
-      edgeRgb = readCssColor(btn, '--lc-text-secondary', EDGE_FALLBACK)
-      highlightRgb = readCssColor(btn, '--color-primary-500', HIGHLIGHT_FALLBACK)
+      edgeRgb = readCssColor(btn, '--foreground-secondary', EDGE_FALLBACK)
+      highlightRgb = readCssColor(btn, '--brand-600', HIGHLIGHT_FALLBACK)
       measure()
       return true
     }

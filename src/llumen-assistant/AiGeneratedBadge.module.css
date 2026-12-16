@@ -8,11 +8,11 @@
   max-width: 100%;
   margin: 0;
   padding: 4px;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(34, 42, 42, 0.5);
-  -webkit-backdrop-filter: blur(46px);
-  backdrop-filter: blur(46px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background: var(--surface-level-1);
+  -webkit-backdrop-filter: blur(var(--blur-3xl));
+  backdrop-filter: blur(var(--blur-3xl));
   box-sizing: border-box;
   flex-shrink: 0;
   vertical-align: middle;
@@ -40,12 +40,12 @@
 .label {
   min-width: 0;
   overflow: hidden;
-  font-family: var(--lc-font-sans);
-  font-size: 12px;
-  font-weight: var(--lc-weight-regular);
-  line-height: 1.3;
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-16);
   letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--foreground-muted);
   white-space: nowrap;
   opacity: 0;
   transition: opacity var(--lc-duration) var(--lc-ease);
@@ -68,6 +68,6 @@
 }
 
 .badge:focus-visible {
-  outline: 2px solid rgba(143, 192, 255, 0.7);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }

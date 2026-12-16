@@ -1,0 +1,17 @@
+/**
+ * Provisional: Figma has no motion variables yet (D10). These four are the only shared custom properties outside
+ * tokens.css. When the design file gains motion variables, replace these with them and delete this file.
+ */
+:root {
+  --lc-duration: 220ms;
+  --lc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lc-rail-enter-duration: 320ms;
+  --layout-split-transition: 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lc-duration: 0ms;
+    --lc-rail-enter-duration: 0ms;
+  }
+}

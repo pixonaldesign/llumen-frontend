@@ -14,8 +14,8 @@
 }
 
 [data-ll-scrollbar]::-webkit-scrollbar {
-  width: var(--lc-scrollbar-size);
-  height: var(--lc-scrollbar-size);
+  width: var(--spacing-2xs);
+  height: var(--spacing-2xs);
 }
 
 [data-ll-scrollbar]::-webkit-scrollbar-track {
@@ -23,7 +23,7 @@
 }
 
 [data-ll-scrollbar][data-ll-scrollbar-active='true'] {
-  scrollbar-color: var(--lc-scrollbar-thumb) transparent;
+  scrollbar-color: var(--background-default) transparent;
 }
 
 [data-ll-scrollbar]::-webkit-scrollbar-button {
@@ -33,17 +33,17 @@
 }
 
 [data-ll-scrollbar]::-webkit-scrollbar-thumb {
-  border-radius: 99px;
+  border-radius: var(--radius-full);
   background: transparent;
   transition: background 0.22s ease;
 }
 
 [data-ll-scrollbar][data-ll-scrollbar-active='true']::-webkit-scrollbar-thumb {
-  background: var(--lc-scrollbar-thumb);
+  background: var(--background-default);
 }
 
 [data-ll-scrollbar][data-ll-scrollbar-active='true']::-webkit-scrollbar-thumb:hover {
-  background: var(--lc-scrollbar-thumb-hover);
+  background: var(--background-active);
 }
 
 /* Chromium drops ::-webkit-scrollbar sizing when scrollbar-color is set, which brings back the 11 px bar. */

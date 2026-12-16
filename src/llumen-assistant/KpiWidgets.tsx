@@ -182,8 +182,8 @@ function WindWidget() {
         <svg className={styles.windChartSvg} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--lc-chart-teal)" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="var(--lc-chart-teal)" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--data-refract-teal-400)" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="var(--data-refract-teal-400)" stopOpacity="0" />
             </linearGradient>
           </defs>
           {[0, 1, 2, 3, 4, 5, 6].map((i) => (
@@ -200,7 +200,7 @@ function WindWidget() {
           <path
             d={lineD}
             fill="none"
-            stroke="var(--lc-chart-teal)"
+            stroke="var(--data-refract-teal-400)"
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
           />

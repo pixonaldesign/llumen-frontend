@@ -3,7 +3,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  background: #05070c;
+  background: var(--surface-level-0);
 }
 
 .controls {
@@ -20,16 +20,16 @@
   overflow-y: overlay;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  scrollbar-color: var(--background-active) transparent;
 }
 
 .inlineMark {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .mapLayers::-webkit-scrollbar {
-  width: var(--lc-scrollbar-size, 4px);
+  width: var(--spacing-2xs);
 }
 
 .mapLayers::-webkit-scrollbar-track {
@@ -37,8 +37,8 @@
 }
 
 .mapLayers::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-full);
+  background: var(--background-active);
 }
 
 /* Legend marks: a lit tower, the heat swatch, a tinted zone, a route, and a site. */
@@ -46,14 +46,14 @@
   display: block;
   width: 8px;
   height: 16px;
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--radius-3xs) var(--radius-3xs) 0 0;
 }
 
 .heatGlyph {
   display: block;
   width: 16px;
   height: 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .areaGlyph {
@@ -62,14 +62,14 @@
   width: 16px;
   height: 12px;
   border: 1.5px solid;
-  border-radius: 3px;
+  border-radius: var(--radius-3xs);
 }
 
 .lineGlyph {
   display: block;
   width: 16px;
   height: 3px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .pointGlyph {
@@ -78,7 +78,7 @@
   width: 10px;
   height: 10px;
   border: 1.5px solid rgba(10, 12, 18, 0.85);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 /* A tower's legend row opens its details. */
@@ -94,16 +94,16 @@
 }
 
 .legendButton:hover {
-  color: #fff;
+  color: var(--foreground-primary);
   text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.32);
+  text-decoration-color: var(--foreground-disabled);
   text-underline-offset: 3px;
 }
 
 .legendButton:focus-visible {
-  outline: 2px solid #70aeff;
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: none;
+  box-shadow: var(--focus-brand);
+  border-radius: var(--radius-3xs);
 }
 
 .legendLabel {
@@ -116,7 +116,7 @@
 /* A filter pill that opens its options. */
 .pickerPill {
   margin: 0;
-  color: #fff;
+  color: var(--foreground-primary);
   font-family: inherit;
   cursor: pointer;
   pointer-events: auto;
@@ -127,13 +127,13 @@
 
 .pickerPill:hover,
 .pickerPill[aria-expanded='true'] {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(54, 64, 64, 0.6);
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: var(--surface-level-3);
 }
 
 .pickerPill:focus-visible {
-  outline: 2px solid #70aeff;
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .pickerCaret {

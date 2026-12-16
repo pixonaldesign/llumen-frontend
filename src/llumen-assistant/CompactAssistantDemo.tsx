@@ -451,11 +451,9 @@ export function CompactAssistantDemo() {
   const syncTranscriptScrollbarInset = useCallback(() => {
     const middle = chatMiddleRef.current
     if (!middle) return
-    const tokenPx =
-      Number.parseFloat(getComputedStyle(middle).getPropertyValue('--lc-scrollbar-size')) || 4
     // Keep a fixed reserve (token) in empty + filled states. Measuring the live
     // scrollbar/gutter made the composer shrink when the first answer appeared.
-    middle.style.setProperty('--lc-transcript-scrollbar-inset', `${tokenPx}px`)
+    middle.style.setProperty('--transcript-scrollbar-inset', 'var(--spacing-2xs)')
   }, [])
 
   const transcriptScrollRef = useCallback(

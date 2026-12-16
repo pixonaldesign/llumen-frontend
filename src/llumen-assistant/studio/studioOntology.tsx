@@ -8,11 +8,11 @@ import o from './StudioOntology.module.css'
  * khairy-dev): `glow` is the category colour the frame and tint fade from.
  */
 const TYPES = {
-  transport: { label: 'Transport', glow: '38 118 196', icon: Bus },
-  event: { label: 'Event', glow: '176 49 87', icon: CalendarBlank },
-  place: { label: 'Place', glow: '106 62 228', icon: MapPin },
-  hazard: { label: 'Hazard', glow: '7 156 166', icon: Warning },
-  network: { label: 'Network', glow: '120 128 140', icon: ShareNetwork },
+  transport: { label: 'Transport', glow: 'var(--data-categorical-blue-700)', icon: Bus },
+  event: { label: 'Event', glow: 'var(--data-categorical-pink-600)', icon: CalendarBlank },
+  place: { label: 'Place', glow: 'var(--data-categorical-purple-600)', icon: MapPin },
+  hazard: { label: 'Hazard', glow: 'var(--data-categorical-turquoise-600)', icon: Warning },
+  network: { label: 'Network', glow: 'var(--neutral-500)', icon: ShareNetwork },
 } satisfies Record<string, { label: string; glow: string; icon: Icon }>
 
 type OntologyType = keyof typeof TYPES
@@ -170,7 +170,7 @@ export function OntologyView({ tabs }: { tabs: ReactNode }) {
               <div
                 key={entity.id}
                 className={o.node}
-                style={{ left: entity.x, top: entity.y, width: CARD_W, '--node-glow-rgb': type.glow } as CSSProperties}
+                style={{ left: entity.x, top: entity.y, width: CARD_W, '--entity-glow': type.glow } as CSSProperties}
                 data-on={!lit || lit.has(entity.id) ? true : undefined}
                 data-hovered={hover === entity.id ? true : undefined}
                 onPointerEnter={() => setHover(entity.id)}

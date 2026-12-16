@@ -3,7 +3,7 @@
   --ask-header-h: 56px;
   --ask-chat-w: 100%;
   /* The chat column beside an open map: a third of the screen, never narrower than the rail. */
-  --ask-rail-w: max(var(--lc-rail-width), 33.333vw);
+  --ask-rail-w: max(var(--rail-width), 33.333vw);
   --ask-move: 760ms;
   /* The landing's push (demoPageRailOpen), so the rail and the page move together. */
   --ask-resize: var(--lc-rail-enter-duration, 320ms);
@@ -12,10 +12,10 @@
   inset: 0;
   z-index: 60;
   overflow: hidden;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   background: rgba(6, 9, 18, 0.9);
-  -webkit-backdrop-filter: blur(28px);
-  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(var(--blur-2xl));
+  backdrop-filter: blur(var(--blur-2xl));
   transition:
     inset var(--ask-resize) var(--lc-ease),
     border-radius var(--ask-resize) var(--lc-ease),
@@ -25,10 +25,10 @@
 /* Shrink: the chat docks as a full-height rail down the left, like the story chat's rail. */
 .stage[data-shrunk='true'] {
   /* Already the rail's width, so the chat keeps its layout while the stage resizes around it. */
-  --ask-chat-w: var(--lc-rail-width);
+  --ask-chat-w: var(--rail-width);
 
-  inset: 0 calc(100% - var(--lc-rail-width)) 0 0;
-  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.08);
+  inset: 0 calc(100% - var(--rail-width)) 0 0;
+  box-shadow: 1px 0 0 color-mix(in srgb, var(--base-white) 8%, transparent);
 }
 
 .stage[data-map='true'] {
@@ -36,7 +36,7 @@
 }
 
 .stage[data-shrunk='true'][data-map='true'] {
-  --ask-chat-w: var(--lc-rail-width);
+  --ask-chat-w: var(--rail-width);
 }
 
 /* Viewport-sized like the map: the shader's canvas would otherwise be rebuilt every frame of a shrink. */
@@ -115,7 +115,7 @@
   width: var(--ask-chat-w);
   height: var(--ask-header-h);
   box-sizing: border-box;
-  border-bottom: 1px solid var(--lc-border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
   transition: width var(--ask-move) var(--lc-ease);
 }
 
@@ -151,7 +151,7 @@
   width: calc(100vw - var(--ask-rail-w));
   height: 100vh;
   overflow: hidden;
-  background: #0e1014;
+  background: var(--surface-level-0);
   opacity: 0;
   transform: translateX(100%);
   pointer-events: none;
@@ -228,12 +228,12 @@
 
 /* Always in its hover colours, so the split reads at a glance. */
 .mapStack .compareHandle::before {
-  background: #70aeff;
+  background: var(--background-brand);
 }
 
 .mapStack .compareHandle > span {
-  border-color: #70aeff;
-  color: #fff;
+  border-color: var(--border-brand);
+  color: var(--foreground-primary);
 }
 
 .compareTag {
@@ -242,15 +242,15 @@
   left: 32px;
   z-index: 4;
   padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 999px;
-  background: rgba(26, 26, 26, 0.6);
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(30px);
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--surface-level-1);
+  backdrop-filter: blur(var(--blur-2xl));
+  -webkit-backdrop-filter: blur(var(--blur-2xl));
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-16);
   pointer-events: none;
 }
 

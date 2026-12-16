@@ -34,9 +34,9 @@
 
 .cell {
   box-sizing: border-box;
-  border: 1px dashed rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--background-subtle);
 }
 
 .item {
@@ -79,8 +79,7 @@
 .item[data-dragged='true'] > article {
   scale: 1.03;
   box-shadow:
-    0 28px 64px rgba(8, 10, 16, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    var(--shadow-lg);
 }
 
 /* Dashboard app: the thumbnail fills the card's left side (wide) or its top (tall), edge to edge. */
@@ -103,15 +102,15 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  background: #0b0d12;
+  background: var(--surface-level-0);
 }
 
 .app[data-layout='wide'] .appShot {
-  border-radius: 19px 0 0 19px;
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
 }
 
 .app[data-layout='tall'] .appShot {
-  border-radius: 19px 19px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 }
 
 .appShot img {
@@ -154,9 +153,9 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 24px;
+  font-size: var(--font-size-text-lg);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-24);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   line-clamp: 3;
@@ -172,12 +171,12 @@
   height: 36px;
   margin: auto 0 0;
   padding: 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 18px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-text-sm);
   cursor: pointer;
 }
 
@@ -188,20 +187,20 @@
 /* A single square cell: a shorter title leaves the thumbnail room to read. */
 @container (max-height: 300px) {
   .app[data-layout='tall'] .appTitle {
-    font-size: 16px;
-    line-height: 22px;
+    font-size: var(--font-size-text-md);
+    line-height: var(--line-height-24);
     -webkit-line-clamp: 2;
     line-clamp: 2;
   }
 }
 
 .appView:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .appView:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 @media (prefers-reduced-motion: reduce) {

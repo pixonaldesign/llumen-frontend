@@ -15,27 +15,27 @@
 
 .fullscreenRoot .panelHeader {
   /* Match chat column top padding + separator margin so both header rules share one line */
-  padding: var(--space-xl) var(--space-xl) var(--space-md);
+  padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-sm);
   min-height: 0;
 }
 
 .fullscreenRoot .searchSection {
-  padding: var(--space-lg) var(--space-xl);
+  padding: var(--spacing-lg) var(--spacing-xl);
 }
 
 .fullscreenRoot .list {
   flex: 1;
   min-height: 0;
   max-height: none;
-  padding: var(--space-md) 0 var(--space-xl) var(--space-xl);
+  padding: var(--spacing-sm) 0 var(--spacing-xl) var(--spacing-xl);
 }
 
 .fullscreenRoot .list > li {
-  padding-inline-end: var(--space-xl);
+  padding-inline-end: var(--spacing-xl);
 }
 
 .fullscreenRoot .emptyState {
-  padding: var(--space-xl);
+  padding: var(--spacing-xl);
 }
 
 .panelHeader {
@@ -43,10 +43,10 @@
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
+  gap: var(--spacing-sm);
   flex-shrink: 0;
-  padding: var(--space-xl);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: var(--spacing-xl);
+  border-bottom: 1px solid var(--border-default);
   background: transparent;
   box-sizing: border-box;
 }
@@ -57,22 +57,22 @@
   gap: 2px;
   min-width: 0;
   padding: 3px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-sm);
+  background: var(--background-subtle);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--base-white) 6%, transparent);
 }
 
 .panelTab {
   margin: 0;
   padding: 5px 12px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
   font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: var(--lc-weight-semibold);
-  line-height: 1.25;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-20);
   white-space: nowrap;
   cursor: pointer;
   transition:
@@ -82,24 +82,24 @@
 }
 
 .panelTab:hover {
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
 }
 
 .panelTabActive {
-  background: rgba(255, 255, 255, 0.12);
-  color: var(--lc-text-primary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  background: var(--background-default);
+  color: var(--foreground-primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .panelTab:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .headerActions {
   display: flex;
   align-items: center;
-  gap: var(--space-xs);
+  gap: var(--spacing-2xs);
   flex-shrink: 0;
 }
 
@@ -107,13 +107,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--lc-header-icon-btn-size);
-  height: var(--lc-header-icon-btn-size);
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   cursor: pointer;
   flex-shrink: 0;
   transition: color var(--lc-duration) var(--lc-ease), opacity var(--lc-duration) var(--lc-ease);
@@ -126,14 +126,14 @@
 }
 
 .headerIconBtn:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .searchSection {
   flex-shrink: 0;
-  padding: var(--space-lg) var(--space-xl);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border-bottom: 1px solid var(--border-default);
   box-sizing: border-box;
 }
 
@@ -144,19 +144,18 @@
 
 .settingsMenu {
   position: absolute;
-  top: calc(100% + var(--space-sm));
+  top: calc(100% + var(--spacing-xs));
   right: 0;
   z-index: 60;
   min-width: 188px;
-  padding: var(--space-sm);
-  border-radius: 12px;
-  border: 1px solid var(--lc-border-dropdown);
-  background: var(--lc-surface-3);
-  -webkit-backdrop-filter: blur(var(--lc-backdrop-blur-ui));
-  backdrop-filter: blur(var(--lc-backdrop-blur-ui));
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-default);
+  border: 1px solid var(--border-default);
+  background: var(--surface-level-3);
+  -webkit-backdrop-filter: blur(var(--blur-3xl));
+  backdrop-filter: blur(var(--blur-3xl));
   box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    var(--shadow-lg);
 }
 
 .settingsMenuItem {
@@ -165,48 +164,48 @@
   gap: 8px;
   width: 100%;
   margin: 0;
-  padding: var(--space-md) var(--space-md);
+  padding: var(--spacing-sm) var(--spacing-sm);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: var(--lc-weight-regular);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-regular);
   text-align: left;
   cursor: pointer;
   transition: background var(--lc-duration) var(--lc-ease);
 }
 
 .settingsMenuItem:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--background-default-hover);
 }
 
 .settingsMenuItem:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--border-focus-brand);
 }
 
 .searchInput {
   flex: 1;
   min-width: 0;
   width: 100%;
-  height: var(--lc-header-icon-btn-size);
+  height: 32px;
   margin: 0;
   padding: 0;
   border: none;
   border-radius: 0;
   background: transparent;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   font-family: inherit;
-  font-size: var(--lc-text-body);
-  line-height: var(--lc-leading-body);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
   outline: none;
   box-sizing: border-box;
 }
 
 .searchInput::placeholder {
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
 }
 
 .searchInput:focus {
@@ -224,20 +223,20 @@
   gap: 0;
   list-style: none;
   margin: 0;
-  padding: var(--space-sm) 0 var(--space-md) var(--space-sm);
+  padding: var(--spacing-xs) 0 var(--spacing-sm) var(--spacing-xs);
   width: 100%;
   /* Hug content; reserve room for the compact header inside the 75% chat-window cap */
-  max-height: calc(var(--lc-chat-window-height) * 0.75 - 4.5rem);
+  max-height: calc(var(--chat-window-height) * 0.75 - 4.5rem);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--lc-scrollbar-thumb) transparent;
+  scrollbar-color: var(--background-default) transparent;
   box-sizing: border-box;
 }
 
 .list::-webkit-scrollbar {
-  width: var(--lc-scrollbar-size);
+  width: var(--spacing-2xs);
 }
 
 .list::-webkit-scrollbar-track {
@@ -246,14 +245,14 @@
 }
 
 .list::-webkit-scrollbar-thumb {
-  border-radius: 99px;
-  background: var(--lc-scrollbar-thumb);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
 .list::-webkit-scrollbar-thumb:hover {
-  background: var(--lc-scrollbar-thumb-hover);
+  background: var(--background-active);
   border: 2px solid transparent;
   background-clip: padding-box;
 }
@@ -262,15 +261,15 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--spacing-xs);
   width: 100%;
-  padding: var(--space-md) var(--space-sm);
+  padding: var(--spacing-sm) var(--spacing-xs);
   color: inherit;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
 }
 
 .list > li {
-  padding-inline-end: var(--space-sm);
+  padding-inline-end: var(--spacing-xs);
 }
 
 .listEnter > li {
@@ -290,16 +289,16 @@
 }
 
 .sessionRow:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--background-default-hover);
 }
 
 .sessionRowActive {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--background-default);
 }
 
 .findingRow {
   align-items: flex-start;
-  gap: var(--space-md);
+  gap: var(--spacing-sm);
   margin: 0;
   border: none;
   background: transparent;
@@ -309,18 +308,18 @@
 }
 
 .findingRow:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--border-focus-brand);
 }
 
 .findingThumb {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background-size: cover;
   background-position: center;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--base-white) 10%, transparent);
 }
 
 .findingRow .sessionBody {
@@ -330,13 +329,13 @@
 }
 
 .findingDomain {
-  font-size: var(--lc-text-micro);
-  color: var(--lc-text-tertiary);
+  font-size: var(--font-size-text-xs);
+  color: var(--foreground-muted);
 }
 
 .findingTitle {
-  font: var(--lc-font-body);
-  color: var(--lc-text-primary);
+  font: var(--text-body);
+  color: var(--foreground-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -348,13 +347,13 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
-  font-size: var(--lc-text-micro);
-  line-height: 1.45;
-  color: var(--lc-text-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
+  color: var(--foreground-secondary);
 }
 
 .findingHighlight {
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   text-decoration: underline;
   text-underline-offset: 2px;
   text-decoration-thickness: from-font;
@@ -362,14 +361,14 @@
 
 .emptyState {
   margin: 0;
-  padding: var(--space-xl) var(--space-xl) calc(var(--space-xl) + var(--space-sm));
-  font-size: 0.8125rem;
-  line-height: 1.5;
-  color: var(--lc-text-tertiary);
+  padding: var(--spacing-xl) var(--spacing-xl) calc(var(--spacing-xl) + var(--spacing-xs));
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
+  color: var(--foreground-muted);
 }
 
 .list > li:last-child .sessionRow {
-  padding-bottom: var(--space-md);
+  padding-bottom: var(--spacing-sm);
 }
 
 .sessionOpenBtn {
@@ -386,9 +385,9 @@
 }
 
 .sessionOpenBtn:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: 2px;
-  border-radius: 8px;
+  outline: none;
+  box-shadow: var(--focus-brand);
+  border-radius: var(--radius-xs);
 }
 
 .sessionMenuWrap {
@@ -413,9 +412,9 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
   cursor: pointer;
   transition:
     background var(--lc-duration) var(--lc-ease),
@@ -424,30 +423,29 @@
 
 .sessionMenuBtn:hover,
 .sessionMenuBtn[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--lc-text-primary);
+  background: var(--background-default-hover);
+  color: var(--foreground-primary);
 }
 
 .sessionMenuBtn:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .sessionMenu {
   position: absolute;
-  top: calc(100% + var(--space-xs));
+  top: calc(100% + var(--spacing-2xs));
   right: 0;
   z-index: 50;
   min-width: 168px;
-  padding: var(--space-sm);
-  border-radius: 12px;
-  border: 1px solid var(--lc-border-dropdown);
-  background: var(--lc-surface-3);
-  -webkit-backdrop-filter: blur(var(--lc-backdrop-blur-ui));
-  backdrop-filter: blur(var(--lc-backdrop-blur-ui));
+  padding: var(--spacing-xs);
+  border-radius: var(--radius-default);
+  border: 1px solid var(--border-default);
+  background: var(--surface-level-3);
+  -webkit-backdrop-filter: blur(var(--blur-3xl));
+  backdrop-filter: blur(var(--blur-3xl));
   box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    var(--shadow-lg);
 }
 
 .sessionMenuItem {
@@ -456,14 +454,14 @@
   gap: 8px;
   width: 100%;
   margin: 0;
-  padding: var(--space-md) var(--space-md);
+  padding: var(--spacing-sm) var(--spacing-sm);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   font-family: inherit;
-  font-size: 0.8125rem;
-  font-weight: var(--lc-weight-regular);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-regular);
   text-align: left;
   cursor: pointer;
   transition:
@@ -472,21 +470,21 @@
 }
 
 .sessionMenuItemDanger {
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
 }
 
 .sessionMenuItemDanger:hover {
-  background: var(--color-feedback-error-muted);
-  color: #ff8585;
+  background: var(--foreground-negative);
+  color: var(--foreground-negative);
 }
 
 .sessionMenuItem:not(.sessionMenuItemDanger):hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--background-default-hover);
 }
 
 .sessionMenuItem:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--border-focus-brand);
 }
 
 .sessionBody {
@@ -527,8 +525,8 @@
   margin: 0;
   width: max-content;
   max-width: none;
-  font: var(--lc-font-body);
-  color: var(--lc-text-primary);
+  font: var(--text-body);
+  color: var(--foreground-primary);
   white-space: nowrap;
   will-change: transform;
   transition-property: transform;
@@ -536,8 +534,8 @@
 }
 
 .sessionMeta {
-  margin: var(--space-xs) 0 0;
-  font-size: var(--lc-text-micro);
-  color: var(--lc-text-tertiary);
+  margin: var(--spacing-2xs) 0 0;
+  font-size: var(--font-size-text-xs);
+  color: var(--foreground-muted);
   white-space: nowrap;
 }

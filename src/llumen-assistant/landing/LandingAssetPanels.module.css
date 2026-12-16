@@ -1,7 +1,7 @@
 /* Read outside the asset builder scope, which redefines the spacing tokens under its own values. */
 .root {
-  --asset-pad-x: var(--space-4xl);
-  --asset-scrollbar: var(--lc-scrollbar-size, 4px);
+  --asset-pad-x: var(--spacing-4xl);
+  --asset-scrollbar: var(--spacing-2xs);
 
   display: flex;
   flex-direction: column;
@@ -56,8 +56,8 @@
 }
 
 .dataAsOf {
-  color: var(--lc-text-tertiary);
-  font: var(--lc-font-small);
+  color: var(--foreground-muted);
+  font: var(--text-body-sm);
 }
 
 .scope .sql {

@@ -5,8 +5,8 @@
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  background: #060a14;
-  color: #fff;
+  background: var(--surface-level-0);
+  color: var(--foreground-primary);
 }
 
 .bar {
@@ -35,7 +35,7 @@
 }
 
 .copy {
-  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.32);
+  text-shadow: 0 1px 16px color-mix(in srgb, var(--base-black) 32%, transparent);
 }
 
 .assetsView {
@@ -44,7 +44,7 @@
   inset: 0;
   z-index: 10;
   overflow: hidden;
-  background: linear-gradient(180deg, #3d4350 0%, #4b5261 55%, #59606f 100%);
+  background: linear-gradient(180deg, var(--neutral-700) 0%, var(--neutral-600) 55%, var(--neutral-600) 100%);
   animation: assetsIn 420ms ease both;
 }
 

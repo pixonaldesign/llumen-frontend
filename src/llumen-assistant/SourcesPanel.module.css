@@ -1,29 +1,28 @@
 .panel {
   position: absolute;
   /* Sit below the chat header + separator rule, plus extra offset */
-  top: calc(var(--lc-header-icon-btn-size) + var(--space-md) + 1px + var(--space-md) + 40px);
-  right: var(--space-3xl);
+  top: calc(32px + var(--spacing-sm) + 1px + var(--spacing-sm) + 40px);
+  right: var(--spacing-3xl);
   z-index: 12;
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
-  width: min(320px, calc(100% - 2 * var(--space-3xl)));
+  gap: var(--spacing-sm);
+  width: min(320px, calc(100% - 2 * var(--spacing-3xl)));
   max-height: calc(
-    100% - var(--lc-header-icon-btn-size) - var(--space-md) - 1px - var(--space-md) - 40px -
-      var(--space-3xl)
+    100% - 32px - var(--spacing-sm) - 1px - var(--spacing-sm) - 40px -
+      var(--spacing-3xl)
   );
   min-height: 0;
-  padding: var(--space-lg);
+  padding: var(--spacing-lg);
   box-sizing: border-box;
-  border-radius: var(--radius-2xl);
-  border: 1px solid var(--lc-border-dropdown);
-  background: var(--lc-surface-3);
-  -webkit-backdrop-filter: blur(var(--lc-backdrop-blur-ui));
-  backdrop-filter: blur(var(--lc-backdrop-blur-ui));
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-default);
+  background: var(--surface-level-3);
+  -webkit-backdrop-filter: blur(var(--blur-xl));
+  backdrop-filter: blur(var(--blur-xl));
   box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.42),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  color: var(--lc-text-primary);
+    var(--shadow-lg);
+  color: var(--foreground-primary);
   animation: sourcesFloatIn 280ms var(--lc-ease) both;
 }
 
@@ -42,9 +41,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
+  gap: var(--spacing-sm);
   flex-shrink: 0;
-  padding: var(--space-xs) var(--space-sm);
+  padding: var(--spacing-2xs) var(--spacing-xs);
 }
 
 .panelHeaderActions {
@@ -56,11 +55,11 @@
 
 .panelTitle {
   margin: 0;
-  font-family: var(--lc-font-sans);
-  font-size: var(--lc-text-caption);
-  font-weight: var(--lc-weight-medium);
-  line-height: var(--lc-leading-caption);
-  color: var(--lc-text-tertiary);
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
+  color: var(--foreground-muted);
 }
 
 .panelAdd,
@@ -73,27 +72,27 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-2xs);
   background: transparent;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
   cursor: pointer;
 }
 
 .panelAdd:hover,
 .panelClose:hover {
-  color: var(--lc-text-primary);
+  color: var(--foreground-primary);
   opacity: 1;
 }
 
 .panelAddActive {
-  color: var(--lc-text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--foreground-primary);
+  background: var(--background-default);
 }
 
 .panelAdd:focus-visible,
 .panelClose:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.55);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .panelBody {
@@ -115,28 +114,28 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--spacing-sm);
   min-width: 0;
-  padding: var(--space-md) var(--space-sm);
-  border-radius: 8px;
-  color: var(--lc-text-secondary);
+  padding: var(--spacing-sm) var(--spacing-xs);
+  border-radius: var(--radius-xs);
+  color: var(--foreground-secondary);
 }
 
 .row:hover,
 .row:focus-within {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--lc-text-primary);
+  background: var(--background-default-hover);
+  color: var(--foreground-primary);
 }
 
 .rowIcon {
   display: inline-flex;
   flex-shrink: 0;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
 }
 
 .row:hover .rowIcon,
 .row:focus-within .rowIcon {
-  color: var(--lc-text-secondary);
+  color: var(--foreground-secondary);
 }
 
 .rowLabel {
@@ -145,10 +144,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--lc-font-sans);
-  font-size: var(--lc-text-body);
-  font-weight: var(--lc-weight-regular);
-  line-height: var(--lc-leading-body);
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-20);
 }
 
 .rowRemove {
@@ -161,9 +160,9 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-2xs);
   background: transparent;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
   cursor: pointer;
   opacity: 0;
   pointer-events: none;
@@ -176,33 +175,33 @@
 }
 
 .rowRemove:hover {
-  color: var(--lc-text-negative);
-  background: color-mix(in srgb, var(--color-negative-500) 16%, transparent);
+  color: var(--foreground-negative);
+  background: color-mix(in srgb, var(--negative-600) 16%, transparent);
 }
 
 .rowRemove:focus-visible {
-  outline: 2px solid rgba(132, 177, 245, 0.8);
-  outline-offset: 1px;
+  outline: none;
+  box-shadow: var(--focus-brand);
   opacity: 1;
   pointer-events: auto;
 }
 
 .empty {
   margin: 0;
-  padding: var(--space-md);
-  font-size: var(--lc-text-caption);
-  color: var(--lc-text-tertiary);
+  padding: var(--spacing-sm);
+  font-size: var(--font-size-text-sm);
+  color: var(--foreground-muted);
 }
 
 /* Compact popup variant (header menu) */
 .popup {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--spacing-xs);
   min-width: 280px;
   max-width: min(360px, 70vw);
   max-height: min(420px, 55vh);
-  padding: var(--space-md);
+  padding: var(--spacing-sm);
   box-sizing: border-box;
 }
 
@@ -210,16 +209,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-xs) var(--space-sm);
+  gap: var(--spacing-sm);
+  padding: var(--spacing-2xs) var(--spacing-xs);
 }
 
 .popupTitle {
   margin: 0;
-  font-family: var(--lc-font-sans);
-  font-size: var(--lc-text-caption);
-  font-weight: var(--lc-weight-medium);
-  color: var(--lc-text-tertiary);
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--foreground-muted);
 }
 
 .popupList {

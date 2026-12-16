@@ -20,9 +20,9 @@
   position: relative;
   overflow: hidden;
   height: 180px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  background: rgba(26, 26, 26, 0.5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--surface-level-1);
 }
 
 .map {
@@ -31,9 +31,9 @@
 }
 
 .wrap .continue {
-  border-color: rgba(255, 255, 255, 0.85);
+  border-color: var(--border-full-white);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .wrap[data-size='compact'] .continue .continueIcon {
@@ -42,8 +42,8 @@
 }
 
 .wrap .continue:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+  color: var(--foreground-primary);
 }
 
 .loader {
@@ -54,16 +54,16 @@
 }
 
 .loaderText {
-  font-size: 14px;
+  font-size: var(--font-size-text-sm);
 }
 
 .answer {
   display: -webkit-box;
   overflow: hidden;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.82);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
+  color: var(--foreground-secondary);
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
 }

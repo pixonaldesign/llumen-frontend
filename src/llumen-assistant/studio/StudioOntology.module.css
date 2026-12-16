@@ -1,13 +1,11 @@
 /*
  * Studio ontology model, drawn in the agent builder's node language (khairy-dev: NodeCardSections, NodeCardMinimal,
  * AgentCanvas): a category-colour frame holding a black panel, hollow ports outside it, thin white curves with
- * small neutral labels. Tokens (--st-*) come from StudioView.module.css's .root; the shader shows through.
+ * small neutral labels. Colours are the workflow-node tokens; the shader shows through.
  */
 
 .viewport {
-  --canvas-accent: #73adf5;
-  --canvas-label-neutral: color-mix(in srgb, #ffffff 20%, #121214);
-  --ink-rgb: 255 255 255;
+  --canvas-accent: var(--background-brand);
   --ease: cubic-bezier(0.2, 0, 0, 1);
 
   position: relative;
@@ -17,8 +15,8 @@
   overflow: hidden;
   /* The Model tab's faint dot grid, neutral so the shader's own colour carries the page. */
   background:
-    radial-gradient(circle, rgba(255, 255, 255, 0.06) 1px, transparent 1.4px) 0 0 / 24px 24px,
-    var(--st-on-shader);
+    radial-gradient(circle, color-mix(in srgb, var(--base-white) 6%, transparent) 1px, transparent 1.4px) 0 0 / 24px 24px,
+    var(--surface-sunken);
   user-select: none;
   animation: appear 320ms ease backwards;
 }
@@ -47,7 +45,7 @@
 
 .edge {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.3);
+  stroke: var(--node-port-in);
   stroke-width: 1;
   opacity: 0.35;
   transition:
@@ -62,7 +60,7 @@
 
 /* The lines of a hovered entity, as the builder draws a hovered edge. */
 .edge[data-touching] {
-  stroke: rgba(255, 255, 255, 0.6);
+  stroke: var(--foreground-secondary);
   stroke-width: 2.5;
 }
 
@@ -70,11 +68,11 @@
   position: absolute;
   padding: 0 4px;
   transform: translate(-50%, -50%);
-  border-radius: 3px;
-  background: var(--canvas-label-neutral);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 10px;
-  line-height: 16px;
+  border-radius: var(--radius-3xs);
+  background: var(--line-label);
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-2xs);
+  line-height: var(--line-height-14);
   white-space: nowrap;
   opacity: 0.35;
   pointer-events: none;
@@ -88,15 +86,12 @@
 /* ---------- Nodes ---------- */
 
 .node {
-  /* The builder's tone defaults: the dark end the fill fades to, and where the frame ends. */
-  --node-deep-rgb: 33 37 38;
-  --node-edge-rgb: 41 49 51;
-  --card-radius: 20px;
-  --card-tint: 0.2;
+  --card-radius: var(--radius-xl);
+  --card-tint: 20%;
   --card-tint-stop: 32%;
 
   position: absolute;
-  color: rgb(var(--ink-rgb) / 0.9);
+  color: var(--foreground-primary);
   opacity: 0.35;
   transition: opacity 200ms var(--ease);
 }
@@ -106,7 +101,7 @@
 }
 
 .node[data-hovered] {
-  --card-tint: 0.4;
+  --card-tint: 40%;
   --card-tint-stop: 50%;
 }
 
@@ -125,10 +120,10 @@
   border-radius: var(--card-radius);
   background: linear-gradient(
     to bottom,
-    rgb(var(--node-glow-rgb) / var(--card-tint)),
-    rgb(var(--node-deep-rgb) / 0.2) var(--card-tint-stop)
+    color-mix(in srgb, var(--entity-glow) var(--card-tint), transparent),
+    var(--node-tint-end) var(--card-tint-stop)
   );
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  box-shadow: var(--workflow-node-card);
   transition: background 200ms var(--ease);
 }
 
@@ -138,7 +133,7 @@
   inset: -1px;
   border: 1px solid transparent;
   border-radius: inherit;
-  background: linear-gradient(to bottom, rgb(var(--node-glow-rgb)), rgb(var(--node-edge-rgb)) var(--frame-stop))
+  background: linear-gradient(to bottom, var(--entity-glow), var(--node-edge) var(--frame-stop))
     border-box;
   content: '';
   pointer-events: none;
@@ -164,30 +159,30 @@
   gap: 8px;
   padding: 10px;
   border-radius: calc(var(--card-radius) - 6px);
-  background: rgb(0 0 0 / 0.6);
+  background: var(--node-panel);
 }
 
 .icon {
-  color: rgb(var(--ink-rgb) / 0.7);
+  color: var(--foreground-secondary);
 }
 
 .title {
-  color: rgb(var(--ink-rgb));
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 20px;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-24);
   letter-spacing: -0.01em;
 }
 
 .badge {
   margin-top: 2px;
   padding: 2px 8px;
-  border: 1px solid rgb(var(--ink-rgb) / 0.08);
-  border-radius: 11px;
-  background: rgb(var(--ink-rgb) / 0.08);
-  color: rgb(var(--ink-rgb) / 0.75);
-  font-size: 12px;
-  line-height: 16px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--node-chip);
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 /* Examples as the builder's filled rows, the "e.g." where a row's index sits. */
@@ -207,16 +202,16 @@
   gap: 10px;
   min-height: 36px;
   padding: 0 12px;
-  border-radius: 10px;
-  background: rgb(var(--ink-rgb) / 0.07);
-  font-size: 13px;
-  line-height: 20px;
+  border-radius: var(--radius-sm);
+  background: var(--node-chip);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .rowIndex {
   flex-shrink: 0;
-  color: rgb(var(--ink-rgb) / 0.4);
-  font-size: 11px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
 }
 
 .rowLabel {
@@ -233,9 +228,9 @@
   width: 10px;
   height: 10px;
   box-sizing: border-box;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  border: 1.5px solid var(--border-focus-white);
   border-radius: 50%;
-  background: #121212;
+  background: var(--surface-level-0);
   transform: translateY(-50%);
   transition:
     border-color 200ms var(--ease),

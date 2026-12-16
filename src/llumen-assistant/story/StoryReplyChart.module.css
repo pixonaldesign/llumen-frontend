@@ -5,9 +5,9 @@
   gap: 8px;
   width: 100%;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  background: rgba(26, 26, 26, 0.5);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--surface-level-1);
   animation: replyChartIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -89,9 +89,9 @@
   position: relative;
   grid-row: 1;
   min-width: 26px;
-  color: rgba(255, 255, 255, 0.4);
-  font-size: 9px;
-  line-height: 12px;
+  color: var(--foreground-disabled);
+  font-size: var(--font-size-text-2xs);
+  line-height: var(--line-height-14);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -104,7 +104,7 @@
 }
 
 .sparkGrid {
-  stroke: rgba(255, 255, 255, 0.1);
+  stroke: var(--border-default);
   stroke-width: 1;
   stroke-dasharray: 2 3;
 }
@@ -112,9 +112,9 @@
 .sparkAxis {
   display: flex;
   justify-content: space-between;
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 10px;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-2xs);
+  line-height: var(--line-height-14);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -129,15 +129,15 @@
   display: block;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
 }
 
 .swatchBefore {
-  background: rgba(255, 255, 255, 0.32);
+  background: color-mix(in srgb, var(--base-white) 32%, transparent);
 }
 
 .swatchAfter {
-  background: #70aeff;
+  background: var(--background-brand);
 }
 
 .bars {
@@ -157,20 +157,20 @@
 .barLabel,
 .compareHead span {
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 12px;
-  line-height: 16px;
+  color: var(--foreground-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .barValue,
 .compareHead b {
-  color: #fff;
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 16px;
+  color: var(--foreground-primary);
+  font-family: var(--font-family-numeric);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-16);
   white-space: nowrap;
 }
 
@@ -178,8 +178,8 @@
   display: block;
   height: 6px;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
 }
 
 .barFill,
@@ -193,11 +193,11 @@
 }
 
 .barBefore {
-  background: rgba(255, 255, 255, 0.32);
+  background: color-mix(in srgb, var(--base-white) 32%, transparent);
 }
 
 .barAfter {
-  background: #70aeff;
+  background: var(--background-brand);
   animation-delay: 160ms;
 }
 
@@ -247,7 +247,7 @@
   justify-content: center;
   gap: 2px;
   min-height: 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 1px solid var(--border-default);
 }
 
 .histogramBars .barBefore,
@@ -255,7 +255,7 @@
   width: 40%;
   height: auto;
   min-height: 1px;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-3xs) var(--radius-3xs) 0 0;
   transform-origin: center bottom;
   animation-name: replyColumnGrow;
 }
@@ -272,9 +272,9 @@
 
 .histogramLabel {
   overflow: hidden;
-  color: rgba(255, 255, 255, 0.48);
-  font-size: 10px;
-  line-height: 14px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-2xs);
+  line-height: var(--line-height-14);
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;

@@ -1,5 +1,5 @@
 .bar {
-  --ai-accent: #70aeff;
+  --ai-accent: var(--background-brand);
 
   position: absolute;
   top: 16px;
@@ -10,15 +10,15 @@
   gap: 6px;
   height: 36px;
   padding: 0 4px 0 12px;
-  border-radius: 999px;
-  background: rgba(14, 18, 26, 0.82);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
-  color: #fff;
-  font-size: 13px;
-  line-height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-lg);
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
   white-space: nowrap;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(var(--blur-xl));
+  -webkit-backdrop-filter: blur(var(--blur-xl));
   transform: translateX(-50%);
   animation: aiBarIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -40,7 +40,7 @@
   align-items: center;
   gap: 8px;
   margin-right: 6px;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .label > svg {
@@ -48,8 +48,8 @@
 }
 
 .hint {
-  color: rgba(255, 255, 255, 0.5);
-  font-weight: 400;
+  color: var(--foreground-muted);
+  font-weight: var(--font-weight-regular);
   animation: aiHintIn 220ms ease both;
 }
 
@@ -70,17 +70,17 @@
   height: 28px;
   padding: 0 8px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--font-size-text-xs);
   cursor: pointer;
   transition: color 160ms ease;
 }
 
 .action:hover {
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .action:disabled {
@@ -89,7 +89,7 @@
 }
 
 .action:disabled:hover {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
 }
 
 .bar[aria-busy='true'] .actionPrimary:disabled {
@@ -109,18 +109,18 @@
 
 .actionPrimary {
   color: var(--ai-accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .actionPrimary:hover {
-  color: #a8ceff;
+  color: var(--brand-400);
 }
 
 .divider {
   width: 1px;
   height: 18px;
   margin: 0 2px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--background-default);
 }
 
 .iconButton {
@@ -130,9 +130,9 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
   cursor: pointer;
   transition:
     background 160ms ease,
@@ -140,17 +140,17 @@
 }
 
 .iconButton:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+  color: var(--foreground-primary);
 }
 
 .iconButtonActive {
-  background: rgba(112, 174, 255, 0.18);
-  color: #cfe3ff;
+  background: var(--background-brand-subtle);
+  color: var(--brand-300);
 }
 
 .action:focus-visible,
 .iconButton:focus-visible {
-  outline: 2px solid rgba(109, 233, 225, 0.7);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }

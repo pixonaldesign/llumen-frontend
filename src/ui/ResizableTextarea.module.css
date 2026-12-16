@@ -13,7 +13,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--foreground-disabled);
   cursor: ns-resize;
   opacity: 0;
   touch-action: none;
@@ -29,7 +29,7 @@
 
 .grip:hover,
 .grip:active {
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .grip svg {

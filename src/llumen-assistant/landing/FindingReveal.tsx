@@ -27,7 +27,7 @@ const CENTRE_COPY_DELAY_MS = 900
 
 function pageColumnInset(): number {
   if (typeof window === 'undefined') return 24
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--space-3xl')
+  const raw = getComputedStyle(document.documentElement).getPropertyValue('--spacing-3xl')
   const value = Number.parseFloat(raw)
   return Number.isFinite(value) ? value : 24
 }

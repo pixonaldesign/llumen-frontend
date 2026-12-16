@@ -34,22 +34,22 @@
   margin: 0;
   padding: 4px 10px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-default);
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 
 .leadButton:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.6);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .logoRule {
   flex-shrink: 0;
   width: 1px;
   height: 20px;
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--background-active);
 }
 
 .partnerLogo {
@@ -64,18 +64,18 @@
   flex-shrink: 0;
   width: 30px;
   height: 20px;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-3xs);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--base-white) 16%, transparent);
   object-fit: cover;
 }
 
 .brandTitle {
   min-width: 0;
   overflow: hidden;
-  color: #fff;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.2;
+  color: var(--foreground-primary);
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-24);
   letter-spacing: 0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -99,21 +99,21 @@
   height: 36px;
   margin: 0;
   padding: 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
+  color: var(--foreground-primary);
   font-family: inherit;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.2;
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-24);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .lead .workspace {
-  font-size: 14px;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .workspaceName {
@@ -136,13 +136,13 @@
   margin: 0;
   padding: 8px 12px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -155,9 +155,9 @@
   height: 36px;
   padding: 0;
   box-sizing: border-box;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--background-subtle);
 }
 
 .modeThumb {
@@ -166,9 +166,9 @@
   bottom: 0;
   left: 0;
   width: calc(100% / var(--modes, 2));
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-full);
+  background: var(--background-active);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--base-white) 8%, transparent);
   pointer-events: none;
   transform: translateX(calc(var(--mode-index, 0) * 100%));
   transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
@@ -184,30 +184,30 @@
   margin: 0;
   padding: 0 14px;
   border: 0;
-  border-radius: 9999px;
+  border-radius: var(--radius-full);
   background: transparent;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--foreground-secondary);
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   white-space: nowrap;
   cursor: pointer;
   transition: color 200ms ease;
 }
 
 .modeOption[aria-checked='true'] {
-  color: #fff;
+  color: var(--foreground-primary);
   cursor: default;
 }
 
 .modeOption:hover:not([aria-checked='true']) {
-  color: rgba(255, 255, 255, 0.86);
+  color: var(--foreground-primary);
 }
 
 .modeOption:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -220,14 +220,14 @@
 .icon:hover,
 .workspace:hover,
 .create:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .create {
   gap: 10px;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
 }
 
 .icon {
@@ -252,14 +252,14 @@
   max-height: min(520px, calc(100dvh - 72px));
   padding: 6px 0;
   overflow-y: auto;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 14px;
-  background: rgba(10, 16, 28, 0.94);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-level-3);
+  backdrop-filter: blur(var(--blur-3xl));
+  -webkit-backdrop-filter: blur(var(--blur-3xl));
+  box-shadow: var(--shadow-lg);
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.28) transparent;
+  scrollbar-color: var(--background-active) transparent;
 }
 
 .menu::-webkit-scrollbar {
@@ -267,8 +267,8 @@
 }
 
 .menu::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.28);
+  border-radius: var(--radius-full);
+  background: var(--background-active);
 }
 
 .segments {
@@ -278,15 +278,15 @@
   gap: 4px;
   margin: 4px 8px 8px;
   padding: 4px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-default);
+  background: var(--background-subtle);
 }
 
 .thumb {
   position: absolute;
   z-index: 0;
-  border-radius: 8px;
-  background: #70aeff;
+  border-radius: var(--radius-xs);
+  background: var(--background-brand);
   pointer-events: none;
   transition:
     left 240ms cubic-bezier(0.2, 0, 0, 1),
@@ -307,35 +307,35 @@
   margin: 0;
   padding: 0 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: rgba(255, 255, 255, 0.84);
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .segmentActive {
   flex: 1 1 auto;
-  color: #0c0e10;
+  color: var(--foreground-inverse);
 }
 
 .segment:hover:not(.segmentActive) {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--background-default-hover);
 }
 
 .segment:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .menuRule {
   height: 1px;
   margin: 2px 12px 6px;
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--background-default);
 }
 
 .workspaceList {
@@ -371,13 +371,13 @@
   margin: 0 6px;
   padding: 8px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: #fff;
+  color: var(--foreground-primary);
   font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   text-align: left;
   text-decoration: none;
   white-space: nowrap;
@@ -386,11 +386,11 @@
 
 .menuItem:hover,
 .menuItemActive {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--background-default-hover);
 }
 
 .menuItem:disabled {
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--foreground-disabled);
   cursor: default;
 }
 
@@ -407,11 +407,11 @@
 .soon {
   margin-left: auto;
   padding: 2px 8px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
+  border-radius: var(--radius-full);
+  background: var(--background-default);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-16);
 }
 
 /* The chat box's glass (HubChatbox.module.css `.box`), so the panel reads as part of the same layer. */
@@ -421,26 +421,25 @@
   display: flex;
   flex-direction: column;
   width: min(340px, calc(100vw - 24px));
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  background: rgba(14, 16, 20, 0.52);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--surface-level-1);
+  backdrop-filter: blur(var(--blur-xl)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-xl)) saturate(160%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 12px 40px rgba(0, 0, 0, 0.35);
-  color: #fff;
-  font-family: var(--lc-font-sans);
+    var(--shadow-lg);
+  color: var(--foreground-primary);
+  font-family: var(--font-family-text);
   transform-origin: top right;
   animation: notificationsIn 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .notificationsHead {
   padding: 14px 16px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  border-bottom: 1px solid var(--border-default);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
 }
 
 .notificationsEmpty {
@@ -458,21 +457,21 @@
   width: 40px;
   height: 40px;
   margin-bottom: 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.72);
+  border-radius: var(--radius-full);
+  background: var(--background-subtle);
+  color: var(--foreground-secondary);
 }
 
 .notificationsTitle {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
 }
 
 .notificationsBody {
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 @keyframes notificationsIn {
@@ -489,8 +488,8 @@
 }
 
 .menuItem:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 /* The side columns stop sharing a width, so the toggle can sit off-centre instead of under the actions. */

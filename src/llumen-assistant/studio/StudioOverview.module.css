@@ -1,4 +1,4 @@
-/* Studio UX 9's overview. Tokens (--st-*) come from StudioView.module.css's .root. */
+/* Studio UX 9's overview. */
 
 .overview {
   --inset: 40px;
@@ -19,10 +19,10 @@
 
 .title {
   margin: 0;
-  font-size: 32px;
-  font-weight: 600;
+  font-size: var(--font-size-display-sm);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: -0.02em;
-  line-height: 40px;
+  line-height: var(--line-height-40);
 }
 
 .section {
@@ -32,7 +32,7 @@
 
 .section + .section {
   padding-top: 32px;
-  border-top: 1px solid var(--st-border);
+  border-top: 1px solid var(--border-default);
 }
 
 .sectionHead {
@@ -44,9 +44,9 @@
 }
 
 .sectionHead h2 {
-  font-size: 20px;
+  font-size: var(--font-size-text-xl);
   letter-spacing: -0.01em;
-  line-height: 28px;
+  line-height: var(--line-height-28);
 }
 
 /* ── Quick actions ── */
@@ -63,9 +63,9 @@
   gap: 16px;
   min-width: 0;
   padding: 20px;
-  border: 1px solid var(--st-border);
-  border-radius: 18px;
-  background: var(--st-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  background: var(--background-protected);
   text-align: left;
   cursor: pointer;
   transition:
@@ -74,8 +74,8 @@
 }
 
 .quickCard:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  background-color: color-mix(in srgb, var(--st-card), white 5%);
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-protected), var(--base-white) 5%);
 }
 
 /* As tall as the title's line box, so the icon centres on the title. */
@@ -84,7 +84,7 @@
   flex: none;
   align-items: center;
   height: 24px;
-  color: var(--st-text-secondary);
+  color: var(--foreground-secondary);
 }
 
 .quickText {
@@ -96,28 +96,28 @@
 }
 
 .quickTitle {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
+  font-size: var(--font-size-text-md);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-24);
 }
 
 .quickHint {
-  color: var(--st-text-muted);
-  font-size: 13px;
-  line-height: 18px;
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .quickArrow {
   flex: none;
   align-self: center;
-  color: var(--st-text-muted);
+  color: var(--foreground-muted);
   transition:
     color 160ms ease,
     transform 160ms ease;
 }
 
 .quickCard:hover .quickArrow {
-  color: var(--st-text-secondary);
+  color: var(--foreground-secondary);
   transform: translateX(3px);
 }
 
@@ -145,13 +145,13 @@
   gap: 8px;
   height: 32px;
   padding: 0 10px 0 12px;
-  border: 1px solid #ffffff1a;
-  border-radius: 999px;
-  background: #ffffff1a;
-  color: #d4d5d7;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 20px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-full);
+  background: var(--background-default);
+  color: var(--foreground-neutral);
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -162,13 +162,13 @@
 .sectionHead .shelfLink:hover,
 .sectionHead .shelfLink:active {
   border-color: transparent;
-  background: #ffffff12;
-  color: #fff;
+  background: var(--background-default-hover);
+  color: var(--foreground-primary);
 }
 
 .sectionHead .shelfLink:focus-visible {
-  outline: var(--lc-focus-ring);
-  outline-offset: var(--lc-focus-offset);
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 /*

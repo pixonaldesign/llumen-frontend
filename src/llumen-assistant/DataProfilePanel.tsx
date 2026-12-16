@@ -223,7 +223,7 @@ function DistributionChart({ column }: { column: ColumnProfile }) {
   const midIndex = Math.floor((binCount - 1) / 2)
   const binStyle = {
     '--chart-bins': binCount,
-    '--chart-bar-radius': sparseLabels ? '2px' : 'var(--radius-xs)',
+    '--chart-bar-radius': sparseLabels ? '2px' : 'var(--radius-3xs)',
   } as CSSProperties
 
   return (

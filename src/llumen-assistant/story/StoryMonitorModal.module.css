@@ -7,7 +7,7 @@
   display: flex;
   min-width: 0;
   padding-top: 8px;
-  font: var(--lc-font-body);
+  font: var(--text-body);
 }
 
 .context > * {
@@ -18,12 +18,12 @@
 .body {
   display: flex;
   flex-direction: column;
-  margin-right: var(--space-2xl);
-  padding-top: var(--space-md);
+  margin-right: var(--spacing-2xl);
+  padding-top: var(--spacing-sm);
 }
 
 .section + .section {
-  border-top: 1px solid var(--lc-border-default);
+  border-top: 1px solid var(--border-default);
 }
 
 /* Schedule Trigger: a title over a select-style trigger whose value is the schedule, like Notify me based on. */
@@ -32,9 +32,9 @@
 }
 
 .sectionTitle {
-  color: var(--lc-text-primary);
-  font: var(--lc-font-body);
-  font-weight: var(--lc-weight-semibold);
+  color: var(--foreground-primary);
+  font: var(--text-body);
+  font-weight: var(--font-weight-semibold);
 }
 
 .notify {
@@ -47,9 +47,9 @@
 }
 
 .notify .fieldHead > :first-child {
-  color: var(--lc-text-primary);
-  font: var(--lc-font-body);
-  font-weight: var(--lc-weight-semibold);
+  color: var(--foreground-primary);
+  font: var(--text-body);
+  font-weight: var(--font-weight-semibold);
 }
 
 /*
@@ -57,36 +57,19 @@
  * the shared fields read.
  */
 .dropdown {
-  --lc-backdrop-blur-ui: 30px;
-  --lc-bg-brand: #70aeff;
-  --lc-bg-default: #ffffff1a;
-  --lc-bg-default-hover: #ffffff12;
-  --lc-border-default: #ffffff1a;
-  --lc-text-on-brand: #0c0e10;
-  --lc-bg-control: #ffffff12;
-  --lc-border-control: #ffffff1a;
-  --lc-border-control-focus: #70aeff;
-  --lc-border-hover: #ffffff12;
-  --lc-shadow-control-focus: 0 0 0 3px #70aeff33;
-  --lc-text-primary: #ffffff;
-  --lc-text-secondary: #ffffffb8;
-  --lc-text-tertiary: #ffffff7a;
-  --lc-font-body: 400 13px / 18px var(--lc-font-sans);
-  --lc-font-small: 400 11px / 14px var(--lc-font-sans);
   position: fixed;
   z-index: 10065;
   box-sizing: border-box;
   padding: 12px;
-  border: 1px solid #ffffff1a;
-  border-radius: 14px;
-  background: #42424280;
-  -webkit-backdrop-filter: blur(30px) saturate(140%);
-  backdrop-filter: blur(30px) saturate(140%);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  background: var(--surface-level-3);
+  -webkit-backdrop-filter: blur(var(--blur-3xl)) saturate(140%);
+  backdrop-filter: blur(var(--blur-3xl)) saturate(140%);
   box-shadow:
-    0 12px 16px -4px rgba(10, 13, 18, 0.24),
-    0 4px 6px -2px rgba(10, 13, 18, 0.16);
-  color: #ffffff;
-  font-family: var(--lc-font-sans);
+    var(--shadow-lg);
+  color: var(--foreground-primary);
+  font-family: var(--font-family-text);
   transform-origin: top left;
   animation: dropdownEnter 160ms var(--lc-ease) backwards;
 }
@@ -114,7 +97,7 @@
   gap: 8px;
   margin: 12px -12px 0;
   padding: 10px 12px 0;
-  border-top: 1px solid var(--lc-border-default);
+  border-top: 1px solid var(--border-default);
 }
 
 .dropdownActions > button {
@@ -128,15 +111,15 @@
 }
 
 .dropdown .fieldHead > :first-child {
-  font-size: 12px;
-  line-height: 16px;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 
 .dropdown input,
 .dropdown button[aria-haspopup='listbox'] {
   height: 32px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
 }
 
 .grid {
@@ -165,8 +148,8 @@
 .hint {
   min-width: 0;
   overflow: hidden;
-  color: var(--lc-text-tertiary);
-  font: var(--lc-font-small);
+  color: var(--foreground-muted);
+  font: var(--text-body-sm);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -188,8 +171,8 @@
 }
 
 .matchLabel {
-  color: var(--lc-text-tertiary);
-  font: var(--lc-font-small);
+  color: var(--foreground-muted);
+  font: var(--text-body-sm);
 }
 
 .matchToggle {
@@ -199,7 +182,7 @@
 
 .matchToggle > button {
   height: 24px;
-  font-weight: var(--lc-weight-medium);
+  font-weight: var(--font-weight-medium);
 }
 
 /*
@@ -211,13 +194,13 @@
   flex-direction: column;
   gap: 8px;
   max-height: calc(2 * 136px + 8px);
-  margin: 0 calc(-1 * var(--space-2xl)) 0 0;
+  margin: 0 calc(-1 * var(--spacing-2xl)) 0 0;
   padding: 0;
   overflow-y: auto;
   overflow-y: overlay;
   list-style: none;
   scrollbar-width: thin;
-  scrollbar-color: var(--lc-scrollbar-thumb) transparent;
+  scrollbar-color: var(--background-default) transparent;
 }
 
 /* Chromium drops ::-webkit-scrollbar sizing when scrollbar-color is set, which brings back the thick system bar. */
@@ -229,7 +212,7 @@
 }
 
 .conditionList::-webkit-scrollbar {
-  width: var(--lc-scrollbar-size);
+  width: var(--spacing-2xs);
 }
 
 .conditionList::-webkit-scrollbar-button {
@@ -244,17 +227,17 @@
 
 .conditionList::-webkit-scrollbar-thumb {
   border-radius: var(--radius-full);
-  background: var(--lc-scrollbar-thumb);
+  background: var(--background-default);
 }
 
 .conditionList > li {
   flex-shrink: 0;
-  margin-right: var(--space-2xl);
+  margin-right: var(--spacing-2xl);
 }
 
 /* Chromium treats overlay as auto, so the thumb takes width; give it back so the cards stay aligned with the fields. */
 .conditionList[data-scrolls] > li {
-  margin-right: calc(var(--space-2xl) - var(--lc-scrollbar-size));
+  margin-right: calc(var(--spacing-2xl) - var(--spacing-2xs));
 }
 
 .conditionCard {
@@ -262,9 +245,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px 12px;
-  border: 1px solid var(--lc-border-default);
-  border-radius: 12px;
-  background: #ffffff05;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  background: var(--background-subtle);
   transition: opacity 0.15s;
 }
 
@@ -281,9 +264,9 @@
 }
 
 .conditionTitle {
-  color: var(--lc-text-secondary);
-  font: var(--lc-font-small);
-  font-weight: var(--lc-weight-medium);
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
+  font-weight: var(--font-weight-medium);
 }
 
 .conditionActions {
@@ -303,7 +286,7 @@
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
   cursor: pointer;
   transition:
     background 0.15s,
@@ -319,19 +302,19 @@
 }
 
 .conditionAction:hover {
-  background: var(--lc-bg-default);
-  color: var(--lc-text-primary);
+  background: var(--background-default);
+  color: var(--foreground-primary);
 }
 
 .conditionRemove:hover {
-  background: #be414133;
-  color: var(--lc-text-negative);
+  background: var(--background-negative-subtle);
+  color: var(--foreground-negative);
 }
 
 .conditionAction:focus-visible,
 .addCondition:focus-visible {
-  outline: 2px solid var(--lc-text-brand);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .condition {
@@ -350,7 +333,7 @@
 }
 
 .conditionField > input::placeholder {
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
 }
 
 .conditionFieldRef {
@@ -367,7 +350,7 @@
   border: none;
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
   cursor: pointer;
   transform: translateY(-50%);
   transition:
@@ -376,13 +359,13 @@
 }
 
 .conditionFieldRef:hover {
-  background: var(--lc-bg-default);
-  color: var(--lc-text-primary);
+  background: var(--background-default);
+  color: var(--foreground-primary);
 }
 
 .conditionFieldRef:focus-visible {
-  outline: 2px solid var(--lc-text-brand);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .addCondition {
@@ -393,12 +376,12 @@
   height: 32px;
   margin: 0;
   padding: 0 12px;
-  border: 1px dashed var(--lc-border-default);
+  border: 1px dashed var(--border-default);
   border-radius: var(--radius-full);
   background: transparent;
-  color: var(--lc-text-secondary);
-  font: var(--lc-font-small);
-  font-weight: var(--lc-weight-medium);
+  color: var(--foreground-secondary);
+  font: var(--text-body-sm);
+  font-weight: var(--font-weight-medium);
   cursor: pointer;
   transition:
     background 0.15s,
@@ -407,9 +390,9 @@
 }
 
 .addCondition:hover {
-  border-color: #ffffff33;
-  background: var(--lc-bg-default);
-  color: var(--lc-text-primary);
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: var(--background-default);
+  color: var(--foreground-primary);
 }
 
 .body input[type='number'],
@@ -444,7 +427,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  padding: var(--space-md) var(--space-lg) 6px;
+  padding: var(--spacing-sm) var(--spacing-lg) 6px;
   /* Same surface as the dropdown above it, which has no blur. */
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -465,7 +448,7 @@
 }
 
 .prompt::placeholder {
-  color: var(--lc-text-tertiary);
+  color: var(--foreground-muted);
 }
 
 .promptTools {
@@ -485,7 +468,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--foreground-secondary);
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -498,20 +481,20 @@
   gap: 6px;
   padding: 0 2px;
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-20);
   white-space: nowrap;
 }
 
 .promptIcon:hover,
 .promptLabel:hover {
-  color: #fff;
+  color: var(--foreground-primary);
 }
 
 .promptIcon:focus-visible,
 .promptLabel:focus-visible {
-  outline: 2px solid rgba(109, 233, 225, 0.7);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline: none;
+  box-shadow: var(--focus-brand);
+  border-radius: var(--radius-2xs);
 }
