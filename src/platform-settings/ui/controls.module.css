@@ -121,8 +121,8 @@
   background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
-.iconButton[aria-expanded='true'],
-.iconButton[aria-pressed='true'] {
+.iconButton[aria-expanded='true']:not(:disabled),
+.iconButton[aria-pressed='true']:not(:disabled) {
   background: var(--background-active);
 }
 
@@ -287,9 +287,9 @@
   background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
-/* Like every field: the brand border alone, open or focused. */
-.select[aria-expanded='true'],
-.select:focus-visible {
+/* Like every field: the brand border alone, open or focused, and kept while the pointer is over it. */
+.select[aria-expanded='true']:not(:disabled),
+.select:focus-visible:not(:disabled) {
   border-color: var(--border-brand);
   outline: 0;
   box-shadow: none;
