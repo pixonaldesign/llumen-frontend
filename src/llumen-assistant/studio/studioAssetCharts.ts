@@ -116,12 +116,12 @@ export type StudioChart = { title: string } & (
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const YEARS = Array.from({ length: 21 }, (_, i) => String(2030 + i))
 
-const GREEN = '#5aae87'
-const TEAL = '#3fa7a0'
-const ROSE = '#e43963'
-const ORANGE = '#e39b4c'
-const OCEAN = '#1f8aa8'
-const SLATE = '#5e6f85'
+const GREEN = 'var(--data-categorical-green-600)'
+const TEAL = 'var(--data-refract-teal-500)'
+const ROSE = 'var(--data-categorical-rose-500)'
+const ORANGE = 'var(--data-refract-yellow-400)'
+const OCEAN = 'var(--data-categorical-blue-600)'
+const SLATE = 'var(--neutral-500)'
 
 const thousands = (unit: string) => (value: number) => `${value.toLocaleString('en-US')}K ${unit}`
 
@@ -143,10 +143,10 @@ function seeded(seed: number) {
 }
 
 const ROAD_CLASSES = [
-  { name: 'Tertiary', color: '#7d8597', capacity: 900, jam: 140, count: 26 },
-  { name: 'Secondary', color: '#5fb3a5', capacity: 1500, jam: 200, count: 34 },
-  { name: 'Primary', color: '#e39b4c', capacity: 2600, jam: 150, count: 28 },
-  { name: 'Motorway', color: '#e2556f', capacity: 9500, jam: 110, count: 46 },
+  { name: 'Tertiary', color: 'var(--neutral-500)', capacity: 900, jam: 140, count: 26 },
+  { name: 'Secondary', color: 'var(--data-refract-teal-400)', capacity: 1500, jam: 200, count: 34 },
+  { name: 'Primary', color: 'var(--data-refract-yellow-400)', capacity: 2600, jam: 150, count: 28 },
+  { name: 'Motorway', color: 'var(--data-categorical-rose-500)', capacity: 9500, jam: 110, count: 46 },
 ]
 
 /** Flow rises with density up to capacity, then collapses towards the jam density. */
@@ -214,7 +214,7 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
       },
       {
         name: 'Planned',
-        color: '#c9d6cf',
+        color: 'var(--data-categorical-blue-100)',
         dashed: true,
         points: YEARS.map((_, i) => Math.round(715 - i * 35.75)),
       },
@@ -227,9 +227,9 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     parts: [
       { name: 'Air', value: 14, share: 41, color: ROSE, display: '14 (41%)' },
       { name: 'Biodiversity', value: 9, share: 25, color: ORANGE, display: '9 (25%)' },
-      { name: 'Marine', value: 5, share: 14, color: '#e0c27a', display: '5 (14%)' },
-      { name: 'Water', value: 3, share: 10, color: '#4aae8c', display: '3 (10%)' },
-      { name: 'Soil', value: 3, share: 10, color: '#8c4a2f', display: '3 (10%)' },
+      { name: 'Marine', value: 5, share: 14, color: 'var(--data-refract-yellow-200)', display: '5 (14%)' },
+      { name: 'Water', value: 3, share: 10, color: 'var(--data-refract-teal-500)', display: '3 (10%)' },
+      { name: 'Soil', value: 3, share: 10, color: 'var(--data-categorical-orange-700)', display: '3 (10%)' },
     ],
   },
   'groundwater-change': {
@@ -245,7 +245,7 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     series: [
       {
         name: 'Level change',
-        color: '#d6305a',
+        color: 'var(--data-categorical-rose-600)',
         fill: 'accent',
         points: [0.26, 0.02, -0.16, -0.19, -0.02, -0.08, -0.03, 0.02, -0.03, -0.12, -0.3, -0.34],
       },
@@ -302,8 +302,8 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     headline: { value: 18, suffix: '%', sans: true },
     value: 18,
     mode: 'progress',
-    stops: ['#d3c07b', '#6eb388'],
-    handle: '#86c7ae',
+    stops: ['var(--data-refract-yellow-200)', 'var(--data-refract-teal-400)'],
+    handle: 'var(--data-refract-teal-300)',
     caption: 'Current trajectory vs. 2030 milestone.',
     rows: [
       { name: 'Contributed', value: '18%' },
@@ -314,7 +314,7 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     kind: 'uptime',
     title: 'Active Monitoring Sites',
     headline: { value: 425, unit: '/450 Online', sans: true, tight: true },
-    pill: { label: '94% Uptime', color: '#4aae8c' },
+    pill: { label: '94% Uptime', color: 'var(--data-refract-teal-500)' },
     days: UPTIME_DAYS,
     alertBelow: 90,
   },
@@ -338,9 +338,9 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     headline: { value: 82, suffix: '%', sans: true },
     value: 82,
     mode: 'scale',
-    stops: ['#e43a63', '#e38f4f', '#e1b267', '#e0c27a', '#50af8b'],
-    handle: '#e9d4a1',
-    pill: { label: 'Target: >90%', color: '#d8ba76' },
+    stops: ['var(--data-categorical-rose-500)', 'var(--data-refract-yellow-400)', 'var(--data-refract-yellow-300)', 'var(--data-refract-yellow-200)', 'var(--data-refract-teal-500)'],
+    handle: 'var(--data-categorical-yellow-200)',
+    pill: { label: 'Target: >90%', color: 'var(--data-refract-yellow-300)' },
     rows: [
       { name: 'Within standards', value: '82%' },
       { name: 'Target', value: '>90%' },
@@ -350,9 +350,9 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     kind: 'rows',
     title: 'Species Population by Habitat',
     parts: [
-      { name: 'Desert Dunes', value: 1250, share: 65, color: '#e3c16f', display: '1,250' },
-      { name: 'Coastal Mangroves', value: 480, share: 25, color: '#9bbf6a', display: '480' },
-      { name: 'Urban Periphery', value: 190, share: 10, color: '#5e6f85', display: '190' },
+      { name: 'Desert Dunes', value: 1250, share: 65, color: 'var(--data-categorical-yellow-300)', display: '1,250' },
+      { name: 'Coastal Mangroves', value: 480, share: 25, color: 'var(--data-categorical-green-400)', display: '480' },
+      { name: 'Urban Periphery', value: 190, share: 10, color: 'var(--neutral-500)', display: '190' },
     ],
   },
   'species-detection': {
@@ -361,7 +361,7 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     headline: { value: 1240, unit: 'Detections/Week' },
     parts: [
       { name: 'Arabian Oryx', value: 744, share: 60, color: OCEAN, display: '744 (60%)' },
-      { name: 'Sand Gazelle', value: 320, share: 26, color: '#8bc17c', display: '320 (26%)' },
+      { name: 'Sand Gazelle', value: 320, share: 26, color: 'var(--data-categorical-green-400)', display: '320 (26%)' },
       { name: 'Hawksbill Turtle', value: 176, share: 14, color: ORANGE, display: '176 (14%)' },
     ],
   },
@@ -369,9 +369,9 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     kind: 'split',
     title: 'Abstraction vs Recharge Ratio',
     headline: { value: 24, suffix: ':1' },
-    pill: { label: 'Severe Deficit', color: '#db4064' },
+    pill: { label: 'Severe Deficit', color: 'var(--data-categorical-rose-500)' },
     parts: [
-      { name: 'Abstraction', value: 120, share: 96, color: '#e0744c', display: '120K m³' },
+      { name: 'Abstraction', value: 120, share: 96, color: 'var(--data-categorical-orange-500)', display: '120K m³' },
       { name: 'Recharge', value: 5, share: 4, color: TEAL, display: '5k m³' },
     ],
   },
@@ -395,7 +395,7 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
       },
       {
         name: 'Planned',
-        color: '#d4d8dc',
+        color: 'var(--data-categorical-blue-100)',
         dashed: true,
         fill: 'muted',
         points: [6.8, 7.2, 9.6, 12, 13.2, 13.6, 12.2, 13.6, 11.4, 9.8, 12.2, 17.8],
@@ -427,10 +427,10 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     title: 'Traffic rose · heading and speed band',
     directions: COMPASS,
     bands: [
-      { name: '< 20 km/h', color: '#4a8fd8' },
-      { name: '20–40', color: '#7fbf8a' },
-      { name: '40–60', color: '#e6cf7a' },
-      { name: '60+', color: '#b9566f' },
+      { name: '< 20 km/h', color: 'var(--data-categorical-blue-600)' },
+      { name: '20–40', color: 'var(--positive-500)' },
+      { name: '40–60', color: 'var(--data-refract-yellow-200)' },
+      { name: '60+', color: 'var(--data-categorical-rose-600)' },
     ],
     values: ROSE_VALUES,
     format: (value) => `${value.toFixed(1)}%`,
@@ -447,7 +447,7 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     labels: INTERVALS,
     axisEvery: 18,
     bars: SECTION_SPEEDS,
-    stops: ['#3d6fe0', '#5cc0b4', '#e8d277', '#e3683f'],
+    stops: ['var(--data-categorical-blue-700)', 'var(--data-refract-teal-400)', 'var(--data-categorical-yellow-300)', 'var(--data-categorical-orange-500)'],
     format: (value) => `${value} km/h`,
   },
   'sla-compliance': {
@@ -456,9 +456,9 @@ export const STUDIO_ASSET_CHARTS: Record<string, StudioChart> = {
     headline: { value: 87, unit: '/100', sans: true, tight: true },
     value: 87,
     target: 95,
-    pill: { label: 'Below target', color: '#e39b4c' },
+    pill: { label: 'Below target', color: 'var(--data-refract-yellow-400)' },
     caption: '8 points short of the 95 target',
-    stops: ['#e43a63', '#e39b4c', '#e0c27a', '#50af8b'],
+    stops: ['var(--data-categorical-rose-500)', 'var(--data-refract-yellow-400)', 'var(--data-refract-yellow-200)', 'var(--data-refract-teal-500)'],
   },
   'travel-time-anomalies': {
     kind: 'split',

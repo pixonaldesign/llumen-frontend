@@ -301,7 +301,7 @@ export function InspectorAssets({ onCreate }: { onCreate: () => void }) {
           {groups.map((group) => (
             <div key={group.category} className={s.listGroup} role="group" aria-label={group.category}>
               <div className={s.groupLabel}>
-                <Dot color={CATEGORY_COLOR[group.category] ?? '#fff'} />
+                <Dot color={CATEGORY_COLOR[group.category] ?? 'var(--foreground-primary)'} />
                 {group.category}
                 <span className={s.groupCount}>{group.items.length}</span>
               </div>
@@ -342,7 +342,7 @@ export function InspectorAssets({ onCreate }: { onCreate: () => void }) {
             <header className={s.inspectorHead}>
               <div className={s.inspectorTitles}>
                 <span className={s.eyebrow}>
-                  <Dot color={CATEGORY_COLOR[selected.category] ?? '#fff'} />
+                  <Dot color={CATEGORY_COLOR[selected.category] ?? 'var(--foreground-primary)'} />
                   {selected.category}
                 </span>
                 <h2 className={s.inspectorTitle}>{selected.title}</h2>
@@ -454,7 +454,7 @@ export function BentoAssets({
     .sort(byRecent)
     .filter((asset) => (status === 'All' || asset.status === status) && (category === 'All' || asset.category === category))
   const kpis: { key: 'All' | AssetStatus; label: string; value: number; color: string }[] = [
-    { key: 'All', label: 'All assets', value: STUDIO_ASSETS.length, color: '#70aeff' },
+    { key: 'All', label: 'All assets', value: STUDIO_ASSETS.length, color: 'var(--brand-600)' },
     ...ASSET_STATUSES.map((key) => ({
       key,
       label: key,
@@ -512,7 +512,7 @@ export function BentoAssets({
             className={s.chip}
             onClick={() => setCategory(option)}
           >
-            {option === 'All' ? null : <Dot color={CATEGORY_COLOR[option] ?? '#fff'} />}
+            {option === 'All' ? null : <Dot color={CATEGORY_COLOR[option] ?? 'var(--foreground-primary)'} />}
             {option}
           </button>
         ))}
@@ -528,7 +528,7 @@ export function BentoAssets({
               {size === 'wide' ? (
                 <div className={s.bentoNotes}>
                   <span className={s.eyebrow}>
-                    <Dot color={CATEGORY_COLOR[asset.category] ?? '#fff'} />
+                    <Dot color={CATEGORY_COLOR[asset.category] ?? 'var(--foreground-primary)'} />
                     {asset.category}
                   </span>
                   <p className={s.bentoDescription}>{asset.description}</p>
@@ -685,7 +685,7 @@ function BoardCard({
       <ChartFrame asset={asset} delay={delay} />
       <div className={s.boardMeta}>
         <span className={s.tagDot}>
-          <Dot color={CATEGORY_COLOR[asset.category] ?? '#fff'} />
+          <Dot color={CATEGORY_COLOR[asset.category] ?? 'var(--foreground-primary)'} />
           {asset.category}
         </span>
         <span className={s.muted}>{asset.updated}</span>
@@ -774,7 +774,7 @@ export function GalleryAssets({ onCreate }: { onCreate: () => void }) {
               className={s.chip}
               onClick={() => setCategory(option)}
             >
-              {option === 'All' ? null : <Dot color={CATEGORY_COLOR[option] ?? '#fff'} />}
+              {option === 'All' ? null : <Dot color={CATEGORY_COLOR[option] ?? 'var(--foreground-primary)'} />}
               {option}
               <span className={s.chipCount}>
                 {option === 'All' ? STUDIO_ASSETS.length : STUDIO_ASSETS.filter((asset) => asset.category === option).length}
@@ -893,7 +893,7 @@ function Shelf({
             <span className={s.shelfCategories}>
               {categories.map((category) => (
                 <button key={category} type="button" className={s.shelfCategory} onClick={() => onPick(category)}>
-                  <Dot color={CATEGORY_COLOR[category] ?? '#fff'} />
+                  <Dot color={CATEGORY_COLOR[category] ?? 'var(--foreground-primary)'} />
                   {category}
                 </button>
               ))}

@@ -9,26 +9,26 @@ export const ASSET_CATEGORIES = [...new Set(STUDIO_ASSETS.map((asset) => asset.c
 
 /** A colour per category, for the dots that stand in for it in lists and filters. */
 export const CATEGORY_COLOR: Record<string, string> = {
-  Emissions: '#5aae87',
-  Safety: '#e43963',
-  Groundwater: '#3fa7a0',
-  Biodiversity: '#e39b4c',
-  'Net-Zero': '#a6e06f',
-  Monitoring: '#70aeff',
-  'Water Quality': '#e0c27a',
-  Energy: '#c3a6ff',
-  Traffic: '#e2556f',
-  Mobility: '#5fb3a5',
-  Operations: '#f2b84b',
-  Analytics: '#84b1f5',
-  Environment: '#d39a6a',
-  'Real Estate': '#b58cf0',
+  Emissions: 'var(--data-categorical-green-600)',
+  Safety: 'var(--data-categorical-rose-500)',
+  Groundwater: 'var(--data-categorical-turquoise-600)',
+  Biodiversity: 'var(--data-refract-yellow-400)',
+  'Net-Zero': 'var(--data-categorical-green-300)',
+  Monitoring: 'var(--brand-600)',
+  'Water Quality': 'var(--data-refract-yellow-200)',
+  Energy: 'var(--data-refract-violet-300)',
+  Traffic: 'var(--data-categorical-pink-500)',
+  Mobility: 'var(--data-refract-teal-400)',
+  Operations: 'var(--foreground-warning)',
+  Analytics: 'var(--data-categorical-blue-400)',
+  Environment: 'var(--data-categorical-orange-300)',
+  'Real Estate': 'var(--data-refract-violet-400)',
 }
 
 export const STATUS_COLOR: Record<string, string> = {
-  Active: '#51c87d',
-  'Pending Review': '#f2b84b',
-  Inactive: 'rgba(255, 255, 255, 0.4)',
+  Active: 'var(--foreground-positive)',
+  'Pending Review': 'var(--foreground-warning)',
+  Inactive: 'var(--foreground-muted)',
 }
 
 export const OWNERS = STUDIO_MEMBERS.filter((member) => member.role !== 'Viewer')

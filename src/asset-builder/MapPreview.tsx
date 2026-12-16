@@ -96,7 +96,7 @@ function markHit(
   };
 }
 
-const FLOOR = <ellipse cx={W / 2} cy={H - 22} rx={92} ry={10} fill="rgba(255,255,255,.06)" />;
+const FLOOR = <ellipse cx={W / 2} cy={H - 22} rx={92} ry={10} fill="var(--background-subtle)" />;
 
 /** Ground disc settings only exist on Points; other layers get the neutral floor. */
 function Ground({ cfg }: { cfg: Cfg }) {
@@ -176,7 +176,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
                   className="map-arc-shimmer"
                   d={d}
                   fill="none"
-                  stroke="#fff"
+                  stroke="var(--foreground-primary)"
                   strokeWidth={Math.max(1.5, sw * 0.7)}
                   strokeLinecap="round"
                   strokeDasharray="14 72"
@@ -310,7 +310,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
                 key={p.id}
                 points={outline}
                 fill={color}
-                stroke={highlight ? "#fff" : "none"}
+                stroke={highlight ? "var(--foreground-primary)" : "none"}
                 strokeWidth={highlight ? 1.5 : 0}
                 opacity={opacity}
                 {...hit(orig(p))}
@@ -325,7 +325,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
               <polygon
                 points={outline}
                 fill={`url(#${patternId})`}
-                stroke={highlight ? "#fff" : "none"}
+                stroke={highlight ? "var(--foreground-primary)" : "none"}
                 strokeWidth={highlight ? 1.5 : 0}
                 opacity={Math.min(1, opacity * 2)}
               />
@@ -430,7 +430,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
               ) : (
                 <circle cx={0} cy={0} r={r} fill={empty ? "none" : color} stroke={color} opacity={faded(kind === "3D" ? 0.95 : 0.88, p.value)} />
               )}
-              {kind === "3D" && shape === "Sphere" && <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.25} fill="#fff" opacity={0.35} />}
+              {kind === "3D" && shape === "Sphere" && <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.25} fill="var(--foreground-primary)" opacity={0.35} />}
               {!empty && iconMode !== "By category" && (
                 <foreignObject x={-7} y={-18} width={14} height={14}>
                   <MarkerIcon name={icon} color={color} size={12} />
@@ -449,7 +449,7 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
       {showLegend && (
         <g>
           <rect x={P} y={H - 12} width={9} height={9} rx={2} fill={solid} />
-          <text x={P + 13} y={H - 4} fill="rgba(255,255,255,.55)" fontSize="8">
+          <text x={P + 13} y={H - 4} fill="var(--foreground-muted)" fontSize="8">
             {series?.legend ?? "Value"}
           </text>
         </g>

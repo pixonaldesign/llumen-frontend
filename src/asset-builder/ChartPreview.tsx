@@ -400,12 +400,12 @@ function AxisChrome({
       {showGrid &&
         yTicks.map((t, i) => {
           const y = box.bottom - ((t - min) / (max - min || 1)) * box.height;
-          return <line key={i} x1={box.left} y1={y} x2={box.right} y2={y} stroke="rgba(255,255,255,.08)" />;
+          return <line key={i} x1={box.left} y1={y} x2={box.right} y2={y} stroke="var(--border-default)" />;
         })}
       {showTicks &&
         yTicks.map((t, i) => {
           const y = box.bottom - ((t - min) / (max - min || 1)) * box.height;
-          return <line key={`t${i}`} x1={box.left - 3} y1={y} x2={box.left} y2={y} stroke="rgba(255,255,255,.28)" />;
+          return <line key={`t${i}`} x1={box.left - 3} y1={y} x2={box.left} y2={y} stroke="var(--foreground-disabled)" />;
         })}
       {box.showTickLabels &&
         yTicks.map((t, i) => {
@@ -560,7 +560,7 @@ function Annotation({ cfg, series, box, max, min = 0 }: { cfg: Cfg; series?: Pre
     const label = str(cfg("Annotations", "Label", ""), "Trend");
     return (
       <g>
-        <line x1={box.left} y1={py0} x2={box.right} y2={py1} stroke="rgba(255,255,255,.45)" strokeDasharray="4 3" />
+        <line x1={box.left} y1={py0} x2={box.right} y2={py1} stroke="var(--foreground-muted)" strokeDasharray="4 3" />
         {caption && (
           <text x={box.left + 4} y={py1 - 4} fill={INK} fontSize={FS_CAPTION} fontWeight="500">
             {label}
@@ -582,10 +582,10 @@ function Annotation({ cfg, series, box, max, min = 0 }: { cfg: Cfg; series?: Pre
     return (
       <g>
         {(axis.includes("Y") || axis.includes("cross") || axis.includes("horizontal")) && (
-          <line x1={box.left} y1={y} x2={box.right} y2={y} stroke="rgba(255,213,138,.7)" strokeDasharray="3 3" />
+          <line x1={box.left} y1={y} x2={box.right} y2={y} stroke="color-mix(in srgb, var(--data-categorical-yellow-200) 70%, transparent)" strokeDasharray="3 3" />
         )}
         {(axis.includes("X") || axis.includes("cross") || axis.includes("vertical")) && (
-          <line x1={x} y1={box.top} x2={x} y2={box.bottom} stroke="rgba(255,213,138,.7)" strokeDasharray="3 3" />
+          <line x1={x} y1={box.top} x2={x} y2={box.bottom} stroke="color-mix(in srgb, var(--data-categorical-yellow-200) 70%, transparent)" strokeDasharray="3 3" />
         )}
       </g>
     );
@@ -600,11 +600,11 @@ function Annotation({ cfg, series, box, max, min = 0 }: { cfg: Cfg; series?: Pre
       box.left + (i / Math.max(series.values!.length - 1, 1)) * box.width,
       box.bottom - ((v - min) / (max - min || 1)) * box.height,
     ]);
-    return <path d={linearPath(pts)} fill="none" stroke="rgba(255,255,255,.35)" strokeDasharray="3 3" />;
+    return <path d={linearPath(pts)} fill="none" stroke="var(--foreground-disabled)" strokeDasharray="3 3" />;
   }
   return (
     <g>
-      <line x1={box.left} y1={y} x2={box.right} y2={y} stroke="rgba(255,255,255,.4)" strokeDasharray="4 3" />
+      <line x1={box.left} y1={y} x2={box.right} y2={y} stroke="var(--foreground-muted)" strokeDasharray="4 3" />
       {caption && (
         <text x={box.left + 4} y={y - 5} fill={INK} fontSize={FS_CAPTION} fontWeight="500">
           {label} {formatVisualNumber(cfg, yVal)}
@@ -719,7 +719,7 @@ function Bars({ cfg, minimal, compact, series, decorate, hover, setHover, onMark
           return (
             <g key={i} {...markHover({ setHover, onMarkEnter, onMarkLeave }, srcIndex)}>
               {(track !== "None" || hasTotals) && (
-                <rect x={x} y={box.top} width={bw} height={box.height} rx={r} fill="rgba(255,255,255,.06)" />
+                <rect x={x} y={box.top} width={bw} height={box.height} rx={r} fill="var(--background-subtle)" />
               )}
               {trackRect(x)}
               {groups.map((g, gi) => {
@@ -757,7 +757,7 @@ function Bars({ cfg, minimal, compact, series, decorate, hover, setHover, onMark
         );
         return (
           <g key={i} {...markHover({ setHover, onMarkEnter, onMarkLeave }, srcIndex)}>
-            {track === "Full" && <rect x={x} y={box.top} width={bw} height={box.height} rx={r} fill="rgba(255,255,255,.06)" />}
+            {track === "Full" && <rect x={x} y={box.top} width={bw} height={box.height} rx={r} fill="var(--background-subtle)" />}
             {track === "Segmented" &&
               [0.25, 0.5, 0.75].map((t) => (
                 <line
@@ -766,7 +766,7 @@ function Bars({ cfg, minimal, compact, series, decorate, hover, setHover, onMark
                   x2={x + bw}
                   y1={box.bottom - t * box.height}
                   y2={box.bottom - t * box.height}
-                  stroke="rgba(255,255,255,.12)"
+                  stroke="var(--border-default)"
                 />
               ))}
             {trackRect(x)}
@@ -852,7 +852,7 @@ function LineArea({ cfg, chartId, minimal, compact, series, decorate, setHover, 
                   cy={p[1]}
                   r={showPoints ? 3 : 10}
                   fill={showPoints ? (axisPaint ? colorMode(cfg, i, line.values[i] ?? 0, max, line.name, pts.length, axisAlong(i, pts.length, line.values[i] ?? 0, min, max)) : sc) : "transparent"}
-                  stroke={showPoints ? "#0c0f15" : "none"}
+                  stroke={showPoints ? "var(--neutral-950)" : "none"}
                   strokeWidth={showPoints ? "1.5" : 0}
                   {...markHover({ setHover, onMarkEnter, onMarkLeave }, i)}
                 />
@@ -866,7 +866,7 @@ function LineArea({ cfg, chartId, minimal, compact, series, decorate, setHover, 
           x2={box.right}
           y1={box.bottom - ((series.reference - min) / (max - min || 1)) * box.height}
           y2={box.bottom - ((series.reference - min) / (max - min || 1)) * box.height}
-          stroke="rgba(255,255,255,.35)"
+          stroke="var(--foreground-disabled)"
           strokeDasharray="2 3"
         />
       )}
@@ -927,7 +927,7 @@ function PieDonut({ cfg, chartId, minimal, compact, series, decorate, setHover, 
           <g key={i} {...markHover({ setHover, onMarkEnter, onMarkLeave }, i)}>
             <path d={wedge(cx, cy, rO, rI, a0, a1)} fill={color} />
             {showLabels && sweep > 18 && (
-              <text x={lx} y={ly + 3} fill="#fff" fontSize={FS_TICK} fontWeight="500" textAnchor="middle">
+              <text x={lx} y={ly + 3} fill="var(--foreground-primary)" fontSize={FS_TICK} fontWeight="500" textAnchor="middle">
                 {sliceLabel}
               </text>
             )}
@@ -935,7 +935,7 @@ function PieDonut({ cfg, chartId, minimal, compact, series, decorate, setHover, 
         );
       })}
       {isDonut && (
-        <text x={cx} y={cy + 4} fill="#fff" fontSize="16" fontWeight="500" textAnchor="middle">
+        <text x={cx} y={cy + 4} fill="var(--foreground-primary)" fontSize="16" fontWeight="500" textAnchor="middle">
           {`${Math.round((Math.max(...data) / total) * 100)}%`}
         </text>
       )}
@@ -963,7 +963,7 @@ function PolarRose({ cfg, series, setHover, onMarkEnter, onMarkLeave }: RenderPr
   return (
     <>
       {[0.35, 0.65, 1].map((t) => (
-        <circle key={t} cx={cx} cy={cy} r={ring * t} fill="none" stroke="rgba(255,255,255,.1)" />
+        <circle key={t} cx={cx} cy={cy} r={ring * t} fill="none" stroke="var(--border-default)" />
       ))}
       {dirs.map((d, i) => {
         const ang = (i / dirs.length) * 360;
@@ -1035,7 +1035,7 @@ function Gauge({ cfg, visualId, minimal, compact, series, setHover, onMarkEnter,
           width={trackWidth}
           height={trackHeight}
           rx={trackWidth / 2}
-          fill="rgba(255,255,255,.12)"
+          fill="var(--background-default)"
         />
         {zonesOn ? (
           zones.map((color, i) => {
@@ -1070,7 +1070,7 @@ function Gauge({ cfg, visualId, minimal, compact, series, setHover, onMarkEnter,
               y1={y}
               x2={trackX + trackWidth + 7}
               y2={y}
-              stroke="rgba(255,255,255,.35)"
+              stroke="var(--foreground-disabled)"
               strokeWidth="1"
             />
           );
@@ -1080,12 +1080,12 @@ function Gauge({ cfg, visualId, minimal, compact, series, setHover, onMarkEnter,
           y1={valueY}
           x2={trackX + trackWidth + 10}
           y2={valueY}
-          stroke="#fff"
+          stroke="var(--foreground-primary)"
           strokeWidth="2"
           strokeLinecap="round"
         />
         {showCenter && (
-          <text x={labelX} y={valueY + 5} fill="#fff" fontSize="20" fontWeight="500">
+          <text x={labelX} y={valueY + 5} fill="var(--foreground-primary)" fontSize="20" fontWeight="500">
             {Math.round(value)}
           </text>
         )}
@@ -1105,7 +1105,7 @@ function Gauge({ cfg, visualId, minimal, compact, series, setHover, onMarkEnter,
 
   return (
     <g {...markHover({ setHover, onMarkEnter, onMarkLeave }, 0)}>
-      <path d={arcStroke(cx, cy, r, a0, a1)} fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="10" strokeLinecap="round" />
+      <path d={arcStroke(cx, cy, r, a0, a1)} fill="none" stroke="var(--border-default)" strokeWidth="10" strokeLinecap="round" />
       {zonesOn ? (
         zones.map((c, i) => {
           const z0 = a0 + ((a1 - a0) * i) / zones.length;
@@ -1119,12 +1119,12 @@ function Gauge({ cfg, visualId, minimal, compact, series, setHover, onMarkEnter,
         const ang = a0 + ((a1 - a0) * i) / Math.max(ticksN - 1, 1);
         const [x0, y0] = polar(cx, cy, r + 2, ang);
         const [x1, y1] = polar(cx, cy, r + 6, ang);
-        return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke="rgba(255,255,255,.25)" strokeWidth="1" />;
+        return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke="var(--foreground-disabled)" strokeWidth="1" />;
       })}
-      <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx={cx} cy={cy} r="4" fill="#fff" />
+      <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="var(--foreground-primary)" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r="4" fill="var(--foreground-primary)" />
       {showCenter && (
-        <text x={cx} y={cy - 18} fill="#fff" fontSize="20" fontWeight="500" textAnchor="middle">
+        <text x={cx} y={cy - 18} fill="var(--foreground-primary)" fontSize="20" fontWeight="500" textAnchor="middle">
           {Math.round(value)}
         </text>
       )}
@@ -1297,7 +1297,7 @@ function HBars({ cfg, chartId, minimal, compact, series, setHover, onMarkEnter, 
             {(fillTo || !isScore) && (
               <rect x={P + labelW} y={y} width={w} height={bh} rx={bh / 2} fill={color} />
             )}
-            {isScore && showMarker && <circle cx={P + labelW + w} cy={y + bh / 2} r={5} fill="#fff" stroke={color} strokeWidth="2" />}
+            {isScore && showMarker && <circle cx={P + labelW + w} cy={y + bh / 2} r={5} fill="var(--foreground-primary)" stroke={color} strokeWidth="2" />}
             {showLabels && (
               <text x={P + labelW + plotW - 4} y={y + bh / 2 + 4} fill={INK_STRONG} fontSize={FS_TICK} fontWeight="500" textAnchor="end">
                 {cartesian
@@ -1346,10 +1346,10 @@ function RangeChart({ cfg, series, decorate, setHover, onMarkEnter, onMarkLeave 
         const y0 = box.bottom - ((row.low - min) / (max - min || 1)) * box.height;
         return (
           <g key={row.label} {...markHover({ setHover, onMarkEnter, onMarkLeave }, i)}>
-            <line x1={x + bw / 2} y1={y0} x2={x + bw / 2} y2={y1} stroke="rgba(255,255,255,.2)" strokeWidth="6" strokeLinecap="round" />
+            <line x1={x + bw / 2} y1={y0} x2={x + bw / 2} y2={y1} stroke="var(--foreground-disabled)" strokeWidth="6" strokeLinecap="round" />
             <rect x={x} y={y1} width={bw} height={Math.max(4, y0 - y1)} rx={4} fill="url(#cp-range-grad)" />
-            <circle cx={x + bw / 2} cy={y1} r="4" fill="#fff" />
-            <circle cx={x + bw / 2} cy={y0} r="4" fill="#fff" />
+            <circle cx={x + bw / 2} cy={y1} r="4" fill="var(--foreground-primary)" />
+            <circle cx={x + bw / 2} cy={y0} r="4" fill="var(--foreground-primary)" />
           </g>
         );
       })}
@@ -1359,7 +1359,7 @@ function RangeChart({ cfg, series, decorate, setHover, onMarkEnter, onMarkLeave 
           x2={box.right}
           y1={box.bottom - ((series.reference - min) / (max - min || 1)) * box.height}
           y2={box.bottom - ((series.reference - min) / (max - min || 1)) * box.height}
-          stroke="rgba(255,255,255,.35)"
+          stroke="var(--foreground-disabled)"
           strokeDasharray="2 3"
         />
       )}
@@ -1389,7 +1389,7 @@ function Availability({ cfg, series }: RenderProps) {
               width={cellW}
               height={cellH}
               rx={2}
-              fill={v ? color : "rgba(255,255,255,.08)"}
+              fill={v ? color : "var(--background-default)"}
               opacity={v ? 0.35 + (v / max) * 0.65 : 1}
             />
           );
@@ -1529,7 +1529,7 @@ function Sankey({ cfg, minimal, compact, series, decorate, hover, setHover, onMa
               height={node.height}
               rx={Math.min(3, nodeWidth / 4)}
               fill={node.color}
-              stroke="rgba(255,255,255,.28)"
+              stroke="var(--foreground-disabled)"
               strokeWidth="0.8"
             />
             {showNodeText && (
@@ -1695,8 +1695,8 @@ function Funnel({ cfg, minimal, compact, series, decorate, hover, setHover, onMa
             <path
               key={`ghost-${k}`}
               d={roundedPolygon(ghost, radius)}
-              fill="rgba(255,255,255,.05)"
-              stroke="rgba(255,255,255,.18)"
+              fill="var(--background-subtle)"
+              stroke="var(--border-default)"
               strokeWidth="0.8"
               strokeDasharray="3 2"
             />
@@ -1715,7 +1715,7 @@ function Funnel({ cfg, minimal, compact, series, decorate, hover, setHover, onMa
               d={roundedPolygon(stage.pts, radius)}
               fill={stage.color}
               fillOpacity={dimmed ? fillOpacity * 0.3 : fillOpacity}
-              stroke="rgba(255,255,255,.22)"
+              stroke="var(--foreground-disabled)"
               strokeWidth="0.8"
             />
             {insideText && (
@@ -1786,7 +1786,7 @@ function Kpi({ cfg, minimal, series }: RenderProps) {
   if (minimal && !series) {
     return (
       <>
-        <rect x={P + 20} y={P + 18} width={W - 2 * P - 40} height={28} rx={6} fill="rgba(255,255,255,.08)" />
+        <rect x={P + 20} y={P + 18} width={W - 2 * P - 40} height={28} rx={6} fill="var(--background-default)" />
         <rect x={P + 20} y={P + 18} width={(W - 2 * P - 40) * 0.55} height={28} rx={6} fill={BRAND} opacity={0.9} />
       </>
     );
@@ -1804,7 +1804,7 @@ function Kpi({ cfg, minimal, series }: RenderProps) {
         {unit}
       </text>
       {showComparison && (
-        <text x={W / 2} y={H / 2 + 24} fill="rgba(255,255,255,.5)" fontSize="9" textAnchor="middle">
+        <text x={W / 2} y={H / 2 + 24} fill="var(--foreground-muted)" fontSize="9" textAnchor="middle">
           {comparison}
         </text>
       )}
@@ -1849,19 +1849,19 @@ function KpiGrid({ cfg, series }: RenderProps) {
               width={cardW}
               height={cardH}
               rx={6}
-              fill="rgba(255,255,255,.06)"
+              fill="var(--background-subtle)"
               stroke={accent}
               strokeWidth={1.2}
               filter={glow && critical ? "url(#cp-glow)" : undefined}
             />
-            <text x={x + 8} y={y + 14} fill="rgba(255,255,255,.5)" fontSize="7">
+            <text x={x + 8} y={y + 14} fill="var(--foreground-muted)" fontSize="7">
               {t.label}
             </text>
-            <text x={x + 8} y={y + 32} fill="#fff" fontSize="14" fontWeight="500">
+            <text x={x + 8} y={y + 32} fill="var(--foreground-primary)" fontSize="14" fontWeight="500">
               {t.value}
             </text>
             {t.secondary && (
-              <text x={x + 8} y={y + cardH - 8} fill="rgba(255,255,255,.35)" fontSize="7">
+              <text x={x + 8} y={y + cardH - 8} fill="var(--foreground-disabled)" fontSize="7">
                 {t.secondary}
               </text>
             )}
@@ -1892,10 +1892,10 @@ function Table({ minimal, series }: { minimal?: boolean; series?: PreviewSeries 
     const rowH = (H - 2 * P) / 5;
     return (
       <>
-        <rect x={P} y={P} width={W - 2 * P} height={rowH} rx={4} fill="rgba(255,255,255,.08)" />
+        <rect x={P} y={P} width={W - 2 * P} height={rowH} rx={4} fill="var(--background-default)" />
         {Array.from({ length: 4 }).map((_, i) => {
           const y = P + rowH + 4 + i * (rowH + 4);
-          return <rect key={i} x={P} y={y} width={W - 2 * P} height={rowH - 2} rx={3} fill="rgba(255,255,255,.05)" />;
+          return <rect key={i} x={P} y={y} width={W - 2 * P} height={rowH - 2} rx={3} fill="var(--background-subtle)" />;
         })}
       </>
     );
@@ -1914,7 +1914,7 @@ function Table({ minimal, series }: { minimal?: boolean; series?: PreviewSeries 
     <>
       {rows.map((cols, i) => (
         <g key={i}>
-          {i > 0 && <line x1={P} y1={P + i * rowH} x2={W - P} y2={P + i * rowH} stroke="rgba(255,255,255,.08)" />}
+          {i > 0 && <line x1={P} y1={P + i * rowH} x2={W - P} y2={P + i * rowH} stroke="var(--border-default)" />}
           {cols.map((c, j) => (
             <text
               key={j}
@@ -2068,7 +2068,7 @@ export default function ChartPreview({
     Boolean(series?.badge) &&
     bool(cfg("Status badge", "Show status badge", true), true);
 
-  const badgeStyle = series?.badge?.color ? { background: series.badge.color, color: "#0b1220" } : undefined;
+  const badgeStyle = series?.badge?.color ? { background: series.badge.color, color: "var(--foreground-inverse)" } : undefined;
 
   return (
     <PlotContext.Provider value={plot}>

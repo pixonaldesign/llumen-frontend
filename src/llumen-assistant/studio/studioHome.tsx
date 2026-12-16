@@ -322,7 +322,7 @@ export function RichHome({
                     title={asset.title}
                     onClick={() => onSpotlight(id)}
                   >
-                    <Dot color={CATEGORY_COLOR[asset.category] ?? '#fff'} />
+                    <Dot color={CATEGORY_COLOR[asset.category] ?? 'var(--foreground-primary)'} />
                     <span className={h.spotTabLabel}>{asset.title}</span>
                   </button>
                 )
@@ -409,13 +409,13 @@ export function RichHome({
               const ok = source.status === 'Active'
               return (
                 <li key={source.id} className={h.sourceRow}>
-                  <span className={h.statusDot} style={{ background: ok ? STATUS_COLOR.Active : '#e4576b' }} aria-hidden />
+                  <span className={h.statusDot} style={{ background: ok ? STATUS_COLOR.Active : 'var(--foreground-negative)' }} aria-hidden />
                   <span className={h.sourceText}>
                     <span className={h.sourceName}>{source.name}</span>
                     <span className={h.muted}>{source.kind}</span>
                   </span>
                   <span className={h.fresh} aria-label={`Freshness ${Math.round(fresh)}%`}>
-                    <span style={{ width: `${fresh}%`, background: ok ? undefined : '#e4576b' }} />
+                    <span style={{ width: `${fresh}%`, background: ok ? undefined : 'var(--foreground-negative)' }} />
                   </span>
                   <span className={h.sourceWhen}>{ok ? source.updated : 'Paused'}</span>
                 </li>

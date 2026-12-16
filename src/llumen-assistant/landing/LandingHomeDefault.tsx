@@ -63,9 +63,9 @@ const POPULATION_CHART: NonNullable<AttentionItem['chart']> = {
   label: 'Population',
   value: '2,500,000',
   series: [
-    { name: 'Adults (20-59)', value: '1,700,000 (68%)', pct: 68, color: '#3fa7a0' },
-    { name: 'Youth (0-19)', value: '675,000 (27%)', pct: 27, color: '#9bbf6a' },
-    { name: 'Seniors (60+)', value: '125,000 (5%)', pct: 5, color: '#c56b3c' },
+    { name: 'Adults (20-59)', value: '1,700,000 (68%)', pct: 68, color: 'var(--data-refract-teal-500)' },
+    { name: 'Youth (0-19)', value: '675,000 (27%)', pct: 27, color: 'var(--data-categorical-green-400)' },
+    { name: 'Seniors (60+)', value: '125,000 (5%)', pct: 5, color: 'var(--data-categorical-orange-600)' },
   ],
 }
 
@@ -73,9 +73,9 @@ const LAND_USE_CHART: NonNullable<AttentionItem['chart']> = {
   label: 'Land use',
   value: '100%',
   series: [
-    { name: 'Residential', value: '42%', pct: 42, color: '#3fa7a0' },
-    { name: 'Industrial', value: '31%', pct: 31, color: '#9bbf6a' },
-    { name: 'Open space', value: '27%', pct: 27, color: '#c56b3c' },
+    { name: 'Residential', value: '42%', pct: 42, color: 'var(--data-refract-teal-500)' },
+    { name: 'Industrial', value: '31%', pct: 31, color: 'var(--data-categorical-green-400)' },
+    { name: 'Open space', value: '27%', pct: 27, color: 'var(--data-categorical-orange-600)' },
   ],
 }
 

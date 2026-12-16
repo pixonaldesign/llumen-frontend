@@ -146,7 +146,7 @@ export function FindingToastStack({
                                 cy="12"
                                 r="9"
                                 fill="none"
-                                stroke="rgba(255,255,255,0.22)"
+                                stroke="var(--foreground-disabled)"
                                 strokeWidth="1.5"
                               />
                               <circle
@@ -155,7 +155,7 @@ export function FindingToastStack({
                                 cy="12"
                                 r="9"
                                 fill="none"
-                                stroke="rgba(255,255,255,0.92)"
+                                stroke="var(--foreground-primary)"
                                 strokeWidth="1.5"
                                 strokeLinecap="round"
                                 pathLength="100"

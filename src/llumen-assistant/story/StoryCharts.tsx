@@ -101,7 +101,7 @@ export function TrendChart({
               y1={y}
               x2="100"
               y2={y}
-              stroke="rgba(255,255,255,0.16)"
+              stroke="var(--border-default)"
               strokeWidth="1"
               vectorEffect="non-scaling-stroke"
             />
@@ -118,7 +118,7 @@ export function TrendChart({
               y1="0"
               x2="100"
               y2="100"
-              stroke="rgba(255,255,255,0.72)"
+              stroke="var(--foreground-secondary)"
               strokeWidth="1.25"
               strokeDasharray="3.5 3"
               vectorEffect="non-scaling-stroke"
@@ -191,7 +191,7 @@ export function EmissionsChart({
         yLabels={yLabels}
         xLabels={xLabels}
         line={line}
-        lineColor="#7dcea0"
+        lineColor="var(--data-categorical-green-400)"
         gradientId={gradientId}
         dashed
       />
@@ -229,7 +229,7 @@ export function GroundwaterChart({
         yLabels={['100', '50', '0']}
         xLabels={xLabels}
         line={line}
-        lineColor="#ee7b93"
+        lineColor="var(--data-categorical-rose-400)"
         gradientId={gradientId}
       />
     </>

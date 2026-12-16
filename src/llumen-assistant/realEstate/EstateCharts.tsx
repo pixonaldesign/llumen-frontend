@@ -167,7 +167,7 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
   const solid = card.series.filter((series) => !series.dashed)
   const colorOf = (series: CardOf<'line'>['series'][number]) =>
     series.dashed
-      ? 'rgba(255,255,255,0.72)'
+      ? 'var(--foreground-secondary)'
       : (series.color ?? (solid.length === 1 ? TONE_ACCENT[tone] : category(solid.indexOf(series), tone)))
   const ticks = card.yLabels.map((_, index) => (card.yLabels.length === 1 ? 0 : (index / (card.yLabels.length - 1)) * 100))
   const yMin = card.yMin ?? 0
@@ -211,7 +211,7 @@ function LineChart({ card, flat = false }: { card: CardOf<'line'>; flat?: boolea
                 y1={y}
                 x2="100"
                 y2={y}
-                stroke="rgba(255,255,255,0.16)"
+                stroke="var(--border-default)"
                 strokeWidth="1"
                 vectorEffect="non-scaling-stroke"
               />
@@ -504,7 +504,7 @@ function Table({ card }: { card: CardOf<'table'> }) {
               <span key={c} role="cell">
                 {c === card.dotColumn ? (
                   <span className={css.status}>
-                    <i style={{ background: row.color ?? 'rgba(255,255,255,0.48)' }} />
+                    <i style={{ background: row.color ?? 'var(--foreground-muted)' }} />
                     {cell}
                   </span>
                 ) : (
@@ -694,9 +694,9 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
               )
             })}
             <radialGradient id={`${id}-shade`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r={f1(rim)}>
-              <stop offset={RADAR_HOLE} stopColor="#050b14" stopOpacity="0.62" />
-              <stop offset="0.7" stopColor="#050b14" stopOpacity="0.18" />
-              <stop offset="1" stopColor="#ffffff" stopOpacity="0.12" />
+              <stop offset={RADAR_HOLE} stopColor="var(--neutral-950)" stopOpacity="0.62" />
+              <stop offset="0.7" stopColor="var(--neutral-950)" stopOpacity="0.18" />
+              <stop offset="1" stopColor="var(--base-white)" stopOpacity="0.12" />
             </radialGradient>
           </defs>
           {Array.from({ length: 10 }, (_, step) => (
@@ -740,8 +740,8 @@ function Radial({ card }: { card: CardOf<'radial'> }) {
               />
             )
           })}
-          <path d={area} fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth={1} strokeLinejoin="round" fillRule="evenodd" />
-          <circle r={f1(hole)} fill="rgba(5, 11, 20, 0.55)" stroke="rgba(255,255,255,0.14)" />
+          <path d={area} fill="none" stroke="var(--foreground-muted)" strokeWidth={1} strokeLinejoin="round" fillRule="evenodd" />
+          <circle r={f1(hole)} fill="color-mix(in srgb, var(--base-black) 55.00000000000001%, transparent)" stroke="var(--border-default)" />
           {points.map((point, index) => {
             const { x: lx, y: ly, w: width } = labels[index]
             const active = point.item.id === chosen?.id

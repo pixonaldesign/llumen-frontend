@@ -101,7 +101,7 @@ function Ring({ value, color }: { value: number; color: string }) {
   return (
     <div className={css.ring}>
       <svg viewBox="0 0 84 84" aria-hidden>
-        <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="5" />
+        <circle cx="42" cy="42" r={r} fill="none" stroke="var(--border-default)" strokeWidth="5" />
         <circle
           cx="42"
           cy="42"

@@ -190,28 +190,28 @@ function WorkflowSnapshot() {
     <svg className={styles.snapshot} viewBox={VIEW_BOX} preserveAspectRatio="xMidYMid meet" aria-hidden>
       <defs>
         <linearGradient id={id('area')} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3fd2c7" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#3fd2c7" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--data-categorical-turquoise-400)" stopOpacity="0.45" />
+          <stop offset="1" stopColor="var(--data-categorical-turquoise-400)" stopOpacity="0" />
         </linearGradient>
         <linearGradient id={id('bar')} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#f5c518" />
-          <stop offset="1" stopColor="#f0703a" />
+          <stop offset="0" stopColor="var(--warning-500)" />
+          <stop offset="1" stopColor="var(--data-categorical-orange-500)" />
         </linearGradient>
         <linearGradient id={id('pillar')} x1="0" y1="1" x2="0" y2="0">
-          <stop offset="0" stopColor="#ff4d4d" />
-          <stop offset="1" stopColor="#ff4d4d" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--negative-500)" />
+          <stop offset="1" stopColor="var(--negative-500)" stopOpacity="0" />
         </linearGradient>
         <radialGradient id={id('glow')}>
-          <stop offset="0" stopColor="#ff4d4d" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#ff4d4d" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--negative-500)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--negative-500)" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={id('simulation')} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#2c3a7a" />
-          <stop offset="1" stopColor="#5a2f4f" />
+          <stop offset="0" stopColor="var(--data-categorical-blue-800)" />
+          <stop offset="1" stopColor="var(--data-categorical-pink-800)" />
         </linearGradient>
         <linearGradient id={id('story')} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#4a2c12" />
-          <stop offset="1" stopColor="#2a1c14" />
+          <stop offset="0" stopColor="var(--data-categorical-yellow-900)" />
+          <stop offset="1" stopColor="var(--data-refract-yellow-900)" />
         </linearGradient>
       </defs>
 
@@ -222,18 +222,18 @@ function WorkflowSnapshot() {
         </g>
       ))}
 
-      <Node box={TRIGGER} icon="#4fd1a5" round title="Schedule Trigger" sub="Runs every day at 12:00 AM" />
+      <Node box={TRIGGER} icon="var(--data-categorical-green-400)" round title="Schedule Trigger" sub="Runs every day at 12:00 AM" />
 
-      <Node box={PERMITS} icon="#f5c518" title="Active Building Permits" sub="Line Chart" />
+      <Node box={PERMITS} icon="var(--warning-500)" title="Active Building Permits" sub="Line Chart" />
       <Panel box={PERMITS} label="Active Building Permits" value="2,840">
         <path
           d={`${linePath(PERMITS)} L${PERMITS.x + PERMITS.w - 18},${PERMITS.y + 126} L${PERMITS.x + 18},${PERMITS.y + 126} Z`}
           fill={`url(#${id('area')})`}
         />
-        <path d={linePath(PERMITS)} fill="none" stroke="#3fd2c7" strokeWidth="1.6" />
+        <path d={linePath(PERMITS)} fill="none" stroke="var(--data-categorical-turquoise-400)" strokeWidth="1.6" />
       </Panel>
 
-      <Node box={TRIPS} icon="#f5c518" title="Waste Collection Trips" sub="Bar Chart" />
+      <Node box={TRIPS} icon="var(--warning-500)" title="Waste Collection Trips" sub="Bar Chart" />
       <Panel box={TRIPS} label="Waste Collection Trips" value="4,350">
         {TRIP_BARS.map((value, i) => (
           <rect
@@ -248,15 +248,15 @@ function WorkflowSnapshot() {
         ))}
       </Panel>
 
-      <Node box={BRANCH} icon="#f5c518" title="If / Else" />
-      <Chip x={BRANCH.x + BRANCH.w + 4} y={BRANCH.y + 6} text="True" tone="#3ccf8e" />
-      <Chip x={BRANCH.x + BRANCH.w + 4} y={BRANCH.y + 26} text="False" tone="#ff6b6b" />
+      <Node box={BRANCH} icon="var(--warning-500)" title="If / Else" />
+      <Chip x={BRANCH.x + BRANCH.w + 4} y={BRANCH.y + 6} text="True" tone="var(--foreground-positive)" />
+      <Chip x={BRANCH.x + BRANCH.w + 4} y={BRANCH.y + 26} text="False" tone="var(--foreground-negative)" />
 
       {SOURCES.map((source) => (
-        <Node key={source.title} box={source} icon="#f5c518" title={source.title} sub={source.sub} />
+        <Node key={source.title} box={source} icon="var(--warning-500)" title={source.title} sub={source.sub} />
       ))}
       <g>
-        <rect x={SOURCES[2].x + 10} y={SOURCES[2].y + 46} width={SOURCES[2].w - 20} height="74" rx="8" fill="#0c1018" />
+        <rect x={SOURCES[2].x + 10} y={SOURCES[2].y + 46} width={SOURCES[2].w - 20} height="74" rx="8" fill="var(--neutral-950)" />
         <ellipse cx={SOURCES[2].x + 92} cy={SOURCES[2].y + 106} rx="70" ry="16" fill={`url(#${id('glow')})`} />
         {MAP_PILLARS.map(([dx, height]) => (
           <rect
@@ -270,8 +270,8 @@ function WorkflowSnapshot() {
         ))}
       </g>
 
-      <Node box={SIMULATION} icon="#7b93ff" fill={`url(#${id('simulation')})`} title="Simulation Agent" />
-      <Node box={STORY} icon="#f39a3d" fill={`url(#${id('story')})`} round title="Story Agent" />
+      <Node box={SIMULATION} icon="var(--data-categorical-blue-500)" fill={`url(#${id('simulation')})`} title="Simulation Agent" />
+      <Node box={STORY} icon="var(--data-categorical-yellow-500)" fill={`url(#${id('story')})`} round title="Story Agent" />
 
       {PORTS.map((box) => (
         <g key={`${box.x}-${box.y}`}>
@@ -300,7 +300,7 @@ function Node({
   title,
   sub,
   round = false,
-  fill = '#18191e',
+  fill = 'var(--neutral-900)',
 }: {
   box: Box
   icon: string
@@ -319,10 +319,10 @@ function Node({
         height={box.h}
         rx={Math.min(r, box.h / 2)}
         fill={fill}
-        stroke="rgba(255,255,255,0.1)"
+        stroke="var(--border-default)"
       />
       <rect x={box.x + 10} y={box.y + 10} width="24" height="24" rx={round ? 12 : 6} fill={icon} />
-      <rect x={box.x + 17} y={box.y + 17} width="10" height="10" rx="2" fill="rgba(0,0,0,0.55)" />
+      <rect x={box.x + 17} y={box.y + 17} width="10" height="10" rx="2" fill="color-mix(in srgb, var(--base-black) 55.00000000000001%, transparent)" />
       <text className={styles.nodeTitle} x={box.x + 44} y={sub ? box.y + 20 : box.y + 26}>
         {title}
       </text>
@@ -344,8 +344,8 @@ function Panel({ box, label, value, children }: { box: Box; label: string; value
         width={box.w - 20}
         height="86"
         rx="8"
-        fill="#111216"
-        stroke="rgba(255,255,255,0.06)"
+        fill="var(--neutral-950)"
+        stroke="var(--border-subtle)"
       />
       <text className={styles.panelLabel} x={box.x + 18} y={box.y + 62}>
         {label}

@@ -508,7 +508,7 @@ function ContextGraphView({ onOpen, tabs }: { onOpen: (page: StudioPage) => void
                 aria-pressed={!hidden.has(kind)}
                 onClick={() => toggleKind(kind)}
               >
-                <KindGlyph kind={kind} color={hidden.has(kind) ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.85)'} />
+                <KindGlyph kind={kind} color={hidden.has(kind) ? 'var(--foreground-disabled)' : 'var(--foreground-primary)'} />
                 <span className={c.legendLabel}>{KIND_META[kind].plural}</span>
                 <span className={c.legendCount}>{count}</span>
               </button>

@@ -161,8 +161,8 @@ function Trend({ chart, ctx }: { chart: Of<'trend'>; ctx: Ctx }) {
         </clipPath>
         {plotted.map((series, i) => (
           <linearGradient key={series.name} id={`${id}fill${i}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={series.fill === 'muted' ? '#ffffff' : series.color} stopOpacity={series.fill === 'muted' ? 0.12 : 0.38} />
-            <stop offset="1" stopColor={series.fill === 'muted' ? '#ffffff' : series.color} stopOpacity="0" />
+            <stop offset="0" stopColor={series.fill === 'muted' ? 'var(--foreground-primary)' : series.color} stopOpacity={series.fill === 'muted' ? 0.12 : 0.38} />
+            <stop offset="1" stopColor={series.fill === 'muted' ? 'var(--foreground-primary)' : series.color} stopOpacity="0" />
           </linearGradient>
         ))}
       </defs>
@@ -464,7 +464,7 @@ function Uptime({ chart, ctx }: { chart: Of<'uptime'>; ctx: Ctx }) {
                 label: day.label,
                 rows: [
                   {
-                    color: down ? '#fd7b76' : chart.pill.color,
+                    color: down ? 'var(--foreground-negative)' : chart.pill.color,
                     name: down ? 'Outage' : 'Uptime',
                     value: `${day.uptime.toFixed(1)}%`,
                   },
@@ -481,7 +481,7 @@ function Uptime({ chart, ctx }: { chart: Of<'uptime'>; ctx: Ctx }) {
               width={width}
               height={bottom - top}
               rx={width / 2}
-              fill={down ? '#fd7b76' : chart.pill.color}
+              fill={down ? 'var(--foreground-negative)' : chart.pill.color}
             />
           </g>
         )
@@ -735,7 +735,7 @@ function Range({ chart, ctx }: { chart: Of<'range'>; ctx: Ctx }) {
             label: `${chart.labels[index]}–${chart.labels[index + 1] ?? '24:00'}`,
             rows: [
               { name: 'Fastest', color: chart.stops[chart.stops.length - 1], value: chart.format(bar.max) },
-              { name: 'Mean', color: '#ffffff', value: chart.format(bar.mean) },
+              { name: 'Mean', color: 'var(--foreground-primary)', value: chart.format(bar.mean) },
               { name: 'Slowest', color: chart.stops[0], value: chart.format(bar.min) },
             ],
           })

@@ -87,7 +87,7 @@ export function Lightbox({
             <X size={18} aria-hidden />
           </button>
           <span className={s.eyebrow}>
-            <Dot color={CATEGORY_COLOR[asset.category] ?? '#fff'} />
+            <Dot color={CATEGORY_COLOR[asset.category] ?? 'var(--foreground-primary)'} />
             {asset.category}
           </span>
           <h2 className={s.inspectorTitle}>{asset.title}</h2>

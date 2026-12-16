@@ -229,8 +229,8 @@ function HumidityWidget() {
         <svg viewBox="0 0 172 48" preserveAspectRatio="none" className={styles.sparkSvg}>
           <defs>
             <linearGradient id="sparkStroke" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#e0c27a" />
-              <stop offset="100%" stopColor="#5ec4b0" />
+              <stop offset="0%" stopColor="var(--data-refract-yellow-200)" />
+              <stop offset="100%" stopColor="var(--data-categorical-turquoise-500)" />
             </linearGradient>
           </defs>
           <path
@@ -269,7 +269,7 @@ function ChartFallback({ title }: { title: string }) {
           <path
             d="M0 50 L28 42 L56 46 L84 22 L112 30 L140 12 L172 18"
             fill="none"
-            stroke="rgba(115,173,245,0.95)"
+            stroke="color-mix(in srgb, var(--data-categorical-blue-400) 95%, transparent)"
             strokeWidth="2"
           />
         </svg>

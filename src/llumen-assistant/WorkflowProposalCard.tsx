@@ -81,12 +81,12 @@ const LANE_ORDER: Record<WorkflowStep['lane'], number> = {
 }
 
 function nodeFill(step: WorkflowStep) {
-  if (step.tone === 'trigger') return '#5dcaa5'
-  if (step.tone === 'source') return '#3b7ddd'
-  if (step.tone === 'delivery') return '#7c6cf0'
-  if (step.tone === 'asset') return '#8a6244'
-  if (step.tone === 'agent') return '#3d5278'
-  return '#3c4454'
+  if (step.tone === 'trigger') return 'var(--data-categorical-turquoise-500)'
+  if (step.tone === 'source') return 'var(--data-categorical-blue-600)'
+  if (step.tone === 'delivery') return 'var(--data-categorical-purple-500)'
+  if (step.tone === 'asset') return 'var(--data-categorical-yellow-700)'
+  if (step.tone === 'agent') return 'var(--data-categorical-blue-800)'
+  return 'var(--neutral-700)'
 }
 
 function isEndpoint(step: WorkflowStep) {
@@ -220,7 +220,7 @@ function WorkflowGraph({
             <path
               key={wire.id}
               d={wire.d}
-              stroke={wire.accent ? '#e7a39a' : 'rgba(226, 232, 240, 0.42)'}
+              stroke={wire.accent ? 'var(--data-categorical-orange-300)' : 'var(--foreground-muted)'}
             />
           ))}
         </g>

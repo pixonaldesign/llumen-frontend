@@ -594,7 +594,7 @@ function ViewsNav({
     ...ASSET_CATEGORIES.map((name) => ({
       name,
       count: STUDIO_ASSETS.filter((asset) => asset.category === name).length,
-      color: CATEGORY_COLOR[name] ?? '#fff',
+      color: CATEGORY_COLOR[name] ?? 'var(--foreground-primary)',
     })),
   ]
   return (
@@ -818,7 +818,7 @@ function HomeSidebar({
                 title={asset.title}
                 onClick={() => onPinned(id)}
               >
-                <span className={s.viewDot} style={{ background: CATEGORY_COLOR[asset.category] ?? '#fff' }} aria-hidden />
+                <span className={s.viewDot} style={{ background: CATEGORY_COLOR[asset.category] ?? 'var(--foreground-primary)' }} aria-hidden />
                 <span className={s.viewName}>{asset.title}</span>
               </button>
             )

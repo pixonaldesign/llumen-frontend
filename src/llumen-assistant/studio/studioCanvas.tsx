@@ -55,7 +55,7 @@ function clamp(value: number, min: number, max: number) {
 function layout(groupBy: GroupBy) {
   const groups =
     groupBy === 'category'
-      ? ASSET_CATEGORIES.map((name) => ({ name, color: CATEGORY_COLOR[name] ?? '#fff', items: STUDIO_ASSETS.filter((a) => a.category === name) }))
+      ? ASSET_CATEGORIES.map((name) => ({ name, color: CATEGORY_COLOR[name] ?? 'var(--foreground-primary)', items: STUDIO_ASSETS.filter((a) => a.category === name) }))
       : ASSET_STATUSES.map((name) => ({ name, color: STATUS_COLOR[name], items: STUDIO_ASSETS.filter((a) => a.status === name) }))
   const frames: Frame[] = []
   const cards = new Map<string, Box>()
@@ -539,7 +539,7 @@ function Minimap({
           width={box.w * m}
           height={box.h * m}
           rx={1}
-          fill={id === selected ? '#70aeff' : 'rgba(255,255,255,0.35)'}
+          fill={id === selected ? 'var(--brand-600)' : 'var(--foreground-disabled)'}
         />
       ))}
       <rect className={c.minimapView} x={vx} y={vy} width={vw} height={vh} rx={3} />

@@ -192,7 +192,7 @@ function CompletionRing({ pct, color, handover, delay }: { pct: number; color: s
     <div className={css.ringWrap}>
       <div className={css.ring}>
         <svg viewBox="0 0 120 120" aria-hidden>
-          <circle cx={60} cy={60} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={14} />
+          <circle cx={60} cy={60} r={r} fill="none" stroke="var(--border-default)" strokeWidth={14} />
           <circle
             cx={60}
             cy={60}

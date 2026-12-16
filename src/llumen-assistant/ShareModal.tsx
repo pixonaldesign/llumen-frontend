@@ -19,7 +19,7 @@ const SHARE_CONTACTS: ShareContact[] = [
     name: 'Omar Dalam',
     email: 'omar.dalam@pixonal.com',
     initial: 'O',
-    accent: '#c4a484',
+    accent: 'var(--data-refract-yellow-300)',
     frequent: true,
   },
   {
@@ -27,7 +27,7 @@ const SHARE_CONTACTS: ShareContact[] = [
     name: 'Mohamed Said',
     email: 'm.said@pixonal.com',
     initial: 'M',
-    accent: '#e8b4a0',
+    accent: 'var(--data-categorical-orange-200)',
     frequent: true,
   },
   {
@@ -35,7 +35,7 @@ const SHARE_CONTACTS: ShareContact[] = [
     name: 'Islam Zayed',
     email: 'islam.zayed@pixonal.com',
     initial: 'I',
-    accent: '#84b1f5',
+    accent: 'var(--data-categorical-blue-400)',
     frequent: true,
   },
   {
@@ -43,28 +43,28 @@ const SHARE_CONTACTS: ShareContact[] = [
     name: 'Sara Hassan',
     email: 'sara.hassan@pixonal.com',
     initial: 'S',
-    accent: '#7cd69e',
+    accent: 'var(--data-categorical-green-400)',
   },
   {
     id: 'noura',
     name: 'Noura Al Mazrouei',
     email: 'noura.almazrouei@pixonal.com',
     initial: 'N',
-    accent: '#abcef9',
+    accent: 'var(--data-categorical-blue-200)',
   },
   {
     id: 'ahmed',
     name: 'Ahmed Farouk',
     email: 'ahmed.farouk@pixonal.com',
     initial: 'A',
-    accent: '#f5c26b',
+    accent: 'var(--data-categorical-yellow-300)',
   },
   {
     id: 'layla',
     name: 'Layla Mansour',
     email: 'layla.mansour@pixonal.com',
     initial: 'L',
-    accent: '#d4a5ff',
+    accent: 'var(--data-refract-violet-300)',
   },
 ]
 
@@ -117,7 +117,7 @@ function contactFromToken(token: string): ShareContact | null {
     name: name.replace(/\b\w/g, (ch) => ch.toUpperCase()),
     email: value,
     initial: (name[0] || value[0] || '?').toUpperCase(),
-    accent: '#84b1f5',
+    accent: 'var(--data-categorical-blue-400)',
   }
 }
 

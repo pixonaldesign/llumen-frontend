@@ -53,17 +53,17 @@ const POPULATION: FeedChart = {
   lines: [
     {
       name: 'Adults (20-59)',
-      color: '#3fd2c7',
+      color: 'var(--data-categorical-turquoise-400)',
       points: [1390, 1430, 1470, 1500, 1520, 1550, 1590, 1630, 1670, 1700],
     },
     {
       name: 'Youth (0-19)',
-      color: '#a6e06f',
+      color: 'var(--data-categorical-green-300)',
       points: [560, 575, 590, 600, 610, 620, 635, 650, 662, 675],
     },
     {
       name: 'Seniors (60+)',
-      color: '#ff9f5a',
+      color: 'var(--data-categorical-orange-300)',
       points: [70, 76, 82, 88, 94, 100, 106, 112, 118, 125],
     },
   ],
@@ -74,9 +74,9 @@ const LAND_USE: FeedChart = {
   label: 'Land use',
   value: '100%',
   series: [
-    { name: 'Residential', value: '42%', pct: 42, color: '#3fa7a0' },
-    { name: 'Industrial', value: '31%', pct: 31, color: '#9bbf6a' },
-    { name: 'Open space', value: '27%', pct: 27, color: '#c56b3c' },
+    { name: 'Residential', value: '42%', pct: 42, color: 'var(--data-refract-teal-500)' },
+    { name: 'Industrial', value: '31%', pct: 31, color: 'var(--data-categorical-green-400)' },
+    { name: 'Open space', value: '27%', pct: 27, color: 'var(--data-categorical-orange-600)' },
   ],
 }
 

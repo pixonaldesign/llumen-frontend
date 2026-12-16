@@ -1144,7 +1144,7 @@ function WorkflowArt({ shape, compact = false }: { shape: StudioWorkflow['shape'
         </span>
       ) : (
         <svg className={styles.graph} viewBox="0 0 240 96" aria-hidden>
-          <g fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1">
+          <g fill="none" stroke="var(--foreground-disabled)" strokeWidth="1">
             <path d="M44 48 C 60 48, 60 20, 78 20" />
             <path d="M44 48 C 60 48, 60 36, 78 36" />
             <path d="M44 48 C 60 48, 60 60, 78 60" />
@@ -1155,17 +1155,17 @@ function WorkflowArt({ shape, compact = false }: { shape: StudioWorkflow['shape'
             <path d="M102 76 C 118 76, 118 48, 134 48" />
             <path d="M158 48 C 170 48, 170 30, 182 30" />
             <path d="M158 48 C 170 48, 170 66, 182 66" />
-            <path d="M206 30 C 214 30, 212 48, 200 48" stroke="rgba(167,139,250,0.5)" />
+            <path d="M206 30 C 214 30, 212 48, 200 48" stroke="color-mix(in srgb, var(--data-refract-violet-400) 50%, transparent)" />
             <path d="M206 66 C 214 66, 212 48, 200 48" />
           </g>
-          <rect x="14" y="43" width="30" height="10" rx="5" fill="#5fe3a1" />
+          <rect x="14" y="43" width="30" height="10" rx="5" fill="var(--data-categorical-green-400)" />
           {[20, 36, 60, 76].map((y) => (
-            <rect key={y} x="78" y={y - 5} width="24" height="10" rx="3" fill="rgba(255,255,255,0.16)" />
+            <rect key={y} x="78" y={y - 5} width="24" height="10" rx="3" fill="var(--background-default)" />
           ))}
-          <rect x="134" y="43" width="24" height="10" rx="3" fill="rgba(255,255,255,0.16)" />
-          <rect x="182" y="25" width="24" height="10" rx="3" fill="rgba(255,255,255,0.16)" />
-          <rect x="182" y="61" width="24" height="10" rx="3" fill="rgba(255,255,255,0.16)" />
-          <rect x="200" y="43" width="30" height="10" rx="5" fill="#8b7cf6" />
+          <rect x="134" y="43" width="24" height="10" rx="3" fill="var(--background-default)" />
+          <rect x="182" y="25" width="24" height="10" rx="3" fill="var(--background-default)" />
+          <rect x="182" y="61" width="24" height="10" rx="3" fill="var(--background-default)" />
+          <rect x="200" y="43" width="30" height="10" rx="5" fill="var(--data-refract-violet-500)" />
         </svg>
       )}
     </div>
