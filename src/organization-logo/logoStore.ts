@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import { DEMO_SPACE } from '../llumen-assistant/demoSpace'
 import { parseFraming, type LogoFraming, type Size } from './logoFraming'
 
@@ -111,6 +111,10 @@ function subscribe(listener: () => void) {
   }
 }
 
+/** A logo still being edited. Anything inside the provider shows it in place of the saved one. */
+export const LogoPreviewContext = createContext<OrganizationLogo | null>(null)
+
 export function useOrganizationLogo() {
-  return useSyncExternalStore(subscribe, () => current)
+  const saved = useSyncExternalStore(subscribe, () => current)
+  return useContext(LogoPreviewContext) ?? saved
 }

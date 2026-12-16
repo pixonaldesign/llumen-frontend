@@ -1,0 +1,22 @@
+/* The gradient card a Help screenshot sits on, with the screen running off its bottom edge. */
+.plate {
+  flex: none;
+  padding: var(--spacing-xl) var(--spacing-xl) 0;
+  border-radius: var(--radius-default);
+  overflow: hidden;
+  background: var(--surface-level-0) center / cover no-repeat;
+}
+
+.screen {
+  padding-bottom: 28px;
+  border: 1px solid var(--border-default);
+  border-bottom: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  overflow: hidden;
+  background: var(--surface-level-0);
+  box-shadow: var(--shadow-lg);
+}
+
+.bar {
+  border-bottom: 1px solid var(--border-default);
+}

@@ -25,6 +25,7 @@ import { BriefingTour, type TourStep } from './BriefingTour'
 import { BRIEFING_PLACES, HOME_PLACE, type BriefingPlace } from './briefingMapPlaces'
 import { landingAssets } from './landingAssets'
 import { PlatformSettings } from './platformSettingsView'
+import { TOP_BAR_BRAND } from './topBarBrand'
 import { bySpace } from '../demoSpace'
 import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { storySceneAt } from '../story/storyDemoScenes'
@@ -92,16 +93,6 @@ const PARTNER_LOGO = bySpace({
   llumen: undefined,
   dm: { src: landingAssets.dmLogo, alt: 'Dubai Municipality' },
   madagascar: undefined,
-})
-/** Madagascar's Briefing carries the national flag and its command centre's name where the Llumen mark sits. */
-const TOP_BAR_BRAND = bySpace({
-  llumen: undefined,
-  dm: undefined,
-  madagascar: {
-    flag: landingAssets.madagascarFlag,
-    flagAlt: 'Flag of Madagascar',
-    title: 'Madagascar All Domain Command Center',
-  },
 })
 
 /** The introduction's map: Dubai from the Palm to Downtown, no scene on it. */

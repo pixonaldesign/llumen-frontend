@@ -10,7 +10,6 @@ import {
   Minus,
   Plus,
 } from '@phosphor-icons/react'
-import { landingAssets } from '../../llumen-assistant/landing/landingAssets'
 import {
   MIN_ZOOM,
   SHAPE_RATIO,
@@ -29,16 +28,16 @@ import {
   type LogoShape,
 } from '../../organization-logo/logoFraming'
 import type { OrganizationLogo } from '../../organization-logo/logoStore'
-import { OrganizationLogoImage, TOP_BAR_LOGO_HEIGHT } from '../../organization-logo/OrganizationLogoImage'
+import { OrganizationLogoImage } from '../../organization-logo/OrganizationLogoImage'
 import { Dialog } from '../ui/Dialog'
 import { Button, IconButton, Tabs } from '../ui/controls'
 import controls from '../ui/controls.module.css'
-import { tileLogoHeight } from './tileLogoHeight'
+import { TopBarPreview } from './TopBarPreview'
 import styles from './LogoEditor.module.css'
 
 /** The frame's height on the stage. Both shapes leave room around them to see what is cropped. */
-const STAGE_HEIGHT: Record<LogoShape, number> = { square: 168, wide: 108 }
-const NARROW_WIDE = 64
+const STAGE_HEIGHT: Record<LogoShape, number> = { square: 112, wide: 84 }
+const NARROW_WIDE = 56
 /** Pixels on screen within which a dragged logo settles on the centre. */
 const SNAP = 6
 const ZOOM_STEP = 1.1
@@ -85,7 +84,7 @@ export function LogoEditor({
   const { shape, zoom } = framing
   const max = maxZoom(size, shape)
   const fit = currentFit(framing, size)
-  const frameHeight = shape === 'wide' && stageWidth > 0 && stageWidth < 480 ? NARROW_WIDE : STAGE_HEIGHT[shape]
+  const frameHeight = shape === 'wide' && stageWidth > 0 && stageWidth < 400 ? NARROW_WIDE : STAGE_HEIGHT[shape]
   const frameWidth = frameHeight * SHAPE_RATIO[shape]
 
   useEffect(() => {
@@ -186,8 +185,8 @@ export function LogoEditor({
   return (
     <Dialog
       title="Edit logo"
-      description="Choose how your logo sits in the space it has across Llumen. The original image is kept, so you can change this at any time."
-      width={720}
+      description="Drag to position, scroll to zoom. The original image is kept."
+      width={560}
       onClose={onClose}
       onSubmit={() => onApply(framing)}
       footerStart={
@@ -210,6 +209,7 @@ export function LogoEditor({
         </>
       }
     >
+      <TopBarPreview logo={preview} />
       <div
         ref={stage}
         className={styles.stage}
@@ -238,7 +238,6 @@ export function LogoEditor({
       </span>
 
       <div className={styles.controls}>
-        <span>Space</span>
         <div className={styles.group}>
           <Tabs<LogoShape>
             label="Space"
@@ -249,7 +248,6 @@ export function LogoEditor({
             value={shape}
             onChange={(next) => setFraming(changeShape(framing, size, next))}
           />
-          <span className={styles.divider} aria-hidden />
           {(['fit', 'fill'] as const satisfies readonly LogoFit[]).map((option) => (
             <Button
               key={option}
@@ -263,54 +261,35 @@ export function LogoEditor({
             </Button>
           ))}
         </div>
-        <span>Zoom</span>
-        <div className={styles.zoom}>
-          <IconButton label="Zoom out" size="md" disabled={zoom <= MIN_ZOOM} onClick={() => setFraming(zoomTo(framing, size, zoom / ZOOM_STEP))}>
-            <Minus size={16} aria-hidden />
-          </IconButton>
-          <div className={controls.slider} style={{ '--slider-at': toSlider(zoom, max) } as Record<string, number>}>
-            <span className={controls.sliderFill} aria-hidden />
-            <input
-              type="range"
-              aria-label="Zoom"
-              aria-valuetext={`${percent}%`}
-              min={0}
-              max={1}
-              step={0.005}
-              value={toSlider(zoom, max)}
-              onChange={(event) => setFraming(zoomTo(framing, size, fromSlider(Number(event.target.value), max)))}
-            />
-          </div>
-          <IconButton label="Zoom in" size="md" disabled={zoom >= max} onClick={() => setFraming(zoomTo(framing, size, zoom * ZOOM_STEP))}>
-            <Plus size={16} aria-hidden />
-          </IconButton>
-          <span className={styles.percent}>{percent}%</span>
-        </div>
-        <span>Position</span>
-        <div className={styles.group}>
+        <div className={styles.align} role="group" aria-label="Position">
           {ALIGNMENTS.map(({ axis, to, label, icon }) => (
-            <IconButton key={label} label={label} size="md" outline onClick={() => setFraming(alignFraming(framing, size, { [axis]: to }))}>
+            <IconButton key={label} label={label} onClick={() => setFraming(alignFraming(framing, size, { [axis]: to }))}>
               {icon}
             </IconButton>
           ))}
         </div>
       </div>
-
-      <div className={styles.previews}>
-        <figure className={styles.preview}>
-          <div className={styles.bar}>
-            <img src={landingAssets.logoMark} alt="" />
-            <span className={styles.rule} aria-hidden />
-            <OrganizationLogoImage logo={preview} height={TOP_BAR_LOGO_HEIGHT} alt="Preview of the logo in the top bar" />
-          </div>
-          <figcaption>Top bar, actual size</figcaption>
-        </figure>
-        <figure className={styles.preview}>
-          <div className={styles.tile}>
-            <OrganizationLogoImage logo={preview} height={tileLogoHeight(preview)} alt="Preview of the logo in settings" />
-          </div>
-          <figcaption>Settings</figcaption>
-        </figure>
+      <div className={styles.zoom}>
+        <IconButton label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => setFraming(zoomTo(framing, size, zoom / ZOOM_STEP))}>
+          <Minus size={16} aria-hidden />
+        </IconButton>
+        <div className={controls.slider} style={{ '--slider-at': toSlider(zoom, max) } as Record<string, number>}>
+          <span className={controls.sliderFill} aria-hidden />
+          <input
+            type="range"
+            aria-label="Zoom"
+            aria-valuetext={`${percent}%`}
+            min={0}
+            max={1}
+            step={0.005}
+            value={toSlider(zoom, max)}
+            onChange={(event) => setFraming(zoomTo(framing, size, fromSlider(Number(event.target.value), max)))}
+          />
+        </div>
+        <IconButton label="Zoom in" disabled={zoom >= max} onClick={() => setFraming(zoomTo(framing, size, zoom * ZOOM_STEP))}>
+          <Plus size={16} aria-hidden />
+        </IconButton>
+        <span className={styles.percent}>{percent}%</span>
       </div>
     </Dialog>
   )
