@@ -957,7 +957,7 @@
   overflow-y: auto;
   /* The Create Asset flow's dropdown (surface level 3); literal, since the row menu is portalled out of .root. */
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   background: var(--surface-level-3);
   box-shadow:
     var(--shadow-lg);
@@ -995,7 +995,7 @@
   min-height: 36px;
   padding: 8px 10px;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--foreground-primary);
   font-size: var(--font-size-text-sm);
@@ -1956,8 +1956,19 @@
   font: inherit;
 }
 
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.search:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])),
+.input:not(textarea):hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+}
+
+textarea.input:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+}
+
 .input:focus {
-  border-color: var(--border-focus-brand);
+  border-color: var(--border-brand);
 }
 
 .textarea {

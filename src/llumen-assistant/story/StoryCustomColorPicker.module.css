@@ -6,7 +6,7 @@
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   background: var(--surface-level-3);
   box-shadow:
     var(--shadow-lg);
@@ -158,6 +158,12 @@
   appearance: textfield;
 }
 
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.field input:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+}
+
 .field input::-webkit-inner-spin-button,
 .field input::-webkit-outer-spin-button {
   margin: 0;
@@ -166,7 +172,7 @@
 
 .field input:focus {
   border-color: var(--border-brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-600) 20%, transparent);
+  box-shadow: none;
 }
 
 .recent {

@@ -1732,7 +1732,7 @@
 }
 
 .headerBtn:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -1787,8 +1787,8 @@
   margin: 0;
   padding: 6px 10px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
-  background: var(--background-subtle);
+  border-radius: var(--radius-default);
+  background: var(--background-default);
   color: var(--foreground-primary);
   font-family: var(--font-family-text);
   font-size: var(--font-size-text-sm);
@@ -1798,8 +1798,14 @@
   outline: none;
 }
 
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.headerTitleInput:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+}
+
 .headerTitleInput:focus {
-  border-color: var(--border-focus-brand);
+  border-color: var(--border-brand);
 }
 
 .headerSessionsWrap {
@@ -1900,7 +1906,7 @@
   z-index: 50;
   min-width: 220px;
   padding: var(--spacing-xs);
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);
   background: var(--surface-level-3);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
@@ -1914,7 +1920,7 @@
   top: calc(100% + var(--spacing-xs));
   right: 0;
   z-index: 50;
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);
   background: var(--surface-level-3);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
@@ -1932,7 +1938,7 @@
   margin: 0;
   padding: var(--spacing-sm) var(--spacing-sm);
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--foreground-primary);
   font-family: inherit;
@@ -2068,7 +2074,7 @@
 }
 
 .headerSearchNavBtn:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -2446,7 +2452,7 @@
   max-height: min(280px, 40vh);
   overflow: auto;
   padding: var(--spacing-xs);
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);
   background: var(--surface-level-3);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
@@ -2729,7 +2735,7 @@
 }
 
 .composerIconAction:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -2765,7 +2771,7 @@
 }
 
 .composerLabelAction:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -2983,7 +2989,7 @@
   flex-direction: column;
   gap: 2px;
   padding: var(--spacing-xs);
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);
   background: var(--surface-level-3);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
@@ -3098,7 +3104,7 @@
   margin: 0;
   padding: var(--spacing-sm);
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--foreground-primary);
   font-family: var(--font-family-text);
@@ -3252,7 +3258,7 @@
 }
 
 .sendInactive:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

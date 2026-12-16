@@ -60,9 +60,15 @@
   height: 36px;
   padding: 0 var(--spacing-lg);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-default);
   background: var(--background-default);
   color: var(--foreground-primary);
+}
+
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.search:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .search input {
@@ -475,7 +481,7 @@
   width: max-content;
   padding: 8px 12px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--surface-level-3);
   backdrop-filter: blur(var(--blur-3xl)) saturate(1.4);
   -webkit-backdrop-filter: blur(var(--blur-3xl)) saturate(1.4);

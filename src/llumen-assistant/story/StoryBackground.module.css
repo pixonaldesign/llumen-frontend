@@ -313,7 +313,7 @@
 }
 
 .rangeDisabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }
 
 .rangeFill {

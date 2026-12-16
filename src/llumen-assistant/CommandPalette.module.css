@@ -49,7 +49,7 @@
 }
 
 .search input::placeholder {
-  color: var(--foreground-disabled);
+  color: var(--foreground-muted);
 }
 
 .kbd {

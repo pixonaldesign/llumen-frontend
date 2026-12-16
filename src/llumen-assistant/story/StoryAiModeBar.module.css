@@ -85,7 +85,7 @@
 
 .action:disabled {
   cursor: default;
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
 }
 
 .action:disabled:hover {

@@ -125,7 +125,7 @@
 }
 
 .option:disabled:not([data-selected='true']) {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
 }
 
 .num {
@@ -192,7 +192,7 @@
 }
 
 .customInput::placeholder {
-  color: var(--foreground-disabled);
+  color: var(--foreground-muted);
 }
 
 .customInput:focus {
@@ -200,7 +200,7 @@
 }
 
 .customInput:disabled {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
 }
 
 .skip {
@@ -227,7 +227,7 @@
 }
 
 .skip:disabled {
-  opacity: 0.55;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

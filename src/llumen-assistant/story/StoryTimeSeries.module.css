@@ -160,7 +160,7 @@
   max-width: 240px;
   padding: 8px 10px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--surface-level-3);
   backdrop-filter: blur(var(--blur-3xl));
   -webkit-backdrop-filter: blur(var(--blur-3xl));

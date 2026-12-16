@@ -28,6 +28,12 @@
     box-shadow 0.14s;
 }
 
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.field:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+}
+
 .field:focus-within {
   border-color: var(--border-brand);
   box-shadow: none;

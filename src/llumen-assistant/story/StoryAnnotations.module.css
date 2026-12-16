@@ -328,7 +328,7 @@
   width: max-content;
   padding: 8px 12px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--surface-level-3);
   backdrop-filter: blur(var(--blur-3xl));
   -webkit-backdrop-filter: blur(var(--blur-3xl));
@@ -426,7 +426,7 @@
 }
 
 .statusIconBtn:disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -532,7 +532,7 @@
 }
 
 .popoverItem:disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -543,7 +543,7 @@
   margin: 0;
   padding: 8px 10px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-default);
   background: var(--background-default);
   color: var(--foreground-primary);
   font: inherit;
@@ -553,10 +553,15 @@
   resize: none;
 }
 
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.textInput:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+}
+
 .textInput:focus {
   border-color: var(--border-brand);
 }
 
 .textInput::placeholder {
-  color: var(--foreground-disabled);
+  color: var(--foreground-muted);
 }

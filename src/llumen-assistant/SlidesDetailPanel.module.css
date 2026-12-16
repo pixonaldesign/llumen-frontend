@@ -365,7 +365,7 @@
 }
 
 .navTextDisabled {
-  opacity: 0.2;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

@@ -36,7 +36,7 @@
 }
 
 .navBtn:disabled {
-  opacity: 0.28;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

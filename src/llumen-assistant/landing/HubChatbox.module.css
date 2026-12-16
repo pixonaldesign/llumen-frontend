@@ -177,7 +177,7 @@
 }
 
 .collapseBtn:disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -468,7 +468,7 @@
 }
 
 .iconAction:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -504,7 +504,7 @@
 }
 
 .labelAction:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -536,7 +536,7 @@
 }
 
 .send:disabled {
-  opacity: 0.35;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 

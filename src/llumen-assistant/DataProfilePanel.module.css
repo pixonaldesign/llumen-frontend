@@ -565,7 +565,7 @@
   width: max-content;
   max-width: min(280px, calc(100vw - 24px));
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border-default);
   background: var(--surface-level-3);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
@@ -745,6 +745,12 @@
   flex-shrink: 1;
 }
 
+/* Field hover: Figma form-controls/input-field. A text area lifts only its border. */
+.modalSearch:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])) {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background-color: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
+}
+
 .modalSearch:focus-within {
   border-color: var(--border-brand);
 }
@@ -843,7 +849,7 @@
   min-width: 168px;
   padding: var(--spacing-xs);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-default);
+  border-radius: var(--radius-lg);
   background: var(--surface-level-3);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
   backdrop-filter: blur(var(--blur-3xl));

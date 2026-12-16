@@ -241,7 +241,7 @@
 }
 
 .control:disabled {
-  opacity: 0.4;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
@@ -292,8 +292,8 @@
   min-width: 0;
   margin: 0;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
-  background: var(--background-subtle);
+  border-radius: var(--radius-default);
+  background: var(--background-default);
   color: var(--foreground-primary);
   font: inherit;
   transition:
@@ -308,7 +308,7 @@
 
 .titleInput:focus,
 .field:focus-within {
-  border-color: var(--border-focus-brand);
+  border-color: var(--border-brand);
   background: var(--background-default);
   outline: none;
 }
@@ -322,7 +322,7 @@
 }
 
 .titleInput::placeholder {
-  color: var(--foreground-disabled);
+  color: var(--foreground-muted);
 }
 
 .fields {
@@ -423,7 +423,7 @@
 }
 
 .primary:disabled {
-  opacity: 0.45;
+  opacity: var(--opacity-disabled);
   cursor: default;
 }
 
