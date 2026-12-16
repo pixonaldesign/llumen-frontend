@@ -141,6 +141,14 @@ textarea.general-info-field__input:hover:where(:not(:focus-within, :disabled, .i
   border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
 }
 
+.input:disabled,
+.general-info-field__input:disabled,
+.cp-picker-trigger:disabled,
+.access-level-select:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
 .input:focus,
 .input:focus-visible,
 .general-info-field__input:focus,

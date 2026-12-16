@@ -1967,6 +1967,18 @@ textarea.input:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])
   border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
 }
 
+.search:has(input:disabled),
+.input:disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.search:has(input[aria-invalid='true']),
+.input[aria-invalid='true'] {
+  border-color: var(--border-negative);
+  background-image: linear-gradient(var(--background-negative-subtle) 0 0);
+}
+
 .input:focus {
   border-color: var(--border-brand);
 }
