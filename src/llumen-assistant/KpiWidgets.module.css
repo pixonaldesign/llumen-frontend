@@ -4,7 +4,7 @@
   flex-direction: column;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);
-  background: var(--surface-level-1);
+  background: var(--asset-surface);
   -webkit-backdrop-filter: blur(var(--blur-xl));
   backdrop-filter: blur(var(--blur-xl));
   color: var(--foreground-primary);

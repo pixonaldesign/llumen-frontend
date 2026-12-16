@@ -1226,7 +1226,7 @@
   overflow: hidden;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  background: var(--background-protected);
+  background: var(--asset-surface);
   cursor: pointer;
   backdrop-filter: blur(var(--blur-2xl));
   -webkit-backdrop-filter: blur(var(--blur-2xl));

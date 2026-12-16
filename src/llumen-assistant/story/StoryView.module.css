@@ -1374,7 +1374,7 @@
   padding: 12px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-level-1);
+  background: var(--asset-surface-story);
   backdrop-filter: blur(var(--blur-2xl));
   -webkit-backdrop-filter: blur(var(--blur-2xl));
 }
@@ -1392,7 +1392,7 @@
   padding: 12px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-level-1);
+  background: var(--asset-surface-story);
   backdrop-filter: blur(var(--blur-2xl));
   -webkit-backdrop-filter: blur(var(--blur-2xl));
   color: var(--foreground-primary);
@@ -1412,7 +1412,7 @@
   padding: 12px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-level-1);
+  background: var(--asset-surface-story);
   backdrop-filter: blur(var(--blur-2xl));
   -webkit-backdrop-filter: blur(var(--blur-2xl));
   color: var(--foreground-primary);

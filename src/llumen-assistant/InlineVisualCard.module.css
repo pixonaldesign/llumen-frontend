@@ -25,7 +25,7 @@
   position: relative;
   width: 100%;
   border-radius: var(--radius-lg);
-  background: var(--surface-level-1);
+  background: var(--asset-surface);
   -webkit-backdrop-filter: blur(var(--blur-xl));
   backdrop-filter: blur(var(--blur-xl));
   overflow: visible;

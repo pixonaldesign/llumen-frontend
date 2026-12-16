@@ -22,7 +22,7 @@
   height: 180px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-level-1);
+  background: var(--asset-surface-story);
 }
 
 .map {

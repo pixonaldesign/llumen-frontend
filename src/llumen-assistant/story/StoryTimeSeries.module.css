@@ -5,7 +5,7 @@
   padding: 14px 16px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
-  background: var(--surface-level-1);
+  background: var(--asset-surface-story);
   backdrop-filter: blur(var(--blur-2xl));
   -webkit-backdrop-filter: blur(var(--blur-2xl));
   color: var(--foreground-primary);

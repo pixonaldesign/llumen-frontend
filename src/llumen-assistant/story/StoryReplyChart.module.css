@@ -7,7 +7,7 @@
   padding: 12px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-level-1);
+  background: var(--asset-surface-story);
   animation: replyChartIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 

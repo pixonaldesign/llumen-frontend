@@ -1,0 +1,10 @@
+/**
+ * Provisional: main's near-black fills for asset cards. Figma's card surfaces (background/protected and
+ * surface/level-1, #1f1f1f at 60%) turn them light grey, and assets read better close to black. They stay at
+ * main's values until the design system has a darker card surface. When it does, point these rules at the new
+ * token and delete this file. Buttons, fields and menus keep the Figma surfaces.
+ */
+:root {
+  --asset-surface: rgb(0 0 0 / 56%); /* Asset, app and flow cards in Studio; assets in a conversation */
+  --asset-surface-story: rgb(26 26 26 / 50%); /* Asset cards that sit on a map, as in a story */
+}
