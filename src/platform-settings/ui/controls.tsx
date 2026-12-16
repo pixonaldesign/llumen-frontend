@@ -14,7 +14,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 export function Button({ icon, variant = 'outline', size = 'md', busy = false, disabled, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" {...rest} className={styles.button} data-variant={variant} data-size={size} disabled={disabled || busy}>
+    <button type="button" {...rest} className={styles.button} data-variant={variant} data-size={size} data-busy={busy || undefined} disabled={disabled || busy}>
       {busy ? <CircleNotch className={styles.spin} size={size === 'sm' ? 16 : 20} aria-hidden /> : icon}
       {children}
     </button>
@@ -152,11 +152,11 @@ export function SearchField({ value, onChange, placeholder }: { value: string; o
       onChange={onChange}
       placeholder={placeholder}
       aria-label={placeholder.replace(/(\.\.\.|…)$/, '')}
-      lead={<MagnifyingGlass size={16} aria-hidden />}
+      lead={<MagnifyingGlass size={20} aria-hidden />}
       tail={
         value ? (
           <IconButton label="Clear search" onClick={() => onChange('')}>
-            <X size={14} aria-hidden />
+            <X size={16} aria-hidden />
           </IconButton>
         ) : undefined
       }
@@ -471,22 +471,22 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
   const [typed, setTyped] = useState<string | null>(null)
   const shown = typed ?? value
   return (
-    <div className={styles.inline}>
-      <span className={styles.swatch}>
-        <input type="color" aria-label={`${label}, picker`} value={value} onChange={(event) => onChange(event.target.value)} />
-      </span>
-      <TextField
-        aria-label={`${label}, hex value`}
-        value={shown}
-        maxLength={7}
-        invalid={!HEX.test(shown)}
-        onChange={(next) => {
-          setTyped(next)
-          if (HEX.test(next)) onChange(next.toLowerCase())
-        }}
-        onBlur={() => setTyped(null)}
-      />
-    </div>
+    <TextField
+      aria-label={`${label}, hex value`}
+      value={shown}
+      maxLength={7}
+      invalid={!HEX.test(shown)}
+      lead={
+        <span className={styles.swatch}>
+          <input type="color" aria-label={`${label}, picker`} value={value} onChange={(event) => onChange(event.target.value)} />
+        </span>
+      }
+      onChange={(next) => {
+        setTyped(next)
+        if (HEX.test(next)) onChange(next.toLowerCase())
+      }}
+      onBlur={() => setTyped(null)}
+    />
   )
 }
 
@@ -537,7 +537,7 @@ export function Tabs<T extends string>({
           onClick={() => onChange(tab.value)}
         >
           {tab.icon ?? tab.label}
-          {tab.count === undefined ? null : <span className={styles.tabCount}>{tab.count}</span>}
+          {tab.count === undefined ? null : <span className={styles.count}>{tab.count}</span>}
         </button>
       ))}
     </div>

@@ -95,7 +95,7 @@ export function ServiceLogsPage() {
             tail={
               trace ? (
                 <IconButton label="Clear trace ID" onClick={() => setTrace('')}>
-                  <X size={14} aria-hidden />
+                  <X size={16} aria-hidden />
                 </IconButton>
               ) : undefined
             }
@@ -291,7 +291,7 @@ export function UsagePage() {
         </Column>
       ) : (
         <EmptyState
-          icon={<ChartBar size={40} aria-hidden />}
+          icon={<ChartBar size={32} aria-hidden />}
           title="No Usage in This Range"
           action={
             <Button
