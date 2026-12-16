@@ -3123,7 +3123,8 @@ button {
   border-radius: var(--radius-default);
   background: var(--background-default);
   color: var(--foreground-primary);
-  font: var(--text-body-sm);
+  font: var(--text-body);
+  font-family: var(--font-family-numeric);
   line-height: 1.65;
   white-space: pre;
 }
@@ -4061,6 +4062,7 @@ button {
   align-items: center;
   gap: var(--spacing-2xs);
   font: var(--text-caption);
+  font-family: var(--font-family-numeric);
   letter-spacing: 0.4px;
   text-transform: uppercase;
   color: var(--foreground-muted);
