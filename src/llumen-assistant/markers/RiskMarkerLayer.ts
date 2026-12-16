@@ -18,6 +18,11 @@ const LEAVE_MS = 220
 const ARRIVE_MS = 460
 const RIPPLE_MS = 620
 const FOCUS_RATE = 0.22
+/** The card stands this far from its marker's centre, closer where the map's edge is near, and never past that edge. */
+const STEM_PX = 94
+/** The least of the stem left showing between the card and the marker's rim. */
+const MIN_GAP_PX = 14
+const EDGE_PX = 12
 
 type Vec3 = [number, number, number]
 type Item = {
@@ -26,7 +31,6 @@ type Item = {
   east: Vec3
   north: Vec3
   up: Vec3
-  phase: number
   /** 0 nearest the riskiest area, 1 farthest. */
   ripple: number
   focus: number
@@ -57,7 +61,7 @@ export class RiskMarkerLayer {
   private hovered: string | null = null
   private selected: string | null = null
   private raf = 0
-  private paused = false
+  private cardSize = [0, 0]
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   constructor(map: mapboxgl.Map, style: MarkerStyleId) {
@@ -97,7 +101,7 @@ export class RiskMarkerLayer {
       const peak = markers?.length ? markers.reduce((top, item) => (item.value > top.value ? item : top)) : undefined
       const apart = (item: RiskMarker) => Math.hypot(item.at[0] - peak!.at[0], item.at[1] - peak!.at[1])
       const farthest = markers?.length ? Math.max(1e-9, ...markers.map(apart)) : 1
-      this.items = (markers ?? []).map((marker, index) => {
+      this.items = (markers ?? []).map((marker) => {
         const at = merc(marker.at)
         const unit = mapboxgl.MercatorCoordinate.fromLngLat(marker.at).meterInMercatorCoordinateUnits()
         return {
@@ -106,7 +110,6 @@ export class RiskMarkerLayer {
           east: [at[0] + unit, at[1], at[2]],
           north: [at[0], at[1] - unit, at[2]],
           up: merc(marker.at, 1),
-          phase: (index * 0.618034) % 1,
           ripple: apart(marker) / farthest,
           focus: 0,
         }
@@ -123,12 +126,6 @@ export class RiskMarkerLayer {
     if (style === (this.next?.style ?? this.style)) return
     this.next = { style, at: performance.now() }
     this.wake()
-  }
-
-  /** Stops the animated designs while the map is covered. */
-  setPaused(paused: boolean) {
-    this.paused = paused
-    if (!paused) this.wake()
   }
 
   /** Whether a marker took the pointer, so the map's own tooltips stand aside. */
@@ -166,13 +163,11 @@ export class RiskMarkerLayer {
     this.card.hidden = !marker
     if (marker) {
       const band = RISK_BANDS[marker.band]
-      this.card.style.setProperty('--band', band.color)
       this.card.setAttribute('aria-label', `Predicted risk ${marker.value}%, ${band.label}`)
       this.card.innerHTML = `<button type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7"/></svg></button>
-        <p class="risk-card-title">Olaya · predicted risk</p>
-        <p class="risk-card-value">${marker.value}<small>%</small><span>${band.label}</span></p>
-        <i class="risk-card-bar" aria-hidden="true"><b style="left:${marker.value}%"></b></i>
-        <dl><div><dt>Season</dt><dd>Riyadh Season</dd></div><div><dt>Hour</dt><dd>22:00</dd></div></dl>`
+        <p class="risk-card-title">Olaya · predicted risk by area (UC-02)</p>
+        <dl><dt>Risk Band</dt><dd>${band.label}</dd><dt>Risk PCT</dt><dd>${marker.value}</dd><dt>Season Label</dt><dd>Riyadh Season</dd><dt>Hour Label</dt><dd>22:00</dd></dl>`
+      this.cardSize = [this.card.offsetWidth, this.card.offsetHeight]
     }
     this.wake()
   }
@@ -258,15 +253,13 @@ export class RiskMarkerLayer {
           up: y - uy,
           grow: Math.max(0, easeOutBack(t)) * leaving * this.grow,
           focus: item.focus,
-          time: still ? 0 : now / 1000,
-          phase: item.phase,
         },
       })
     }
     this.placed.sort((a, b) => b.depth - a.depth)
     for (const { frame } of this.placed) style.draw(frame)
     this.placeCard(style)
-    if (!this.paused && (moving || (style.animated && !still))) this.wake()
+    if (moving) this.wake()
   }
 
   private placeCard(style: ReturnType<typeof markerStyle>) {
@@ -275,6 +268,18 @@ export class RiskMarkerLayer {
     this.card.style.visibility = placed ? '' : 'hidden'
     if (!placed) return
     const { rise, radius } = style.anchor(placed.frame)
-    this.card.style.transform = `translate(${placed.frame.x.toFixed(1)}px, ${(placed.frame.y - rise - radius).toFixed(1)}px) translate(-50%, calc(-100% - 30px))`
+    const { x, y } = placed.frame
+    const [width, height] = this.cardSize
+    const centre = y - rise
+    const least = radius + MIN_GAP_PX
+    const room = centre - height - EDGE_PX
+    const below = room < least
+    const stem = below ? least * 1.5 : Math.min(Math.max(STEM_PX, least), room)
+    const left = Math.max(EDGE_PX, Math.min(this.map.getCanvas().clientWidth - width - EDGE_PX, x - width / 2))
+    const top = below ? centre + stem : centre - stem - height
+    this.card.classList.toggle('risk-card-below', below)
+    this.card.style.setProperty('--stem', `${stem.toFixed(1)}px`)
+    this.card.style.setProperty('--stem-x', `${Math.max(16, Math.min(width - 16, x - left)).toFixed(1)}px`)
+    this.card.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`
   }
 }

@@ -482,10 +482,7 @@ export function BriefingMap({
 
   useEffect(() => {
     const map = mapRef.current
-    if (map) {
-      holdPulse(map, paused)
-      markersByMap.get(map)?.setPaused(paused)
-    }
+    if (map) holdPulse(map, paused)
     if (!paused) resumeOrbitRef.current()
   }, [paused])
 

@@ -7,6 +7,8 @@ import css from './MarkerStyleMenu.module.css'
 
 const WIDTH = 124
 const HEIGHT = 48
+const SIZE = 0.95
+const UP = 0.13
 const SAMPLES = [14, 36, 64, 92]
 
 function Preview({ style }: { style: MarkerStyle }) {
@@ -19,20 +21,20 @@ function Preview({ style }: { style: MarkerStyle }) {
     canvas.width = WIDTH * dpr
     canvas.height = HEIGHT * dpr
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    /* The tallest mark sits centred; the ground is as far below it as it stands. */
+    const y = HEIGHT / 2 + style.anchor({ marker: { value: 92, band: 3 }, size: SIZE, up: UP }).rise / 2
     SAMPLES.forEach((value, index) => {
       style.draw({
         ctx,
         marker: { value, band: index as 0 | 1 | 2 | 3 },
         x: 16 + index * 30,
-        y: style.id === 'beacon' ? 43 : style.id === 'pin' || style.id === 'gauge' ? 37 : 24,
-        size: 0.95,
+        y,
+        size: SIZE,
         east: [0.2, 0],
         north: [0, -0.1],
-        up: 0.13,
+        up: UP,
         grow: 1,
         focus: 0,
-        time: 0.6,
-        phase: 0.2,
       })
     })
   }, [style])

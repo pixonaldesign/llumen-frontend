@@ -34,7 +34,7 @@ import type { EstateCamera } from './estateTypes'
 import { CameraFeedPin, hasFeed } from './cameraFeed'
 import { mountCityBlocks } from '../markers/cityBlocks'
 import { RiskMarkerLayer } from '../markers/RiskMarkerLayer'
-import type { MarkerStyleId } from '../markers/markerStyles'
+import { DEFAULT_MARKER_STYLE, type MarkerStyleId } from '../markers/markerStyles'
 import { PinnedTip, type TipPin } from './PinnedTip'
 import styles from './EstateStory.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
@@ -97,7 +97,7 @@ export function EstateMap({
   handleRef,
   cameraLink,
   instant = false,
-  markerStyle = 'glow',
+  markerStyle = DEFAULT_MARKER_STYLE,
 }: {
   className?: string
   camera: EstateCamera

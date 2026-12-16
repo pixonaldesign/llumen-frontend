@@ -13,13 +13,15 @@
   left: 0;
   z-index: 4;
   box-sizing: border-box;
-  width: 208px;
-  padding: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 11px 14px 10px;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  background: rgba(26, 26, 26, 0.56);
+  border-radius: 16px;
+  background: rgba(34, 37, 49, 0.82);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   color: #fff;
+  font-family: var(--lc-font-sans);
   backdrop-filter: blur(30px) saturate(140%);
   -webkit-backdrop-filter: blur(30px) saturate(140%);
 }
@@ -32,10 +34,19 @@
   content: '';
   position: absolute;
   top: 100%;
-  left: 50%;
-  width: 1px;
-  height: 28px;
-  background: linear-gradient(rgba(255, 255, 255, 0.6), var(--band));
+  left: var(--stem-x, 50%);
+  width: 2px;
+  height: var(--stem, 94px);
+  background: linear-gradient(#fff, rgba(255, 255, 255, 0) 92%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* No room above the marker: the card hangs under it. */
+.risk-card-below::after {
+  top: auto;
+  bottom: 100%;
+  background: linear-gradient(to top, #fff, rgba(255, 255, 255, 0) 92%);
 }
 
 .risk-card p,
@@ -44,73 +55,34 @@
   margin: 0;
 }
 
-.risk-card-title {
-  padding-right: 24px;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.risk-card-value {
-  display: flex;
-  align-items: baseline;
-  margin-top: 4px !important;
-  font-family: var(--lc-font-mono);
-  font-size: 28px;
+.risk-card .risk-card-title {
+  margin-bottom: 9px;
+  padding: 0 26px 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 14px;
   font-weight: 500;
-  line-height: 36px;
-}
-
-.risk-card-value small {
-  margin-left: 2px;
-  color: rgba(255, 255, 255, 0.56);
-  font-size: 16px;
-}
-
-.risk-card-value span {
-  margin-left: auto;
-  color: var(--band);
-  font-family: var(--lc-font-sans);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* The bands at their real widths, with the area's place on them. */
-.risk-card-bar {
-  position: relative;
-  display: block;
-  height: 4px;
-  margin: 8px 0 12px;
-  border-radius: 4px;
-  background: linear-gradient(to right, #5b8def 25%, #a67bff 25% 45%, #ffa03f 45% 70%, #ff3358 70%);
-}
-
-.risk-card-bar b {
-  position: absolute;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  border: 2px solid #17181f;
-  border-radius: 50%;
-  background: #fff;
-  transform: translate(-50%, -50%);
-}
-
-.risk-card dl div {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
   line-height: 20px;
 }
 
 .risk-card dt {
-  color: rgba(255, 255, 255, 0.56);
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.risk-card dd {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.risk-card dd + dt {
+  margin-top: 3px;
 }
 
 .risk-card button {
   position: absolute;
   top: 8px;
-  right: 8px;
+  right: 10px;
   display: grid;
   place-items: center;
   width: 24px;
@@ -131,10 +103,10 @@
 }
 
 .risk-card svg {
-  width: 12px;
-  height: 12px;
+  width: 17px;
+  height: 17px;
   fill: none;
   stroke: rgba(255, 255, 255, 0.72);
-  stroke-width: 1.5;
+  stroke-width: 1;
   stroke-linecap: round;
 }
