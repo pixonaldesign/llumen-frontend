@@ -2,10 +2,10 @@
  * Proactive Security (UC-02): the risk map and patrol plan for Olaya, Riyadh, on a Riyadh Season night. One
  * page, built to compare marker designs on its risk areas. Every value is an illustrative example.
  */
-import { offsetKm, type LngLat } from '../realEstate/estateGeo'
-import type { EstateMapScene, EstateTower } from '../realEstate/estateMapLayers'
+import type { EstateMapScene } from '../realEstate/estateMapLayers'
 import type { EstateCamera, EstatePlace, EstateStory } from '../realEstate/estateTypes'
-import { RISK_BANDS, RISK_MARKERS } from './riskAreas'
+import { LIGHT_BLUE } from './markerDesign'
+import { RISK_MARKERS } from './riskAreas'
 
 export const SECURITY_STORY_ID = 'proactive-security'
 
@@ -29,55 +29,20 @@ const CAMERA: EstateCamera = {
 /** The Briefing turns around the southern zones, far enough out that all five stay above the finding. */
 const BRIEFING_CAMERA: EstateCamera = { center: [46.6805, 24.6995], zoom: 13.7, pitch: 62, bearing: -28.74 }
 
-type Zone = { id: string; name: string; at: LngLat; now: number; next: number; risk: number; why: string }
+type Zone = { id: string; name: string; now: number; next: number; risk: number; why: string }
 
 const ZONES: Zone[] = [
-  { id: 'Z1', name: 'Kingdom Centre & Olaya North', at: [46.67455, 24.7149], now: 3, next: 6, risk: 100, why: 'Event crowds 20-23h, retail peak' },
-  { id: 'Z2', name: 'Tahlia St corridor', at: [46.68585, 24.69895], now: 2, next: 2, risk: 46, why: 'Night-time disorder peaks 22-01h' },
-  { id: 'Z3', name: 'King Fahd Rd crossings (Faisaliah)', at: [46.6815, 24.69295], now: 1, next: 2, risk: 69, why: 'Pedestrians crossing the expressway 20-22h' },
-  { id: 'Z4', name: 'Olaya South · malls', at: [46.68457, 24.69037], now: 2, next: 2, risk: 44, why: 'Drop-off congestion, petty theft' },
-  { id: 'Z5', name: 'Olaya St central · junctions', at: [46.6791, 24.7042], now: 2, next: 1, risk: 27, why: 'Traffic incidents, illegal U-turns' },
+  { id: 'Z1', name: 'Kingdom Centre & Olaya North', now: 3, next: 6, risk: 100, why: 'Event crowds 20-23h, retail peak' },
+  { id: 'Z2', name: 'Tahlia St corridor', now: 2, next: 2, risk: 46, why: 'Night-time disorder peaks 22-01h' },
+  { id: 'Z3', name: 'King Fahd Rd crossings (Faisaliah)', now: 1, next: 2, risk: 69, why: 'Pedestrians crossing the expressway 20-22h' },
+  { id: 'Z4', name: 'Olaya South · malls', now: 2, next: 2, risk: 44, why: 'Drop-off congestion, petty theft' },
+  { id: 'Z5', name: 'Olaya St central · junctions', now: 2, next: 1, risk: 27, why: 'Traffic incidents, illegal U-turns' },
 ]
 
-/** Patrol change per zone, as Map Data's second layer reads it. */
-const PATROL_STEPS = [
-  { from: '-5', color: '#9aa5b8' },
-  { from: '0', color: '#2fe0c0' },
-  { from: '1', color: '#ff3358' },
-]
-const patrolColor = (change: number) => PATROL_STEPS[change < 0 ? 0 : change === 0 ? 1 : 2].color
 const signed = (change: number) => (change > 0 ? `+${change}` : String(change))
 
-const POST_M = 0.03
-const POSTS: EstateTower[] = ZONES.map((zone) => ({
-  id: `patrol-${zone.id}`,
-  featureId: -1,
-  at: zone.at,
-  heightM: 46,
-  color: patrolColor(zone.next - zone.now),
-  state: 'select',
-  footprint: [
-    [-POST_M, -POST_M],
-    [POST_M, -POST_M],
-    [POST_M, POST_M],
-    [-POST_M, POST_M],
-  ].map(([east, north]) => offsetKm(zone.at, east, north)),
-  label: false,
-  title: zone.name,
-  text: '',
-  tip: {
-    title: `${zone.id} · ${zone.name}`,
-    rows: [
-      ['Patrols now', String(zone.now)],
-      ['Recommended', String(zone.next)],
-      ['Change', signed(zone.next - zone.now)],
-    ],
-  },
-  group: 'patrols',
-}))
-
 const SCENE: EstateMapScene = {
-  towers: POSTS,
+  towers: [],
   heat: [],
   heatRadiusM: 220,
   heatRamp: ['#5a2fc7', '#f6f2ff'],
@@ -172,13 +137,8 @@ export const SECURITY_STORY: EstateStory = {
           group: 'risk',
           title: 'Olaya · predicted risk by area (UC-02)',
           mark: 'point',
-          color: { steps: RISK_BANDS.map((band) => ({ from: String(band.from), color: band.color })) },
-        },
-        {
-          group: 'patrols',
-          title: 'Olaya · recommended patrol deployment',
-          mark: 'area',
-          color: { steps: PATROL_STEPS },
+          /* The story shows the marker in the colour it is set to. */
+          color: { items: [{ label: 'Risk area', color: LIGHT_BLUE, count: String(RISK_MARKERS.length) }] },
         },
       ],
     },

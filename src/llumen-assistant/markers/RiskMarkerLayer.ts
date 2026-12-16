@@ -1,25 +1,23 @@
 /**
- * Draws the risk areas in a marker design over the map. The markers are a 2D canvas on top of Mapbox's own:
+ * Draws the risk areas as 2D markers over the map, in the design the settings panel edits. The markers are a 2D canvas on top of Mapbox's own:
  * a custom layer that draws nothing hands over each frame's matrix, and the canvas redraws in that same
  * frame, so markers stay fixed to the ground as the camera moves. Clicking one opens its details.
  */
 import mapboxgl from 'mapbox-gl'
-import { groupsHiddenBy, markerStyle, type MarkerFrame, type MarkerStyleId } from './markerStyles'
+import { drawMarker, markerAnchor, type MarkerPlace } from './drawMarker'
+import { markerDesign, onMarkerDesign } from './markerDesign'
 import { RISK_BANDS, type RiskMarker } from './riskAreas'
 import './riskMarkers.css'
 
 /** A grid cell, and the width on screen at which upright marks draw at full size. */
 const CELL_M = 145
 const CELL_PX = 40
-const MIN_SIZE = 0.42
-const MAX_SIZE = 1.9
-/** A design leaves and the next arrives, rippling out from the riskiest area. */
-const LEAVE_MS = 220
+const MIN_SIZE = 0.5
+const MAX_SIZE = 1.45
+/** Markers arrive rippling out from the riskiest area. */
 const ARRIVE_MS = 460
 const RIPPLE_MS = 620
 const FOCUS_RATE = 0.22
-/** The map shrinks by each of these in turn, and drawing it back up blurs it. */
-const BLUR_STEPS = [4, 14]
 /** The card stands this far from its marker's centre, closer where the map's edge is near, and never past that edge. */
 const STEM_PX = 94
 /** The least of the stem left showing between the card and the marker's rim. */
@@ -32,12 +30,11 @@ type Item = {
   at: Vec3
   east: Vec3
   north: Vec3
-  up: Vec3
   /** 0 nearest the riskiest area, 1 farthest. */
   ripple: number
   focus: number
 }
-type Placed = { item: Item; depth: number; frame: MarkerFrame }
+type Placed = { item: Item; depth: number; frame: MarkerPlace }
 
 const easeOutBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
 
@@ -56,21 +53,18 @@ export class RiskMarkerLayer {
   private items: Item[] = []
   private markers: RiskMarker[] | undefined
   private placed: Placed[] = []
-  private style: MarkerStyleId
-  private next: { style: MarkerStyleId; at: number } | null = null
+  private forget: () => void
   private arrivedAt: number
   private grow = 0
   private hovered: string | null = null
   private selected: string | null = null
   private raf = 0
   private cardSize = [0, 0]
-  private blurs = BLUR_STEPS.map(() => document.createElement('canvas'))
-  private blurred = false
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-  constructor(map: mapboxgl.Map, style: MarkerStyleId) {
+  constructor(map: mapboxgl.Map) {
     this.map = map
-    this.style = style
+    this.forget = onMarkerDesign(() => this.wake())
     this.arrivedAt = performance.now()
     this.canvas.className = 'risk-markers'
     this.canvas.setAttribute('aria-hidden', 'true')
@@ -90,7 +84,7 @@ export class RiskMarkerLayer {
         this.matrix = [...matrix]
       },
     }
-    map.on('render', this.onRender)
+    map.on('render', this.draw)
     window.addEventListener('keydown', this.onKey)
   }
 
@@ -113,7 +107,6 @@ export class RiskMarkerLayer {
           at,
           east: [at[0] + unit, at[1], at[2]],
           north: [at[0], at[1] - unit, at[2]],
-          up: merc(marker.at, 1),
           ripple: apart(marker) / farthest,
           focus: 0,
         }
@@ -124,18 +117,6 @@ export class RiskMarkerLayer {
     this.grow = grow
     if (!markers?.length || grow === 0) this.select(null)
     this.map.triggerRepaint()
-  }
-
-  /** The map groups its design leaves out. */
-  get hiddenGroups() {
-    return groupsHiddenBy(this.next?.style ?? this.style)
-  }
-
-  setStyle(style: MarkerStyleId) {
-    if (style === (this.next?.style ?? this.style)) return
-    this.next = { style, at: performance.now() }
-    this.wake()
-    if (markerStyle(style).frosted) this.map.triggerRepaint()
   }
 
   /** Whether a marker took the pointer, so the map's own tooltips stand aside. */
@@ -157,7 +138,8 @@ export class RiskMarkerLayer {
   dispose() {
     window.cancelAnimationFrame(this.raf)
     window.removeEventListener('keydown', this.onKey)
-    this.map.off('render', this.onRender)
+    this.map.off('render', this.draw)
+    this.forget()
     this.canvas.remove()
     this.card.remove()
   }
@@ -185,7 +167,7 @@ export class RiskMarkerLayer {
   private hit({ x, y }: { x: number; y: number }) {
     for (let i = this.placed.length - 1; i >= 0; i -= 1) {
       const { item, frame } = this.placed[i]
-      const { rise, radius } = markerStyle(this.style).anchor(frame)
+      const { rise, radius } = markerAnchor(markerDesign(), frame.size)
       if (Math.hypot(frame.x - x, frame.y - rise - y) <= Math.max(7, radius)) return item.marker.id
       /* A raised mark also takes the pointer down its stem, to the ground it stands on. */
       if (rise > radius && Math.abs(frame.x - x) <= 5 && y > frame.y - rise && y <= frame.y + 3) return item.marker.id
@@ -199,32 +181,6 @@ export class RiskMarkerLayer {
       this.raf = 0
       this.draw()
     })
-  }
-
-  private onRender = () => {
-    this.blurMap()
-    this.draw()
-  }
-
-  /** The map's pixels can only be read in the frame it draws them; later redraws reuse this copy. */
-  private blurMap() {
-    if (!markerStyle(this.style).frosted && !(this.next && markerStyle(this.next.style).frosted)) return
-    if (this.grow <= 0 || !this.items.length) return
-    let source = this.map.getCanvas()
-    const { clientWidth, clientHeight } = source
-    this.blurs.forEach((canvas, index) => {
-      const width = Math.max(1, Math.round(clientWidth / BLUR_STEPS[index]))
-      const height = Math.max(1, Math.round(clientHeight / BLUR_STEPS[index]))
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width
-        canvas.height = height
-      }
-      const ctx = canvas.getContext('2d')!
-      ctx.imageSmoothingQuality = 'high'
-      ctx.drawImage(source, 0, 0, width, height)
-      source = canvas
-    })
-    this.blurred = true
   }
 
   private draw = () => {
@@ -244,17 +200,7 @@ export class RiskMarkerLayer {
 
     const now = performance.now()
     const still = this.reduced.matches
-    let leaving = 1
-    if (this.next) {
-      leaving = still ? 0 : 1 - Math.min(1, (now - this.next.at) / LEAVE_MS)
-      if (leaving === 0) {
-        this.style = this.next.style
-        this.next = null
-        this.arrivedAt = now
-        leaving = 1
-      }
-    }
-    const style = markerStyle(this.style)
+    const design = markerDesign()
     const project = ([x, y, z]: Vec3) => {
       const w = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15]
       return [
@@ -263,12 +209,7 @@ export class RiskMarkerLayer {
         w,
       ]
     }
-    const blur = this.blurs[this.blurs.length - 1]
-    const backdrop =
-      style.frosted && this.blurred
-        ? { image: blur, scale: [blur.width / width, blur.height / height] as const }
-        : undefined
-    let moving = this.next !== null
+    let moving = false
     for (const item of this.items) {
       const [x, y, depth] = project(item.at)
       const target = item.marker.id === this.hovered || item.marker.id === this.selected ? 1 : 0
@@ -277,39 +218,34 @@ export class RiskMarkerLayer {
       if (depth <= 0 || x < -80 || x > width + 80 || y < -20 || y > height + 320) continue
       const [ex, ey] = project(item.east)
       const [nx, ny] = project(item.north)
-      const [, uy] = project(item.up)
       const t = still ? 1 : Math.min(1, Math.max(0, (now - this.arrivedAt - item.ripple * RIPPLE_MS) / ARRIVE_MS))
       if (t < 1) moving = true
       this.placed.push({
         item,
         depth,
         frame: {
-          ctx,
-          marker: item.marker,
           x,
           y,
           size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, (Math.hypot(ex - x, ey - y) * CELL_M) / CELL_PX)),
           east: [ex - x, ey - y],
           north: [nx - x, ny - y],
-          up: y - uy,
-          grow: Math.max(0, easeOutBack(t)) * leaving * this.grow,
+          grow: Math.max(0, easeOutBack(t)) * this.grow,
           focus: item.focus,
-          backdrop,
         },
       })
     }
     this.placed.sort((a, b) => b.depth - a.depth)
-    for (const { frame } of this.placed) style.draw(frame)
-    this.placeCard(style)
+    for (const { frame } of this.placed) drawMarker(ctx, design, frame)
+    this.placeCard()
     if (moving) this.wake()
   }
 
-  private placeCard(style: ReturnType<typeof markerStyle>) {
+  private placeCard() {
     if (!this.selected) return
     const placed = this.placed.find(({ item }) => item.marker.id === this.selected)
     this.card.style.visibility = placed ? '' : 'hidden'
     if (!placed) return
-    const { rise, radius } = style.anchor(placed.frame)
+    const { rise, radius } = markerAnchor(markerDesign(), placed.frame.size)
     const { x, y } = placed.frame
     const [width, height] = this.cardSize
     const centre = y - rise

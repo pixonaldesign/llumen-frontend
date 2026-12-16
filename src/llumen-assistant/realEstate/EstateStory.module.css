@@ -247,9 +247,41 @@
   border-radius: 0 12px 12px 0;
 }
 
-/* Below the marker picker, which takes the corner. */
+/* The marker settings take the right edge; the map's own controls and data stand beside them. */
+.root[data-marker-panel] .diveRight {
+  right: 376px;
+}
+
+.controlsBesidePanel {
+  top: 76px;
+  right: 376px;
+  flex-direction: column;
+  padding: 12px 8px;
+}
+
+/* Map Data would reach the buttons in the middle of the screen, so it stands above them. */
+@media (max-width: 1720px) {
+  .root[data-marker-panel] .diveRight {
+    bottom: 84px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .root[data-marker-panel] .diveRight,
+  .controlsBesidePanel {
+    visibility: hidden;
+  }
+}
+
+/* Below the button that opens the marker settings. */
 .controlsUnderMenu {
   top: 76px;
   flex-direction: column;
   padding: 12px 8px;
+}
+
+@media (max-width: 760px) {
+  .controlsUnderMenu {
+    top: 136px;
+  }
 }

@@ -63,7 +63,7 @@ const CELLS = [
 const BAND_OF: Record<string, RiskMarker['band']> = { b: 0, P: 1, O: 2, R: 3 }
 
 /** Each cell's value sits inside its band, higher the riskier its neighbours are. */
-export const RISK_MARKERS: RiskMarker[] = CELLS.flatMap((line, rowIndex) =>
+const AREAS: (RiskMarker & { column: number; row: number })[] = CELLS.flatMap((line, rowIndex) =>
   [...line].flatMap((cell, columnIndex) => {
     const band = BAND_OF[cell]
     if (band === undefined) return []
@@ -84,7 +84,25 @@ export const RISK_MARKERS: RiskMarker[] = CELLS.flatMap((line, rowIndex) =>
         at: [ORIGIN[0] + column * STEP[0], ORIGIN[1] + row * STEP[1]] as LngLat,
         value: Math.round(from + 3 + (to - from - 5) * share),
         band,
+        column,
+        row,
       },
     ]
   }),
 )
+
+/** Cells between two markers, so each one stands clear of the next. */
+const SPACING = 2.2
+/** More than this and the map reads as a pattern rather than as places. */
+const MOST = 35
+
+/** The areas the map marks: the riskiest first, then the next that stands clear of those already marked. */
+export const RISK_MARKERS: RiskMarker[] = [...AREAS]
+  .sort((a, b) => b.value - a.value)
+  .reduce<typeof AREAS>(
+    (kept, area) =>
+      kept.every(({ column, row }) => Math.hypot(column - area.column, row - area.row) >= SPACING) ? [...kept, area] : kept,
+    [],
+  )
+  .slice(0, MOST)
+  .map(({ id, at, value, band }) => ({ id, at, value, band }))

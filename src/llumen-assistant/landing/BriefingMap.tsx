@@ -23,7 +23,6 @@ import {
   sceneLabels,
 } from '../realEstate/estateMapLayers'
 import { showCityBlocks } from '../markers/cityBlocks'
-import { readMarkerStyle } from '../markers/markerStyles'
 import { RiskMarkerLayer } from '../markers/RiskMarkerLayer'
 import styles from './BriefingLanding.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
@@ -172,7 +171,7 @@ function drawPlace(map: mapboxgl.Map, drawn: { current: Drawn }, place: Briefing
     ;(map.getSource('briefing-junctions') as mapboxgl.GeoJSONSource | undefined)?.setData(junctionData(place, grow))
     return
   }
-  drawEstateScene(map, LAYERS, place.scene, grow, place.scene.markers && markersByMap.get(map)?.hiddenGroups)
+  drawEstateScene(map, LAYERS, place.scene, grow)
   labelsByMap.get(map)?.sync(sceneLabels(place.scene), grow)
   markersByMap.get(map)?.sync(place.scene.markers, grow)
 }
@@ -195,7 +194,7 @@ function adoptPlace(map: mapboxgl.Map, place: BriefingPlace) {
     labels.mount()
   }
   if (markers && !markersByMap.has(map)) {
-    const layer = new RiskMarkerLayer(map, readMarkerStyle())
+    const layer = new RiskMarkerLayer(map)
     markersByMap.set(map, layer)
     layer.mount()
   }

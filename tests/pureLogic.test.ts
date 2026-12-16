@@ -15,6 +15,8 @@ import {
   rgbToHsvColor,
   validHex,
 } from '../src/asset-builder/colorPaletteModel'
+import { SHAPE_IDS, markerShape } from '../src/llumen-assistant/markers/markerShapes'
+import { RISK_MARKERS } from '../src/llumen-assistant/markers/riskAreas'
 
 describe('word segments', () => {
   it('keeps whitespace runs and numbers words from the offset', () => {
@@ -124,5 +126,21 @@ describe('colour conversion', () => {
       expect(hsvToHex(rgbToHsvColor(r, g, b))).toBe(hex)
       expect(hslToHex(rgbToHslColor(r, g, b))).toBe(hex)
     }
+  })
+})
+
+describe('2D markers', () => {
+  it('leaves every shape room for its icon, inside the outline', () => {
+    for (const id of SHAPE_IDS) {
+      const { outline, hole, fit } = markerShape(id)
+      const nearest = Math.min(...(hole ?? outline).map(([x, y]) => Math.hypot(x - fit.x, y - fit.y)))
+      expect(fit.r, id).toBeGreaterThan(0.45)
+      expect(fit.r, id).toBeLessThanOrEqual(nearest + 1e-6)
+    }
+  })
+
+  it('marks few enough areas to read, each once', () => {
+    expect(RISK_MARKERS).toHaveLength(35)
+    expect(new Set(RISK_MARKERS.map(({ id }) => id)).size).toBe(35)
   })
 })

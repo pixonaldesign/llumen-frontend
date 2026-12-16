@@ -34,7 +34,6 @@ import type { EstateCamera } from './estateTypes'
 import { CameraFeedPin, hasFeed } from './cameraFeed'
 import { mountCityBlocks } from '../markers/cityBlocks'
 import { RiskMarkerLayer } from '../markers/RiskMarkerLayer'
-import { DEFAULT_MARKER_STYLE, type MarkerStyleId } from '../markers/markerStyles'
 import { PinnedTip, type TipPin } from './PinnedTip'
 import styles from './EstateStory.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
@@ -97,7 +96,6 @@ export function EstateMap({
   handleRef,
   cameraLink,
   instant = false,
-  markerStyle = DEFAULT_MARKER_STYLE,
 }: {
   className?: string
   camera: EstateCamera
@@ -119,8 +117,6 @@ export function EstateMap({
   cameraLink?: StoryCameraLink
   /** Draws the scene at once rather than growing it in, as an off-screen thumbnail wants. */
   instant?: boolean
-  /** The design the scene's `markers` draw in. */
-  markerStyle?: MarkerStyleId
 }) {
   const elRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
@@ -128,7 +124,6 @@ export function EstateMap({
   const labelsRef = useRef<TowerLabels | null>(null)
   const flagsRef = useRef<TowerLabels | null>(null)
   const markersRef = useRef<RiskMarkerLayer | null>(null)
-  const markerStyleRef = useRef(markerStyle)
   const drawnRef = useRef<{ scene: EstateMapScene; grow: number }>({ scene, grow: 0 })
   const latestRef = useRef({ camera, scene, hidden, padding, flat, focus })
   const tweenRef = useRef(0)
@@ -239,7 +234,7 @@ export function EstateMap({
     labelsRef.current = labels
     const flags = new TowerLabels(map, `${PREFIX}-flags`)
     flagsRef.current = flags
-    const markers = new RiskMarkerLayer(map, markerStyleRef.current)
+    const markers = new RiskMarkerLayer(map)
     markersRef.current = markers
 
     // A new basemap drops the layers and the towers' states; put them back over it.
@@ -475,11 +470,6 @@ export function EstateMap({
     styleRef.current = styleUrl
     map.setStyle(styleUrl)
   }, [styleUrl])
-
-  useEffect(() => {
-    markerStyleRef.current = markerStyle
-    markersRef.current?.setStyle(markerStyle)
-  }, [markerStyle])
 
   const zoom = (delta: number) => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + delta, duration: 300 })
 

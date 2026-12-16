@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -68,8 +69,8 @@ import styles from '../story/StoryView.module.css'
 import { CardActionButton, ColumnsControl } from '../story/storyCardChrome'
 import { cardActionsWidth, filterIcon, makePresentationSettings } from '../story/storyCardHelpers'
 import { useMenuDismiss } from '../story/useMenuDismiss'
-import { MarkerStyleMenu } from '../markers/MarkerStyleMenu'
-import { groupsHiddenBy, readMarkerStyle, writeMarkerStyle, type MarkerStyleId } from '../markers/markerStyles'
+import { MarkerPanel } from '../markers/MarkerPanel'
+import { markerDesign, onMarkerDesign } from '../markers/markerDesign'
 import { EstateBuildingPanel } from './EstateBuildingPanel'
 import { EstateCardBody } from './EstateCharts'
 import { EstateLegendGlyph } from './EstateLegendGlyph'
@@ -102,8 +103,10 @@ type Props = {
 }
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
-/** The risk map is framed on the whole screen, under its cards. */
-const MARKERS_PADDING = { top: 0, right: 0, bottom: 0, left: 0 }
+/** A narrower window opens with the marker settings closed: they would cover the map. */
+const MARKER_PANEL_FROM = 1180
+/** The risk map is framed in what the marker settings leave of the screen, so opening them never moves it. */
+const MARKERS_PADDING = { top: 0, right: window.innerWidth >= MARKER_PANEL_FROM ? 360 : 0, bottom: 0, left: 0 }
 const NO_PICKS: Readonly<Record<string, string>> = {}
 
 /** The Assets picker's categories for each chart kind. */
@@ -264,7 +267,8 @@ export function EstateStoryView({
   /** The tower whose details panel is open. */
   const [building, setBuilding] = useState<BuildingId | null>(null)
   const [focus, setFocus] = useState<EstateMapFocus | null>(null)
-  const [markerDesign, setMarkerDesign] = useState<MarkerStyleId>(readMarkerStyle)
+  const [markerPanelOpen, setMarkerPanelOpen] = useState(() => window.innerWidth >= MARKER_PANEL_FROM)
+  const markerColor = useSyncExternalStore(onMarkerDesign, () => markerDesign().color)
   const [shareOpen, setShareOpen] = useState(false)
   const [pageRename, setPageRename] = useState<{ slideId: string; title: string } | null>(null)
   const [columnsBySlide, setColumnsBySlide] = useState<Record<string, SidebarColumns>>({})
@@ -327,12 +331,20 @@ export function EstateStoryView({
   const pageCards = scenario?.cards ?? pageView?.cards ?? page.cards
   const pageScene = scenario?.scene ?? pageView?.scene ?? page.scene
   const hasMarkers = Boolean(pageScene.markers)
-  /** Some marker designs stand alone on the map; what they leave out leaves Map Data too. */
-  const designHides = hasMarkers ? groupsHiddenBy(markerDesign) : null
+  /** Editing the story opens its own panel in the same place. */
+  const markerPanel = hasMarkers && !editSection
   const allLayers = scenario?.layers ?? pageView?.layers ?? page.layers
+  /** Map Data shows the markers in the colour they are set to. */
   const pageLayers = useMemo(
-    () => (designHides?.size ? allLayers.filter((layer) => !designHides.has(layer.group)) : allLayers),
-    [allLayers, designHides],
+    () =>
+      hasMarkers
+        ? allLayers.map((layer) =>
+            layer.mark === 'point' && 'items' in layer.color
+              ? { ...layer, color: { items: layer.color.items.map((item) => ({ ...item, color: markerColor })) } }
+              : layer,
+          )
+        : allLayers,
+    [allLayers, hasMarkers, markerColor],
   )
   const hasBuildings = pageScene.towers.some((tower) => isBuildingId(tower.id))
   const cards = useMemo(
@@ -371,9 +383,8 @@ export function EstateStoryView({
   /** Layers deleted from Map Data leave the map too. */
   const mapHiddenGroups = useMemo(() => {
     const gone = pageLayers.filter((layer) => !layers.includes(layer)).map((layer) => layer.group)
-    if (designHides) gone.push(...designHides)
     return gone.length ? new Set([...hidden, ...gone]) : hidden
-  }, [designHides, hidden, layers, pageLayers])
+  }, [hidden, layers, pageLayers])
   const summaryAccent = pageCards.find((card) => card.kind === 'summary')?.accent
   const summaryConfig = summaryConfigs[slide.id] ?? {
     ...defaultSummaryConfig(slide.id),
@@ -1172,6 +1183,7 @@ export function EstateStoryView({
       data-entrance={entrance}
       data-map-hidden={mapHidden || undefined}
       data-dive={building ? true : undefined}
+      data-marker-panel={(markerPanel && markerPanelOpen) || undefined}
       inert={entrance === 'leave' || entrance === 'gone'}
     >
       <div className={styles.mapPane}>
@@ -1180,8 +1192,7 @@ export function EstateStoryView({
           scene={pageScene}
           hidden={mapHiddenGroups}
           padding={hasMarkers ? MARKERS_PADDING : STORY_CAMERA_PADDING}
-          markerStyle={markerDesign}
-          controlsClassName={hasMarkers ? css.controlsUnderMenu : undefined}
+          controlsClassName={hasMarkers ? (markerPanel && markerPanelOpen ? css.controlsBesidePanel : css.controlsUnderMenu) : undefined}
           flat={flat}
           styleUrl={mapStyle.url}
           focus={focus}
@@ -1305,14 +1316,8 @@ export function EstateStoryView({
           <div className={styles.paneBar}>{filterRow}</div>
           <div className={styles.headerRule} aria-hidden />
         </header>
-        {hasMarkers ? (
-          <MarkerStyleMenu
-            value={markerDesign}
-            onChange={(id) => {
-              setMarkerDesign(id)
-              writeMarkerStyle(id)
-            }}
-          />
+        {markerPanel ? (
+          <MarkerPanel open={markerPanelOpen} onOpenChange={setMarkerPanelOpen} />
         ) : null}
 
         <div
