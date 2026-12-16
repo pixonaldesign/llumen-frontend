@@ -32,6 +32,9 @@ import {
 } from './estateMapLayers'
 import type { EstateCamera } from './estateTypes'
 import { CameraFeedPin, hasFeed } from './cameraFeed'
+import { mountCityBlocks } from '../markers/cityBlocks'
+import { RiskMarkerLayer } from '../markers/RiskMarkerLayer'
+import type { MarkerStyleId } from '../markers/markerStyles'
 import { PinnedTip, type TipPin } from './PinnedTip'
 import styles from './EstateStory.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
@@ -94,6 +97,7 @@ export function EstateMap({
   handleRef,
   cameraLink,
   instant = false,
+  markerStyle = 'glow',
 }: {
   className?: string
   camera: EstateCamera
@@ -115,12 +119,16 @@ export function EstateMap({
   cameraLink?: StoryCameraLink
   /** Draws the scene at once rather than growing it in, as an off-screen thumbnail wants. */
   instant?: boolean
+  /** The design the scene's `markers` draw in. */
+  markerStyle?: MarkerStyleId
 }) {
   const elRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const readyRef = useRef(false)
   const labelsRef = useRef<TowerLabels | null>(null)
   const flagsRef = useRef<TowerLabels | null>(null)
+  const markersRef = useRef<RiskMarkerLayer | null>(null)
+  const markerStyleRef = useRef(markerStyle)
   const drawnRef = useRef<{ scene: EstateMapScene; grow: number }>({ scene, grow: 0 })
   const latestRef = useRef({ camera, scene, hidden, padding, flat, focus })
   const tweenRef = useRef(0)
@@ -188,6 +196,7 @@ export function EstateMap({
       drawEstateScene(map, PREFIX, drawn.scene, drawn.grow, off)
       labelsRef.current?.sync(sceneLabels(drawn.scene), drawn.grow, off, focused?.id ?? null)
       syncFlags(map)
+      markersRef.current?.sync(off.has('risk') ? undefined : drawn.scene.markers, drawn.grow)
     },
     [syncFlags],
   )
@@ -230,6 +239,8 @@ export function EstateMap({
     labelsRef.current = labels
     const flags = new TowerLabels(map, `${PREFIX}-flags`)
     flagsRef.current = flags
+    const markers = new RiskMarkerLayer(map, markerStyleRef.current)
+    markersRef.current = markers
 
     // A new basemap drops the layers and the towers' states; put them back over it.
     map.on('style.load', () => {
@@ -237,6 +248,8 @@ export function EstateMap({
       mountEstateLayers(map, PREFIX, latestRef.current.scene.towers)
       labels.mount()
       flags.mount()
+      markers.mount()
+      if (latestRef.current.scene.markers) mountCityBlocks(map)
       if (readyRef.current) paint(map)
     })
 
@@ -273,6 +286,11 @@ export function EstateMap({
       drawnRef.current.grow < 0.5 ? [] : drawnRef.current.scene.towers.filter((tower) => !latestRef.current.hidden.has(tower.group))
     const camera = new CameraFeedPin(map, MAPBOX_TOKEN)
     const onMove = (event: mapboxgl.MapMouseEvent) => {
+      if (markers.hover(event.point)) {
+        hideTip()
+        map.getCanvas().style.cursor = 'pointer'
+        return
+      }
       const tower = towerAt(map, event.point, shownTowers(), PREFIX)
       const overlay = tower || drawnRef.current.grow < 0.5 ? null : overlayTipAt(map, event.point, PREFIX)
       const hit = tower ? { key: tower.id, tip: tower.tip } : overlay
@@ -293,6 +311,7 @@ export function EstateMap({
       map.getCanvas().style.cursor = (tower && onClickRef.current) || hasFeed(hit.tip) || hit.tip.actions ? 'pointer' : 'default'
     }
     const onClick = (event: mapboxgl.MapMouseEvent) => {
+      if (markers.click(event.point)) return hideTip()
       const tower = towerAt(map, event.point, shownTowers(), PREFIX)
       if (tower) return onClickRef.current?.(tower.id)
       const overlay = drawnRef.current.grow < 0.5 ? null : overlayTipAt(map, event.point, PREFIX)
@@ -311,7 +330,10 @@ export function EstateMap({
       setPin(null)
     }
     map.on('mousemove', onMove)
-    map.on('mouseout', hideTip)
+    map.on('mouseout', () => {
+      markers.hover(null)
+      hideTip()
+    })
     map.on('movestart', hideTip)
     map.on('click', onClick)
 
@@ -322,6 +344,7 @@ export function EstateMap({
       camera.dispose()
       labels.clear()
       flags.clear()
+      markers.dispose()
       map.remove()
       mapRef.current = null
       readyRef.current = false
@@ -452,6 +475,11 @@ export function EstateMap({
     styleRef.current = styleUrl
     map.setStyle(styleUrl)
   }, [styleUrl])
+
+  useEffect(() => {
+    markerStyleRef.current = markerStyle
+    markersRef.current?.setStyle(markerStyle)
+  }, [markerStyle])
 
   const zoom = (delta: number) => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + delta, duration: 300 })
 

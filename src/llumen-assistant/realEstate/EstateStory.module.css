@@ -219,3 +219,37 @@
     transition: none;
   }
 }
+
+/* A stepped scale: one block per band, each over the value it starts at. */
+.steps {
+  display: flex;
+  padding-right: 6px;
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.steps > span {
+  flex: 1;
+}
+
+.steps i {
+  display: block;
+  height: 12px;
+  margin-bottom: 4px;
+}
+
+.steps > :first-child i {
+  border-radius: 12px 0 0 12px;
+}
+
+.steps > :last-child i {
+  border-radius: 0 12px 12px 0;
+}
+
+/* Below the marker picker, which takes the corner. */
+.controlsUnderMenu {
+  top: 76px;
+  flex-direction: column;
+  padding: 12px 8px;
+}

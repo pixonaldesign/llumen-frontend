@@ -9,6 +9,7 @@ import type { CameraFeed } from './cameraFeed'
 import mapboxgl from 'mapbox-gl'
 import { layoutCallouts } from './calloutLayout'
 import type { LngLat } from './estateGeo'
+import type { RiskMarker } from '../markers/riskAreas'
 import { WindField, type EstateWind } from './windField'
 import { CycloneHeat } from './cycloneHeat'
 import { FloodWater, type EstateWater } from './floodWater'
@@ -184,6 +185,8 @@ export type EstateMapScene = {
   water?: EstateWater
   models?: EstateModel[]
   pillars?: EstatePillars
+  /** Areas drawn in the story's chosen marker design, as the `risk` group. */
+  markers?: RiskMarker[]
   /** `stacked`: tooltip rows read each label above its value, in the text face, with only figures in mono. */
   tipStyle?: 'stacked'
 }
