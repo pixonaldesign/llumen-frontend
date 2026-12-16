@@ -1,0 +1,27 @@
+.map {
+  height: 300px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-default);
+  overflow: hidden;
+  background: var(--surface-level-0);
+}
+
+/* Mapbox draws its own white buttons; these take the app's. */
+.map :global(.mapboxgl-ctrl-group) {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xs);
+  background: var(--surface-overlay);
+  box-shadow: none;
+}
+
+.map :global(.mapboxgl-ctrl-group button + button) {
+  border-color: var(--border-default);
+}
+
+.map :global(.mapboxgl-ctrl-group button:hover) {
+  background: var(--background-default-hover);
+}
+
+.map :global(.mapboxgl-ctrl-icon) {
+  filter: invert(1);
+}
