@@ -10,7 +10,7 @@ export type DiscFill = 'none' | 'solid' | 'dotted'
 
 export type MarkerDesign = {
   shape: ShapeId
-  /** `solid` fills the shape with its colour; `outline` draws it dark, edged in that colour. */
+  /** `solid` fills the shape with its colour; `outline` makes it frosted glass, edged in that colour. */
   style: 'solid' | 'outline'
   color: string
   /** Times the standard size. */
@@ -19,6 +19,8 @@ export type MarkerDesign = {
   stroke: number
   /** The edge of a solid marker; an outlined one is edged in its own colour. */
   strokeColor: string
+  /** Lies in the ground's perspective, like a disk, instead of standing up to face the screen. It has no tip then. */
+  flat: boolean
   /** A point under the shape, % of its radius. */
   tip: { on: boolean; length: number }
   icon: {
@@ -32,8 +34,8 @@ export type MarkerDesign = {
     /** Unset, it takes whichever of dark or white reads best on the marker. */
     color: string | null
   }
-  /** Lifts the marker off the ground: px at the standard size. */
-  stick: { on: boolean; length: number; width: number }
+  /** Lifts the marker off the ground: `length` and `width` in px at the standard size, `opacity` in %. */
+  stick: { on: boolean; length: number; width: number; color: string; opacity: number }
   /** `radius` in metres on the ground; `opacity` in %. */
   disc: { on: boolean; fill: DiscFill; color: string; radius: number; opacity: number }
 }
@@ -53,9 +55,10 @@ export const DEFAULT_DESIGN: MarkerDesign = {
   size: 1,
   stroke: SOLID_STROKE,
   strokeColor: '#141a29',
+  flat: false,
   tip: { on: true, length: 34 },
   icon: { on: true, name: 'ShieldCheck', weight: 'regular', size: 100, space: 30, color: null },
-  stick: { on: false, length: 22, width: 1.5 },
+  stick: { on: false, length: 22, width: 1.5, color: '#ffffff', opacity: 50 },
   disc: { on: false, fill: 'solid', color: LIGHT_BLUE, radius: 90, opacity: 18 },
 }
 
@@ -79,7 +82,9 @@ const isHex = (value: unknown) => typeof value === 'string' && /^#[0-9a-f]{6}$/i
 function read(): MarkerDesign {
   try {
     const saved = withChanges(DEFAULT_DESIGN, JSON.parse(window.localStorage.getItem(KEY) ?? '{}'))
-    const sound = isShapeId(saved.shape) && isIconName(saved.icon.name) && [saved.color, saved.strokeColor, saved.disc.color].every(isHex)
+    /* A shape that is no longer offered leaves the rest of the design as it was. */
+    if (!isShapeId(saved.shape)) saved.shape = DEFAULT_DESIGN.shape
+    const sound = isIconName(saved.icon.name) && [saved.color, saved.strokeColor, saved.stick.color, saved.disc.color].every(isHex)
     return sound ? saved : DEFAULT_DESIGN
   } catch {
     return DEFAULT_DESIGN

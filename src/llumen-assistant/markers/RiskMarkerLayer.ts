@@ -23,6 +23,9 @@ const STEM_PX = 94
 /** The least of the stem left showing between the card and the marker's rim. */
 const MIN_GAP_PX = 14
 const EDGE_PX = 12
+/** The map shrinks by each of these in turn, then is averaged with its neighbours, so bright roads blur evenly. */
+const BLUR_STEPS = [4, 8, 8]
+const BLUR_SPREAD = [-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].map((y) => [x, y] as const)).filter(([x, y]) => Math.hypot(x, y) < 2.5)
 
 type Vec3 = [number, number, number]
 type Item = {
@@ -54,6 +57,8 @@ export class RiskMarkerLayer {
   private markers: RiskMarker[] | undefined
   private placed: Placed[] = []
   private forget: () => void
+  private blurs = BLUR_STEPS.map(() => document.createElement('canvas'))
+  private blurred = false
   private arrivedAt: number
   private grow = 0
   private hovered: string | null = null
@@ -64,7 +69,7 @@ export class RiskMarkerLayer {
 
   constructor(map: mapboxgl.Map) {
     this.map = map
-    this.forget = onMarkerDesign(() => this.wake())
+    this.forget = onMarkerDesign(() => map.triggerRepaint())
     this.arrivedAt = performance.now()
     this.canvas.className = 'risk-markers'
     this.canvas.setAttribute('aria-hidden', 'true')
@@ -84,7 +89,7 @@ export class RiskMarkerLayer {
         this.matrix = [...matrix]
       },
     }
-    map.on('render', this.draw)
+    map.on('render', this.onRender)
     window.addEventListener('keydown', this.onKey)
   }
 
@@ -138,7 +143,7 @@ export class RiskMarkerLayer {
   dispose() {
     window.cancelAnimationFrame(this.raf)
     window.removeEventListener('keydown', this.onKey)
-    this.map.off('render', this.draw)
+    this.map.off('render', this.onRender)
     this.forget()
     this.canvas.remove()
     this.card.remove()
@@ -183,6 +188,37 @@ export class RiskMarkerLayer {
     })
   }
 
+  private onRender = () => {
+    this.blurMap()
+    this.draw()
+  }
+
+  /** The map's pixels can only be read in the frame it draws them; later redraws reuse this copy. */
+  private blurMap() {
+    if (markerDesign().style !== 'outline' || this.grow <= 0 || !this.items.length) return
+    let source = this.map.getCanvas()
+    const { clientWidth, clientHeight } = source
+    this.blurs.forEach((canvas, index) => {
+      const width = Math.max(1, Math.round(clientWidth / BLUR_STEPS[index]))
+      const height = Math.max(1, Math.round(clientHeight / BLUR_STEPS[index]))
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
+      const ctx = canvas.getContext('2d')!
+      ctx.imageSmoothingQuality = 'high'
+      /* Each copy weighs as much as all before it share, which leaves a plain average. */
+      const copies = index === this.blurs.length - 1 ? BLUR_SPREAD : [[0, 0] as const]
+      copies.forEach(([x, y], copy) => {
+        ctx.globalAlpha = 1 / (copy + 1)
+        ctx.drawImage(source, x, y, width, height)
+      })
+      ctx.globalAlpha = 1
+      source = canvas
+    })
+    this.blurred = true
+  }
+
   private draw = () => {
     const { ctx, canvas, matrix } = this
     const mapCanvas = this.map.getCanvas()
@@ -209,6 +245,8 @@ export class RiskMarkerLayer {
         w,
       ]
     }
+    const blur = this.blurs[this.blurs.length - 1]
+    const backdrop = this.blurred ? { image: blur, scale: [blur.width / width, blur.height / height] as const } : undefined
     let moving = false
     for (const item of this.items) {
       const [x, y, depth] = project(item.at)
@@ -235,7 +273,7 @@ export class RiskMarkerLayer {
       })
     }
     this.placed.sort((a, b) => b.depth - a.depth)
-    for (const { frame } of this.placed) drawMarker(ctx, design, frame)
+    for (const { frame } of this.placed) drawMarker(ctx, design, frame, backdrop)
     this.placeCard()
     if (moving) this.wake()
   }

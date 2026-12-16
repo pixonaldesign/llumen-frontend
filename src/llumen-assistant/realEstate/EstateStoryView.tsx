@@ -56,7 +56,6 @@ import type { StoryEditChart } from '../story/StoryAssetsPicker'
 import { StoryEditPanel, type StoryEditSection } from '../story/StoryEditPanel'
 import { StoryLayerConfigModal } from '../story/StoryLayerConfigModal'
 import type { StoryMapView } from '../story/StoryMap'
-import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { StoryMonitorModal } from '../story/StoryMonitorModal'
 import { StorySummaryConfigModal } from '../story/StorySummaryConfigModal'
 import { BASEMAP_DIMENSIONS, type BackgroundBasemap, type StoryBackground } from '../story/storyBackground'
@@ -77,7 +76,7 @@ import { EstateLegendGlyph } from './EstateLegendGlyph'
 import { EstateMap, type EstateMapFocus, type EstateMapHandle } from './EstateMap'
 import { EstatePlayer } from './EstatePlayer'
 import { cardClass, cardFootprint, gridStacks } from './estateCardLayout'
-import { ESTATE_MAP_STYLE } from './estateMapLayers'
+import { ESTATE_MAP_STYLE, MARKER_PANEL_FROM, storyPadding } from './estateMapLayers'
 import { ESTATE_BUILDINGS, isBuildingId } from './estateBuildings'
 import { ESTATE_STORIES } from './estateScenario'
 import type { BuildingId, EstateCard, EstatePage, EstatePicker, MapDataLayer } from './estateTypes'
@@ -103,10 +102,6 @@ type Props = {
 }
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
-/** A narrower window opens with the marker settings closed: they would cover the map. */
-const MARKER_PANEL_FROM = 1180
-/** The risk map is framed in what the marker settings leave of the screen, so opening them never moves it. */
-const MARKERS_PADDING = { top: 0, right: window.innerWidth >= MARKER_PANEL_FROM ? 360 : 0, bottom: 0, left: 0 }
 const NO_PICKS: Readonly<Record<string, string>> = {}
 
 /** The Assets picker's categories for each chart kind. */
@@ -1191,7 +1186,7 @@ export function EstateStoryView({
           camera={pageCamera}
           scene={pageScene}
           hidden={mapHiddenGroups}
-          padding={hasMarkers ? MARKERS_PADDING : STORY_CAMERA_PADDING}
+          padding={storyPadding(pageScene)}
           controlsClassName={hasMarkers ? (markerPanel && markerPanelOpen ? css.controlsBesidePanel : css.controlsUnderMenu) : undefined}
           flat={flat}
           styleUrl={mapStyle.url}

@@ -23,15 +23,18 @@ export type MarkerPlace = {
   focus: number
 }
 
+/** The map under the markers, blurred, and its px per screen px: what an outlined marker's surface is made of. */
+export type Backdrop = { image: CanvasImageSource; scale: readonly [number, number] }
+
 /** The standard shape's radius, px. */
 const RADIUS = 16
 const INK = '#0d1320'
 const WHITE = '#ffffff'
+/** Lifts the blurred map a little, so the surface reads as frosted glass rather than as a hole. */
+const FROST = 'rgba(206, 218, 240, 0.14)'
 const TAU = Math.PI * 2
 /** Phosphor's icons reach about this far from their middle; wider ones shrink to fit, smaller ones don't grow. */
 const ICON_REACH = 108
-/** An icon whose reach is under this many px is a smudge: the plain shape reads better. */
-const MIN_ICON_PX = 4
 /** Dots across a disc's radius, and the closest they may stand on screen. */
 const DOTS = 8
 const MIN_DOT_GAP_PX = 3.2
@@ -40,8 +43,8 @@ type Body = { shape: MarkerShape; path: Path2D; bottom: number }
 const bodies = new Map<string, Body>()
 
 /** The shape joined with its tip, so both fill and edge as one. */
-function bodyOf({ shape: id, tip }: MarkerDesign): Body {
-  const tipped = tip.on && takesTip(id)
+function bodyOf({ shape: id, tip, flat }: MarkerDesign): Body {
+  const tipped = tip.on && takesTip(id) && !flat
   const key = tipped ? `${id}:${tip.length}` : id
   const known = bodies.get(key)
   if (known) return known
@@ -65,7 +68,7 @@ export function autoIconColor({ style, shape, color }: MarkerDesign) {
 }
 
 const radiusOf = (design: MarkerDesign, { size, grow, focus }: Pick<MarkerPlace, 'size' | 'grow' | 'focus'>) =>
-  RADIUS * design.size * size * grow * (1 + focus * 0.1)
+  RADIUS * (design.flat ? FLAT_SPREAD : 1) * design.size * size * grow * (1 + focus * 0.1)
 
 const liftOf = ({ stick }: MarkerDesign, { size, grow }: Pick<MarkerPlace, 'size' | 'grow'>) => (stick.on ? stick.length * size * grow : 0)
 
@@ -112,33 +115,81 @@ function drawDisc(ctx: Ctx, { disc }: MarkerDesign, { x, y, east, north, grow, f
   ctx.restore()
 }
 
-export function drawMarker(ctx: Ctx, design: MarkerDesign, place: MarkerPlace) {
+/** From a low camera the ground is a sliver: a flat marker never closes further than this, so its icon stays readable. */
+const MIN_SQUASH = 0.46
+/** Lying down costs a marker height, so it spreads a little to keep its weight on the map. */
+const FLAT_SPREAD = 1.3
+
+/**
+ * How a flat marker leans on screen: as a circle on the ground there would, within reason. It keeps facing the
+ * viewer as the map turns, so its icon stays the right way up.
+ */
+function lean({ flat }: MarkerDesign, { east, north }: MarkerPlace): readonly [skew: number, squash: number] {
+  const across = east[0] ** 2 + north[0] ** 2
+  if (!flat || across === 0) return [0, 1]
+  return [(east[0] * east[1] + north[0] * north[1]) / across, Math.max(MIN_SQUASH, Math.abs(east[0] * north[1] - east[1] * north[0]) / across)]
+}
+
+/** Fills an outlined marker with the blurred map behind it. `place` takes the canvas to the marker's own units. */
+function drawFrost(ctx: Ctx, { path, shape, bottom }: Body, { image, scale }: Backdrop, x: number, cy: number, r: number, place: () => void) {
+  const halfW = r * 1.4
+  const top = cy + shape.top * r * 1.2 - 1
+  const height = (bottom - shape.top) * r * 1.2 + 2
+  const screen = ctx.getTransform()
+  ctx.save()
+  place()
+  ctx.clip(path)
+  ctx.setTransform(screen)
+  ctx.drawImage(
+    image,
+    (x - halfW) * scale[0],
+    top * scale[1],
+    halfW * 2 * scale[0],
+    height * scale[1],
+    x - halfW,
+    top,
+    halfW * 2,
+    height,
+  )
+  ctx.fillStyle = FROST
+  ctx.fillRect(x - halfW, top, halfW * 2, height)
+  ctx.restore()
+}
+
+export function drawMarker(ctx: Ctx, design: MarkerDesign, place: MarkerPlace, backdrop?: Backdrop) {
   const { x, y, size, grow } = place
   if (design.disc.on) drawDisc(ctx, design, place)
   const r = radiusOf(design, place)
   if (r <= 0.2) return
-  const { shape, path, bottom } = bodyOf(design)
+  const body = bodyOf(design)
+  const { shape, path, bottom } = body
   const outlined = design.style === 'outline'
   const edge = design.stroke / 100
   const lift = liftOf(design, place)
-  const cy = y - lift - (bottom + edge) * r
+  const [skew, squash] = lean(design, place)
+  const cy = y - lift - (design.flat ? 0 : (bottom + edge) * r)
+  const toMarker = () => {
+    ctx.translate(x, cy)
+    ctx.transform(r, skew * r, 0, squash * r, 0, 0)
+  }
 
   if (lift > 0) {
     /* It starts inside the shape, so no seam shows between them. */
-    const from = cy + shape.fit.y * r
-    ctx.strokeStyle = design.color
+    const from = cy + (shape.hole ? bottom : shape.fit.y) * r * squash
+    ctx.globalAlpha = design.stick.opacity / 100
+    ctx.strokeStyle = design.stick.color
     ctx.lineWidth = Math.max(1, design.stick.width * size * grow)
     ctx.lineCap = 'round'
     ctx.beginPath()
-    ctx.moveTo(x, shape.hole || outlined ? cy + bottom * r : from)
+    ctx.moveTo(x, Math.min(from, y))
     ctx.lineTo(x, y)
     ctx.stroke()
     ctx.lineCap = 'butt'
+    ctx.globalAlpha = 1
   }
 
   ctx.save()
-  ctx.translate(x, cy)
-  ctx.scale(r, r)
+  toMarker()
   if (edge > 0) {
     /* Drawn twice as wide, then half covered by the fill: the edge runs round shape and tip as one. */
     ctx.strokeStyle = outlined ? design.color : design.strokeColor
@@ -149,15 +200,16 @@ export function drawMarker(ctx: Ctx, design: MarkerDesign, place: MarkerPlace) {
   ctx.fillStyle = outlined ? INK : design.color
   ctx.fill(path)
   ctx.restore()
+  if (outlined && backdrop) drawFrost(ctx, body, backdrop, x, cy, r, toMarker)
 
   const { icon } = design
   if (!icon.on) return
   const { x: ix, y: iy, r: room } = shape.fit
-  const reach = room * r * (1 - icon.space / 100) * (icon.size / 100)
-  if (reach < MIN_ICON_PX) return
+  const reach = room * (1 - icon.space / 100) * (icon.size / 100)
   const drawing = iconDrawing(icon.name, icon.weight)
   ctx.save()
-  ctx.translate(x + ix * r, cy + iy * r)
+  toMarker()
+  ctx.translate(ix, iy)
   const scale = reach / Math.max(ICON_REACH, drawing.reach)
   ctx.scale(scale, scale)
   ctx.translate(-drawing.x, -drawing.y)
@@ -171,5 +223,5 @@ export function markerAnchor(design: MarkerDesign, size: number) {
   const standing = { size, grow: 1, focus: 0 }
   const r = radiusOf(design, standing)
   const { bottom } = bodyOf(design)
-  return { rise: liftOf(design, standing) + (bottom + design.stroke / 100) * r, radius: r }
+  return { rise: liftOf(design, standing) + (design.flat ? 0 : (bottom + design.stroke / 100) * r), radius: r }
 }

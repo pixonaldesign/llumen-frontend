@@ -15,12 +15,12 @@ const NOW = '#ff3358'
 const RECOMMENDED = '#6f8199'
 const ACCENT = '#f5c542'
 
-/** The view was framed on a map 1106 px tall; a taller or shorter one zooms to keep the same framing. */
-const FRAMED_ZOOM = 15.111
-const FRAMED_HEIGHT = 1106
+/** The view was framed on a map 1215 px tall; a taller or shorter one zooms to keep the same framing. */
+const FRAMED_ZOOM = 13.748
+const FRAMED_HEIGHT = 1215
 
 const CAMERA: EstateCamera = {
-  center: [46.676885, 24.694683],
+  center: [46.665437, 24.710091],
   zoom: FRAMED_ZOOM + (typeof window === 'undefined' ? 0 : Math.log2(Math.max(500, window.innerHeight) / FRAMED_HEIGHT)),
   pitch: 74.45,
   bearing: -28.74,

@@ -258,7 +258,11 @@ export function MarkerPanel({ open, onOpenChange }: { open: boolean; onOpenChang
           {!outlined && design.stroke > 0 ? (
             <ColorField label="Stroke color" value={design.strokeColor} onChange={(strokeColor) => change({ strokeColor })} />
           ) : null}
-          {takesTip(design.shape) ? (
+          <div className={css.row}>
+            <span className={css.label}>Flat perspective</span>
+            <Switch label="Flat perspective" on={design.flat} onChange={(flat) => change({ flat })} />
+          </div>
+          {takesTip(design.shape) && !design.flat ? (
             <>
               <div className={css.row}>
                 <span className={css.label}>Pointed tip</span>
@@ -286,6 +290,8 @@ export function MarkerPanel({ open, onOpenChange }: { open: boolean; onOpenChang
         <Section title="Stick" on={stick.on} onToggle={(on) => change({ stick: { on } })}>
           <Slider label="Length" value={stick.length} min={4} max={120} unit=" px" onChange={(length) => change({ stick: { length } })} />
           <Slider label="Thickness" value={stick.width} min={1} max={6} step={0.5} unit=" px" onChange={(width) => change({ stick: { width } })} />
+          <ColorField label="Stick color" value={stick.color} onChange={(color) => change({ stick: { color } })} />
+          <Slider label="Opacity" value={stick.opacity} min={5} max={100} unit="%" onChange={(opacity) => change({ stick: { opacity } })} />
         </Section>
 
         <Section title="Ground disc" on={disc.on} onToggle={(on) => change({ disc: { on } })}>

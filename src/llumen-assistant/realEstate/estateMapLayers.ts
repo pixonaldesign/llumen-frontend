@@ -15,6 +15,7 @@ import { CycloneHeat } from './cycloneHeat'
 import { FloodWater, type EstateWater } from './floodWater'
 import './estateMap.css'
 import { MAPBOX_STYLE } from '../../mapbox'
+import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { metersToPixels } from '../geoMath'
 
 export type { EstateWind }
@@ -192,6 +193,14 @@ export type EstateMapScene = {
 }
 
 export const EMPTY_SCENE: EstateMapScene = { towers: [], heat: [], heatRadiusM: 220, heatRamp: ['#5a2fc7', '#f6f2ff'] }
+
+/** A narrower window opens with the marker settings closed: they would cover the map. */
+export const MARKER_PANEL_FROM = 1180
+/** Risk areas are framed in what the marker settings leave of the screen, so opening them never moves the map. */
+const MARKERS_PADDING = { top: 0, right: window.innerWidth >= MARKER_PANEL_FROM ? 360 : 0, bottom: 0, left: 0 }
+
+/** How a story frames a scene. The Briefing flies its own map to this view, so the story's takes over in place. */
+export const storyPadding = (scene: EstateMapScene) => (scene.markers ? MARKERS_PADDING : STORY_CAMERA_PADDING)
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
 

@@ -28,7 +28,7 @@ import { bySpace } from '../demoSpace'
 import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { storySceneAt } from '../story/storyDemoScenes'
 import { ESTATE_PLACES, ESTATE_STORIES } from '../realEstate/estateScenario'
-import { EMPTY_SCENE } from '../realEstate/estateMapLayers'
+import { EMPTY_SCENE, storyPadding } from '../realEstate/estateMapLayers'
 import type { LandingTellMeMorePayload } from './LandingHomeDefault'
 import { LandingTopBar, type TopBarView } from './LandingTopBar'
 import {
@@ -74,7 +74,7 @@ const STORY_OPENINGS: Record<string, StoryOpening> = Object.fromEntries(
       {
         /* The same scene keeps the same place, so the map holds it through the flight rather than redrawing it. */
         place: place.scene === scene ? place : { ...place, scene },
-        enter: { camera, padding: STORY_CAMERA_PADDING },
+        enter: { camera, padding: storyPadding(scene) },
       },
     ]
   }),

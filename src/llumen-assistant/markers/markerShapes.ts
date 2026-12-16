@@ -1,5 +1,5 @@
 /**
- * The 2D marker shapes: the 35 of the reference sheet, by the same names, and two open pins. Each is a few
+ * The 2D marker shapes: 19 from the reference sheet, by the same names, and two open pins. Each is a few
  * corners with a radius, flattened once to an outline. Outlines are sized to the same visual weight rather
  * than the same width, and each knows the largest circle that fits inside it, which is where an icon goes.
  */
@@ -113,37 +113,11 @@ const OUTLINES = {
   clamshell: ['Clamshell', () => rounded(around([[0.171, 0.841, 0.159], [-0.02, 0.5, 0.14], [0.17, 0.159, 0.159]], 2))],
   pentagon: ['Pentagon', () => rounded(around([[0.5, -0.009, 0.172]], 5))],
   gem: ['Gem', () => rounded(around([[0.499, 1.023, 0.241], [-0.005, 0.792, 0.208], [0.073, 0.258, 0.228], [0.433, 0, 0.491]], 1, true))],
-  verySunny: ['Very sunny', () => rounded(around([[0.5, 1.08, 0.085], [0.358, 0.843, 0.085]], 8))],
   sunny: ['Sunny', () => rounded(star(8, 0.8, 0.15))],
-  cookie4: ['4-sided cookie', () => rounded(around([[1.237, 1.236, 0.24], [0.5, 0.918, 0.6]], 4))],
-  cookie6: ['6-sided cookie', () => rounded(around([[0.723, 0.884, 0.394], [0.5, 1.099, 0.398]], 6))],
-  cookie7: ['7-sided cookie', () => rounded(star(7, 0.75, 0.5, UP))],
-  cookie9: ['9-sided cookie', () => rounded(star(9, 0.8, 0.5, UP))],
   cookie12: ['12-sided cookie', () => rounded(star(12, 0.8, 0.5, UP))],
-  clover4: ['4-leaf clover', () => rounded(around([[0.5, 0.074], [0.725, -0.099, 0.476]], 4, true))],
-  clover8: ['8-leaf clover', () => rounded(around([[0.5, 0.036], [0.758, -0.101, 0.209]], 8))],
-  burst: ['Burst', () => rounded(around([[0.5, -0.006, 0.006], [0.592, 0.158, 0.006]], 12))],
-  softBurst: ['Soft burst', () => rounded(around([[0.193, 0.277, 0.053], [0.176, 0.055, 0.053]], 10))],
-  boom: ['Boom', () => rounded(around([[0.457, 0.296, 0.007], [0.5, -0.051, 0.007]], 15))],
-  softBoom: ['Soft boom', () => rounded(around([[0.733, 0.454], [0.839, 0.437, 0.532], [0.949, 0.449, 0.439], [0.998, 0.478, 0.174]], 16, true))],
-  flower: ['Flower', () => rounded(around([[0.37, 0.187], [0.416, 0.049, 0.381], [0.479, 0.001, 0.095]], 8, true))],
-  puffy: [
-    'Puffy',
-    () =>
-      rounded(
-        around(
-          [[0.5, 0.053], [0.545, -0.04, 0.405], [0.67, -0.035, 0.426], [0.717, 0.066, 0.574], [0.722, 0.128], [0.777, 0.002, 0.36], [0.914, 0.149, 0.66], [0.926, 0.289, 0.66], [0.881, 0.346], [0.94, 0.344, 0.126], [1.003, 0.437, 0.255]],
-          2,
-          true,
-        ),
-      ).map(([x, y]) => [x, y * 0.742] as Point),
-  ],
-  puffyDiamond: ['Puffy diamond', () => rounded(around([[0.87, 0.13, 0.146], [0.818, 0.357], [1, 0.332, 0.853]], 4, true))],
   ghostish: ['Ghost-ish', () => rounded(around([[0.5, 0, 1], [1, 0, 1], [1, 1.14, 0.254], [0.575, 0.906, 0.253]], 1, true))],
   pixelCircle: ['Pixel circle', () => rounded(around([[0.5, 0], [0.704, 0], [0.704, 0.065], [0.843, 0.065], [0.843, 0.148], [0.926, 0.148], [0.926, 0.296], [1, 0.296]], 2, true))],
   pixelTriangle: ['Pixel triangle', () => rounded(around([[0.11, 0.5], [0.113, 0], [0.287, 0], [0.287, 0.087], [0.421, 0.087], [0.421, 0.17], [0.56, 0.17], [0.56, 0.265], [0.674, 0.265], [0.675, 0.344], [0.789, 0.344], [0.789, 0.439], [0.888, 0.439]], 1, true))],
-  bun: ['Bun', () => rounded(around([[0.796, 0.5], [0.853, 0.518, 1], [0.992, 0.631, 1], [0.968, 1, 1]], 2, true))],
-  heart: ['Heart', () => rounded(around([[0.5, 0.268, 0.016], [0.792, -0.066, 0.958], [1.064, 0.276, 1], [0.501, 0.946, 0.129]], 1, true))],
 } satisfies Record<string, [name: string, outline: () => Point[]]>
 
 type OutlineId = keyof typeof OUTLINES
@@ -227,7 +201,7 @@ export function largestCircle(points: readonly Point[]) {
   return { x: best.x, y: best.y, r: depthAt(points, best.x, best.y) }
 }
 
-/** A long, thin or spiky shape grows until it looks as heavy as the circle, but never reaches past this. */
+/** A long or thin shape grows until it looks as heavy as the circle, but never reaches past this. */
 const MAX_REACH = 1.22
 /** A shape with little room inside grows a little more, so its icon stays readable. */
 const ROOMY = 0.72
