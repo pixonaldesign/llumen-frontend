@@ -1372,8 +1372,13 @@ function fieldClusterNodes(
       nodes.push(renderClusterField(cluster.parent));
       continue;
     }
+    /* Tiles swap one set of fields for another in the same slot, so nothing slides. */
+    const instant = cluster.parent.type === "tiles";
     nodes.push(
-      <div className="ia-field-cluster" key={cluster.parent.group + cluster.parent.name}>
+      <div
+        className={"ia-field-cluster" + (instant ? " ia-field-cluster--instant" : "")}
+        key={cluster.parent.group + cluster.parent.name}
+      >
         {renderClusterField(cluster.parent)}
         {reveals}
       </div>,

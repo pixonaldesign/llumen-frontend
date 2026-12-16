@@ -4791,6 +4791,9 @@ button {
   margin-top: var(--space-3xl);
   pointer-events: auto;
 }
+.ia-field-cluster--instant > .ia-reveal {
+  transition: none;
+}
 .ia-standalone-reveal > .ia-reveal.is-open {
   margin-top: 0;
 }
