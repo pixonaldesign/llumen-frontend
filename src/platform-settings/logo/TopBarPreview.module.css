@@ -1,10 +1,14 @@
-/* The gradient card a Help screenshot sits on, with the screen running off its bottom edge. */
+/*
+ * The gradient a Help screenshot sits on, with the screen running off its bottom edge. A band of the dialog, like
+ * its header: out to both sides through the dialog's own padding, with the same line beneath.
+ */
 .plate {
   flex: none;
-  padding: var(--spacing-xl) var(--spacing-xl) 0;
-  border-radius: var(--radius-default);
+  margin: calc(-1 * var(--spacing-xl)) calc(-1 * var(--spacing-xl)) 0;
+  padding: var(--spacing-2xl) var(--spacing-2xl) 0;
+  border-bottom: 1px solid var(--border-default);
   overflow: hidden;
-  background: var(--surface-level-0) center / cover no-repeat;
+  background: var(--surface-level-0) center / cover no-repeat padding-box;
 }
 
 .screen {

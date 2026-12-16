@@ -1,5 +1,6 @@
 .stage {
   position: relative;
+  isolation: isolate;
   flex: none;
   height: 176px;
   border: 1px solid var(--border-default);
@@ -9,6 +10,16 @@
   cursor: grab;
   touch-action: none;
   user-select: none;
+}
+
+/* Hatching over everything outside the frame, the logo's overhang included: all of it is cropped away. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(-45deg, transparent 0 7px, var(--border-default) 7px 8px);
+  pointer-events: none;
 }
 
 .stage[data-dragging] {
@@ -35,12 +46,14 @@
 
 /* The top bar's own dark, so the space the logo gets stands out from the area that is cropped away. */
 .frame {
+  z-index: 2;
   background: var(--surface-level-0);
   box-shadow: 0 0 0 1px var(--border-full-white);
 }
 
 .guide {
   position: absolute;
+  z-index: 3;
   background: var(--foreground-brand);
   pointer-events: none;
 }
