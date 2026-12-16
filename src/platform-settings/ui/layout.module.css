@@ -14,7 +14,7 @@
   min-height: 68px;
   padding: var(--spacing-lg) var(--spacing-2xl);
   border-bottom: 1px solid var(--border-default);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
 }
 
 .title {
@@ -58,7 +58,7 @@
   min-height: 68px;
   padding: var(--spacing-lg) var(--spacing-2xl);
   border-bottom: 1px solid var(--border-default);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
 }
 
 .filtersEnd {
@@ -84,7 +84,7 @@
   min-height: 52px;
   padding: var(--spacing-sm) var(--spacing-2xl);
   border-bottom: 1px solid var(--border-default);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
   color: var(--foreground-secondary);
 }
 
@@ -117,7 +117,7 @@
 .card {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
   container-type: inline-size;
 }
 
@@ -218,11 +218,8 @@
 }
 
 .optional {
-  margin-left: var(--spacing-sm);
-  padding: var(--spacing-3xs) var(--spacing-sm);
-  border-radius: var(--radius-full);
-  background: var(--background-neutral-subtle);
-  color: var(--foreground-neutral);
+  margin-left: var(--spacing-xs);
+  color: var(--foreground-muted);
   font: var(--text-body-sm);
 }
 
@@ -251,11 +248,12 @@
   gap: var(--spacing-3xs);
 }
 
-.subLabel {
-  font: var(--text-label-sm);
+.subText .help {
+  color: var(--foreground-muted);
 }
 
-.dialogField .subLabel {
+.subLabel {
+  color: var(--foreground-secondary);
   font: var(--text-label);
 }
 
@@ -295,7 +293,7 @@
 .banner {
   display: flex;
   align-items: flex-start;
-  gap: var(--spacing-sm);
+  gap: var(--spacing-lg);
   padding: var(--spacing-lg);
   border: 1px solid var(--border-brand-subtle);
   border-radius: var(--radius-xs);
@@ -390,12 +388,27 @@
   padding: var(--spacing-xl);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-default);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
   transition: background-color 150ms ease;
 }
 
+/* The Figma AI model card is roomier than the other tiles. */
+.tile[data-variant='model'] {
+  padding: var(--spacing-2xl);
+  border-radius: var(--radius-lg);
+}
+
 .tile:hover {
-  background: color-mix(in srgb, var(--surface-on-shader), var(--base-white) 4%);
+  background: color-mix(in srgb, var(--surface-sunken), var(--base-white) 5%);
+}
+
+/* Asset cards are near black everywhere in the app. */
+.tile[data-variant='asset'] {
+  background: var(--asset-surface);
+}
+
+.tile[data-variant='asset']:hover {
+  background: color-mix(in srgb, var(--asset-surface), var(--base-white) 5%);
 }
 
 .empty {
@@ -403,7 +416,7 @@
   max-width: 420px;
   flex-direction: column;
   align-items: center;
-  gap: var(--spacing-lg);
+  gap: var(--spacing-sm);
   margin: 0 auto;
   padding: var(--spacing-8xl) var(--spacing-2xl);
   text-align: center;
@@ -419,7 +432,7 @@
 }
 
 .empty > svg {
-  color: var(--foreground-brand);
+  color: var(--foreground-primary);
 }
 
 .empty h2 {
@@ -428,8 +441,13 @@
 }
 
 .empty p {
-  margin: 0 0 var(--spacing-2xs);
+  margin: 0;
   color: var(--foreground-secondary);
+  font: var(--text-body-sm);
+}
+
+.empty > button {
+  margin-top: var(--spacing-sm);
 }
 
 .facts {

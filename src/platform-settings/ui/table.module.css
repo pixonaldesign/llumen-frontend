@@ -3,7 +3,7 @@
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
 }
 
 .table[data-framed] {
@@ -13,9 +13,10 @@
 }
 
 .table th {
-  height: 40px;
+  height: 48px;
   padding: 0 var(--spacing-sm);
   border-bottom: 1px solid var(--border-default);
+  background: var(--background-subtle);
   color: var(--foreground-muted);
   font: var(--text-overline);
   text-align: left;
@@ -24,7 +25,7 @@
 }
 
 .table td {
-  height: 60px;
+  height: 64px;
   padding: var(--spacing-lg) var(--spacing-sm);
   border-bottom: 1px solid var(--border-subtle);
   color: var(--foreground-secondary);
@@ -54,6 +55,14 @@
 .table tbody tr:hover,
 .table tbody tr:has([data-row-menu='open']) {
   background: var(--background-default-hover);
+}
+
+.table tbody tr[data-selected] {
+  background: var(--background-brand-subtle);
+}
+
+.table tbody tr[data-selected]:hover {
+  background: color-mix(in srgb, var(--background-brand-subtle), var(--base-white) 5%);
 }
 
 .table tbody tr[data-clickable] {

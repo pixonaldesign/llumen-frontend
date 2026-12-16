@@ -152,7 +152,7 @@ export function AssetsPage() {
       {layout === 'cards' && list.rows.length > 0 ? (
         <CardGrid>
           {list.matches.map((row) => (
-            <Tile key={row.id}>
+            <Tile key={row.id} variant="asset">
               <AssetThumb asset={row} className={styles.cardThumb} />
               <div className={styles.tileHead}>
                 <h2 className={styles.tileTitle}>{row.title}</h2>

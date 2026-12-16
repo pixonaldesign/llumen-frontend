@@ -130,6 +130,14 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   background: var(--background-default);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.pick:hover {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .pick > label {
@@ -139,6 +147,10 @@
 .pick:has(input:checked) {
   border-color: var(--border-brand);
   background: var(--background-brand-subtle);
+}
+
+.pick:has(input:checked):hover {
+  background: color-mix(in srgb, var(--background-brand-subtle), var(--base-white) 5%);
 }
 
 .world {
@@ -201,10 +213,11 @@
   }
 }
 
+/* The shape the asset pictures are drawn in, so none of them loses its edges. */
 .cardThumb {
   display: block;
   width: 100%;
-  height: 150px;
+  aspect-ratio: 760 / 368;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xs);
   object-fit: cover;
@@ -489,16 +502,26 @@
   gap: var(--spacing-lg);
   padding: var(--spacing-lg);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
+  background: var(--background-default);
   cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
 }
 
 .palette:hover {
-  background: var(--background-default-hover);
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .palette:has(input:checked) {
   border-color: var(--border-brand);
+  background: var(--background-brand-subtle);
+}
+
+.palette:has(input:checked):hover {
+  background: color-mix(in srgb, var(--background-brand-subtle), var(--base-white) 5%);
 }
 
 .paletteName {

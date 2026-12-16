@@ -18,13 +18,13 @@
   min-height: 0;
   flex-direction: column;
   border-right: 1px solid var(--border-default);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
 }
 
 .sideTitle {
   flex: none;
   margin: 0;
-  padding: var(--spacing-xl) var(--spacing-2xl) var(--spacing-sm);
+  padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-lg);
   font: var(--text-section-title);
   text-transform: uppercase;
 }
@@ -44,11 +44,11 @@
 .item {
   display: flex;
   width: 100%;
-  height: 32px;
+  height: 36px;
   align-items: center;
   gap: var(--spacing-2xs);
-  margin: var(--spacing-3xs) 0;
-  padding: 0 var(--spacing-sm);
+  margin: 0 0 var(--spacing-2xs);
+  padding: 0 var(--spacing-md);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -70,20 +70,22 @@
 
 .item:hover {
   background: var(--background-default-hover);
-}
-
-.item[aria-current],
-.item[data-holds] {
   color: var(--foreground-primary);
 }
 
-.item[aria-current] > svg:first-child,
+.item[data-holds] {
+  color: var(--foreground-primary);
+  font: var(--text-label);
+}
+
 .item[data-holds] > svg:first-child {
   color: var(--foreground-brand);
 }
 
 .item[aria-current] {
   background: var(--background-brand-subtle);
+  color: var(--foreground-brand);
+  font: var(--text-label);
 }
 
 .caret {
@@ -97,15 +99,15 @@
 .nested {
   position: relative;
   margin: 0;
-  padding: 0 0 0 24px;
+  padding: 0 0 0 28px;
   list-style: none;
 }
 
 .nested::before {
   position: absolute;
   top: 0;
-  bottom: 0;
-  left: 17px;
+  bottom: var(--spacing-2xs);
+  left: 19px;
   width: 1px;
   background: var(--border-default);
   content: '';
@@ -117,12 +119,12 @@
 
 .nested .item[aria-current]::before {
   position: absolute;
-  top: var(--spacing-sm);
-  bottom: var(--spacing-sm);
-  left: -8px;
+  top: 12px;
+  left: -9px;
   width: 2px;
+  height: 12px;
   border-radius: var(--radius-full);
-  background: var(--foreground-brand);
+  background: var(--background-brand);
   content: '';
 }
 

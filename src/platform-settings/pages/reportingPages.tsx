@@ -394,7 +394,7 @@ export function SecurityMonitoringPage() {
           />
         </Card>
         <Card ruled title="Recent Active Alerts" description="Unusual patterns found by the scheduled security scan.">
-          <EmptyState compact icon={<CheckCircle size={40} aria-hidden />} title="No Recent Alerts">
+          <EmptyState compact icon={<CheckCircle size={32} aria-hidden />} title="No Recent Alerts">
             No recent security actions require your attention. Your environment is operating normally.
           </EmptyState>
         </Card>
@@ -579,7 +579,7 @@ export function AiAnalysisPage() {
         rowKey={(row) => row.id}
         rowName={(row) => row.name}
         empty={
-          <EmptyState icon={<Sparkle size={40} aria-hidden />} title="No Analyses Yet" action={start}>
+          <EmptyState icon={<Sparkle size={32} aria-hidden />} title="No Analyses Yet" action={start}>
             The assistant reads the platform&rsquo;s logs and points out what is unusual, why, and what to do.
           </EmptyState>
         }

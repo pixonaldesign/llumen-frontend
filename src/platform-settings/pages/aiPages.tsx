@@ -65,7 +65,7 @@ export function AiModelsPage() {
       {list.matches.length ? (
         <CardGrid>
           {list.matches.map((row) => (
-            <Tile key={row.id}>
+            <Tile key={row.id} variant="model">
               <div className={styles.modelHead}>
                 {PROVIDER_ICONS[row.provider]}
                 <div className={styles.modelText}>

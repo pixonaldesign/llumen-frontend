@@ -3,19 +3,26 @@
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-sm);
-  padding: var(--spacing-3xl);
-  border: 1px dashed color-mix(in srgb, var(--base-white) 24%, transparent);
+  padding: var(--spacing-2xl);
+  border: 1px dashed var(--border-default);
   border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
+  background: var(--background-default);
   color: var(--foreground-secondary);
   font: var(--text-body-sm);
   text-align: center;
-  transition: background-color 150ms ease;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.drop:hover {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .drop[data-over] {
   border-color: var(--border-brand);
-  background: var(--background-default);
+  background: var(--background-brand-subtle);
 }
 
 .drop svg,

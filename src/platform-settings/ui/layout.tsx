@@ -130,7 +130,7 @@ export function CollapsibleCard({
 }: CardProps & { title: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const id = useId()
   const caret = (
-    <CaretDown className={styles.cardCaret} data-open={open || undefined} size={20} aria-hidden />
+    <CaretDown className={styles.cardCaret} data-open={open || undefined} size={16} aria-hidden />
   )
   return (
     <section className={styles.card} aria-label={title}>
@@ -268,8 +268,12 @@ export function CardGrid({ children }: { children: ReactNode }) {
   return <div className={styles.grid}>{children}</div>
 }
 
-export function Tile({ children }: { children: ReactNode }) {
-  return <article className={styles.tile}>{children}</article>
+export function Tile({ variant, children }: { variant?: 'asset' | 'model'; children: ReactNode }) {
+  return (
+    <article className={styles.tile} data-variant={variant}>
+      {children}
+    </article>
+  )
 }
 
 export function EmptyState({ icon, title, children, action, fill, compact }: { icon?: ReactNode; title: string; children: ReactNode; action?: ReactNode; /** Centred in the page. */ fill?: boolean; compact?: boolean }) {

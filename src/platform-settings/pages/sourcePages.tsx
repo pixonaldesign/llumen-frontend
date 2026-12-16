@@ -582,7 +582,7 @@ export function MlModelsPage() {
         empty={
           <EmptyState
             fill
-            icon={<DiamondsFour size={40} aria-hidden />}
+            icon={<DiamondsFour size={32} aria-hidden />}
             title="No Models Registered"
             action={
               <Button variant="solid" onClick={() => setEditing(true)}>

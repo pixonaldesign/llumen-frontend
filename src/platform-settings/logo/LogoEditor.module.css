@@ -136,7 +136,7 @@
   align-items: center;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-xs);
-  background: var(--surface-on-shader);
+  background: var(--surface-sunken);
 }
 
 .bar {

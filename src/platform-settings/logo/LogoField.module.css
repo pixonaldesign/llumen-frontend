@@ -14,9 +14,9 @@
   justify-content: center;
   gap: var(--spacing-sm);
   padding: var(--spacing-lg);
-  border: 1px dashed color-mix(in srgb, var(--base-white) 24%, transparent);
+  border: 1px dashed var(--border-default);
   border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
+  background: var(--background-default);
   color: var(--foreground-primary);
   font: var(--text-label);
   text-align: center;
@@ -26,13 +26,14 @@
     border-color 150ms ease;
 }
 
-.drop:hover,
-.drop[data-over] {
-  background: var(--background-default);
+.drop:hover {
+  border-color: color-mix(in srgb, var(--border-default), var(--base-white) 7%);
+  background: color-mix(in srgb, var(--background-default), var(--base-white) 5%);
 }
 
 .drop[data-over] {
   border-color: var(--border-brand);
+  background: var(--background-brand-subtle);
 }
 
 /* Once there is a logo, the tile shows it framed, with the room it has in the tile. */
@@ -50,6 +51,7 @@
 
 .tile[data-over] {
   border-color: var(--border-brand);
+  background: var(--background-brand-subtle);
 }
 
 .saved {

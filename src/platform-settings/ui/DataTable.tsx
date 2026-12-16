@@ -113,7 +113,7 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {shown.map((row, index) => (
-            <tr key={keys[index]} data-clickable={onOpen ? true : undefined} onClick={onOpen ? () => onOpen(row) : undefined}>
+            <tr key={keys[index]} data-selected={selection?.keys.has(keys[index]) || undefined} data-clickable={onOpen ? true : undefined} onClick={onOpen ? () => onOpen(row) : undefined}>
               {selection ? (
                 <td>
                   <Checkbox label={`Select ${rowName(row)}`} checked={selection.keys.has(keys[index])} onChange={(on) => set([keys[index]], on)} />
