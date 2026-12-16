@@ -95,7 +95,7 @@
 }
 
 .tab[aria-selected='true'] {
-  background: var(--background-default);
+  background: var(--background-active);
   color: var(--foreground-primary);
 }
 

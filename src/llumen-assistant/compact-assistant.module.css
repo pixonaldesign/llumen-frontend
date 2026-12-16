@@ -1398,8 +1398,8 @@
   margin-bottom: var(--spacing-2xl);
   padding: var(--spacing-2xs);
   border-radius: var(--radius-default);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-level-1);
+  border: 1px solid var(--border-default);
+  background: var(--background-default);
   -webkit-backdrop-filter: blur(var(--blur-xl));
   backdrop-filter: blur(var(--blur-xl));
   flex-shrink: 0;
@@ -1429,8 +1429,7 @@
 
 .componentDetailTabActive {
   color: var(--foreground-primary);
-  background: var(--background-default);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--base-white) 6%, transparent);
+  background: var(--background-active);
 }
 
 .componentDetailTab:focus-visible {
@@ -2613,11 +2612,11 @@
   flex-shrink: 0;
   box-sizing: border-box;
   padding: 12px;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   border: 1px solid var(--border-default);
-  background: var(--surface-level-2);
-  -webkit-backdrop-filter: blur(var(--blur-xl));
-  backdrop-filter: blur(var(--blur-xl));
+  background: var(--surface-level-1);
+  -webkit-backdrop-filter: blur(var(--blur-3xl));
+  backdrop-filter: blur(var(--blur-3xl));
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -2625,6 +2624,7 @@
   gap: 0;
   max-height: 220px;
   overflow: hidden;
+  box-shadow: var(--shadow-lg);
 }
 
 .chatBoxExpanded {
@@ -2742,7 +2742,7 @@
 .composerIconAction:focus-visible {
   outline: none;
   box-shadow: var(--focus-brand);
-  border-radius: var(--radius-2xs);
+  border-radius: var(--radius-full);
 }
 
 .composerLabelAction {
@@ -2937,7 +2937,7 @@
 
 .composerEditorEmpty:before {
   content: attr(data-placeholder);
-  color: var(--foreground-muted);
+  color: var(--foreground-secondary);
   pointer-events: none;
   float: left;
   height: 0;

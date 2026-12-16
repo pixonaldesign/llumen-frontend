@@ -1079,7 +1079,7 @@
 }
 
 .segment[aria-checked='true'] {
-  background: var(--background-default);
+  background: var(--background-active);
   color: var(--foreground-primary) !important;
 }
 
@@ -1989,31 +1989,34 @@ textarea.input:hover:where(:not(:focus-within, :disabled, [aria-invalid='true'])
   width: 36px;
   height: 20px;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
-  background: var(--neutral-600);
+  background: var(--background-default);
   cursor: pointer;
   transition: background-color 180ms ease;
+  box-sizing: border-box;
 }
 
 .toggle[aria-checked='true'] {
-  background: var(--foreground-brand);
+  background: var(--background-brand);
+  border-color: var(--border-brand);
 }
 
 .toggleKnob {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--base-white);
+  background: var(--foreground-primary);
   box-shadow: var(--shadow-sm);
   transition: transform 180ms ease;
 }
 
 .toggle[aria-checked='true'] .toggleKnob {
   transform: translateX(16px);
+  background: var(--foreground-inverse);
 }
 
 /* Tablet: two card columns instead of one oversized card per row. */

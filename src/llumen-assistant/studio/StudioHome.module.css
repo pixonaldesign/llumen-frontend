@@ -64,7 +64,7 @@
   padding: 3px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
-  background: var(--surface-sunken);
+  background: var(--background-default);
 }
 
 .segment {
@@ -80,7 +80,7 @@
 }
 
 .segment[aria-checked='true'] {
-  background: var(--background-default);
+  background: var(--background-active);
   color: var(--foreground-primary) !important;
   cursor: default;
 }
@@ -803,10 +803,10 @@
   flex-direction: column;
   gap: 8px;
   width: min(720px, 100%);
-  padding: 10px;
+  padding: 12px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-  background: var(--surface-overlay);
+  border-radius: var(--radius-lg);
+  background: var(--surface-level-1);
   -webkit-backdrop-filter: blur(var(--blur-3xl));
   backdrop-filter: blur(var(--blur-3xl));
   box-shadow: var(--shadow-lg);
@@ -854,7 +854,7 @@
 }
 
 .composerInput::placeholder {
-  color: var(--foreground-muted);
+  color: var(--foreground-secondary);
 }
 
 .composerSend {

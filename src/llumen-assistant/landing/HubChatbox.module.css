@@ -25,7 +25,7 @@
   display: block;
   width: 100%;
   pointer-events: auto;
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow-lg);
 }
 
@@ -55,10 +55,10 @@
   width: 100%;
   padding: 12px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-lg);
   background: var(--surface-level-1);
-  backdrop-filter: blur(var(--blur-xl)) saturate(160%);
-  -webkit-backdrop-filter: blur(var(--blur-xl)) saturate(160%);
+  backdrop-filter: blur(var(--blur-3xl)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--blur-3xl)) saturate(160%);
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
   box-sizing: border-box;
@@ -393,7 +393,7 @@
 
 .composerEditorEmpty:before {
   content: attr(data-placeholder);
-  color: var(--foreground-muted);
+  color: var(--foreground-secondary);
   pointer-events: none;
   float: left;
   height: 0;

@@ -308,7 +308,7 @@
   padding: 3px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
-  background: var(--surface-sunken);
+  background: var(--background-default);
 }
 
 .segment {
@@ -328,7 +328,7 @@
 }
 
 .segment[aria-checked='true'] {
-  background: var(--background-default);
+  background: var(--background-active);
   color: var(--foreground-primary) !important;
   cursor: default;
 }
@@ -1944,7 +1944,7 @@
 }
 
 .pill[aria-current='page'] {
-  background: var(--background-default);
+  background: var(--background-active);
   color: var(--foreground-primary) !important;
 }
 

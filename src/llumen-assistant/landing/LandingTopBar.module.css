@@ -157,7 +157,7 @@
   box-sizing: border-box;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
-  background: var(--background-subtle);
+  background: var(--background-default);
 }
 
 .modeThumb {

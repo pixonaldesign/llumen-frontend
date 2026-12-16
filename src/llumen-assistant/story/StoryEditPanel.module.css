@@ -858,8 +858,8 @@
 }
 
 .segmentedBtnActive {
-  background: var(--background-brand);
-  color: var(--foreground-inverse);
+  background: var(--background-active);
+  color: var(--foreground-primary);
   cursor: default;
 }
 
@@ -975,36 +975,37 @@
 .switch {
   position: relative;
   width: 36px;
-  height: 22px;
+  height: 20px;
   margin: 0;
   padding: 0;
-  border: none;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
   background: var(--background-default);
   cursor: pointer;
   transition: background 150ms ease;
+  box-sizing: border-box;
 }
 
 .switchThumb {
   position: absolute;
-  top: 50%;
+  top: 2px;
   left: 2px;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: var(--foreground-secondary);
-  transform: translateY(-50%);
+  background: var(--foreground-primary);
   transition: transform 150ms ease;
+  box-shadow: var(--shadow-sm);
 }
 
 .switchOn {
-  border-color: var(--background-brand);
+  border-color: var(--border-brand);
   background: var(--background-brand);
 }
 
 .switchOn .switchThumb {
-  transform: translate(14px, -50%);
+  transform: translateX(16px);
+  background: var(--foreground-inverse);
 }
 
 @media (max-width: 760px) {
@@ -2156,8 +2157,8 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-3xs);
   background: var(--background-default);
@@ -2182,8 +2183,8 @@
 }
 
 .checkboxInput:focus-visible + .checkboxBox {
-  outline: 2px solid var(--foreground-brand);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus-brand);
 }
 
 .colorSwatchRow {

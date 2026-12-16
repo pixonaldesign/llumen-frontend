@@ -147,7 +147,7 @@
   padding: 3px;
   border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
-  background: var(--surface-level-1);
+  background: var(--background-default);
 }
 
 .segment {
@@ -170,7 +170,7 @@
 }
 
 .segmentActive {
-  background: var(--background-default);
+  background: var(--background-active);
   color: var(--foreground-primary);
 }
 
@@ -397,19 +397,21 @@
 
 .switch {
   position: relative;
-  width: 32px;
-  height: 18px;
+  width: 36px;
+  height: 20px;
   margin: 0;
   padding: 0;
-  border: none;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-full);
-  background: var(--background-active);
+  background: var(--background-default);
   cursor: pointer;
   transition: background-color 150ms ease;
+  box-sizing: border-box;
 }
 
 .switchOn {
   background: var(--background-brand);
+  border-color: var(--border-brand);
 }
 
 .switchThumb {
@@ -419,12 +421,14 @@
   width: 14px;
   height: 14px;
   border-radius: var(--radius-full);
-  background: var(--base-white);
+  background: var(--foreground-primary);
   transition: transform 150ms ease;
+  box-shadow: var(--shadow-sm);
 }
 
 .switchOn .switchThumb {
-  transform: translateX(14px);
+  transform: translateX(16px);
+  background: var(--foreground-inverse);
 }
 
 .colorPreview {
