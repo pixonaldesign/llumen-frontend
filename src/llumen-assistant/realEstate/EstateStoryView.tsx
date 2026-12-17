@@ -286,7 +286,7 @@ export function EstateStoryView({
   const [mapStyle, setMapStyle] = useState<BackgroundBasemap>({
     kind: 'basemap',
     id: 'aimsun-teal',
-    url: ESTATE_MAP_STYLE,
+    style: ESTATE_MAP_STYLE,
     dimension: '3d',
   })
   const [background, setBackground] = useState<StoryBackground>(mapStyle)
@@ -1154,7 +1154,7 @@ export function EstateStoryView({
           hidden={mapHiddenGroups}
           padding={STORY_CAMERA_PADDING}
           flat={flat}
-          styleUrl={mapStyle.url}
+          basemapStyle={mapStyle.style}
           focus={focus}
           onTowerClick={
             hasBuildings
@@ -1401,8 +1401,7 @@ export function EstateStoryView({
               setDirectSlideEditor(false)
               setEditSection(null)
             }}
-            mapStyleId={mapStyle.id}
-            mapDimension={mapStyle.dimension}
+            basemap={mapStyle}
             background={background}
             onBackgroundChange={(next) => {
               setBackground(next)

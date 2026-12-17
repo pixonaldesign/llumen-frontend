@@ -292,38 +292,41 @@ function heatColor(ramp: string[]): mapboxgl.ExpressionSpecification {
   return ['interpolate', ['linear'], ['heatmap-density'], ...stops] as mapboxgl.ExpressionSpecification
 }
 
-/** Paints the basemap's two building states in the towers' colours, and adds the heat under the buildings. */
-const SAND_COVER = 'estate-sand-cover'
-/** The night land colour as it renders; sand otherwise stands out pale yellow across the desert edge. */
-const SAND_COLOR = '#181d2b'
+// The original night style imports Standard, whose land-use layers are private.
+// Match its rendered ground colour below roads and buildings, including the edges of beaches.
+const LAND_COVER = 'estate-land-use-cover'
+const NIGHT_LAND = '#181d2b'
 
-/**
- * Standard draws sand in a fixed pale yellow no config reaches, so a fill of the same polygons covers it
- * in the bottom slot: over the land and landuse, under roads and buildings. Reads Standard's own tiles.
- */
-export function coverSand(map: mapboxgl.Map) {
-  if (map.getLayer(SAND_COVER)) return
-  if (!map.getSource(SAND_COVER)) {
-    map.addSource(SAND_COVER, {
-      type: 'vector',
-      url: 'mapbox://mapbox.mapbox-bathymetry-v2,mapbox.mapbox-streets-v8-lite,mapbox.mapbox-terrain-v3,mapbox.mapbox-models-v1',
-    })
+export function coverLandUse(map: mapboxgl.Map) {
+  if (map.getLayer(LAND_COVER)) return
+  if (!map.getSource(LAND_COVER)) {
+    map.addSource(LAND_COVER, { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' })
   }
+  const landUse = { source: LAND_COVER, 'source-layer': 'landuse', slot: 'bottom' }
   map.addLayer({
-    id: SAND_COVER,
+    ...landUse,
+    id: LAND_COVER,
     type: 'fill',
-    source: SAND_COVER,
-    'source-layer': 'landuse',
-    slot: 'bottom',
-    minzoom: 8,
+    paint: { 'fill-color': NIGHT_LAND, 'fill-antialias': false, 'fill-emissive-strength': 1 },
+  })
+  map.addLayer({
+    ...landUse,
+    id: LAND_COVER + '-edge',
+    type: 'line',
     filter: ['==', ['get', 'class'], 'sand'],
-    paint: { 'fill-color': SAND_COLOR, 'fill-emissive-strength': 1 },
+    paint: { 'line-color': NIGHT_LAND, 'line-width': 1.6, 'line-emissive-strength': 1 },
   })
 }
 
-export function mountEstateLayers(map: mapboxgl.Map, prefix: string, towers: EstateTower[]) {
-  coverSand(map)
+const mapsWithBuildingFeatures = new WeakSet<mapboxgl.Map>()
+
+/** Paints the basemap's two building states in the towers' colours, and adds the heat under the buildings. */
+export function mountEstateLayers(map: mapboxgl.Map, prefix: string, towers: EstateTower[], useLandCover = true) {
+  if (useLandCover) coverLandUse(map)
+  if (map.getStyle().imports?.some(item => item.id === BASEMAP)) mapsWithBuildingFeatures.add(map)
+  else mapsWithBuildingFeatures.delete(map)
   for (const tower of towers) {
+    if (!mapsWithBuildingFeatures.has(map)) break
     if (painted(tower)) continue
     map.setConfigProperty(BASEMAP, tower.state === 'select' ? 'colorBuildingSelect' : 'colorBuildingHighlight', tower.color)
   }
@@ -1100,6 +1103,7 @@ export function forgetTowers(map: mapboxgl.Map) {
 }
 
 function lightTower(map: mapboxgl.Map, tower: EstateTower, lit: boolean) {
+  if (!mapsWithBuildingFeatures.has(map)) return
   const states = stateOf(map)
   const current = states.get(tower.id) ?? { featureId: tower.featureId, lit: false }
   if (current.lit === lit && states.has(tower.id)) return
@@ -1113,6 +1117,7 @@ function lightTower(map: mapboxgl.Map, tower: EstateTower, lit: boolean) {
  * tiles loaded is dropped, so lit towers that lost theirs are lit again.
  */
 export function resolveTowers(map: mapboxgl.Map, towers: EstateTower[]) {
+  if (!mapsWithBuildingFeatures.has(map)) return
   const states = stateOf(map)
   for (const tower of towers) {
     if (painted(tower)) continue
@@ -1156,6 +1161,7 @@ export function towerAt(
     const found = hit ? towers.find((tower) => tower.id === hit) : undefined
     if (found) return found
   }
+  if (!mapsWithBuildingFeatures.has(map)) return null
   const states = stateOf(map)
   const ids = map.queryRenderedFeatures(point, { target: BUILDINGS }).map((feature) => Number(feature.id))
   return towers.find((tower) => ids.includes(states.get(tower.id)?.featureId ?? tower.featureId)) ?? null

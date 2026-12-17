@@ -5,9 +5,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import mapboxgl from 'mapbox-gl'
+import { useLumenAttribution } from './useLumenAttribution'
+import { applyBasemapOptions, basemapRequest, hideSatellite, mapboxStyle, replaceBasemap, type BasemapStyle } from './lumenBasemap'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { MapControls, type InteractiveMapHandle } from '../InteractiveMap'
-import { ESTATE_MAP_STYLE, coverSand } from '../realEstate/estateMapLayers'
+import { ESTATE_MAP_STYLE, coverLandUse } from '../realEstate/estateMapLayers'
 import { DEMO_COLUMNS, DEMO_JUNCTIONS } from './storyDemoMapData'
 import {
   hexToRgb,
@@ -162,7 +164,7 @@ export type StoryMapProps = {
   /** Tween length for frame changes; linear keeps continuous playback smooth. */
   frameDuration?: number
   frameLinear?: boolean
-  styleUrl?: string
+  basemapStyle?: BasemapStyle
   /** 2D basemap: the camera looks straight down and can't be tilted. */
   flat?: boolean
   /** Turn off for previews; also hides the zoom controls. */
@@ -209,6 +211,7 @@ const JUNCTION_LAYERS = [
   'story-region-junctions',
 ]
 const COLUMN_LAYERS = ['story-columns', 'story-region-columns']
+const CONTRAST_LAYERS = ['story-junctions', 'story-region-junctions', ...COLUMN_LAYERS]
 const JUNCTION_HALO_OPACITY = 0.22
 const JUNCTION_CORE_OPACITY = 0.36
 const COLUMN_RADIUS_M = 36
@@ -225,6 +228,7 @@ function ring(lng: number, lat: number, radiusMeters: number, sides: number) {
 }
 
 type DemoFeature = {
+  id?: number
   type: 'Feature'
   properties: Record<string, number | string>
   geometry: ReturnType<typeof ring> | { type: 'Point'; coordinates: [number, number] }
@@ -324,7 +328,7 @@ function columnFeatures(
     }
     const featureRank = rank?.(index)
     if (featureRank !== undefined) properties.rank = featureRank
-    features.push({ type: 'Feature', properties, geometry: ring })
+    features.push({ type: 'Feature', id: index, properties, geometry: ring })
   })
   return featureCollection(features)
 }
@@ -341,6 +345,7 @@ function junctionFeatures(
     if (radius < 0.5) return
     features.push({
       type: 'Feature',
+      id: index,
       properties: { radius, fade: fade(index) },
       geometry: { type: 'Point', coordinates: [lng, lat] },
     })
@@ -1000,7 +1005,7 @@ export function StoryMap({
   framePhase = 0,
   frameDuration = 500,
   frameLinear = false,
-  styleUrl = STORY_MAP_STYLE,
+  basemapStyle = STORY_MAP_STYLE,
   flat = false,
   interactive = true,
   cameraPadding = CAMERA_PADDING,
@@ -1022,7 +1027,8 @@ export function StoryMap({
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const handleRef = useRef<InteractiveMapHandle | null>(null)
   const [ready, setReady] = useState(false)
-  const appliedStyleRef = useRef(styleUrl)
+  const detachContrast = useRef<(() => void) | undefined>(undefined)
+  const appliedStyleRef = useRef(basemapStyle)
   const layersRef = useRef(layers)
   const layerOpacityRef = useRef(layerOpacity)
   const sceneIndexRef = useRef(sceneIndex)
@@ -1088,7 +1094,8 @@ export function StoryMap({
     const map = new mapboxgl.Map({
       container: el,
       // The first style only; the setStyle effect below swaps later ones in.
-      style: appliedStyleRef.current,
+      transformRequest: basemapRequest,
+      style: mapboxStyle(appliedStyleRef.current),
       center: camera.center,
       zoom: camera.zoom + mountOptions.zoomOffset,
       pitch: camera.pitch,
@@ -1127,11 +1134,13 @@ export function StoryMap({
       parentObserver.observe(root)
     }
 
+    map.once('style.load', () => hideSatellite(map))
     map.on('load', () => {
-      if (appliedStyleRef.current === ESTATE_MAP_STYLE) coverSand(map)
+      if (mapboxStyle(appliedStyleRef.current) === ESTATE_MAP_STYLE) coverLandUse(map)
       mountStoryLayers(map, frameRef.current)
       mountAnnotationLayers(map, frameRef.current.lift)
       syncDemoLayers(map, layersRef.current, layerOpacityRef.current)
+      detachContrast.current = applyBasemapOptions(map, appliedStyleRef.current, CONTRAST_LAYERS)
       setReady(true)
       onReadyRef.current?.('loaded')
       // The scene timeline repaints every frame, so the map never goes `idle`.
@@ -1165,6 +1174,7 @@ export function StoryMap({
       drawingRef.current = null
       labelsRef.current?.destroy()
       labelsRef.current = null
+      detachContrast.current?.()
       map.remove()
       mapRef.current = null
       handleRef.current = null
@@ -1522,27 +1532,32 @@ export function StoryMap({
     return () => onHandle(null)
   }, [onHandle])
 
+  const lumen = typeof basemapStyle !== 'string'
+  useLumenAttribution(mapRef, lumen)
+
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !ready || appliedStyleRef.current === styleUrl) return
-    appliedStyleRef.current = styleUrl
+    if (!map || !ready || appliedStyleRef.current === basemapStyle) return
+    detachContrast.current?.()
+    appliedStyleRef.current = basemapStyle
     setReady(false)
     map.once('style.load', () => {
-      if (styleUrl === ESTATE_MAP_STYLE) coverSand(map)
+      if (mapboxStyle(basemapStyle) === ESTATE_MAP_STYLE) coverLandUse(map)
       mountStoryLayers(map, frameRef.current)
       mountAnnotationLayers(map, frameRef.current.lift)
       syncDemoLayers(map, layersRef.current, layerOpacityRef.current)
+      detachContrast.current = applyBasemapOptions(map, appliedStyleRef.current, CONTRAST_LAYERS)
       setReady(true)
     })
-    map.setStyle(styleUrl)
-  }, [ready, styleUrl])
+    replaceBasemap(map, basemapStyle)
+  }, [ready, basemapStyle])
 
   /** Recovers when a style swap resolved without the `style.load` listener (the handle stays unset otherwise). */
   useEffect(() => {
     const map = mapRef.current
-    if (!map || ready || appliedStyleRef.current !== styleUrl || !map.isStyleLoaded()) return
+    if (!map || ready || appliedStyleRef.current !== basemapStyle || !map.isStyleLoaded()) return
     setReady(true)
-  }, [ready, styleUrl])
+  }, [ready, basemapStyle])
 
   useEffect(() => {
     const map = mapRef.current
@@ -1654,7 +1669,7 @@ export function StoryMap({
 
   return (
     <div ref={rootRef} className={[styles.root, className].filter(Boolean).join(' ')}>
-      <div ref={containerRef} className={styles.canvas} />
+      <div ref={containerRef} data-lumen={lumen || undefined} className={styles.canvas} />
       {interactive ? (
         <MapControls
           className={[styles.controls, controlsClassName].filter(Boolean).join(' ')}

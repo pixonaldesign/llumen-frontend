@@ -76,7 +76,13 @@ Mapbox is the map provider Llumen draws maps with.
 
 ### Basemap
 
-The **Basemap** tab shows a card for each map style your organization has registered, such as a dark or satellite style. Select one, then **Apply Background**. **Custom Style URL** adds a style by its address. Administrators manage the registered styles in Platform Settings, under **Organization** on the **Mapbox** tab, **Basemaps**.
+Choose **Light** or **Dark** to compare styles. The switches below the tabs keep their settings as you try different maps.
+
+- **Place and road names** shows names for cities, neighbourhoods and streets. Your data labels stay unchanged.
+- **Buildings** shows building footprints and, where available, 3D buildings and landmarks as you zoom in.
+- **Auto contrast** softens roads and buildings when many data points are visible. As fewer points appear, the map returns to its original colours.
+
+Select a style and choose **Apply Background** to use it. **Custom Style URL** adds a Mapbox style by its address. Custom styles support these options when they include compatible map layers.
 
 Choosing a basemap later switches the page back to a map.
 

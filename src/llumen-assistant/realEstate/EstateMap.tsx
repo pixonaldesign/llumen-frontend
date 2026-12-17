@@ -6,6 +6,8 @@
  */
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import mapboxgl from 'mapbox-gl'
+import { useLumenAttribution } from '../story/useLumenAttribution'
+import { applyBasemapOptions, basemapRequest, mapboxStyle, replaceBasemap, type BasemapStyle } from '../story/lumenBasemap'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { MapControls } from '../InteractiveMap'
 import type { StoryMapView } from '../story/StoryMap'
@@ -86,7 +88,7 @@ export function EstateMap({
   controls = true,
   interactive = true,
   flat = false,
-  styleUrl = ESTATE_MAP_STYLE,
+  basemapStyle = ESTATE_MAP_STYLE,
   controlsClassName,
   focus = null,
   onTowerClick,
@@ -105,7 +107,7 @@ export function EstateMap({
   interactive?: boolean
   /** The 2D projection: no tilt. */
   flat?: boolean
-  styleUrl?: string
+  basemapStyle?: BasemapStyle
   controlsClassName?: string
   focus?: EstateMapFocus | null
   /** Makes the towers and their labels clickable. */
@@ -124,7 +126,8 @@ export function EstateMap({
   const drawnRef = useRef<{ scene: EstateMapScene; grow: number }>({ scene, grow: 0 })
   const latestRef = useRef({ camera, scene, hidden, padding, flat, focus })
   const tweenRef = useRef(0)
-  const styleRef = useRef(styleUrl)
+  const detachContrast = useRef<(() => void) | undefined>(undefined)
+  const styleRef = useRef(basemapStyle)
   const onReadyRef = useRef(onReady)
   const onClickRef = useRef(onTowerClick)
   const instantRef = useRef(instant)
@@ -212,7 +215,8 @@ export function EstateMap({
     const start = latestRef.current
     const map = new mapboxgl.Map({
       container: el,
-      style: styleRef.current,
+      transformRequest: basemapRequest,
+      style: mapboxStyle(styleRef.current),
       ...cameraOptions(start.camera, start.flat),
       maxPitch: start.flat ? 0 : MAX_PITCH,
       interactive,
@@ -234,7 +238,8 @@ export function EstateMap({
     // A new basemap drops the layers and the towers' states; put them back over it.
     map.on('style.load', () => {
       forgetTowers(map)
-      mountEstateLayers(map, PREFIX, latestRef.current.scene.towers)
+      mountEstateLayers(map, PREFIX, latestRef.current.scene.towers, mapboxStyle(styleRef.current) === ESTATE_MAP_STYLE)
+      detachContrast.current = applyBasemapOptions(map, styleRef.current, [PREFIX + '-point', PREFIX + '-pillar'])
       labels.mount()
       flags.mount()
       if (readyRef.current) paint(map)
@@ -322,6 +327,7 @@ export function EstateMap({
       camera.dispose()
       labels.clear()
       flags.clear()
+      detachContrast.current?.()
       map.remove()
       mapRef.current = null
       readyRef.current = false
@@ -446,18 +452,22 @@ export function EstateMap({
     }
   }, [flat])
 
+  const lumen = typeof basemapStyle !== 'string'
+  useLumenAttribution(mapRef, lumen)
+
   useEffect(() => {
     const map = mapRef.current
-    if (!map || styleRef.current === styleUrl) return
-    styleRef.current = styleUrl
-    map.setStyle(styleUrl)
-  }, [styleUrl])
+    if (!map || styleRef.current === basemapStyle) return
+    detachContrast.current?.()
+    styleRef.current = basemapStyle
+    replaceBasemap(map, basemapStyle)
+  }, [basemapStyle])
 
   const zoom = (delta: number) => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + delta, duration: 300 })
 
   return (
     <>
-      <div ref={elRef} className={[styles.mapFill, className].filter(Boolean).join(' ')} data-tips={scene.tipStyle} />
+      <div ref={elRef} data-lumen={lumen || undefined} className={[styles.mapFill, className].filter(Boolean).join(' ')} data-tips={scene.tipStyle} />
       <PinnedTip map={mapRef.current} container={elRef.current} pin={pin} onClose={closePin} />
       {controls ? (
         <MapControls

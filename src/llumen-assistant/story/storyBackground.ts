@@ -1,3 +1,4 @@
+import type { BasemapStyle } from './lumenBasemap'
 import type { CSSProperties } from 'react'
 import { llumenAssets } from '../assets'
 
@@ -56,7 +57,7 @@ export type BackgroundColor = {
 /** 2D views the map straight down with tilting locked; 3D keeps each slide's tilted camera. */
 export type BasemapDimension = '2d' | '3d'
 
-export type BackgroundBasemap = { kind: 'basemap'; id: string; url: string; dimension: BasemapDimension }
+export type BackgroundBasemap = { kind: 'basemap'; id: string; style: BasemapStyle; dimension: BasemapDimension }
 
 export type StoryBackground = BackgroundBasemap | BackgroundMedia | BackgroundColor
 

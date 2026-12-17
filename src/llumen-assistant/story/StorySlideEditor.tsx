@@ -3,8 +3,10 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import { createPortal } from 'react-dom'
 import { Check, Copy, DotsThreeVertical, PencilSimple, Plus, Question, Play, Trash, UploadSimple } from '@phosphor-icons/react'
 import { storyThumbLayers, landingAssets } from '../landing/landingAssets'
-import { STORY_MAP_STYLE } from './storyMapStyle'
-import { BACKGROUND_COLOR_GROUPS, BACKGROUND_COLORS, BACKGROUND_MEDIA_PRESETS, BACKGROUND_MEDIA_TYPES, BACKGROUND_TABS, DEFAULT_BACKGROUND_COLOR, colorBackground, mediaBackground, type BackgroundMediaSource, type BackgroundMediaType, type BackgroundTab, type BasemapDimension, type StoryBackground } from './storyBackground'
+import { BASEMAP_GROUPS, BASEMAP_PRESETS, type BasemapOption } from './lumenPresets'
+import { basemapOptions, mapboxStyle } from './lumenBasemap'
+import { SettingToggle } from './SettingToggle'
+import { BACKGROUND_COLOR_GROUPS, BACKGROUND_COLORS, BACKGROUND_MEDIA_PRESETS, BACKGROUND_MEDIA_TYPES, BACKGROUND_TABS, DEFAULT_BACKGROUND_COLOR, colorBackground, mediaBackground, type BackgroundMediaSource, type BackgroundMediaType, type BackgroundTab, type BackgroundBasemap, type StoryBackground } from './storyBackground'
 import { InlineColorPicker } from './StoryCustomColorPicker'
 import type { StoryFilter, StorySlide } from './storyDemoData'
 import styles from './StoryEditPanel.module.css'
@@ -222,69 +224,37 @@ export function SlidesOverview({
   )
 }
 
-const MAP_STYLE_OPTIONS = [
-  {
-    id: 'aimsun-teal',
-    name: 'Dark Teal',
-    description: 'Teal tint, balanced contrast, suits most data colours',
-    url: STORY_MAP_STYLE,
-    image: landingAssets.mapStyleAimsunTeal,
-  },
-  {
-    id: 'aimsun-base',
-    name: 'Dark Navy',
-    description: 'Navy base, bright roads, supports digital twin facades',
-    url: 'mapbox://styles/mapbox/dark-v11',
-    image: landingAssets.mapStyleAimsunBase,
-  },
-  {
-    id: 'aimsun-default',
-    name: 'Dark Neutral',
-    description: 'Near-black, low detail, minimal distraction',
-    url: 'mapbox://styles/mapbox/navigation-night-v1',
-    image: landingAssets.mapStyleAimsunDefault,
-  },
-  {
-    id: 'aimsun-light',
-    name: 'Muted Violet',
-    description: 'Soft violet, low contrast, gentle backdrop for light data',
-    url: 'mapbox://styles/mapbox/light-v11',
-    image: landingAssets.mapStyleAimsunLight,
-  },
-  {
-    id: 'dubai-dark-blue',
-    name: 'Bright Blue',
-    description: 'Vivid blue, strong coastlines, makes the map the hero',
-    image: landingAssets.mapStyleDubaiDarkBlue,
-  },
-  {
-    id: 'itc',
-    name: 'Satellite Dark',
-    description: 'Natural terrain, dimmed imagery, best for real-world context',
-    image: landingAssets.mapStyleItc,
-  },
-] as const
+function customStyle(id: string, url: string): BasemapOption {
+  return { id, name: 'Custom style', group: id.startsWith('custom-Light-') ? 'Light' : 'Dark', description: url, url, image: landingAssets.assetLayerTerrain }
+}
 
 export function BackgroundPicker({
   background,
-  basemapId,
-  basemapDimension,
+  basemap,
   basemapOnly,
   onApply,
   onCancel,
 }: {
   background: StoryBackground
-  basemapId: string
-  basemapDimension: BasemapDimension
+  basemap: BackgroundBasemap
   basemapOnly: boolean
   onApply: (background: StoryBackground) => void
   onCancel: () => void
 }) {
   const [tab, setTab] = useState<BackgroundTab>(basemapOnly ? 'basemap' : background.kind)
-  const [stylesList, setStylesList] = useState<
-    { id: string; name: string; description: string; url?: string; image?: string }[]
-  >([...MAP_STYLE_OPTIONS])
-  const [selectedId, setSelectedId] = useState(basemapId)
+  const [stylesList, setStylesList] = useState<BasemapOption[]>(() => {
+    const list: BasemapOption[] = [...BASEMAP_PRESETS]
+    if (basemap.id.startsWith('custom-')) {
+      list.unshift(customStyle(basemap.id, mapboxStyle(basemap.style)))
+    }
+    return list
+  })
+  const [selectedId, setSelectedId] = useState(() => stylesList.some(item => item.id === basemap.id) ? basemap.id : stylesList[0].id)
+  const activeStyleRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (tab === 'basemap') activeStyleRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [tab])
+  const [options, setOptions] = useState(() => basemapOptions(basemap.style))
   const [customOpen, setCustomOpen] = useState(false)
   const [customUrl, setCustomUrl] = useState('')
   const [mediaType, setMediaType] = useState<BackgroundMediaType>(
@@ -303,6 +273,8 @@ export function BackgroundPicker({
   const [color, setColor] = useState(background.kind === 'color' ? background.color : DEFAULT_BACKGROUND_COLOR)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const selected = stylesList.find((style) => style.id === selectedId)
+  const group = selected?.group ?? 'Dark'
+  const visibleStyles = stylesList.filter(item => item.group === group)
   const mediaOption = BACKGROUND_MEDIA_TYPES.find((item) => item.id === mediaType) ?? BACKGROUND_MEDIA_TYPES[0]
   const mediaPresets = BACKGROUND_MEDIA_PRESETS[mediaType]
   const mediaReady = pickedMedia[mediaType] ?? mediaPresets[0]
@@ -316,11 +288,8 @@ export function BackgroundPicker({
   const addCustomStyle = () => {
     const url = customUrl.trim()
     if (!url) return
-    const id = `custom-${Date.now()}`
-    setStylesList((items) => [
-      ...items,
-      { id, name: 'Custom style', description: url, url, image: landingAssets.assetLayerTerrain },
-    ])
+    const id = 'custom-' + group + '-' + Date.now()
+    setStylesList((items) => [customStyle(id, url), ...items])
     setSelectedId(id)
     setCustomUrl('')
     setCustomOpen(false)
@@ -347,7 +316,8 @@ export function BackgroundPicker({
   const apply = () => {
     if (tab === 'basemap') {
       if (!selected?.url) return
-      onApply({ kind: 'basemap', id: selected.id, url: selected.url, dimension: basemapDimension })
+      const style = { url: selected.url, options }
+      onApply({ kind: 'basemap', id: selected.id, style, dimension: basemap.dimension })
     } else if (tab === 'media') {
       onApply(
         background.kind === 'media' && background.src === mediaReady.src
@@ -521,12 +491,48 @@ export function BackgroundPicker({
         </>
       ) : (
       <>
-      <div className={styles.mapStyleIntro}>
-        <p className={styles.mapStyleHint}>Select a map style for your slides&apos;s background</p>
+      <div className={[styles.mapStyleIntro, styles.basemapIntro].join(' ')}>
+        <div className={[styles.segmentedControl, styles.backgroundMediaSwitch].join(' ')} role="group" aria-label="Basemap appearance">
+          {BASEMAP_GROUPS.map(item => (
+            <button
+              key={item}
+              type="button"
+              className={group === item ? [styles.segmentedBtn, styles.segmentedBtnActive].join(' ') : styles.segmentedBtn}
+              aria-pressed={group === item}
+              onClick={() => {
+                if (group === item) return
+                const choices = stylesList.filter(style => style.group === item)
+                setSelectedId((choices.find(style => style.id === basemap.id) ?? choices[0]).id)
+              }}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
         <button type="button" className={styles.addBtn} onClick={() => setCustomOpen((open) => !open)}>
           <Plus size={15} weight="bold" aria-hidden />
           Custom Style URL
         </button>
+      </div>
+      <div className={styles.basemapSettings} role="group" aria-label="Options for all basemaps">
+        <SettingToggle
+          label="Place and road names"
+          description="Show city, district and street names."
+          checked={options.labels}
+          onChange={labels => setOptions({ ...options, labels })}
+        />
+        <SettingToggle
+          label="Buildings"
+          description="Show buildings and landmarks up close."
+          checked={options.buildings}
+          onChange={buildings => setOptions({ ...options, buildings })}
+        />
+        <SettingToggle
+          label="Auto contrast"
+          description="Soften the map as more points appear."
+          checked={options.adaptive}
+          onChange={adaptive => setOptions({ ...options, adaptive })}
+        />
       </div>
       {customOpen ? (
         <form
@@ -548,15 +554,16 @@ export function BackgroundPicker({
           </button>
         </form>
       ) : null}
-      <div className={styles.mapStyleStage}>
+      <div className={[styles.mapStyleStage, styles.basemapStage].join(' ')} key={group}>
         <div className={styles.mapStyleGrid}>
-          {stylesList.map((style) => (
+          {visibleStyles.map((style) => (
             <div key={style.id} className={styles.mapStyleItem}>
               <button
                 type="button"
                 className={`${styles.assetCard} ${styles.mapStyleCard}${
                   selectedId === style.id ? ` ${styles.assetCardSelected}` : ''
                 }`}
+                ref={style.id === basemap.id ? activeStyleRef : undefined}
                 aria-pressed={selectedId === style.id}
                 onClick={() => setSelectedId(style.id)}
               >
@@ -568,6 +575,11 @@ export function BackgroundPicker({
                       <Question className={styles.mapStyleEmpty} size={42} weight="regular" aria-hidden />
                     )}
                   </span>
+                  {selectedId === style.id ? (
+                    <span className={styles.backgroundImageCheck} aria-hidden>
+                      <Check size={12} weight="bold" />
+                    </span>
+                  ) : null}
                   <span className={styles.assetCardTitle}>
                     <span className={styles.mapStyleCardName}>{style.name}</span>
                     <span className={styles.mapStyleCardDesc}>{style.description}</span>

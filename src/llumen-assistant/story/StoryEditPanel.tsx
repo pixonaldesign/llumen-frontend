@@ -22,12 +22,13 @@ import {
   X,
 } from '@phosphor-icons/react'
 import {
-  type BasemapDimension,
+  type BackgroundBasemap,
   type StoryBackground,
 } from './storyBackground'
 import type { StoryFilter, StorySlide } from './storyDemoData'
 import styles from './StoryEditPanel.module.css'
 import { AssetsPicker, type StoryEditChart, type StoryMapLayerPick } from './StoryAssetsPicker'
+import { SettingToggle } from './SettingToggle'
 import { BackgroundPicker, SlideEditor, SlidesOverview } from './StorySlideEditor'
 
 export type StoryEditSection = 'story' | 'slide' | 'assets' | 'map' | 'tools' | 'filters' | 'layers'
@@ -52,8 +53,7 @@ export type StoryEditPanelProps = {
   onClose: () => void
   /** Opens the slide editor directly, with no return to the slides list. */
   directSlideEditor?: boolean
-  mapStyleId: string
-  mapDimension: BasemapDimension
+  basemap: BackgroundBasemap
   background: StoryBackground
   onBackgroundChange: (background: StoryBackground) => void
   /** Offers map styles only, for a map that can't show media or color behind it. */
@@ -96,8 +96,7 @@ export function StoryEditPanel({
   onDeleteSlide,
   onClose,
   directSlideEditor = false,
-  mapStyleId,
-  mapDimension,
+  basemap,
   background,
   onBackgroundChange,
   basemapOnly = false,
@@ -268,10 +267,9 @@ export function StoryEditPanel({
 
       {section === 'map' ? (
         <BackgroundPicker
-          key={basemapOnly ? `basemap-${mapStyleId}` : 'background'}
+          key={basemapOnly ? `basemap-${basemap.id}` : 'background'}
           background={background}
-          basemapId={mapStyleId}
-          basemapDimension={mapDimension}
+          basemap={basemap}
           basemapOnly={basemapOnly}
           onApply={(next) => {
             onBackgroundChange(next)
@@ -637,31 +635,5 @@ function NavModeWireframe({ mode }: { mode: NavModeId }) {
       <rect className={styles.wfMuted} x="8" y="36" width="28" height="12" rx="2" />
       <rect className={styles.wfFaint} x="44" y="21" width="68" height="27" rx="3" />
     </svg>
-  )
-}
-
-function SettingToggle({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string
-  checked: boolean
-  onChange: (checked: boolean) => void
-}) {
-  return (
-    <div className={styles.toggleSetting}>
-      <span className={styles.label}>{label}</span>
-      <button
-        type="button"
-        role="switch"
-        className={`${styles.switch}${checked ? ` ${styles.switchOn}` : ''}`}
-        aria-checked={checked}
-        aria-label={label}
-        onClick={() => onChange(!checked)}
-      >
-        <span className={styles.switchThumb} />
-      </button>
-    </div>
   )
 }

@@ -479,7 +479,7 @@ export function StoryView({
   const [mapStyle, setMapStyle] = useState<BackgroundBasemap>({
     kind: 'basemap',
     id: 'aimsun-teal',
-    url: STORY_MAP_STYLE,
+    style: STORY_MAP_STYLE,
     dimension: '3d',
   })
   const [background, setBackground] = useState<StoryBackground>(mapStyle)
@@ -2431,7 +2431,7 @@ export function StoryView({
           framePhase={framePhase}
           frameDuration={timelinePlaying ? frameStepMs : 500}
           frameLinear={timelinePlaying}
-          styleUrl={mapStyle.url}
+          basemapStyle={mapStyle.style}
           flat={mapStyle.dimension === '2d' || (annotationPane === 'upper' && annotating)}
           controlsClassName={blocks ? styles.comparisonControls : undefined}
           cameraLink={viewLayout === 'comparison' && mapsLinked ? cameraLink : undefined}
@@ -2479,7 +2479,7 @@ export function StoryView({
             framePhase={comparisonFramePhase}
             frameDuration={lowerAnimating ? lowerStepMs : 500}
             frameLinear={lowerAnimating}
-            styleUrl={lowerMapStyle.url}
+            basemapStyle={lowerMapStyle.style}
             flat={lowerMapStyle.dimension === '2d' || (annotationPane === 'lower' && annotating)}
             controlsClassName={styles.comparisonControls}
             cameraLink={mapsLinked ? cameraLink : undefined}
@@ -2881,8 +2881,7 @@ export function StoryView({
               setDirectSlideEditor(false)
               setEditSection(null)
             }}
-            mapStyleId={editingLowerMap ? lowerMapStyle.id : mapStyle.id}
-            mapDimension={editingLowerMap ? lowerMapStyle.dimension : mapStyle.dimension}
+            basemap={editingLowerMap ? lowerMapStyle : mapStyle}
             background={editingLowerMap ? lowerMapStyle : background}
             basemapOnly={viewLayout === 'comparison'}
             onBackgroundChange={(next) => {

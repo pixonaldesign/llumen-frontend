@@ -58,7 +58,7 @@ body {
   min-height: 100dvh;
 }
 
-/* Kept in the DOM, just not shown. */
-.mapboxgl-ctrl-logo {
+/* Lumen styles keep Mapbox attribution visible. */
+.mapboxgl-map:not([data-lumen]) .mapboxgl-ctrl-logo {
   display: none !important;
 }

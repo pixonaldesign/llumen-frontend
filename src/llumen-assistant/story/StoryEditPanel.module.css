@@ -1710,16 +1710,26 @@
   background: var(--neutral-700);
 }
 
+.basemapStage {
+  container-type: size;
+}
+
+.basemapIntro {
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
 .mapStyleGrid {
   display: grid;
-  grid-template-columns: repeat(3, 299px);
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: var(--spacing-lg);
   padding: 0 var(--spacing-2xl) var(--spacing-xl);
 }
 
 .mapStyleCard {
-  width: 299px;
-  height: 206px;
+  width: 100%;
+  /* Fit two rows above the footer on short screens. */
+  height: clamp(160px, calc((100cqh - var(--spacing-lg) - var(--spacing-xl)) / 2), 206px);
   aspect-ratio: auto;
 }
 
@@ -1729,6 +1739,16 @@
   left: 50%;
   color: var(--foreground-brand);
   transform: translate(-50%, -50%);
+}
+
+/* Keep the star field and the top of the globe visible on shorter cards. */
+.mapStyleCard .assetCardImage img {
+  object-position: center top;
+}
+
+.mapStyleCard .assetCardImage::before,
+.mapStyleCard .assetCardImage::after {
+  height: max(104px, 48%);
 }
 
 .mapStyleCard .assetCardTitle {
@@ -2048,8 +2068,54 @@
   background: var(--background-default-hover);
 }
 
+.basemapSettings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-xl);
+  padding: var(--spacing-xl) var(--spacing-2xl) 0;
+}
+
+.basemapSettings .toggleSetting {
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.basemapSettings .toggleSetting + .toggleSetting {
+  padding-inline-start: var(--spacing-xl);
+  border-inline-start: 1px solid var(--border-default);
+}
+
+.basemapSettings .label {
+  color: var(--foreground-primary);
+}
+
+.basemapSettings .switch {
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.settingDescription {
+  display: block;
+  margin-top: var(--spacing-2xs);
+  font: var(--text-body-sm);
+  color: var(--foreground-secondary);
+}
+
+@media (max-width: 760px) {
+  .basemapSettings {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-sm);
+  }
+
+  .basemapSettings .toggleSetting + .toggleSetting {
+    padding-inline-start: 0;
+    border: 0;
+  }
+}
+
 .mapStyleFooter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--spacing-sm);
