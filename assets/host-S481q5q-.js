@@ -1,0 +1,1 @@
+var e=`/llumen-frontend/asset-builder/`,t=`ab-scope`;function n(){return document.querySelector(`.ab-scope`)??document.body}export{t as n,n as r,e as t};

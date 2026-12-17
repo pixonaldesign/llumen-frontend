@@ -1,0 +1,1948 @@
+{
+  "studio-view.png": {
+    "file": "main/studio-view.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "Studio Overview. Workspace picker shows the workspace name (Global Sales Operations) instead of \"Private\"; tab row adds Context and a settings gear; header adds Search."
+  },
+  "thumb-studio.png": {
+    "file": "main/thumb-studio.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "Clean Studio Overview for the help home thumbnail."
+  },
+  "studio-header-annotated.png": {
+    "file": "main/studio-header-annotated.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Briefings / Studio switch",
+        "b": [
+          41.75,
+          1,
+          16.5,
+          4.67
+        ]
+      },
+      {
+        "label": "Create button",
+        "b": [
+          81.31,
+          0.89,
+          7.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Search",
+        "b": [
+          89.17,
+          0.89,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Notifications",
+        "b": [
+          92.5,
+          0.89,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Account",
+        "b": [
+          95.83,
+          0.89,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Workspace picker",
+        "b": [
+          20.77,
+          8.22,
+          14.67,
+          4.67
+        ]
+      },
+      {
+        "label": "Studio tabs",
+        "b": [
+          36.07,
+          8.22,
+          39.34,
+          4.67
+        ]
+      },
+      {
+        "label": "Workspace settings",
+        "b": [
+          76.03,
+          8.22,
+          2.92,
+          4.67
+        ]
+      }
+    ],
+    "notes": "\"Findings\" is now \"Briefings\"; header adds a Search button; tab row adds Context and a settings gear; picker shows the workspace name."
+  },
+  "guide-nav-1-header.png": {
+    "file": "main/guide-nav-1-header.png",
+    "w": 1440,
+    "h": 62,
+    "boxes": [
+      {
+        "label": "Logo",
+        "b": [
+          1.11,
+          25.81,
+          2.64,
+          45.16
+        ]
+      },
+      {
+        "label": "Briefings / Studio switch",
+        "b": [
+          41.75,
+          14.52,
+          16.5,
+          67.74
+        ]
+      },
+      {
+        "label": "Create button",
+        "b": [
+          81.31,
+          12.9,
+          7.58,
+          70.97
+        ]
+      },
+      {
+        "label": "Search",
+        "b": [
+          89.17,
+          12.9,
+          3.06,
+          70.97
+        ]
+      },
+      {
+        "label": "Notifications",
+        "b": [
+          92.5,
+          12.9,
+          3.06,
+          70.97
+        ]
+      },
+      {
+        "label": "Account",
+        "b": [
+          95.83,
+          12.9,
+          3.06,
+          70.97
+        ]
+      }
+    ],
+    "notes": "\"Findings\" switch label is now \"Briefings\"; new Search button between Create and Notifications; \"User Profile\" icon is labelled \"Account\"."
+  },
+  "guide-nav-2-studio-tabs.png": {
+    "file": "main/guide-nav-2-studio-tabs.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Workspace picker",
+        "b": [
+          20.77,
+          8.22,
+          14.67,
+          4.67
+        ]
+      },
+      {
+        "label": "Studio tabs",
+        "b": [
+          36.07,
+          8.22,
+          39.34,
+          4.67
+        ]
+      }
+    ],
+    "notes": "Seven tabs now: Overview, Assets, Filters, Sources, Apps, Flows, Context (Context is new), plus a settings gear. Picker shows the workspace name, not \"Private\"."
+  },
+  "guide-nav-3-profile-menu.png": {
+    "file": "main/guide-nav-3-profile-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Account button",
+        "b": [
+          95.83,
+          0.89,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Account settings (Soon)",
+        "b": [
+          82.44,
+          6.56,
+          15.96,
+          4.89
+        ]
+      },
+      {
+        "label": "Help",
+        "b": [
+          81.95,
+          5.78,
+          16.94,
+          11.44
+        ]
+      }
+    ],
+    "notes": "Account menu has only \"Account settings\" (disabled, marked Soon) and \"Help\". No Platform Settings or Logout."
+  },
+  "guide-nav-4-notifications.png": {
+    "file": "main/guide-nav-4-notifications.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Notifications bell",
+        "b": [
+          92.5,
+          0.89,
+          3.06,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Bell has no unread badge; the panel shows \"No notifications / You're all caught up.\" (no Mark all read / Clear all)."
+  },
+  "guide-nav-5-assistant-bar.png": {
+    "file": "main/guide-nav-5-assistant-bar.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Text box",
+        "b": [
+          28.68,
+          84.78,
+          42.92,
+          4.89
+        ]
+      },
+      {
+        "label": "Attach file",
+        "b": [
+          28.4,
+          89.67,
+          2.5,
+          4
+        ]
+      },
+      {
+        "label": "Add context",
+        "b": [
+          30.9,
+          89.67,
+          7.6,
+          4
+        ]
+      },
+      {
+        "label": "Past sessions",
+        "b": [
+          66.6,
+          89.67,
+          2.5,
+          4
+        ]
+      },
+      {
+        "label": "Send",
+        "b": [
+          69.1,
+          89.67,
+          2.5,
+          4
+        ]
+      }
+    ],
+    "notes": "Bar adds an Attach file (paperclip) button left of Add context; Past sessions is a clock icon beside Send."
+  },
+  "studio-create-menu-view.png": {
+    "file": "main/studio-create-menu-view.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "Create menu lists Asset, App (Soon) and Agent (Soon). Flow is no longer in this menu; App is disabled."
+  },
+  "guide-create-app-1-create-menu.png": {
+    "file": "main/guide-create-app-1-create-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Create button",
+        "b": [
+          81.31,
+          0.89,
+          7.58,
+          4.89
+        ]
+      },
+      {
+        "label": "App (Soon)",
+        "b": [
+          74.93,
+          10.56,
+          13.47,
+          4.89
+        ]
+      }
+    ],
+    "notes": "App is disabled and marked \"Soon\" in the Create menu; items are Asset, App, Agent (no Flow)."
+  },
+  "studio-workspace-menu-view.png": {
+    "file": "main/studio-workspace-menu-view.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "Picker lists named workspaces under a WORKSPACE heading (Global Sales Operations, Finance, Operations, …); no Private / Shared with me entries."
+  },
+  "guide-workspaces-10-picker.png": {
+    "file": "main/guide-workspaces-10-picker.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Workspace picker",
+        "b": [
+          20.77,
+          8.22,
+          14.67,
+          4.67
+        ]
+      },
+      {
+        "label": "Workspace list",
+        "b": [
+          21.12,
+          17.22,
+          13.75,
+          27.11
+        ]
+      }
+    ],
+    "notes": "No Private / Shared with me entries; the list holds named workspaces only."
+  },
+  "guide-workspaces-11-workspace.png": {
+    "file": "main/guide-workspaces-11-workspace.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Workspace picker",
+        "b": [
+          20.77,
+          8.22,
+          14.67,
+          4.67
+        ]
+      },
+      {
+        "label": "Studio tabs",
+        "b": [
+          36.07,
+          8.22,
+          39.34,
+          4.67
+        ]
+      },
+      {
+        "label": "Workspace settings gear",
+        "b": [
+          76.03,
+          8.22,
+          2.92,
+          4.67
+        ]
+      }
+    ],
+    "notes": "Same layout; the gear opens a workspace settings dialog instead of a menu."
+  },
+  "guide-workspaces-12-settings-menu.png": {
+    "file": "main/guide-workspaces-12-settings-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "General",
+        "b": [
+          15.63,
+          14.67,
+          18.54,
+          4.89
+        ]
+      },
+      {
+        "label": "Members",
+        "b": [
+          15.63,
+          19.33,
+          18.54,
+          4.89
+        ]
+      },
+      {
+        "label": "Archive",
+        "b": [
+          76.17,
+          45.89,
+          7.93,
+          4.89
+        ]
+      }
+    ],
+    "notes": "The gear opens a settings dialog (General, Members, Permission, Sharing tabs; Cancel/Save) instead of a menu. \"Workspace Info\" is \"General\"; \"Delete Workspace\" is \"Archive Workspace\" → Archive."
+  },
+  "guide-workspaces-6-members.png": {
+    "file": "main/guide-workspaces-6-members.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Members tab",
+        "b": [
+          15.63,
+          19.33,
+          18.54,
+          4.89
+        ]
+      },
+      {
+        "label": "Invite Members",
+        "b": [
+          72.51,
+          14.67,
+          11.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Member row",
+        "b": [
+          175.63,
+          61.78,
+          -75.62,
+          4
+        ]
+      }
+    ],
+    "notes": "Workspace settings dialog (title = workspace name, not \"Edit Workspace\"), Members tab. \"Add Members\" is \"Invite Members\"; rows have a ⋮ menu instead of checkboxes."
+  },
+  "showcase-overview-recent.png": {
+    "file": "main/showcase-overview-recent.png",
+    "w": 1420,
+    "h": 290,
+    "boxes": [],
+    "notes": "Recent assets row on Overview."
+  },
+  "guide-assets-1-list.png": {
+    "file": "main/guide-assets-1-list.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Create Asset button",
+        "b": [
+          87.12,
+          15.67,
+          10.38,
+          4.89
+        ]
+      },
+      {
+        "label": "Search box",
+        "b": [
+          66.35,
+          16.56,
+          17.92,
+          3.11
+        ]
+      },
+      {
+        "label": "Type filter",
+        "b": [
+          8.97,
+          23.33,
+          6.27,
+          4.89
+        ]
+      },
+      {
+        "label": "Sort menu",
+        "b": [
+          87.94,
+          23.33,
+          9.56,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Same controls; sort menu shows \"Default\". Filters: Tags, Type, Source, User Status, Agent Status."
+  },
+  "guide-assets-2-card-menu.png": {
+    "file": "main/guide-assets-2-card-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "More options button",
+        "b": [
+          30.53,
+          29.67,
+          2.36,
+          3.78
+        ]
+      },
+      {
+        "label": "Menu",
+        "b": [
+          21.92,
+          32.56,
+          10.97,
+          14.89
+        ]
+      }
+    ],
+    "notes": "Card menu has Duplicate, Deactivate, Delete only. No Edit Asset, Regenerate Thumbnail or Archive Asset."
+  },
+  "guide-assets-3-source-type.png": {
+    "file": "main/guide-assets-3-source-type.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Step bar",
+        "b": [
+          15.52,
+          12.5,
+          80.8,
+          15.72
+        ]
+      },
+      {
+        "label": "File source type",
+        "b": [
+          3.68,
+          36.17,
+          46.46,
+          12.44
+        ]
+      },
+      {
+        "label": "Next",
+        "b": [
+          89.97,
+          91.17,
+          6.35,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Create Asset (after a Name prompt). Steps are Source, Visualization & Mapping, Deep Dive, Access, General Info (old: …, Configuration, Data Dive, General Info). Same six source types."
+  },
+  "guide-assets-4-select-file.png": {
+    "file": "main/guide-assets-4-select-file.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "PROBE"
+  },
+  "showcase-assets-gallery.png": {
+    "file": "main/showcase-assets-gallery.png",
+    "w": 1380,
+    "h": 560,
+    "boxes": [],
+    "notes": "First two rows of asset cards on the Assets tab (same sample assets as the old shot)."
+  },
+  "showcase-assets-card-grid.png": {
+    "file": "main/showcase-assets-card-grid.png",
+    "w": 1380,
+    "h": 560,
+    "boxes": [],
+    "notes": "Rows three and four of the Assets grid."
+  },
+  "guide-filters-1-tab.png": {
+    "file": "main/guide-filters-1-tab.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Create Filter button",
+        "b": [
+          87.33,
+          15.67,
+          10.17,
+          4.89
+        ]
+      },
+      {
+        "label": "Search box",
+        "b": [
+          66.56,
+          16.56,
+          17.92,
+          3.11
+        ]
+      },
+      {
+        "label": "Category filter",
+        "b": [
+          2.5,
+          23.33,
+          8.26,
+          4.89
+        ]
+      },
+      {
+        "label": "Status filter",
+        "b": [
+          17.59,
+          23.33,
+          6.98,
+          4.89
+        ]
+      },
+      {
+        "label": "Sort menu",
+        "b": [
+          87.94,
+          23.33,
+          9.56,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Filters list. Filter menus are Category, Type, Status (old: Category, Type, Scope); columns Category, Type, Status, Last Updated (no Scope column). Create Filter opens no wizard in main."
+  },
+  "guide-filters-6-row-menu.png": {
+    "file": "main/guide-filters-6-row-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Filter row",
+        "b": [
+          5,
+          36,
+          7.6,
+          3.11
+        ]
+      },
+      {
+        "label": "More options",
+        "b": [
+          95.28,
+          37.11,
+          2.22,
+          3.56
+        ]
+      },
+      {
+        "label": "Menu",
+        "b": [
+          86.53,
+          40.22,
+          10.97,
+          14.89
+        ]
+      }
+    ],
+    "notes": "ROWMENU"
+  },
+  "showcase-sources-apis.png": {
+    "file": "main/showcase-sources-apis.png",
+    "w": 1440,
+    "h": 660,
+    "boxes": [
+      {
+        "label": "Search box",
+        "b": [
+          64.3,
+          2.12,
+          17.92,
+          4.24
+        ]
+      },
+      {
+        "label": "Weather Services collection",
+        "b": [
+          5.28,
+          28.64,
+          15.07,
+          4.24
+        ]
+      },
+      {
+        "label": "GET badge",
+        "b": [
+          6.39,
+          51.82,
+          3.06,
+          3.94
+        ]
+      }
+    ],
+    "notes": "Sources → APIs. Same collections; sub-tabs are Database, APIs, ML Models, Files, Data Flow."
+  },
+  "showcase-flows.png": {
+    "file": "main/showcase-flows.png",
+    "w": 1440,
+    "h": 660,
+    "boxes": [
+      {
+        "label": "Executions tab",
+        "b": [
+          11.41,
+          1.36,
+          7.22,
+          5.76
+        ]
+      },
+      {
+        "label": "Flow card",
+        "b": [
+          2.5,
+          22.42,
+          31.3,
+          34.85
+        ]
+      },
+      {
+        "label": "Execute button",
+        "b": [
+          25.53,
+          49.24,
+          7.09,
+          5.45
+        ]
+      }
+    ],
+    "notes": "Flows tab with Flows / Executions switch and Flow cards."
+  },
+  "guide-apps-6-apps-list.png": {
+    "file": "main/guide-apps-6-apps-list.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Apps tab",
+        "b": [
+          59.33,
+          8.22,
+          5.12,
+          4.67
+        ]
+      },
+      {
+        "label": "App card title",
+        "b": [
+          3.68,
+          64.87,
+          20.73,
+          6.22
+        ]
+      }
+    ],
+    "notes": "Apps tab; cards show a thumbnail, kind (Dashboard) and status (Published/Draft). Filters are Kind and Status; sort shows Default."
+  },
+  "showcase-apps-card-grid.png": {
+    "file": "main/showcase-apps-card-grid.png",
+    "w": 1380,
+    "h": 410,
+    "boxes": [],
+    "notes": "First row of app cards."
+  },
+  "showcase-apps-gallery.png": {
+    "file": "main/showcase-apps-gallery.png",
+    "w": 1380,
+    "h": 410,
+    "boxes": [],
+    "notes": "Second row of app cards (Single Use Plastics, Operations…)."
+  },
+  "showcase-findings-3d-geo.png": {
+    "file": "main/showcase-findings-3d-geo.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Finding headline",
+        "b": [
+          21.94,
+          66.22,
+          56.11,
+          17.11
+        ]
+      },
+      {
+        "label": "Tell Me More",
+        "b": [
+          22.22,
+          78.22,
+          10.27,
+          4.89
+        ]
+      },
+      {
+        "label": "View",
+        "b": [
+          32.63,
+          78.22,
+          6.62,
+          4.89
+        ]
+      },
+      {
+        "label": "Finding navigation",
+        "b": [
+          62.43,
+          78.44,
+          15.28,
+          4.44
+        ]
+      },
+      {
+        "label": "Command Board peek",
+        "b": [
+          93.06,
+          17.89,
+          6.94,
+          67.67
+        ]
+      }
+    ],
+    "notes": "\"Findings\" is \"Briefings\". Finding adds a View button (opens the related app); the Command Board cards peek in from the right edge."
+  },
+  "thumb-briefings.png": {
+    "file": "main/thumb-briefings.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "Clean Briefings landing."
+  },
+  "showcase-finding-chart.png": {
+    "file": "main/showcase-finding-chart.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Finding chart",
+        "b": [
+          22.22,
+          35.27,
+          55.56,
+          29.67
+        ]
+      },
+      {
+        "label": "Headline and buttons",
+        "b": [
+          22.22,
+          78.22,
+          10.27,
+          4.89
+        ]
+      }
+    ],
+    "notes": "CHART"
+  },
+  "showcase-myboard-geo.png": {
+    "file": "main/showcase-myboard-geo.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Close",
+        "b": [
+          95.28,
+          12.11,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Coastal corridor air quality card",
+        "b": [
+          62.15,
+          21.78,
+          34.86,
+          3.11
+        ]
+      },
+      {
+        "label": "Permit limit deviation card",
+        "b": [
+          62.15,
+          52,
+          15.97,
+          3.11
+        ]
+      },
+      {
+        "label": "View app",
+        "b": [
+          80.9,
+          71.33,
+          6.62,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Command Board opens as a panel with the morning summary and More insights on the left and the cards on the right (old crop showed only the cards)."
+  },
+  "thumb-app.png": {
+    "file": "main/thumb-app.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "Clean app (story) in view mode: map, cards, Map Data panel."
+  },
+  "guide-apps-5-view-mode.png": {
+    "file": "main/guide-apps-5-view-mode.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Back",
+        "b": [
+          1.11,
+          3.44,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Description",
+        "b": [
+          12.03,
+          1.22,
+          2.78,
+          4.44
+        ]
+      },
+      {
+        "label": "Share",
+        "b": [
+          14.67,
+          1.22,
+          2.78,
+          4.44
+        ]
+      },
+      {
+        "label": "View mode",
+        "b": [
+          48.89,
+          93.11,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Edit mode",
+        "b": [
+          51.53,
+          93.11,
+          3.06,
+          4.89
+        ]
+      }
+    ],
+    "notes": "App opened from a finding (apps in the Studio Apps tab do not open). Share icon sits beside the story title; labels say \"story\" (Share story, Story actions)."
+  },
+  "guide-viewing-1-view-mode.png": {
+    "file": "main/guide-viewing-1-view-mode.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Back, description and share",
+        "b": [
+          1.11,
+          1.22,
+          16.34,
+          7.11
+        ]
+      },
+      {
+        "label": "Page tabs",
+        "b": [
+          4.79,
+          5.22,
+          47.25,
+          4.67
+        ]
+      },
+      {
+        "label": "View and Edit buttons",
+        "b": [
+          48.89,
+          93.11,
+          5.69,
+          4.89
+        ]
+      }
+    ],
+    "notes": "View mode. The dock also holds Ask about this story (orb); filter pills sit under the page tabs."
+  },
+  "guide-assets-in-apps-7-view-mode.png": {
+    "file": "main/guide-assets-in-apps-7-view-mode.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "App page in view mode: cards in a sidebar over the map (no quote / Link Button cards in this demo)."
+  },
+  "showcase-app-map-plain-geo.png": {
+    "file": "main/showcase-app-map-plain-geo.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "App page with cards at the left over a 3D column map."
+  },
+  "showcase-app-page-sample-geo.png": {
+    "file": "main/showcase-app-page-sample-geo.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [],
+    "notes": "App page of cards; main demo app is map-based (no grid-only sample)."
+  },
+  "showcase-app-map-layers-geo.png": {
+    "file": "main/showcase-app-map-layers-geo.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Cards",
+        "b": [
+          1.11,
+          19,
+          26.94,
+          48.11
+        ]
+      },
+      {
+        "label": "Map Data panel",
+        "b": [
+          78.68,
+          60.11,
+          19.58,
+          24.11
+        ]
+      }
+    ],
+    "notes": "Cards at the left, 3D columns and heat areas on the map, Map Data legend at the right."
+  },
+  "guide-sharing-2-view-header.png": {
+    "file": "main/guide-sharing-2-view-header.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Share story button",
+        "b": [
+          14.67,
+          1.22,
+          2.78,
+          4.44
+        ]
+      }
+    ],
+    "notes": "Share button beside the story title (labelled \"Share story\")."
+  },
+  "guide-sharing-3-recipients.png": {
+    "file": "main/guide-sharing-3-recipients.png",
+    "w": 544,
+    "h": 390,
+    "boxes": [
+      {
+        "label": "Invite people field",
+        "b": [
+          6.99,
+          31.28,
+          86.03,
+          9.23
+        ]
+      },
+      {
+        "label": "Copy link",
+        "b": [
+          5.33,
+          81.79,
+          21.29,
+          11.79
+        ]
+      },
+      {
+        "label": "Share",
+        "b": [
+          81.66,
+          82.05,
+          13.01,
+          11.28
+        ]
+      }
+    ],
+    "notes": "Share dialog: invite by email, frequently contacted people (placeholder names), Copy link, Share. No permission menu."
+  },
+  "guide-apps-3-editor-top.png": {
+    "file": "main/guide-apps-3-editor-top.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Back",
+        "b": [
+          1.11,
+          3.44,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Story actions menu",
+        "b": [
+          12.03,
+          1.78,
+          2.08,
+          3.33
+        ]
+      },
+      {
+        "label": "Page tab",
+        "b": [
+          4.79,
+          5.22,
+          18.61,
+          4.67
+        ]
+      },
+      {
+        "label": "Add Page",
+        "b": [
+          56.98,
+          5.11,
+          8.74,
+          4.89
+        ]
+      },
+      {
+        "label": "Filters",
+        "b": [
+          1.11,
+          10.89,
+          6.68,
+          4.89
+        ]
+      },
+      {
+        "label": "Layout",
+        "b": [
+          1.46,
+          19,
+          8.58,
+          4.89
+        ]
+      }
+    ],
+    "notes": "\"Add Filters\" is \"Filters\" (+ icon) and sits on the filter-pill row; each page tab has its own ⋮ actions button."
+  },
+  "guide-create-app-3-editor.png": {
+    "file": "main/guide-create-app-3-editor.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Page tab",
+        "b": [
+          4.79,
+          5.22,
+          18.61,
+          4.67
+        ]
+      },
+      {
+        "label": "Add Page",
+        "b": [
+          56.98,
+          5.11,
+          8.74,
+          4.89
+        ]
+      },
+      {
+        "label": "Layout",
+        "b": [
+          1.46,
+          19,
+          8.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Assets and Tools",
+        "b": [
+          48.3,
+          93.11,
+          13.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Background",
+        "b": [
+          89.32,
+          43.11,
+          8.95,
+          4.22
+        ]
+      }
+    ],
+    "notes": "No new-app flow in main (Create → App is \"Soon\"); shot is an existing app in edit mode. Background is inside the Map Data panel (no separate Grid Background control)."
+  },
+  "guide-apps-4-editor-bottom.png": {
+    "file": "main/guide-apps-4-editor-bottom.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Background",
+        "b": [
+          89.32,
+          43.11,
+          8.95,
+          4.22
+        ]
+      },
+      {
+        "label": "View and Edit mode",
+        "b": [
+          42.25,
+          93.11,
+          5.69,
+          4.89
+        ]
+      },
+      {
+        "label": "Assets",
+        "b": [
+          48.3,
+          93.11,
+          7.14,
+          4.89
+        ]
+      },
+      {
+        "label": "Tools",
+        "b": [
+          54.88,
+          93.11,
+          6.48,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Background button moved into the Map Data panel header (right side); no \"Grid Background\" label."
+  },
+  "guide-background-6-sidebar-map.png": {
+    "file": "main/guide-background-6-sidebar-map.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Map Data panel",
+        "b": [
+          78.68,
+          43.67,
+          4.98,
+          3.11
+        ]
+      },
+      {
+        "label": "Background",
+        "b": [
+          89.32,
+          43.11,
+          8.95,
+          4.22
+        ]
+      },
+      {
+        "label": "Map layer",
+        "b": [
+          78.13,
+          92.33,
+          20.14,
+          5.11
+        ]
+      }
+    ],
+    "notes": "Map Data panel adds Projection (2D/3D) and Map layers / Annotations tabs."
+  },
+  "guide-layouts-6-sidebar.png": {
+    "file": "main/guide-layouts-6-sidebar.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Layout",
+        "b": [
+          1.46,
+          19,
+          8.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Map layer",
+        "b": [
+          78.13,
+          92.33,
+          20.14,
+          5.11
+        ]
+      }
+    ],
+    "notes": "Sidebar page: column choices 2, 3, 4."
+  },
+  "guide-apps-1-app-menu.png": {
+    "file": "main/guide-apps-1-app-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Story actions button",
+        "b": [
+          12.03,
+          1.78,
+          2.08,
+          3.33
+        ]
+      },
+      {
+        "label": "Configure",
+        "b": [
+          12.38,
+          5.44,
+          13.75,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Menu items: Configure, Share story, Delete story (old: Configure, Share app, Delete app)."
+  },
+  "guide-apps-2-configuration.png": {
+    "file": "main/guide-apps-2-configuration.png",
+    "w": 760,
+    "h": 628,
+    "boxes": [
+      {
+        "label": "Story title",
+        "b": [
+          2.24,
+          17.01,
+          95.53,
+          7.01
+        ]
+      },
+      {
+        "label": "Description",
+        "b": [
+          2.24,
+          32.93,
+          95.53,
+          19.11
+        ]
+      },
+      {
+        "label": "Enable Autoplay Button",
+        "b": [
+          2.24,
+          56.81,
+          95.53,
+          7.01
+        ]
+      },
+      {
+        "label": "Navigation mode",
+        "b": [
+          2.24,
+          69.24,
+          95.53,
+          12.8
+        ]
+      },
+      {
+        "label": "Confirm",
+        "b": [
+          86.54,
+          90.63,
+          11.22,
+          7.01
+        ]
+      }
+    ],
+    "notes": "Dialog title is \"Story Configuration\" (old \"App Configuration\"); field \"Story title\" (old \"App title\"); Sequential hint says \"Step through slides with arrows\"."
+  },
+  "guide-layouts-10-navigation-mode.png": {
+    "file": "main/guide-layouts-10-navigation-mode.png",
+    "w": 760,
+    "h": 628,
+    "boxes": [
+      {
+        "label": "Navigation mode",
+        "b": [
+          2.24,
+          69.24,
+          95.53,
+          12.8
+        ]
+      },
+      {
+        "label": "Confirm",
+        "b": [
+          86.54,
+          90.63,
+          11.22,
+          7.01
+        ]
+      }
+    ],
+    "notes": "\"Story Configuration\" dialog with Sequential selected."
+  },
+  "guide-viewing-2-configure.png": {
+    "file": "main/guide-viewing-2-configure.png",
+    "w": 760,
+    "h": 628,
+    "boxes": [
+      {
+        "label": "Enable Autoplay Button",
+        "b": [
+          2.24,
+          56.81,
+          95.53,
+          7.01
+        ]
+      },
+      {
+        "label": "Sequential",
+        "b": [
+          50,
+          69.24,
+          47.76,
+          12.8
+        ]
+      },
+      {
+        "label": "Confirm",
+        "b": [
+          86.54,
+          90.63,
+          11.22,
+          7.01
+        ]
+      }
+    ],
+    "notes": "AUTOPLAY"
+  },
+  "guide-layouts-11-sequential-dock.png": {
+    "file": "main/guide-layouts-11-sequential-dock.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Previous page",
+        "b": [
+          35.09,
+          93.11,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Page counter",
+        "b": [
+          37.87,
+          93.11,
+          5.3,
+          4.89
+        ]
+      },
+      {
+        "label": "Add page",
+        "b": [
+          42.89,
+          93.11,
+          3.06,
+          4.89
+        ]
+      },
+      {
+        "label": "Next page",
+        "b": [
+          45.67,
+          93.11,
+          3.06,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Sequential dock: Previous slide, counter, Add slide, Next slide (\"slide\" wording in labels)."
+  },
+  "guide-layouts-12-pages-list.png": {
+    "file": "main/guide-layouts-12-pages-list.png",
+    "w": 760,
+    "h": 494,
+    "boxes": [
+      {
+        "label": "Add slide",
+        "b": [
+          82.51,
+          16.3,
+          15.25,
+          9.31
+        ]
+      }
+    ],
+    "notes": "PAGES"
+  },
+  "guide-layouts-1-add-page.png": {
+    "file": "main/guide-layouts-1-add-page.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Add Page",
+        "b": [
+          64.41,
+          5.11,
+          8.74,
+          4.89
+        ]
+      }
+    ],
+    "notes": "ADDPAGE"
+  },
+  "guide-layouts-2-page-menu.png": {
+    "file": "main/guide-layouts-2-page-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Page tab actions",
+        "b": [
+          22.99,
+          5.89,
+          2.08,
+          3.33
+        ]
+      },
+      {
+        "label": "Menu",
+        "b": [
+          22.99,
+          9,
+          14.44,
+          18
+        ]
+      }
+    ],
+    "notes": "Page menu: Configure, Rename page, Duplicate slide, Delete slide (old: Configure, Duplicate page, Hide page, Delete page). No Hide page."
+  },
+  "guide-layouts-3-page-settings.png": {
+    "file": "main/guide-layouts-3-page-settings.png",
+    "w": 760,
+    "h": 506,
+    "boxes": [
+      {
+        "label": "Heading",
+        "b": [
+          2.24,
+          28.85,
+          95.53,
+          8.7
+        ]
+      },
+      {
+        "label": "Slide description",
+        "b": [
+          2.24,
+          44.27,
+          95.53,
+          23.72
+        ]
+      },
+      {
+        "label": "Text Direction",
+        "b": [
+          65.13,
+          82.41,
+          32.63,
+          9.49
+        ]
+      }
+    ],
+    "notes": "Page dialog titled \"Slide 1\" (old \"Page 2\"); fields \"Heading\" (old \"Title\") and \"Slide description\" (old \"Page description\"); no Cancel/Confirm, changes apply directly."
+  },
+  "guide-layouts-4-layout-menu.png": {
+    "file": "main/guide-layouts-4-layout-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Layout",
+        "b": [
+          1.46,
+          19,
+          8.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Sidebar, Grid, Comparison",
+        "b": [
+          1.81,
+          24.22,
+          13.75,
+          13.78
+        ]
+      }
+    ],
+    "notes": "Same three layouts: Sidebar, Grid, Comparison."
+  },
+  "guide-layouts-5-grid-columns.png": {
+    "file": "main/guide-layouts-5-grid-columns.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Layout",
+        "b": [
+          1.46,
+          19,
+          8.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Column buttons",
+        "b": [
+          12.75,
+          19,
+          11.22,
+          4.89
+        ]
+      }
+    ],
+    "notes": "GRID"
+  },
+  "guide-layouts-7-comparison.png": {
+    "file": "main/guide-layouts-7-comparison.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Layout",
+        "b": [
+          1.18,
+          20.89,
+          8.58,
+          4.89
+        ]
+      }
+    ],
+    "notes": "COMPARISON"
+  },
+  "guide-layouts-9-text-direction.png": {
+    "file": "main/guide-layouts-9-text-direction.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Layout",
+        "b": [
+          89.96,
+          19,
+          8.58,
+          4.89
+        ]
+      },
+      {
+        "label": "Add Page",
+        "b": [
+          34.29,
+          5.11,
+          8.74,
+          4.89
+        ]
+      }
+    ],
+    "notes": "RTL"
+  },
+  "guide-assets-in-apps-1-add-asset.png": {
+    "file": "main/guide-assets-in-apps-1-add-asset.png",
+    "w": 1376,
+    "h": 788,
+    "boxes": [
+      {
+        "label": "Chart categories",
+        "b": [
+          0,
+          8.48,
+          14.9,
+          82.78
+        ]
+      },
+      {
+        "label": "Search box",
+        "b": [
+          82.05,
+          2.77,
+          15.77,
+          3.55
+        ]
+      }
+    ],
+    "notes": "Dialog is \"Add Assets\" with chart categories (All Charts, Trends, Comparison, Distribution) on the left; no KPIs / Charts / Map Layers / Filters tabs (filters and map layers have their own dialogs) and no \"Map layers go on\" picker. Includes an AI Asset tile."
+  },
+  "guide-assets-in-apps-2-select-kpi.png": {
+    "file": "main/guide-assets-in-apps-2-select-kpi.png",
+    "w": 1376,
+    "h": 788,
+    "boxes": [
+      {
+        "label": "Selected list",
+        "b": [
+          81.47,
+          8.48,
+          18.53,
+          82.78
+        ]
+      },
+      {
+        "label": "Average Junction Load tile",
+        "b": [
+          38.25,
+          11.66,
+          19.86,
+          3.55
+        ]
+      },
+      {
+        "label": "Add selected",
+        "b": [
+          90.09,
+          92.53,
+          8.68,
+          5.58
+        ]
+      }
+    ],
+    "notes": "A KPI chart selected; button reads \"Add selected\" (old \"Add Selected\")."
+  },
+  "guide-app-filters-1-add-filters.png": {
+    "file": "main/guide-app-filters-1-add-filters.png",
+    "w": 1376,
+    "h": 788,
+    "boxes": [
+      {
+        "label": "Airports filter",
+        "b": [
+          15.26,
+          87.67,
+          21.75,
+          3.55
+        ]
+      },
+      {
+        "label": "Selected list",
+        "b": [
+          81.47,
+          8.48,
+          18.53,
+          82.78
+        ]
+      },
+      {
+        "label": "Add selected",
+        "b": [
+          90.09,
+          92.53,
+          8.68,
+          5.58
+        ]
+      }
+    ],
+    "notes": "Filters open their own \"Add Filters\" dialog from the Filters (+) button, not a tab of Add Asset."
+  },
+  "guide-background-7-map-layer-picker.png": {
+    "file": "main/guide-background-7-map-layer-picker.png",
+    "w": 1376,
+    "h": 788,
+    "boxes": [
+      {
+        "label": "Map layer categories",
+        "b": [
+          0,
+          8.48,
+          14.9,
+          82.78
+        ]
+      },
+      {
+        "label": "Add selected",
+        "b": [
+          90.09,
+          92.53,
+          8.68,
+          5.58
+        ]
+      }
+    ],
+    "notes": "\"Map layer\" opens its own \"Add Map Layer\" dialog (no Map Layers tab, no \"Map layers go on\" target picker)."
+  },
+  "guide-assets-in-apps-3-tools-menu.png": {
+    "file": "main/guide-assets-in-apps-3-tools-menu.png",
+    "w": 760,
+    "h": 640,
+    "boxes": [
+      {
+        "label": "Search box",
+        "b": [
+          7.89,
+          14.06,
+          87.89,
+          4.38
+        ]
+      },
+      {
+        "label": "All and Text tabs",
+        "b": [
+          2.24,
+          20,
+          13.72,
+          6.25
+        ]
+      },
+      {
+        "label": "KPI",
+        "b": [
+          2.24,
+          40,
+          97.11,
+          7.5
+        ]
+      }
+    ],
+    "notes": "Tools is a dialog. Tabs All, Text, Media, Misc. No Block Quote, Add map, Apps Link or Executive Summary items (Executive Summary is \"Llumen AI Summary\")."
+  },
+  "guide-assets-in-apps-4-card-menu.png": {
+    "file": "main/guide-assets-in-apps-4-card-menu.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "More options",
+        "b": [
+          24.86,
+          70.11,
+          2.36,
+          3.78
+        ]
+      },
+      {
+        "label": "Menu",
+        "b": [
+          24.86,
+          73.67,
+          14.44,
+          14
+        ]
+      }
+    ],
+    "notes": "Card menu: Configure, Explore, Remove (old: Configure, Hide Card, Show Border, Show Outline, Delete). Card toolbar also has Add to chat and Monitor."
+  },
+  "guide-assets-in-apps-5-configure-kpi.png": {
+    "file": "main/guide-assets-in-apps-5-configure-kpi.png",
+    "w": 560,
+    "h": 684,
+    "boxes": [],
+    "notes": "KPICONF"
+  },
+  "guide-app-filters-2-pill.png": {
+    "file": "main/guide-app-filters-2-pill.png",
+    "w": 1440,
+    "h": 900,
+    "boxes": [
+      {
+        "label": "Filter pill",
+        "b": [
+          8.97,
+          10.89,
+          11.76,
+          4.89
+        ]
+      },
+      {
+        "label": "Pill options",
+        "b": [
+          18.02,
+          11.56,
+          2.22,
+          3.56
+        ]
+      },
+      {
+        "label": "Filters (+)",
+        "b": [
+          1.11,
+          10.89,
+          6.68,
+          4.89
+        ]
+      }
+    ],
+    "notes": "Pills carry a ⋮ options button (Configure, Remove) instead of a remove (×) button; no drag grip. \"Add Filters\" is \"Filters\"."
+  },
+  "guide-background-1-media.png": {
+    "file": "main/guide-background-1-media.png",
+    "w": 964,
+    "h": 760,
+    "boxes": [],
+    "notes": "MEDIA"
+  },
+  "guide-background-3-color.png": {
+    "file": "main/guide-background-3-color.png",
+    "w": 964,
+    "h": 760,
+    "boxes": [],
+    "notes": "COLOR"
+  }
+}
