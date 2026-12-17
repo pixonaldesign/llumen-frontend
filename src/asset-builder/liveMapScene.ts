@@ -31,7 +31,7 @@ import {
   stripHexAlpha,
   type ColorModeConfig,
 } from "./previewTheme";
-import { fieldsForVisual } from "./visualSettingsCatalog";
+import { fieldsForVisual, MODEL_SHAPES } from "./visualSettingsCatalog";
 import {
   floodConfigFromSettings,
   oilSpillConfigFromSettings,
@@ -170,8 +170,15 @@ const SHAPE_PRIMITIVE: Record<string, PrimitiveType> = {
   Sphere: "icosphere",
   Cube: "pillar",
   Cone: "octahedron",
-  "Vehicle model": "sedan",
 };
+
+function markerPrimitive(cfg: Cfg): PrimitiveType {
+  const shape = text("points", cfg, "Marker Shape", "3D shape");
+  const kind = MODEL_SHAPES.find((option) => option.shape === shape);
+  if (!kind) return SHAPE_PRIMITIVE[shape] ?? "icosphere";
+  const picked = text("points", cfg, "Marker Shape", kind.setting);
+  return kind.models.find(({ label }) => label === picked)?.id ?? kind.start;
+}
 
 function markerLod(visualId: string, cfg: Cfg, base: PlaygroundConfig): PlaygroundConfig["markerLod"] {
   const lod = slider(visualId, cfg, "Advanced", "Level of distance (zoom visibility)");
@@ -238,7 +245,7 @@ function pointsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
     ...withColor(base, colors),
     datasetId: VEHICLES,
     pointVisual: "marker",
-    primitive: SHAPE_PRIMITIVE[text("points", cfg, "Marker Shape", "3D shape")] ?? "icosphere",
+    primitive: markerPrimitive(cfg),
     pointScaleProfile: "local",
     valueProperty: "speed_kmh",
     localBaseScale: base.localBaseScale * (size / 1.2),

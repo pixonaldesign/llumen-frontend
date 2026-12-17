@@ -23,6 +23,7 @@ import {
   SPACING_STEPS,
 } from "./fillPatternSettings";
 import { HEATMAP_DEFAULT_PALETTE } from "./heatmapPalettes";
+import { MARKER_MODELS } from "./map3d/modelCatalog";
 import { WATER_PLUME_PALETTE } from "./waterPalettes";
 import type { ControlType, Opt, VisibleWhen, VisibleWhenCondition } from "./chartModel";
 
@@ -288,6 +289,13 @@ const FILL_KEY = (group: string, is: string | string[]): VisibleWhenCondition =>
 /** Stem heights of 2D markers, in marker heights. */
 const STEM_STEPS = ["1x", "2x", "3x", "4x"];
 const MARKER_2D = { group: "Marker Shape", name: "Marker type", is: "2D" };
+const MARKER_3D = { group: "Marker Shape", name: "Marker type", is: "3D" };
+/** 3D shapes that are drawn as a model, and the models each one offers. */
+export const MODEL_SHAPES = [
+  { shape: "Vehicle model", setting: "Vehicle", models: MARKER_MODELS.vehicle, start: "sedan" },
+  { shape: "Watercraft model", setting: "Watercraft", models: MARKER_MODELS.watercraft, start: "boat-speed-a" },
+  { shape: "Telecom tower", setting: "Tower", models: MARKER_MODELS.tower, start: "telecom-lattice" },
+] as const;
 /** 3D shapes carry no icon. */
 const ICON_SHOWN = [MARKER_2D, { group: "Marker Shape", name: "Show icon", is: "true" }];
 
@@ -936,9 +944,16 @@ const FIELDS: FieldDef[] = [
     visibleWhen: MARKER_2D,
   }),
   f("3D shape", "dropdown", "Marker Shape", ["Points"], {
-    values: ["Sphere", "Cube", "Cone", "Vehicle model"],
-    visibleWhen: { group: "Marker Shape", name: "Marker type", is: "3D" },
+    values: ["Sphere", "Cube", "Cone", ...MODEL_SHAPES.map(({ shape }) => shape)],
+    visibleWhen: MARKER_3D,
   }),
+  ...MODEL_SHAPES.map(({ shape, setting, models, start }) =>
+    f(setting, "dropdown", "Marker Shape", ["Points"], {
+      values: models.map(({ label }) => label),
+      defaultValue: models.find(({ id }) => id === start)?.label,
+      visibleWhen: [MARKER_3D, { group: "Marker Shape", name: "3D shape", is: shape }],
+    }),
+  ),
   f("Show icon", "toggle", "Marker Shape", ["Points"], {
     desc: "Off leaves the shape filled with its color, with no icon in it.",
     visibleWhen: MARKER_2D,

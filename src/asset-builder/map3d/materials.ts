@@ -104,6 +104,8 @@ type FresnelUserData = {
   adaptiveScaleState?: AdaptiveZoomUniformState;
   pillarLightEnabled?: boolean;
   pillarLightUniforms?: PillarLightUniforms;
+  /** The geometry carries baked ambient occlusion (`markerAo`). */
+  markerAoEnabled?: boolean;
   /** A non-solid area pattern is set. Only compiled in while the material draws areas. */
   areaPatternEnabled?: boolean;
   areaPatternUniforms?: AreaPatternUniforms;
@@ -173,6 +175,23 @@ const AREA_PATTERN_FRAGMENT = /* glsl */ `
 }
 `;
 
+/**
+ * Baked per-vertex ambient occlusion of the in-house models. It scales ambient and
+ * environment light fully and direct light by 80%, so recesses read without
+ * tinting the marker's color.
+ */
+const MARKER_AO_FRAGMENT = /* glsl */ `
+#include <aomap_fragment>
+{
+  float _ao = clamp(vMarkerAo, 0.0, 1.0);
+  float _aoDirect = mix(1.0, _ao, 0.8);
+  reflectedLight.indirectDiffuse *= _ao;
+  reflectedLight.indirectSpecular *= _ao;
+  reflectedLight.directDiffuse *= _aoDirect;
+  reflectedLight.directSpecular *= _aoDirect;
+}
+`;
+
 function writeFresnelUniforms(
   uniforms: FresnelUniforms,
   settings: MaterialSettings,
@@ -192,13 +211,18 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
   // v2: camera-facing rim using explicit world-space camera position
   // (Mapbox custom layers don't give Three a real view matrix).
   material.customProgramCacheKey = () =>
-    `physical-fresnel-rim-v7-${ud.worldBevelEnabled ? "bevel" : "plain"}-${ud.adaptiveScaleMode ?? "none"}-${ud.pillarLightEnabled ? "plit" : "off"}-${areaPatternActive(ud) ? "pattern" : "fill"}`;
+    `physical-fresnel-rim-v7-${ud.worldBevelEnabled ? "bevel" : "plain"}-${ud.adaptiveScaleMode ?? "none"}-${ud.pillarLightEnabled ? "plit" : "off"}-${areaPatternActive(ud) ? "pattern" : "fill"}-${ud.markerAoEnabled ? "ao" : "noao"}`;
 
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.uFresnelColor = { value: new THREE.Color("#ffffff") };
-    shader.uniforms.uFresnelIntensity = { value: 0 };
-    shader.uniforms.uFresnelPower = { value: 2.5 };
-    shader.uniforms.uFresnelCameraPos = {
+    // Shared across every program built from this patch (shader variants and the
+    // depth pre-pass twin), so a later compile never orphans the live uniforms.
+    const shared = ud.fresnelUniforms;
+    shader.uniforms.uFresnelColor = shared?.uFresnelColor ?? {
+      value: new THREE.Color("#ffffff"),
+    };
+    shader.uniforms.uFresnelIntensity = shared?.uFresnelIntensity ?? { value: 0 };
+    shader.uniforms.uFresnelPower = shared?.uFresnelPower ?? { value: 2.5 };
+    shader.uniforms.uFresnelCameraPos = shared?.uFresnelCameraPos ?? {
       value: new THREE.Vector3(0, 1000, 0),
     };
     const adaptiveUniforms = ensureAdaptiveScaleUniforms(ud);
@@ -282,6 +306,18 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
     if (patternOn) {
       const patternUniforms = ensureAreaPatternUniforms(ud);
       Object.assign(shader.uniforms, patternUniforms);
+    }
+
+    if (ud.markerAoEnabled) {
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          "#include <common>",
+          "#include <common>\nattribute float markerAo;\nvarying float vMarkerAo;",
+        )
+        .replace("void main() {", "void main() {\n  vMarkerAo = markerAo;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("void main() {", "varying float vMarkerAo;\nvoid main() {")
+        .replace("#include <aomap_fragment>", MARKER_AO_FRAGMENT);
     }
 
     // World-space position + normal so rim tracks the real Mapbox camera.
@@ -450,6 +486,18 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
       `,
     );
   };
+}
+
+/** Use the geometry's baked `markerAo` attribute (in-house models). */
+export function setMarkerAmbientOcclusion(
+  material: THREE.MeshPhysicalMaterial,
+  hasAo: boolean,
+): void {
+  ensureFresnelShader(material);
+  const ud = material.userData as FresnelUserData;
+  if (Boolean(ud.markerAoEnabled) === hasAo) return;
+  ud.markerAoEnabled = hasAo;
+  material.needsUpdate = true;
 }
 
 /** Toggle post-size world-space bevel deformation for the active geometry. */

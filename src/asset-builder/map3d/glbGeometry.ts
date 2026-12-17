@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
+  glbMarkerKeepsAuthoredNormals,
   glbMarkerLodCount,
   glbMarkerModelUrl,
   glbMarkerYawAlign,
@@ -17,8 +18,16 @@ const prototypeCache = new Map<string, Promise<THREE.BufferGeometry>>();
  * Keep positions only. Imported materials, UVs, and vertex colors are
  * discarded — including aircraft liveries — so the playground
  * MeshPhysicalMaterial is the only surface.
+ *
+ * With `keepNormals`, authored normals (smooth shading with hard pinch lines)
+ * survive, and COLOR_0 is read as baked ambient occlusion (`markerAo`, a
+ * lighting term, never a colour); the surface is still only the playground
+ * material.
  */
-function positionOnly(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+function preparedPart(
+  geometry: THREE.BufferGeometry,
+  keepNormals: boolean,
+): THREE.BufferGeometry {
   const source = geometry.index ? geometry.toNonIndexed() : geometry;
   const position = source.getAttribute("position");
   if (!position) {
@@ -26,8 +35,23 @@ function positionOnly(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
   }
   const clean = new THREE.BufferGeometry();
   clean.setAttribute("position", position.clone());
+  if (keepNormals) {
+    const normal = source.getAttribute("normal");
+    if (!normal) throw new Error("GLB mesh is missing authored normals");
+    clean.setAttribute("normal", normal.clone());
+    clean.setAttribute("markerAo", aoAttribute(source));
+  }
   if (source !== geometry) source.dispose();
   return clean;
+}
+
+/** Baked AO from COLOR_0's red channel; 1 (unoccluded) when absent. */
+function aoAttribute(geometry: THREE.BufferGeometry): THREE.BufferAttribute {
+  const count = geometry.getAttribute("position").count;
+  const color = geometry.getAttribute("color");
+  const out = new Float32Array(count);
+  for (let i = 0; i < count; i++) out[i] = color ? color.getX(i) : 1;
+  return new THREE.BufferAttribute(out, 1);
 }
 
 /** Translate and scale that grounds `geometry` and makes its longest axis 1. */
@@ -63,7 +87,8 @@ function finalizeGrounded(
   geometry.computeBoundingBox();
   const seated = geometry.boundingBox;
   if (seated) geometry.translate(0, -seated.min.y, 0);
-  geometry.computeVertexNormals();
+  // Authored meshes carry their own normals; position-only parts get faceted ones.
+  if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
 }
 
@@ -83,24 +108,28 @@ function groundMarkerLods(
   });
 }
 
-function geometriesFromScene(scene: THREE.Object3D): THREE.BufferGeometry[] {
+function geometriesFromScene(
+  scene: THREE.Object3D,
+  keepNormals: boolean,
+): THREE.BufferGeometry[] {
   scene.updateMatrixWorld(true);
   const parts: THREE.BufferGeometry[] = [];
   scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh || !mesh.geometry) return;
-    const prepared = positionOnly(mesh.geometry);
+    const prepared = preparedPart(mesh.geometry, keepNormals);
     prepared.applyMatrix4(mesh.matrixWorld);
     parts.push(prepared);
   });
   return parts;
 }
 
-function mergedSceneGeometry(
+export function mergedSceneGeometry(
   scene: THREE.Object3D,
   yawAlign = 0,
+  keepNormals = false,
 ): THREE.BufferGeometry {
-  const parts = geometriesFromScene(scene);
+  const parts = geometriesFromScene(scene, keepNormals);
   if (!parts.length) {
     throw new Error("No meshes found in model");
   }
@@ -116,8 +145,9 @@ function mergedSceneGeometry(
 async function loadPrototype(
   url: string,
   yawAlign: number,
+  keepNormals: boolean,
 ): Promise<THREE.BufferGeometry> {
-  const cacheKey = `${url}@${yawAlign}`;
+  const cacheKey = `${url}@${yawAlign}@${keepNormals ? "normals" : "faceted"}`;
   const cached = prototypeCache.get(cacheKey);
   if (cached) return cached;
 
@@ -126,7 +156,7 @@ async function loadPrototype(
       publicUrl(url),
       (gltf) => {
         try {
-          resolve(mergedSceneGeometry(gltf.scene, yawAlign));
+          resolve(mergedSceneGeometry(gltf.scene, yawAlign, keepNormals));
         } catch (error) {
           reject(error);
         }
@@ -157,9 +187,10 @@ export async function loadMarkerModelLods(
   }
   const yaw = glbMarkerYawAlign(id);
   const count = glbMarkerLodCount(id);
+  const keepNormals = glbMarkerKeepsAuthoredNormals(id);
   const prototypes = await Promise.all(
     Array.from({ length: count }, (_, level) =>
-      loadPrototype(glbMarkerModelUrl(id, level), yaw),
+      loadPrototype(glbMarkerModelUrl(id, level), yaw, keepNormals),
     ),
   );
   return groundMarkerLods(prototypes);

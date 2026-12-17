@@ -3,9 +3,13 @@ import type { FillPattern, FillPatternSettings } from "./shaders/fillPattern";
 export type GeometricPrimitive = "pillar" | "icosphere" | "octahedron";
 
 export type GroundVehicleModel =
+  | "bicycle"
+  | "bicycle-rider"
   | "delivery"
   | "garbage-truck"
   | "hatchback-sports"
+  | "motorcycle"
+  | "motorcycle-rider"
   | "police"
   | "sedan"
   | "suv-luxury"
@@ -36,8 +40,15 @@ export type AircraftModel =
   | "light-aircraft"
   | "helicopter";
 
-/** Delivery scooters. Authored nose-toward -Z; the loader turns them to +Z. */
-export type DeliveryVehicleModel = "scooter" | "scooter-rider";
+/** Delivery bicycles and scooters, authored nose-forward (+Z). */
+export type DeliveryVehicleModel =
+  | "delivery-bicycle"
+  | "delivery-bicycle-rider"
+  | "scooter"
+  | "scooter-rider";
+
+/** Telecom signal towers. Their longest axis is the height, so marker size = tower height. */
+export type TelecomModel = "telecom-lattice" | "telecom-monopole";
 
 /** Llumen military silhouettes. Same axis and LOD convention as the civil aircraft. */
 export type MilitaryAircraftModel =
@@ -59,7 +70,8 @@ export type PrimitiveType =
   | WatercraftModel
   | AircraftModel
   | MilitaryAircraftModel
-  | DeliveryVehicleModel;
+  | DeliveryVehicleModel
+  | TelecomModel;
 
 export type GeometryQuality = "low" | "medium" | "high";
 

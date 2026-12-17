@@ -5,6 +5,7 @@ import type {
   GroundVehicleModel,
   MilitaryAircraftModel,
   PrimitiveType,
+  TelecomModel,
   WatercraftModel,
 } from "./types";
 
@@ -14,16 +15,10 @@ type ModelCategoryId =
   | "watercraft"
   | "aircraft"
   | "military"
-  | "delivery";
+  | "delivery"
+  | "telecom";
 
-export type {
-  
-  
-  GeometricPrimitive,
-  
-  
-  
-};
+export type { GeometricPrimitive };
 
 type ModelEntry = {
   id: PrimitiveType;
@@ -38,11 +33,23 @@ const GEOMETRIC_MODELS: readonly ModelEntry[] = [
 ] as const;
 
 const GROUND_VEHICLE_MODELS: readonly ModelEntry[] = [
+  { id: "bicycle", label: "Bicycle", category: "ground-vehicles" },
+  {
+    id: "bicycle-rider",
+    label: "Bicycle with rider",
+    category: "ground-vehicles",
+  },
   { id: "delivery", label: "Delivery", category: "ground-vehicles" },
   { id: "garbage-truck", label: "Garbage truck", category: "ground-vehicles" },
   {
     id: "hatchback-sports",
     label: "Hatchback sports",
+    category: "ground-vehicles",
+  },
+  { id: "motorcycle", label: "Motorcycle", category: "ground-vehicles" },
+  {
+    id: "motorcycle-rider",
+    label: "Motorcycle with rider",
     category: "ground-vehicles",
   },
   { id: "police", label: "Police", category: "ground-vehicles" },
@@ -123,8 +130,19 @@ const MILITARY_AIRCRAFT_MODELS: readonly ModelEntry[] = [
 ] as const;
 
 const DELIVERY_VEHICLE_MODELS: readonly ModelEntry[] = [
+  { id: "delivery-bicycle", label: "Delivery bicycle", category: "delivery" },
+  {
+    id: "delivery-bicycle-rider",
+    label: "Delivery bicycle with rider",
+    category: "delivery",
+  },
   { id: "scooter", label: "Scooter", category: "delivery" },
   { id: "scooter-rider", label: "Scooter with rider", category: "delivery" },
+] as const;
+
+const TELECOM_MODELS: readonly ModelEntry[] = [
+  { id: "telecom-lattice", label: "Lattice tower", category: "telecom" },
+  { id: "telecom-monopole", label: "Monopole tower", category: "telecom" },
 ] as const;
 
 const ALL_MODELS: readonly ModelEntry[] = [
@@ -134,7 +152,15 @@ const ALL_MODELS: readonly ModelEntry[] = [
   ...AIRCRAFT_MODELS,
   ...MILITARY_AIRCRAFT_MODELS,
   ...DELIVERY_VEHICLE_MODELS,
+  ...TELECOM_MODELS,
 ];
+
+/** Models a marker can take, by the kind the settings panel offers. */
+export const MARKER_MODELS = {
+  vehicle: [...GROUND_VEHICLE_MODELS, ...DELIVERY_VEHICLE_MODELS],
+  watercraft: WATERCRAFT_MODELS,
+  tower: TELECOM_MODELS,
+} as const satisfies Record<string, readonly ModelEntry[]>;
 
 const MODEL_BY_ID = new Map<string, ModelEntry>(
   ALL_MODELS.map((entry) => [entry.id, entry]),
@@ -152,6 +178,8 @@ const WATERCRAFT_IDS = new Set<string>(
   WATERCRAFT_MODELS.map((entry) => entry.id),
 );
 
+const TELECOM_IDS = new Set<string>(TELECOM_MODELS.map((entry) => entry.id));
+
 const AIRCRAFT_IDS = new Set<string>([
   ...AIRCRAFT_MODELS.map((entry) => entry.id),
   ...MILITARY_AIRCRAFT_MODELS.map((entry) => entry.id),
@@ -167,16 +195,17 @@ const GLB_ASSET_DIR: Partial<Record<ModelCategoryId, string>> = {
   aircraft: "/assets/aircraft",
   military: "/assets/military",
   delivery: "/assets/delivery",
+  telecom: "/assets/telecom",
 };
 
 /**
  * Extra yaw applied when the GLB is loaded so local forward matches the
- * marker convention (+Z). Aircraft and scooters are authored nose-toward -Z.
+ * marker convention (+Z). Aircraft are authored nose-toward -Z; the in-house
+ * vehicles, scooters and watercraft are authored nose-forward.
  */
 const GLB_YAW_ALIGN: Partial<Record<ModelCategoryId, number>> = {
   aircraft: Math.PI,
   military: Math.PI,
-  delivery: Math.PI,
 };
 
 function isKnownModelId(id: string): id is PrimitiveType {
@@ -201,7 +230,7 @@ function isDeliveryVehicleModel(
   return DELIVERY_VEHICLE_IDS.has(id);
 }
 
-/** Cars, trucks, and delivery scooters share the road dataset. */
+/** Cars, trucks, bicycles, and delivery scooters share the road dataset. */
 function isRoadVehicleModel(
   id: PrimitiveType,
 ): id is GroundVehicleModel | DeliveryVehicleModel {
@@ -212,6 +241,10 @@ function isWatercraftModel(id: PrimitiveType): id is WatercraftModel {
   return WATERCRAFT_IDS.has(id);
 }
 
+function isTelecomModel(id: PrimitiveType): id is TelecomModel {
+  return TELECOM_IDS.has(id);
+}
+
 function isAircraftModel(
   id: PrimitiveType,
 ): id is AircraftModel | MilitaryAircraftModel {
@@ -220,13 +253,25 @@ function isAircraftModel(
 
 export function isGlbMarkerModel(id: PrimitiveType): boolean {
   return (
-    isRoadVehicleModel(id) || isWatercraftModel(id) || isAircraftModel(id)
+    isRoadVehicleModel(id) ||
+    isWatercraftModel(id) ||
+    isAircraftModel(id) ||
+    isTelecomModel(id)
   );
 }
 
-/** Aircraft and delivery scooters ship three authored meshes. Other GLBs have one. */
+/** Every GLB marker ships three authored meshes (lod0, lod1, lod2). */
 export function glbMarkerLodCount(id: PrimitiveType): number {
-  return isAircraftModel(id) || isDeliveryVehicleModel(id) ? 3 : 1;
+  return isGlbMarkerModel(id) ? 3 : 1;
+}
+
+/**
+ * The in-house models (ground, delivery, watercraft, telecom) keep their authored
+ * smooth normals (with hard pinch lines) and baked AO. Aircraft are reduced to
+ * faceted positions.
+ */
+export function glbMarkerKeepsAuthoredNormals(id: PrimitiveType): boolean {
+  return isRoadVehicleModel(id) || isWatercraftModel(id) || isTelecomModel(id);
 }
 
 export function glbMarkerModelUrl(id: PrimitiveType, lod = 0): string {
@@ -240,7 +285,7 @@ export function glbMarkerModelUrl(id: PrimitiveType, lod = 0): string {
   return `${dir}/${id}-lod${level}.glb`;
 }
 
-/** Yaw that turns the authored nose onto +Z. Zero for Kenney-style assets. */
+/** Yaw that turns the authored nose onto +Z. Zero for assets authored nose-forward. */
 export function glbMarkerYawAlign(id: PrimitiveType): number {
   const entry = MODEL_BY_ID.get(id);
   const yaw = entry ? GLB_YAW_ALIGN[entry.category] : undefined;

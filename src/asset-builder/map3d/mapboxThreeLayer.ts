@@ -26,6 +26,7 @@ import {
   applyMaterialSettings,
   createMarkerMaterial,
   setAdaptiveScaleMode,
+  setMarkerAmbientOcclusion,
   setAdaptiveZoomUniforms,
   setAreaFillPattern,
   setAreaPatternMetersPerPixel,
@@ -80,6 +81,7 @@ import { centroidOfPoints } from "./geo/loadDataset";
 import { primitiveUsesWorldBevel } from "./primitives";
 import { isGlbMarkerModel } from "./modelCatalog";
 import { loadMarkerModelLods } from "./glbGeometry";
+import { syncDepthPrepass } from "./depthPrepass";
 import { FpsSampler } from "./perf";
 import {
   buildExtrudedAreas,
@@ -434,6 +436,8 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
   let renderer: THREE.WebGLRenderer | null = null;
   let markers: THREE.InstancedMesh | null = null;
   let markerLodMeshes: THREE.InstancedMesh[] = [];
+  /** The markers are GLB models, whose overlapping parts need a depth pre-pass. */
+  let markersAreModels = false;
   let markerTicks: THREE.InstancedMesh | null = null;
   let flagAura: THREE.InstancedMesh | null = null;
   let flagBeacon: THREE.InstancedMesh | null = null;
@@ -1349,6 +1353,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       }
       renderer.resetState();
       renderer.autoClear = false;
+      for (const mesh of markerMeshes()) syncDepthPrepass(mesh, markersAreModels);
       renderer.render(scene, camera);
       if (
         dustSettings.view === "soft" &&
@@ -1783,12 +1788,21 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         primitiveUsesWorldBevel(params.primitive),
     );
     setAdaptiveScaleMode(material, "point");
+    setMarkerAmbientOcclusion(material, false);
 
     const commitMarkers = (geometries?: THREE.BufferGeometry[]) => {
       if (generation !== markersGeneration) {
         geometries?.forEach((geometry) => geometry.dispose());
         return;
       }
+
+      // In-house models carry baked ambient occlusion per vertex.
+      setMarkerAmbientOcclusion(
+        material,
+        Boolean(geometries?.length) &&
+          geometries!.every((geometry) => geometry.getAttribute("markerAo")),
+      );
+      markersAreModels = Boolean(geometries?.length);
 
       markerLodSettings = { ...params.lod };
       flagAuraSettings = { ...(params.flagAura ?? DEFAULT_FLAG_AURA) };
