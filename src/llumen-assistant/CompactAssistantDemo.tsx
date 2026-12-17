@@ -113,6 +113,7 @@ import {
   type ChatInteractionModel,
 } from './interactionModel'
 import type { EstateAskContext } from './realEstate/EstateStoryView'
+import { clearStoryParam, readStoryParam } from './storyParam'
 import { ESTATE_STORIES, isEstateStory } from './realEstate/estateScenario'
 import type { StoryMapView } from './story/StoryMap'
 import type { StoryAiSnapshot, StoryMapCapture } from './story/storyAiScenarios'
@@ -289,7 +290,10 @@ export function CompactAssistantDemo() {
     () => previewMode === 'sessions' || previewMode === 'fullscreen-sessions',
   )
   const [shareOpen, setShareOpen] = useState(false)
-  const [activeStoryId, setActiveStoryId] = useState<string | null>(null)
+  const [activeStoryId, setActiveStoryId] = useState<string | null>(readStoryParam)
+  useEffect(() => {
+    if (!activeStoryId) clearStoryParam()
+  }, [activeStoryId])
   /** Story changes owned by the current conversation; a new token makes the story animate to them. */
   const [storyAi, setStoryAi] = useState<{
     token: number

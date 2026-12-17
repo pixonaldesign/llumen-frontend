@@ -1,8 +1,9 @@
 /**
  * Briefing backdrop, slowly orbiting and flying to each map stop's place. Column places show the story
- * map's value columns and junction disks, and dragging, rotating or pinching pauses the orbit. Estate places
- * show a night Dubai scene (its towers lit, heat and roof labels) as a backdrop that takes no pointer, wheel
- * or touch. A map draws one kind for its life: its first place's.
+ * map's value columns and junction disks; estate places show a night scene (its towers lit, heat, roof labels
+ * and risk markers). One map draws both, each kind's layers added when it is first visited. Where the space's
+ * home is a column place, dragging, rotating or pinching pauses the orbit; elsewhere the map is a backdrop
+ * that takes no pointer, wheel or touch.
  */
 import { useEffect, useRef } from 'react'
 import mapboxgl from 'mapbox-gl'
@@ -10,7 +11,7 @@ import 'mapbox-gl/dist/mapbox-gl.css'
 import type { StoryMapView } from '../story/StoryMap'
 import { COLUMN_MAP_STYLE } from '../story/storyMapStyle'
 import { rampColor, rgbString } from '../story/storyDemoScenes'
-import { isColumnPlace, type BriefingPlace, type ColumnPlace } from './briefingMapPlaces'
+import { HOME_PLACE, isColumnPlace, type BriefingPlace, type ColumnPlace } from './briefingMapPlaces'
 import {
   ESTATE_MAP_STYLE,
   TowerLabels,
@@ -21,6 +22,8 @@ import {
   resolveTowers,
   sceneLabels,
 } from '../realEstate/estateMapLayers'
+import { showCityBlocks } from '../markers/cityBlocks'
+import { RiskMarkerLayer } from '../markers/RiskMarkerLayer'
 import styles from './BriefingLanding.module.css'
 import { registerDemoMap } from '../../demo-recorder/demoMaps'
 import { MAPBOX_TOKEN } from '../../mapbox'
@@ -159,6 +162,7 @@ function mountColumnLayers(map: mapboxgl.Map, place: ColumnPlace) {
 type Drawn = { place: BriefingPlace; grow: number }
 
 const labelsByMap = new WeakMap<mapboxgl.Map, TowerLabels>()
+const markersByMap = new WeakMap<mapboxgl.Map, RiskMarkerLayer>()
 
 function drawPlace(map: mapboxgl.Map, drawn: { current: Drawn }, place: BriefingPlace, grow: number) {
   drawn.current = { place, grow }
@@ -169,31 +173,38 @@ function drawPlace(map: mapboxgl.Map, drawn: { current: Drawn }, place: Briefing
   }
   drawEstateScene(map, LAYERS, place.scene, grow)
   labelsByMap.get(map)?.sync(sceneLabels(place.scene), grow)
+  markersByMap.get(map)?.sync(place.scene.markers, grow)
 }
 
-function mountLayers(map: mapboxgl.Map, place: BriefingPlace) {
-  if (isColumnPlace(place)) {
-    mountColumnLayers(map, place)
-    return
-  }
-  forgetTowers(map)
-  mountEstateLayers(map, LAYERS, place.scene.towers)
-  let labels = labelsByMap.get(map)
-  if (!labels) {
-    labels = new TowerLabels(map, LAYERS)
-    labelsByMap.set(map, labels)
-  }
-  labels.mount()
-}
-
-/** Readies the layers for a new place: its disks' palette, or its towers. */
+/** Readies the layers for a place: its disks' palette, or its towers and markers. The first of a kind adds that kind's. */
 function adoptPlace(map: mapboxgl.Map, place: BriefingPlace) {
+  const markers = isColumnPlace(place) ? undefined : place.scene.markers
+  showCityBlocks(map, Boolean(markers))
   if (isColumnPlace(place)) {
+    if (!map.getSource('briefing-columns')) mountColumnLayers(map, place)
     map.setPaintProperty('briefing-junctions', 'circle-color', place.diskCore)
     map.setPaintProperty('briefing-junctions-halo', 'circle-color', place.diskHalo)
     return
   }
+  if (!labelsByMap.has(map)) forgetTowers(map)
   mountEstateLayers(map, LAYERS, place.scene.towers)
+  if (!labelsByMap.has(map)) {
+    const labels = new TowerLabels(map, LAYERS)
+    labelsByMap.set(map, labels)
+    labels.mount()
+  }
+  if (markers && !markersByMap.has(map)) {
+    const layer = new RiskMarkerLayer(map)
+    markersByMap.set(map, layer)
+    layer.mount()
+  }
+}
+
+/** Swaps places, clearing the last one first: the other kind's layers would otherwise keep what they last drew. */
+function swapPlace(map: mapboxgl.Map, drawn: { current: Drawn }, place: BriefingPlace) {
+  const { place: previous } = drawn.current
+  if (isColumnPlace(previous) !== isColumnPlace(place)) drawPlace(map, drawn, previous, 0)
+  adoptPlace(map, place)
 }
 
 const easeOut = (t: number) => 1 - (1 - t) ** 3
@@ -309,15 +320,15 @@ export function BriefingMap({
     if (!el || mapRef.current || !MAPBOX_TOKEN) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     mapboxgl.accessToken = MAPBOX_TOKEN
-    const columns = isColumnPlace(placeRef.current)
+    const interactive = isColumnPlace(HOME_PLACE)
     const map = new mapboxgl.Map({
       container: el,
-      style: columns ? COLUMN_MAP_STYLE : ESTATE_MAP_STYLE,
+      style: isColumnPlace(placeRef.current) ? COLUMN_MAP_STYLE : ESTATE_MAP_STYLE,
       ...(heldRef.current?.camera ?? placeRef.current.camera),
       maxPitch: MAX_PITCH,
       antialias: true,
       attributionControl: false,
-      interactive: columns,
+      interactive,
     })
     if (import.meta.env.DEV) registerDemoMap(map)
     map.setPadding(heldRef.current?.padding ?? cameraPadding(el, focusRightRef.current, focusLowRef.current, chartTopRef.current?.() ?? null))
@@ -365,7 +376,7 @@ export function BriefingMap({
           ? { ...held.camera, padding: held.padding }
           : { ...current.camera, padding: cameraPadding(el, focusRightRef.current, focusLowRef.current, chartTopRef.current?.() ?? null) },
       )
-      mountLayers(map, current)
+      adoptPlace(map, current)
       readyRef.current = true
       if (pendingReleaseRef.current) {
         pendingReleaseRef.current = false
@@ -415,7 +426,7 @@ export function BriefingMap({
       hold(RESUME_AFTER_MS)
     }
     const canvas = map.getCanvasContainer()
-    if (columns) {
+    if (interactive) {
       canvas.addEventListener('pointerdown', onPress)
       window.addEventListener('pointerup', onRelease)
       window.addEventListener('pointercancel', onRelease)
@@ -461,6 +472,7 @@ export function BriefingMap({
       observer.disconnect()
       onSamplerRef.current?.(null)
       labelsByMap.get(map)?.clear()
+      markersByMap.get(map)?.dispose()
       map.remove()
       mapRef.current = null
       readyRef.current = false
@@ -531,7 +543,7 @@ export function BriefingMap({
       if (entering) map.jumpTo({ ...enter.camera, padding: enter.padding })
       else if (moved || releasing) map.jumpTo({ ...place.camera, padding })
       if (releasing) holdUntilRef.current = 0
-      adoptPlace(map, place)
+      swapPlace(map, drawnRef, place)
       drawPlace(map, drawnRef, place, target)
       if (entering) onArriveRef.current?.()
       return
@@ -571,7 +583,7 @@ export function BriefingMap({
           return
         }
         swapped = true
-        adoptPlace(map, place)
+        swapPlace(map, drawnRef, place)
       }
       const t = Math.max(0, Math.min(1, (elapsed - delay) / span))
       drawPlace(map, drawnRef, place, growFrom + (target - growFrom) * easeOut(t))

@@ -60,8 +60,8 @@ export type MapDataLayer = {
   group: string
   title: string
   mark: LegendMark
-  /** Categories by colour, or a low-to-high ramp. */
-  color: { items: { label: string; color: string; count?: string }[] } | { ramp: string[]; low?: string; high?: string }
+  /** Categories by colour, a low-to-high ramp, or steps that each start at a value. */
+  color: { items: { label: string; color: string; count?: string }[] } | { ramp: string[]; low?: string; high?: string } | { steps: { from: string; color: string }[] }
   /** A layer of one kind: its first item's count and mark sit on the title row, with no rows below. */
   inline?: boolean
 }
@@ -85,7 +85,8 @@ type CardBase = {
 
 export type EstateCard = CardBase &
   (
-    | { kind: 'summary'; parts: SummaryPart[] }
+    /** `accent` colours its emphasised figures until the viewer picks another. */
+    | { kind: 'summary'; parts: SummaryPart[]; accent?: string }
     /** A separator across the row that heads the cards after it: the title centred on a rule. */
     | { kind: 'section' }
     | {
@@ -98,6 +99,8 @@ export type EstateCard = CardBase &
         kind: 'cell'
         value: string
         note: string
+        /** Sets the note in a pill outlined in this colour. */
+        noteColor?: string
         /** A sparkline under the note, oldest first. */
         spark?: number[]
         /** A dashed reference line across the spark, such as the target, in the spark's units. */
@@ -148,6 +151,8 @@ export type EstateCard = CardBase &
         rows: { cells: string[]; color?: string }[]
         /** Which column carries the row's colour dot. */
         dotColumn?: number
+        /** The last column holds sentences: it wraps rather than running off the card. */
+        wrapLast?: boolean
       }
     | { kind: 'note'; text: string }
     /** Label and value pairs in two columns. */
@@ -247,7 +252,7 @@ export type EstatePage = {
   }
 }
 
-export type EstatePlaceId = 'barsha' | 'facilities' | 'infrastructure' | MdgPlaceId
+export type EstatePlaceId = 'barsha' | 'facilities' | 'infrastructure' | 'olaya' | MdgPlaceId
 
 /** Madagascar's places, only present in its own space. */
 type MdgPlaceId = 'mdg-power' | 'mdg-rice' | 'mdg-cyclone' | 'mdg-water' | 'mdg-ministries' | 'mdg-traffic'

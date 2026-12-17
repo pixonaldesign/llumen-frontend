@@ -4421,6 +4421,53 @@ button {
   outline-offset: 4px;
   border-radius: 4px;
 }
+/* What the markers' colors stand for, in the details card's own surface. */
+.points-legend {
+  position: absolute;
+  left: var(--space-2xl);
+  bottom: var(--space-2xl);
+  z-index: 2;
+  display: grid;
+  gap: var(--space-sm);
+  min-width: 132px;
+  max-width: 220px;
+  padding: 11px 14px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(34, 37, 49, 0.82);
+  color: #fff;
+  font: var(--lc-font-small);
+  backdrop-filter: blur(30px) saturate(140%);
+  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  pointer-events: none;
+}
+.points-legend__title {
+  margin: 0;
+  font-weight: 500;
+}
+.points-legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.points-legend__item > svg {
+  flex: none;
+}
+.points-legend__ramp {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.points-legend__ramp > i {
+  flex: 1;
+}
+.points-legend__ends {
+  display: flex;
+  justify-content: space-between;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
 .live-map-stage__status,
 .live-map-stage--empty {
   display: flex;
@@ -6210,6 +6257,16 @@ button {
 .icon-picker__grid::-webkit-scrollbar-thumb {
   background: var(--color-neutral-600);
   background-clip: padding-box;
+}
+.icon-picker__grid--roomy {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+.icon-picker__grid--roomy .icon-picker__option {
+  min-height: 72px;
+}
+.icon-picker__grid--roomy .icon-picker__option > span {
+  text-wrap: balance;
+  white-space: normal;
 }
 .icon-picker__option {
   display: grid;

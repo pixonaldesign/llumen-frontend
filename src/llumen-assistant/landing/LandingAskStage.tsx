@@ -382,7 +382,7 @@ function FindingMapData({ layers, towers }: { layers: MapDataLayer[]; towers: Es
                       <span>{layer.color.high ?? 'High'}</span>
                     </div>
                   </div>
-                ) : (
+                ) : 'steps' in layer.color ? null : (
                   <div className={storyStyles.mapLayerAttr}>
                     {layer.color.items.map((item) => (
                       <div key={item.label} className={storyStyles.legendRow}>

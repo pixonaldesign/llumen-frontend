@@ -488,7 +488,12 @@ function Table({ card }: { card: CardOf<'table'> }) {
       className={css.table}
       role="table"
       aria-label={card.title}
-      style={{ gridTemplateColumns: `minmax(0, 1fr) repeat(${card.columns.length - 1}, auto) 4px` }}
+      data-wrap-last={card.wrapLast || undefined}
+      style={{
+        gridTemplateColumns: card.wrapLast
+          ? `minmax(0, 1fr) repeat(${card.columns.length - 2}, auto) minmax(0, 1fr) 4px`
+          : `minmax(0, 1fr) repeat(${card.columns.length - 1}, auto) 4px`,
+      }}
     >
       <div className={css.tableHead} role="row">
         {card.columns.map((column) => (
@@ -870,7 +875,13 @@ export function EstateCardBody({
         <>
           <p className={styles.kpiCellLabel}>{card.title}</p>
           <p className={styles.kpiCellValue}>{card.value}</p>
-          <p className={styles.kpiCellNote}>{card.note}</p>
+          {card.noteColor ? (
+            <p className={css.notePill} style={{ '--note': card.noteColor } as CSSProperties}>
+              {card.note}
+            </p>
+          ) : (
+            <p className={styles.kpiCellNote}>{card.note}</p>
+          )}
           {card.marks ? (
             <Marks marks={card.marks} />
           ) : card.spark && (card.sparkTarget !== undefined || card.sparkAxis) ? (

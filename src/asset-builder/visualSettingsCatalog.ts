@@ -12,6 +12,8 @@
 import { visibleWhenConditions } from "./chartModel";
 import { HEATMAP_DEFAULT_PALETTE } from "./heatmapPalettes";
 import { WATER_PLUME_PALETTE } from "./waterPalettes";
+import { LIGHT_BLUE, SOLID_FORMS, SOLID_IDS } from "../llumen-assistant/markers/markerDesign";
+import { SHAPE_IDS, markerShape, takesTip } from "../llumen-assistant/markers/markerShapes";
 import type { ControlType, Opt, VisibleWhen, VisibleWhenCondition } from "./chartModel";
 
 type NotionVisualType =
@@ -181,6 +183,8 @@ const TOOLTIPS: NotionVisualType[] = [
 const BARS: NotionVisualType[] = ["Vertical Bar", "Horizontal Bar"];
 const LINE_AREA: NotionVisualType[] = ["Line", "Area"];
 const MAP_COLOR: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Wind", "Points", "Areas"];
+/** Points color one marker at a time, so they have color fields of their own. */
+const AREA_COLOR = MAP_COLOR.filter((type) => type !== "Points");
 const MAP_TOOLTIPS: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Heatmap", "Water Surfaces", "Pillars", "Points", "Areas"];
 
 const SUBCATEGORY_ORDER = [
@@ -239,6 +243,7 @@ type FieldDef = {
   def?: boolean;
   defaultValue?: unknown;
   editableValue?: boolean;
+  mapZoom?: boolean;
   visibleWhen?: VisibleWhen;
   requiredWhen?: VisibleWhen;
   requiredOneOf?: string;
@@ -266,6 +271,30 @@ const SURFACE_FLOOD = { group: "Surface Style", name: "Mode", is: "Flood" as con
 const SURFACE_NOT_FLOOD = { group: "Surface Style", name: "Mode", isNot: "Flood" as const };
 const SURFACE_TINTED = { group: "Surface Style", name: "Mode", isNot: ["Spill", "Flood"] as string[] };
 const SURFACE_TIMED = { group: "Surface Style", name: "Mode", is: ["Spill", "Current", "Flood"] as string[] };
+const marker = (name: string, is: string) => ({ group: "Marker Shape", name, is });
+const look = (name: string, is: string) => ({ group: "Marker appearance", name, is });
+const MARKER_2D = marker("Marker type", "2D");
+const MARKER_3D = marker("Marker type", "3D");
+const MARKER_ICON = [MARKER_2D, marker("Empty filled shape (no icon)", "false")];
+const MARKER_TIPPED = [
+  MARKER_2D,
+  marker("Flat perspective", "false"),
+  { group: "Marker Shape", name: "2D shape", isNot: SHAPE_IDS.filter((id) => !takesTip(id)).map((id) => markerShape(id).name) },
+];
+const MARKER_STICK = [MARKER_2D, look("Stick", "true")];
+const DISC_ON = { group: "Ground disc", name: "Show ground disc", is: "true" };
+/** Even at every zoom until a stop is changed. */
+const EVEN_ZOOM_SCALING = {
+  dataField: "",
+  rate: "Linear",
+  styleAcrossZoom: false,
+  stops: [
+    { zoom: "10", scale: "1" },
+    { zoom: "14", scale: "1" },
+    { zoom: "18", scale: "1" },
+  ],
+  styleStops: [],
+};
 const FIELDS: FieldDef[] = [
   /* ---- Mapping (shared + per type) ---- */
   f("X axis", "field", "Mapping", ["Vertical Bar", "Line", "Area", "Range"], {
@@ -799,19 +828,52 @@ const FIELDS: FieldDef[] = [
   }),
 
   /* ---- Map: Color ---- */
-  f("Color Source", "dropdown", "Color", MAP_COLOR, {
+  f("Color Source", "dropdown", "Color", AREA_COLOR, {
     values: ["Value", "Type"],
     defaultValue: "Value",
   }),
+  f("Color Source", "segmented", "Color", ["Points"], {
+    desc: "One color for every marker, a color by its value, or one for each type.",
+    values: ["Single", "Value", "Type"],
+    defaultValue: "Single",
+  }),
+  f("Marker color", "color", "Color", ["Points"], {
+    defaultValue: LIGHT_BLUE,
+    visibleWhen: { group: "Color", name: "Color Source", is: "Single" },
+  }),
   f("Palette", "color", "Color", MAP_COLOR, {
     desc: "Pick a palette, then apply it as a single color, a gradient, or discrete steps.",
+    valuesByType: { Points: ["Gradient", "Steps"] },
     visibleWhen: { group: "Color", name: "Color Source", is: "Value" },
+  }),
+  f("Color by category field", "field", "Color", ["Points"], {
+    defaultValue: "category",
+    visibleWhen: { group: "Color", name: "Color Source", is: "Type" },
   }),
   f("Categorical color stops + Other", "colorList", "Color", MAP_COLOR, {
     visibleWhen: { group: "Color", name: "Color Source", is: "Type" },
   }),
-  f("Color by category field", "field", "Color", ["Points"]),
-  f("Marker color", "color", "Color", ["Points"]),
+  f("Opacity from value", "toggle", "Color", ["Points"], {
+    desc: "Fade low values so the basemap shows through. Sets each stop's opacity; edit a stop to override it.",
+    def: false,
+    visibleWhen: VALUE_COLOR,
+  }),
+  f("Stroke color", "color", "Color", ["Points"], {
+    desc: "The edge of a solid marker. An outlined one is edged in its own color.",
+    defaultValue: "#141a29",
+    visibleWhen: [MARKER_2D, look("Style", "Solid")],
+  }),
+  f("Icon color", "segmented", "Color", ["Points"], {
+    desc: "Auto picks dark or white, whichever reads best on the marker.",
+    values: ["Auto", "Custom"],
+    defaultValue: "Auto",
+    visibleWhen: MARKER_ICON,
+  }),
+  f("Custom icon color", "color", "Color", ["Points"], {
+    defaultValue: "#ffffff",
+    visibleWhen: [...MARKER_ICON, { group: "Color", name: "Icon color", is: "Custom" }],
+  }),
+  f("Stick color", "color", "Color", ["Points"], { defaultValue: "#ffffff", visibleWhen: MARKER_STICK }),
   f("Normalize values", "toggle", "Color", ["Pillars"]),
   f("Border Thickness", "slider", "Color", ["Arcs"], { desc: "0–10 px." }),
 
@@ -832,49 +894,108 @@ const FIELDS: FieldDef[] = [
     desc: "0.2–4. Default 1.2.",
     visibleWhen: { group: "Disc ring", name: "Show endpoint discs", is: "true" },
   }),
-  f("Show ground disc", "toggle", "Ground disc", ["Points"]),
-  f("Fill style", "segmented", "Ground disc", ["Points"], { values: ["None", "Solid"], defaultValue: "Solid" }),
-  f("Disc color", "color", "Ground disc", ["Points"]),
-  f("Disc radius multiplier", "slider", "Ground disc", ["Points"], { desc: "0.2–4. Default 1.2." }),
+  f("Show ground disc", "toggle", "Ground disc", ["Points"], { def: false }),
+  f("Fill style", "segmented", "Ground disc", ["Points"], { values: ["None", "Solid", "Dotted"], defaultValue: "Solid", visibleWhen: DISC_ON }),
+  f("Disc color", "segmented", "Ground disc", ["Points"], {
+    values: ["Same as marker", "Custom"],
+    defaultValue: "Same as marker",
+    visibleWhen: DISC_ON,
+  }),
+  f("Custom disc color", "color", "Ground disc", ["Points"], {
+    defaultValue: LIGHT_BLUE,
+    visibleWhen: [DISC_ON, { group: "Ground disc", name: "Disc color", is: "Custom" }],
+  }),
+  f("Disc radius", "slider", "Ground disc", ["Points"], {
+    desc: "Real distance on the ground. Around a 3D marker it is measured from its edge. 30–240 m, step 5. Default 90.",
+    visibleWhen: DISC_ON,
+  }),
   f("Disc fill opacity", "slider", "Ground disc", ["Points"], {
-    desc: "0–1. Default 0.18.",
-    visibleWhen: { group: "Ground disc", name: "Fill style", is: "Solid" },
+    desc: "5–100%, step 1. Default 18%.",
+    visibleWhen: [DISC_ON, { group: "Ground disc", name: "Fill style", isNot: "None" }],
   }),
   f("Ground disc scaling", "repeatable", "Ground disc", ["Points"], {
-    desc: "How the disc radius grows with zoom.",
+    desc: "Makes the disc larger or smaller at different map zooms.",
+    visibleWhen: DISC_ON,
+    mapZoom: true,
+    defaultValue: EVEN_ZOOM_SCALING,
   }),
   f("Marker type", "segmented", "Marker Shape", ["Points"], { values: ["2D", "3D"], defaultValue: "2D" }),
   f("2D shape", "dropdown", "Marker Shape", ["Points"], {
-    values: ["Circle", "Square", "Diamond"],
-    visibleWhen: { group: "Marker Shape", name: "Marker type", is: "2D" },
+    values: SHAPE_IDS.map((id) => markerShape(id).name),
+    visibleWhen: MARKER_2D,
   }),
   f("3D shape", "dropdown", "Marker Shape", ["Points"], {
-    values: ["Sphere", "Cube", "Cone", "Vehicle model"],
-    visibleWhen: { group: "Marker Shape", name: "Marker type", is: "3D" },
+    values: SOLID_IDS.map((id) => SOLID_FORMS[id].name),
+    visibleWhen: MARKER_3D,
   }),
-  f("Empty filled shape (no icon)", "toggle", "Marker Shape", ["Points"], { def: false }),
+  f("Flat perspective", "toggle", "Marker Shape", ["Points"], {
+    desc: "Lays the marker down in the map's perspective, like a disk.",
+    def: false,
+    visibleWhen: MARKER_2D,
+  }),
+  f("Pointed tip", "toggle", "Marker Shape", ["Points"], {
+    desc: "A point under the shape that touches its exact place.",
+    visibleWhen: MARKER_TIPPED,
+  }),
+  f("Tip length", "slider", "Marker Shape", ["Points"], {
+    desc: "15–80%, step 1. Default 34%.",
+    visibleWhen: [...MARKER_TIPPED, marker("Pointed tip", "true")],
+  }),
+  f("Empty filled shape (no icon)", "toggle", "Marker Shape", ["Points"], { def: false, visibleWhen: MARKER_2D }),
   f("Icon mode", "segmented", "Marker Shape", ["Points"], {
     values: ["Static", "By category"],
-    visibleWhen: { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
+    visibleWhen: MARKER_ICON,
   }),
   f("Icons", "dropdown", "Marker Shape", ["Points"], {
-    values: ["MapPin", "Circle", "Warning", "Flag"],
     defaultValue: "MapPin",
-    visibleWhen: [
-      { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
-      { group: "Marker Shape", name: "Icon mode", isNot: "By category" },
-    ],
+    visibleWhen: [...MARKER_ICON, marker("Icon mode", "Static")],
   }),
-  f("Icon category field + mapping", "colorList", "Marker Shape", ["Points"], {
-    visibleWhen: [
-      { group: "Marker Shape", name: "Empty filled shape (no icon)", is: "false" },
-      { group: "Marker Shape", name: "Icon mode", is: "By category" },
-    ],
+  f("Icon category field", "field", "Marker Shape", ["Points"], {
+    defaultValue: "category",
+    visibleWhen: [...MARKER_ICON, marker("Icon mode", "By category")],
   }),
-  f("Point Size", "slider", "Marker appearance", ["Points"], { desc: "0.2–8. Default 1.2." }),
-  f("Marker size by data", "repeatable", "Marker appearance", ["Points"], {
-    desc: "Scales each marker by its value.",
+  f("Icon by category", "colorList", "Marker Shape", ["Points"], {
+    visibleWhen: [...MARKER_ICON, marker("Icon mode", "By category")],
   }),
+  f("Marker size", "slider", "Marker appearance", ["Points"], {
+    desc: "Times the standard size. 0.5–2.5, step 0.1. Default 1.",
+  }),
+  f("Size by data", "toggle", "Marker appearance", ["Points"], {
+    desc: "Sizes each marker by its value.",
+    def: false,
+  }),
+  f("Smallest size", "slider", "Marker appearance", ["Points"], {
+    desc: "The lowest value, times the marker size. 0.3–1, step 0.1. Default 0.6.",
+    visibleWhen: look("Size by data", "true"),
+  }),
+  f("Largest size", "slider", "Marker appearance", ["Points"], {
+    desc: "The highest value, times the marker size. 1–3, step 0.1. Default 1.5.",
+    visibleWhen: look("Size by data", "true"),
+  }),
+  f("Style", "segmented", "Marker appearance", ["Points"], {
+    desc: "Solid fills the shape. Outline makes it frosted glass, edged in the marker color.",
+    values: ["Solid", "Outline"],
+    defaultValue: "Solid",
+    visibleWhen: MARKER_2D,
+  }),
+  f("Stroke width", "slider", "Marker appearance", ["Points"], {
+    desc: "0–24%, step 1. Default 6%.",
+    visibleWhen: MARKER_2D,
+  }),
+  f("Icon weight", "segmented", "Marker appearance", ["Points"], {
+    values: ["Regular", "Bold", "Fill"],
+    defaultValue: "Regular",
+    visibleWhen: MARKER_ICON,
+  }),
+  f("Icon size", "slider", "Marker appearance", ["Points"], { desc: "50–100%, step 1. Default 100%.", visibleWhen: MARKER_ICON }),
+  f("Stick", "toggle", "Marker appearance", ["Points"], {
+    desc: "Lifts the marker off the ground on a thin stick.",
+    def: false,
+    visibleWhen: MARKER_2D,
+  }),
+  f("Stick length", "slider", "Marker appearance", ["Points"], { desc: "4–120 px, step 1. Default 22.", visibleWhen: MARKER_STICK }),
+  f("Stick thickness", "slider", "Marker appearance", ["Points"], { desc: "1–6 px, step 0.5. Default 1.5.", visibleWhen: MARKER_STICK }),
+  f("Stick opacity", "slider", "Marker appearance", ["Points"], { desc: "5–100%, step 1. Default 50%.", visibleWhen: MARKER_STICK }),
   /* ---- Heatmap ---- */
   f("Mode", "segmented", "Heatmap Style", ["Heatmap"], {
     desc: "Cells show each cell's exact value. Soft is a smoothed sheet. Particles is a drifting point field.",
@@ -1052,7 +1173,7 @@ const FIELDS: FieldDef[] = [
     advanced: true,
     visibleWhen: FADE_ON,
   }),
-  f("Opacity from value", "toggle", "Color", MAP_COLOR, {
+  f("Opacity from value", "toggle", "Color", AREA_COLOR, {
     desc: "Fade low values so the basemap shows through. Sets each stop's opacity; edit a stop to override it.",
     visibleWhen: VALUE_COLOR,
   }),
@@ -1093,7 +1214,12 @@ const FIELDS: FieldDef[] = [
   f("Level of distance (zoom visibility)", "slider", "Advanced", ["Areas", "Points"], {
     desc: "0–100. Default 0. 0 = off.",
   }),
-  f("Zoom scaling", "repeatable", "Zoom Scaling", ["All Map Layers"]),
+  f("Zoom scaling", "repeatable", "Zoom Scaling", ALL_MAP_LAYERS.filter((type) => type !== "Points")),
+  f("Zoom scaling", "repeatable", "Zoom Scaling", ["Points"], {
+    desc: "Makes markers larger or smaller at different map zooms.",
+    mapZoom: true,
+    defaultValue: EVEN_ZOOM_SCALING,
+  }),
   f("Show legend in Map Data", "toggle", "Map Legend", ["All Map Layers"]),
   f("Tooltip content fields", "multi", "Tooltips", MAP_TOOLTIPS.filter((t) => t !== "Heatmap" && t !== "Water Surfaces"), {
     desc: "Hover shows these mock-data columns: name, value, type, status.",
@@ -1784,10 +1910,6 @@ const FIELDS: FieldDef[] = [
     defaultValue: "Static",
     advanced: true,
   }),
-  f("Stem Height", "slider", "Marker appearance", ["Points"], {
-    desc: "0–1500. Default 80.",
-    advanced: true,
-  }),
   f("Render full detail", "toggle", "Advanced", ["Areas"], {
     desc: "Off simplifies polygons for a faster map. On renders every vertex.",
     advanced: true,
@@ -1842,6 +1964,7 @@ function toOpt(def: FieldDef, notionType: NotionVisualType): Opt {
     def: def.def !== false,
     defaultValue: def.defaultValue,
     editableValue: def.editableValue,
+    mapZoom: def.mapZoom,
     visibleWhen: def.visibleWhen,
     requiredWhen: def.requiredWhen,
     requiredOneOf: def.requiredOneOf,

@@ -222,6 +222,7 @@ const CATEGORY_FIELDS = new Set([
   "Type",
   "KPI unit field",
   "Color by category field",
+  "Icon category field",
   "Source ID",
 ]);
 

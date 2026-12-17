@@ -9,11 +9,13 @@ import type { CameraFeed } from './cameraFeed'
 import mapboxgl from 'mapbox-gl'
 import { layoutCallouts } from './calloutLayout'
 import type { LngLat } from './estateGeo'
+import type { RiskMarker } from '../markers/riskAreas'
 import { WindField, type EstateWind } from './windField'
 import { CycloneHeat } from './cycloneHeat'
 import { FloodWater, type EstateWater } from './floodWater'
 import './estateMap.css'
 import { MAPBOX_STYLE } from '../../mapbox'
+import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { metersToPixels } from '../geoMath'
 
 export type { EstateWind }
@@ -184,11 +186,21 @@ export type EstateMapScene = {
   water?: EstateWater
   models?: EstateModel[]
   pillars?: EstatePillars
+  /** Areas drawn in the story's chosen marker design, as the `risk` group. */
+  markers?: RiskMarker[]
   /** `stacked`: tooltip rows read each label above its value, in the text face, with only figures in mono. */
   tipStyle?: 'stacked'
 }
 
 export const EMPTY_SCENE: EstateMapScene = { towers: [], heat: [], heatRadiusM: 220, heatRamp: ['#5a2fc7', '#f6f2ff'] }
+
+/** A narrower window opens with the marker settings closed: they would cover the map. */
+export const MARKER_PANEL_FROM = 1180
+/** Risk areas are framed in what the marker settings leave of the screen, so opening them never moves the map. */
+const MARKERS_PADDING = { top: 0, right: window.innerWidth >= MARKER_PANEL_FROM ? 360 : 0, bottom: 0, left: 0 }
+
+/** How a story frames a scene. The Briefing flies its own map to this view, so the story's takes over in place. */
+export const storyPadding = (scene: EstateMapScene) => (scene.markers ? MARKERS_PADDING : STORY_CAMERA_PADDING)
 
 const NO_GROUPS: ReadonlySet<string> = new Set()
 

@@ -1,0 +1,129 @@
+/* The marker canvas over the map, and the card a clicked area opens, tied to it by a stem. */
+.risk-markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Named by element too, to hold its own against the asset builder's reset. */
+div.risk-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 11px 14px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(34, 37, 49, 0.82);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: var(--lc-font-sans);
+  backdrop-filter: blur(30px) saturate(140%);
+  -webkit-backdrop-filter: blur(30px) saturate(140%);
+}
+
+div.risk-card[hidden] {
+  display: none;
+}
+
+.risk-card::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: var(--stem-x, 50%);
+  width: 2px;
+  height: var(--stem, 94px);
+  background: linear-gradient(#fff, rgba(255, 255, 255, 0) 92%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* No room above the marker: the card hangs under it. */
+.risk-card-below::after {
+  top: auto;
+  bottom: 100%;
+  background: linear-gradient(to top, #fff, rgba(255, 255, 255, 0) 92%);
+}
+
+/* Shown while the pointer is on its marker, so it never takes the pointer itself. */
+.risk-card-passing {
+  pointer-events: none;
+}
+
+.risk-card p,
+.risk-card dl,
+.risk-card dd {
+  margin: 0;
+}
+
+.risk-card .risk-card-title {
+  margin-bottom: 9px;
+  padding: 0 26px 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.risk-card-passing .risk-card-title {
+  padding-right: 0;
+}
+
+/* A title with nothing to set it apart from. */
+.risk-card .risk-card-title:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.risk-card dt {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.risk-card dd {
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.risk-card dd + dt {
+  margin-top: 3px;
+}
+
+.risk-card button {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.risk-card button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.risk-card button:focus-visible {
+  outline: 2px solid #70aeff;
+}
+
+.risk-card svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.72);
+  stroke-width: 1;
+  stroke-linecap: round;
+}

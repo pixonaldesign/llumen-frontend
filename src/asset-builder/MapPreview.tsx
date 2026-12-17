@@ -3,14 +3,18 @@ import type { PreviewSeries } from "./componentPreviewProfiles";
 import HeatmapPreview from "./HeatmapPreview";
 import WaterSurfacesPreview from "./WaterSurfacesPreview";
 import { valueFade } from "./heatmapSettings";
-import { getPhosphorIcon } from "./phosphorIconCatalog";
+import { pointsDesigns } from "./pointsMarkers";
+import { autoIconColor } from "../llumen-assistant/markers/drawMarker";
+import type { MarkerDesign } from "../llumen-assistant/markers/markerDesign";
+import { SolidDrawing } from "../llumen-assistant/markers/markerDrawings";
+import { markerIcon } from "../llumen-assistant/markers/markerIcons";
+import { markerShape, shapePath } from "../llumen-assistant/markers/markerShapes";
 import {
   BRAND,
   PALETTE,
   asColorMode,
   asRecord,
   asZoomScaling,
-  parsedZoomStops,
   resolveColorMode,
   sampleZoomScale,
   sliderMapped,
@@ -65,7 +69,6 @@ function catColor(cfg: Cfg, category: string, fallback: string, index: number) {
   if (!colorsByType(cfg)) return fallback;
   const map = {
     ...asRecord(cfg("Color", "Categorical color stops + Other", {})),
-    ...asRecord(cfg("Marker Shape", "Icon category field + mapping", {})),
   };
   if (category && map[category]) return map[category];
   return PALETTE(fallback)[index % 6];
@@ -96,32 +99,49 @@ function markHit(
 
 const FLOOR = <ellipse cx={W / 2} cy={H - 22} rx={92} ry={10} fill="rgba(255,255,255,.06)" />;
 
-/** Ground disc settings only exist on Points; other layers get the neutral floor. */
-function Ground({ cfg }: { cfg: Cfg }) {
-  const show = bool(cfg("Ground disc", "Show ground disc", true), true);
-  if (!show) return FLOOR;
-  const fill = str(cfg("Ground disc", "Fill style", "Solid"), "Solid");
-  const color = str(cfg("Ground disc", "Disc color", BRAND), BRAND);
-  const scaling = asZoomScaling(cfg("Ground disc", "Ground disc scaling", undefined));
-  const zoomGrowth = Math.max(0.3, Math.min(2, sampleZoomScale(scaling, 350) / 10));
-  const r = sliderMapped(cfg("Ground disc", "Disc radius multiplier", 30), 0.2, 4, 1.2) * zoomGrowth;
-  const op = sliderMapped(cfg("Ground disc", "Disc fill opacity", 18), 0, 1, 0.18);
+/** A marker as the live map draws it, without its tip and stick, which would be lost at this size. */
+function StillMarker({ design, opacity }: { design: MarkerDesign; opacity: number }) {
+  const r = 7.5 * design.size;
+  const { icon, disc } = design;
+  const outlined = design.style === "outline";
   return (
-    <ellipse
-      cx={W / 2}
-      cy={H - 22}
-      rx={86 * r}
-      ry={10 * r}
-      fill={fill === "None" ? "none" : color}
-      stroke={color}
-      strokeWidth={fill === "None" ? 1.5 : 0}
-      opacity={fill === "None" ? 0.7 : op}
-    />
+    <g opacity={opacity}>
+      {disc.on && (
+        <ellipse
+          rx={disc.radius * 0.16}
+          ry={disc.radius * 0.06}
+          cy={r}
+          fill={disc.fill === "none" ? "none" : disc.color}
+          fillOpacity={disc.opacity / 100}
+          stroke={disc.color}
+          strokeOpacity={0.5}
+          strokeWidth={0.6}
+          strokeDasharray="2 2"
+        />
+      )}
+      {design.kind === "3d" ? (
+        <g transform={`translate(${-r} ${-r})`} color={design.color}>
+          <SolidDrawing id={design.solid.shape} size={r * 2} />
+        </g>
+      ) : (
+        <>
+          <path
+            d={shapePath(markerShape(design.shape))}
+            transform={`scale(${r} ${design.flat ? r * 0.5 : r})`}
+            fill={outlined ? "rgba(13,19,32,.7)" : design.color}
+            stroke={outlined ? design.color : design.strokeColor}
+            strokeWidth={design.stroke / 100}
+            strokeLinejoin="round"
+          />
+          {icon.on && (
+            <g transform={`translate(${-r * 0.5} ${-r * 0.5})`}>
+              {createElement(markerIcon(icon.name).Icon, { size: r, color: icon.color ?? autoIconColor(design), weight: icon.weight })}
+            </g>
+          )}
+        </>
+      )}
+    </g>
   );
-}
-
-function MarkerIcon({ name, color, size }: { name: string; color: string; size: number }) {
-  return createElement(getPhosphorIcon(name), { size, color, weight: "fill" });
 }
 
 export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter, onMarkLeave }: Props) {
@@ -363,50 +383,15 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
       </>
     );
   } else {
-    const size = sliderMapped(cfg("Marker appearance", "Point Size", 30), 0.2, 8, 1.2);
-    const kind = str(cfg("Marker Shape", "Marker type", "2D"), "2D");
-    const shape2d = str(cfg("Marker Shape", "2D shape", "Circle"), "Circle");
-    const shape3d = str(cfg("Marker Shape", "3D shape", "Sphere"), "Sphere");
-    const empty = bool(cfg("Marker Shape", "Empty filled shape (no icon)", false), false);
-    const iconMode = str(cfg("Marker Shape", "Icon mode", "Static"), "Static");
-    const icon = str(
-      cfg("Marker Shape", "Icons", cfg("Marker Shape", "Static Phosphor icon", "MapPin")),
-      "MapPin",
-    );
-    const sizeScaling = asZoomScaling(cfg("Marker appearance", "Marker size by data", undefined));
-    const sizeStops = parsedZoomStops(sizeScaling);
-    const sizeLo = sizeStops[0]?.zoom ?? 0;
-    const sizeHi = sizeStops[sizeStops.length - 1]?.zoom ?? 1;
-    const sizePeak = Math.max(...sizeStops.map((s) => s.scale), 1);
-    const sizeByData = (value: number) =>
-      sampleZoomScale(sizeScaling, sizeLo + (max ? value / max : 0) * (sizeHi - sizeLo)) / sizePeak;
+    const designs = pointsDesigns(cfg, visible);
     layer = (
       <>
-        <Ground cfg={cfg} />
-        {visible.map((p, i) => {
-          const x = P + p.x * (W - 2 * P);
-          const y = P + p.y * (H - 2 * P);
-          const r = 4 + size * 2 + sizeByData(p.value) * 5 + zoomScale * 0.3;
-          const color = catColor(cfg, p.category, mapColor(cfg, p.value, max, p.category, i), i);
-          const shape = kind === "3D" ? shape3d : shape2d;
-          return (
-            <g key={p.id} transform={`translate(${x} ${y})`} {...hit(orig(p))}>
-              {shape === "Square" || shape === "Cube" ? (
-                <rect x={-r} y={-r - (kind === "3D" ? 3 : 0)} width={r * 2} height={r * 2} rx={1} fill={empty ? "none" : color} stroke={color} opacity={faded(1, p.value)} />
-              ) : shape === "Diamond" || shape === "Cone" ? (
-                <polygon points={`0,${-r - 2} ${r},${r} ${-r},${r}`} fill={empty ? "none" : color} stroke={color} opacity={faded(1, p.value)} />
-              ) : (
-                <circle cx={0} cy={0} r={r} fill={empty ? "none" : color} stroke={color} opacity={faded(kind === "3D" ? 0.95 : 0.88, p.value)} />
-              )}
-              {kind === "3D" && shape === "Sphere" && <circle cx={-r * 0.3} cy={-r * 0.3} r={r * 0.25} fill="#fff" opacity={0.35} />}
-              {!empty && iconMode !== "By category" && (
-                <foreignObject x={-7} y={-18} width={14} height={14}>
-                  <MarkerIcon name={icon} color={color} size={12} />
-                </foreignObject>
-              )}
-            </g>
-          );
-        })}
+        {FLOOR}
+        {visible.map((p, i) => (
+          <g key={p.id} transform={`translate(${P + p.x * (W - 2 * P)} ${P + p.y * (H - 2 * P)})`} {...hit(orig(p))}>
+            <StillMarker design={designs[i]} opacity={faded(1, p.value)} />
+          </g>
+        ))}
       </>
     );
   }

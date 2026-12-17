@@ -28,7 +28,7 @@ import { bySpace } from '../demoSpace'
 import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { storySceneAt } from '../story/storyDemoScenes'
 import { ESTATE_PLACES, ESTATE_STORIES } from '../realEstate/estateScenario'
-import { EMPTY_SCENE } from '../realEstate/estateMapLayers'
+import { EMPTY_SCENE, storyPadding } from '../realEstate/estateMapLayers'
 import type { LandingTellMeMorePayload } from './LandingHomeDefault'
 import { LandingTopBar, type TopBarView } from './LandingTopBar'
 import {
@@ -66,13 +66,18 @@ type StoryOpening = { place: BriefingPlace; enter: BriefingMapEnter }
 
 /** A story opens on its first scene, framed clear of its insight column. */
 const STORY_OPENINGS: Record<string, StoryOpening> = Object.fromEntries(
-  Object.values(ESTATE_STORIES).map((story) => [
-    story.id,
-    {
-      place: { ...ESTATE_PLACES[story.place], scene: story.pages[0].scene },
-      enter: { camera: story.pages[0].camera, padding: STORY_CAMERA_PADDING },
-    },
-  ]),
+  Object.values(ESTATE_STORIES).map((story) => {
+    const place = ESTATE_PLACES[story.place]
+    const { camera, scene } = story.pages[0]
+    return [
+      story.id,
+      {
+        /* The same scene keeps the same place, so the map holds it through the flight rather than redrawing it. */
+        place: place.scene === scene ? place : { ...place, scene },
+        enter: { camera, padding: storyPadding(scene) },
+      },
+    ]
+  }),
 )
 /** The column stories share the story map's first scene, over Abu Dhabi. */
 const COLUMN_STORY_OPENING: StoryOpening = {

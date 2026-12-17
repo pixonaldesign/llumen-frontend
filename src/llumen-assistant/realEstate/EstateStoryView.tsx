@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react'
@@ -55,7 +56,6 @@ import type { StoryEditChart } from '../story/StoryAssetsPicker'
 import { StoryEditPanel, type StoryEditSection } from '../story/StoryEditPanel'
 import { StoryLayerConfigModal } from '../story/StoryLayerConfigModal'
 import type { StoryMapView } from '../story/StoryMap'
-import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { StoryMonitorModal } from '../story/StoryMonitorModal'
 import { StorySummaryConfigModal } from '../story/StorySummaryConfigModal'
 import { BASEMAP_DIMENSIONS, type BackgroundBasemap, type StoryBackground } from '../story/storyBackground'
@@ -68,13 +68,15 @@ import styles from '../story/StoryView.module.css'
 import { CardActionButton, ColumnsControl } from '../story/storyCardChrome'
 import { cardActionsWidth, filterIcon, makePresentationSettings } from '../story/storyCardHelpers'
 import { useMenuDismiss } from '../story/useMenuDismiss'
+import { MarkerPanel } from '../markers/MarkerPanel'
+import { markerDesign, onMarkerDesign } from '../markers/markerDesign'
 import { EstateBuildingPanel } from './EstateBuildingPanel'
 import { EstateCardBody } from './EstateCharts'
 import { EstateLegendGlyph } from './EstateLegendGlyph'
 import { EstateMap, type EstateMapFocus, type EstateMapHandle } from './EstateMap'
 import { EstatePlayer } from './EstatePlayer'
 import { cardClass, cardFootprint, gridStacks } from './estateCardLayout'
-import { ESTATE_MAP_STYLE } from './estateMapLayers'
+import { ESTATE_MAP_STYLE, MARKER_PANEL_FROM, storyPadding } from './estateMapLayers'
 import { ESTATE_BUILDINGS, isBuildingId } from './estateBuildings'
 import { ESTATE_STORIES } from './estateScenario'
 import type { BuildingId, EstateCard, EstatePage, EstatePicker, MapDataLayer } from './estateTypes'
@@ -260,6 +262,8 @@ export function EstateStoryView({
   /** The tower whose details panel is open. */
   const [building, setBuilding] = useState<BuildingId | null>(null)
   const [focus, setFocus] = useState<EstateMapFocus | null>(null)
+  const [markerPanelOpen, setMarkerPanelOpen] = useState(() => window.innerWidth >= MARKER_PANEL_FROM)
+  const markerColor = useSyncExternalStore(onMarkerDesign, () => markerDesign().color)
   const [shareOpen, setShareOpen] = useState(false)
   const [pageRename, setPageRename] = useState<{ slideId: string; title: string } | null>(null)
   const [columnsBySlide, setColumnsBySlide] = useState<Record<string, SidebarColumns>>({})
@@ -321,7 +325,22 @@ export function EstateStoryView({
   const pageCamera = pageView?.camera ?? page.camera
   const pageCards = scenario?.cards ?? pageView?.cards ?? page.cards
   const pageScene = scenario?.scene ?? pageView?.scene ?? page.scene
-  const pageLayers = scenario?.layers ?? pageView?.layers ?? page.layers
+  const hasMarkers = Boolean(pageScene.markers)
+  /** Editing the story opens its own panel in the same place. */
+  const markerPanel = hasMarkers && !editSection
+  const allLayers = scenario?.layers ?? pageView?.layers ?? page.layers
+  /** Map Data shows the markers in the colour they are set to. */
+  const pageLayers = useMemo(
+    () =>
+      hasMarkers
+        ? allLayers.map((layer) =>
+            layer.mark === 'point' && 'items' in layer.color
+              ? { ...layer, color: { items: layer.color.items.map((item) => ({ ...item, color: markerColor })) } }
+              : layer,
+          )
+        : allLayers,
+    [allLayers, hasMarkers, markerColor],
+  )
   const hasBuildings = pageScene.towers.some((tower) => isBuildingId(tower.id))
   const cards = useMemo(
     () => [...pageCards, ...(added ?? [])].filter((card) => !removed?.includes(card.id)),
@@ -361,7 +380,11 @@ export function EstateStoryView({
     const gone = pageLayers.filter((layer) => !layers.includes(layer)).map((layer) => layer.group)
     return gone.length ? new Set([...hidden, ...gone]) : hidden
   }, [hidden, layers, pageLayers])
-  const summaryConfig = summaryConfigs[slide.id] ?? defaultSummaryConfig(slide.id)
+  const summaryAccent = pageCards.find((card) => card.kind === 'summary')?.accent
+  const summaryConfig = summaryConfigs[slide.id] ?? {
+    ...defaultSummaryConfig(slide.id),
+    ...(summaryAccent ? { accent: summaryAccent } : null),
+  }
   const summaryRegenerating = regeneratingSlideId === slide.id
   const canAddToChat = Boolean(onAddToChat)
   const pagesMode = presentationSettings.multiSlide && presentationSettings.pagesMode
@@ -710,7 +733,8 @@ export function EstateStoryView({
 
   /* —— Header —— */
 
-  const pagesNav = pagesMode ? (
+  /* The marker story's one page reads as its title; a lone pill would only look like a tab. */
+  const pagesNav = pagesMode && (editing || !hasMarkers || slides.length > 1) ? (
     <nav className={styles.pages} aria-label="Story pages">
       {slides.map((item, index) => {
         const active = index === activeSlideIndex
@@ -871,6 +895,15 @@ export function EstateStoryView({
               aria-hidden
             />
             <span>{layer.color.high ?? 'High'}</span>
+          </div>
+        ) : 'steps' in layer.color ? (
+          <div className={css.steps}>
+            {layer.color.steps.map((step) => (
+              <span key={step.from}>
+                <i style={{ background: step.color }} aria-hidden />
+                {step.from}
+              </span>
+            ))}
           </div>
         ) : (
           layer.color.items.map((item) => (
@@ -1145,6 +1178,7 @@ export function EstateStoryView({
       data-entrance={entrance}
       data-map-hidden={mapHidden || undefined}
       data-dive={building ? true : undefined}
+      data-marker-panel={(markerPanel && markerPanelOpen) || undefined}
       inert={entrance === 'leave' || entrance === 'gone'}
     >
       <div className={styles.mapPane}>
@@ -1152,7 +1186,8 @@ export function EstateStoryView({
           camera={pageCamera}
           scene={pageScene}
           hidden={mapHiddenGroups}
-          padding={STORY_CAMERA_PADDING}
+          padding={storyPadding(pageScene)}
+          controlsClassName={hasMarkers ? (markerPanel && markerPanelOpen ? css.controlsBesidePanel : css.controlsUnderMenu) : undefined}
           flat={flat}
           styleUrl={mapStyle.url}
           focus={focus}
@@ -1276,6 +1311,9 @@ export function EstateStoryView({
           <div className={styles.paneBar}>{filterRow}</div>
           <div className={styles.headerRule} aria-hidden />
         </header>
+        {markerPanel ? (
+          <MarkerPanel open={markerPanelOpen} onOpenChange={setMarkerPanelOpen} />
+        ) : null}
 
         <div
           ref={bodyRef}

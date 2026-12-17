@@ -577,6 +577,11 @@ aside.grid > .card.card.hug {
   white-space: normal;
 }
 
+/* A closing column of sentences wraps and shares the width with the first. */
+.table[data-wrap-last] .tableRow > :last-child {
+  white-space: normal;
+}
+
 .tableScroll {
   display: grid;
   grid-column: 1 / -1;
@@ -969,4 +974,20 @@ aside.grid > .card.card.hug {
   flex: 1;
   height: 9px;
   border-radius: 999px;
+}
+
+/* A cell's note as a pill outlined in its own colour. */
+.notePill {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  padding: 1px 8px;
+  border: 1px solid var(--note);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--note) 12%, transparent);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

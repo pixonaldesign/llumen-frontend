@@ -249,10 +249,7 @@ function defaultSlider(o: Opt): number {
 }
 
 export function isDataRangeScalingField(o: Opt) {
-  return (
-    (o.group === "Extrusion" && o.name === "Data range") ||
-    (o.group === "Marker appearance" && o.name === "Marker size by data")
-  );
+  return o.group === "Extrusion" && o.name === "Data range";
 }
 
 export function isZoomScalingField(o: Opt) {

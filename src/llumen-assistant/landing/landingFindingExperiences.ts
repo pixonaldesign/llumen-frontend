@@ -530,6 +530,63 @@ const EXPERIENCES: Record<string, () => FindingExperience> = {
       map: null,
     }),
 
+  'proactive-security': () =>
+    experience({
+      id: 'finding-security',
+      read: 'Reading the Olaya risk forecast for Riyadh Season and the patrol plan behind it…',
+      search: 'Comparing tonight’s predicted incidents with the same period last year, zone by zone…',
+      reason: 'Checking which patrols can move before the 22:00 peak and what each zone would gain…',
+      headline: 'Olaya’s risk peaks at 22:00, led by Kingdom Centre.',
+      headlineDetail: 'Charted the night hour by hour, the risk in each zone, and the recommended patrol moves.',
+      intro:
+        'Olaya is forecast to reach 35.1 incidents at 22:00 on a Riyadh Season night, up from 33 in the same period last year. The model recommends repositioning 4 of the 14 available patrols.',
+      sections: [
+        {
+          heading: 'How the night builds',
+          text: 'Predicted incidents climb from early evening, peak at 22:00, and fall back after midnight as the crowds leave.',
+          chart: chartComponent(
+            'finding-security-trend',
+            {
+              type: 'trend',
+              title: 'Predicted incidents, Olaya',
+              value: '35.1',
+              unit: 'at 22:00',
+              color: '#ff3358',
+              yLabels: ['40', '20', '0'],
+              xLabels: ['16:00', '20:00', '00:00', '04:00'],
+              line: trendLine([10.7, 14.2, 18.1, 23, 28.6, 33.6, 35.1, 32, 23.2, 16, 9.4, 5.2, 3.1], 0, 40),
+            },
+            'Forecast incidents per hour on a Riyadh Season night.',
+          ),
+        },
+        {
+          heading: 'Where the risk is',
+          text: 'Kingdom Centre and Olaya North stand out, with event crowds and the retail peak between 20:00 and 23:00. The King Fahd Road crossings follow, where pedestrians cross the expressway.',
+          chart: chartComponent(
+            'finding-security-zones',
+            {
+              type: 'bars',
+              title: 'Predicted risk by zone',
+              color: '#ff3358',
+              rows: barRows([
+                ['Kingdom Centre & Olaya North', 100, '100%'],
+                ['King Fahd Rd crossings', 69, '69%'],
+                ['Tahlia St corridor', 46, '46%'],
+                ['Olaya South · malls', 44, '44%'],
+                ['Olaya St central', 27, '27%'],
+              ]),
+            },
+            'Highest predicted risk in each patrol zone at 22:00.',
+          ),
+        },
+        {
+          heading: 'Recommended action',
+          text: 'Raise Kingdom Centre from 3 patrols to 6 and the King Fahd Road crossings from 1 to 2 before the peak. The zone commander approves or edits the plan.',
+        },
+      ],
+      map: null,
+    }),
+
   'land-use': () =>
     experience({
       id: 'finding-industrial',
