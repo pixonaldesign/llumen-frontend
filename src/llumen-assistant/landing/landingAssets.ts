@@ -3,6 +3,9 @@ const b = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/landing`
 
 export const landingAssets = {
   logoMark: `${b}/llumen-logo.png`,
+  /** The 3D mark's 4 s loop for the landing's loading screen, and its first frame for reduced motion. */
+  loadingMark: `${b}/loading-mark.webp`,
+  loadingMarkStill: `${b}/loading-mark-still.webp`,
   /** Dubai Municipality's logo, in white, for the top bar beside the Llumen mark. */
   dmLogo: `${b}/dm-logo.png`,
   /** The DM Mind event mark, teal and orange on transparent, for the introduction. */

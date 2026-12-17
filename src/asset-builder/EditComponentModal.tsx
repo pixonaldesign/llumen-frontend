@@ -105,6 +105,14 @@ function liveMapExplicit(config: Record<string, unknown>, visualId: string): Rec
   return rest;
 }
 
+/** The settings a visual starts from once it is picked: its palette, seeded from any the asset already has. */
+function withSeededPalette(config: Config, visualId: string): Config {
+  const paletteField = fieldsForVisual(visualId).find(isPaletteField);
+  if (!paletteField) return config;
+  const key = keyOf(paletteField);
+  return { ...config, [key]: seededPalette(paletteField, visualId, config[key]) };
+}
+
 type VizPhase = "picker" | "settings";
 
 type PreviewMode = "asset" | "data" | "source";
@@ -186,23 +194,30 @@ export default function EditComponentModal({
   onClose,
   componentName,
   componentCategory,
-  startAtVisualPicker = false,
+  startAt = "settings",
+  startVisualId = "vertical-bar",
   creating = false,
 }: {
   onClose?: () => void;
   componentName?: string;
   componentCategory?: string;
-  startAtVisualPicker?: boolean;
+  /** The step it opens on: the data source, the visual picker, or the settings of `startVisualId`. */
+  startAt?: "source" | "visuals" | "settings";
+  startVisualId?: string;
   creating?: boolean;
 }) {
-  const [activeChart, setActiveChart] = useState("bar");
-  const [selectedVisualId, setSelectedVisualId] = useState<string | null>(
-    startAtVisualPicker ? null : "vertical-bar",
+  const configuring = startAt === "settings";
+  const firstStep = startAt === "source" ? 0 : 1;
+  const [activeChart, setActiveChart] = useState(
+    () => (configuring && visualTypeById(startVisualId)?.chartId) || "bar",
   );
-  const [vizPhase, setVizPhase] = useState<VizPhase>(startAtVisualPicker ? "picker" : "settings");
+  const [selectedVisualId, setSelectedVisualId] = useState<string | null>(
+    configuring ? startVisualId : null,
+  );
+  const [vizPhase, setVizPhase] = useState<VizPhase>(configuring ? "settings" : "picker");
   const [activeSubCategory, setActiveSubCategory] = useState("Mapping");
-  const [currentStep, setCurrentStep] = useState(startAtVisualPicker ? 0 : 1);
-  const [maxUnlockedStep, setMaxUnlockedStep] = useState(startAtVisualPicker ? 0 : 1);
+  const [currentStep, setCurrentStep] = useState(firstStep);
+  const [maxUnlockedStep, setMaxUnlockedStep] = useState(firstStep);
   const [completedStepIds, setCompletedStepIds] = useState<Set<WizardStepId>>(
     () => new Set(),
   );
@@ -216,7 +231,7 @@ export default function EditComponentModal({
   const [size, setSize] = useState<PreviewSize>("medium");
   const [previewMode, setPreviewMode] = useState<PreviewMode>("asset");
   const [dataPreviewMode, setDataPreviewMode] = useState<DataPreviewMode>("results");
-  const [storedConfig, setConfig] = useState<Config>({});
+  const [storedConfig, setConfig] = useState<Config>(() => (configuring ? withSeededPalette({}, startVisualId) : {}));
   // Saved configs may still carry the old fill-pattern names; every read sees them migrated.
   const config = useMemo(() => migrateFillPatternConfig(storedConfig), [storedConfig]);
   const [dataSourceConfigured, setDataSourceConfigured] = useState(false);
@@ -575,16 +590,7 @@ export default function EditComponentModal({
   };
 
   const selectVisual = (visual: VisualType) => {
-    const paletteField = fieldsForVisual(visual.id).find(isPaletteField);
-    if (paletteField) {
-      setConfig((current) => {
-        const paletteKey = keyOf(paletteField);
-        return {
-          ...current,
-          [paletteKey]: seededPalette(paletteField, visual.id, current[paletteKey]),
-        };
-      });
-    }
+    setConfig((current) => withSeededPalette(current, visual.id));
     setSelectedVisualId(visual.id);
     setActiveChart(visual.chartId);
     setActiveSubCategory("Mapping");

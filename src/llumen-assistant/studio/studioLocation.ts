@@ -53,9 +53,9 @@ function pushParams(updates: Record<string, string | null>) {
   window.dispatchEvent(new Event(PUSH_EVENT))
 }
 
-/** Opens Platform Settings from any top bar, whichever landing is under it. */
-export function openPlatformSettings() {
-  pushParams({ [VIEW_PARAM]: 'settings', [PAGE_PARAM]: null })
+/** Opens Platform Settings from anywhere, whichever landing is under it, on one of its pages when `section` names it. */
+export function openPlatformSettings(section?: string) {
+  pushParams({ [VIEW_PARAM]: 'settings', [PAGE_PARAM]: null, ...(section ? { [SECTION_PARAM]: section } : null) })
 }
 
 /**

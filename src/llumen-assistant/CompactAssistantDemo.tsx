@@ -18,11 +18,13 @@ import styles from './compact-assistant.module.css'
 import { llumenAssets } from './assets'
 import { BriefingLanding } from './landing/BriefingLanding'
 import type { TopBarView } from './landing/LandingTopBar'
-import { PAGE_PARAM, SECTION_PARAM, VIEW_PARAM, useHistoryParam } from './studio/studioLocation'
+import { PAGE_PARAM, SECTION_PARAM, VIEW_PARAM, openPlatformSettings, useHistoryParam } from './studio/studioLocation'
 import { OverlayScrollThumb } from './landing/OverlayScrollThumb'
 import { type LandingContextChip } from './landing/LandingChatbox'
 import { HubChatbox } from './landing/HubChatbox'
 import { FindingReveal } from './landing/FindingReveal'
+import { LandingLoader } from './landing/LandingLoader'
+import { useLandingLoader } from './landing/useLandingLoader'
 import { FindingToastStack } from './landing/FindingToastStack'
 import { FindingAuroraPanel } from './landing/FindingAuroraPanel'
 import {
@@ -86,6 +88,7 @@ import {
 } from './municipality/dmFindingExperiences'
 import { bySpace } from './demoSpace'
 import { CommandPalette } from './CommandPalette'
+import type { AssetBuilderStart } from '../asset-builder/AssetBuilder'
 import {
   persistComparisonSplit,
   persistFindingsStyle,
@@ -230,6 +233,8 @@ const loadLandingVariants = () =>
 const LandingHomeDefault = lazy(() => import('./landing/LandingHomeDefault'))
 const Briefing2Landing = lazy(() => import('./landing/Briefing2Landing').then((module) => ({ default: module.Briefing2Landing })))
 const FeedLanding = lazy(() => import('./landing/FeedLanding').then((module) => ({ default: module.FeedLanding })))
+const loadAssetBuilder = () => import('../asset-builder/AssetBuilder')
+const AssetBuilder = lazy(loadAssetBuilder)
 /** How long after mount the story views are fetched, so they don't compete with the landing's first map tiles. */
 const STORY_PREFETCH_MS = 2500
 
@@ -338,6 +343,7 @@ export function CompactAssistantDemo() {
   useEffect(() => {
     if (!paletteOpen) return
     void loadLandingVariants()
+    void loadAssetBuilder()
     void import('./studio/studioVariants').then((module) => module.loadStudioVariants())
   }, [paletteOpen])
   const composerDockRef = useRef<HTMLDivElement>(null)
@@ -1977,6 +1983,15 @@ export function CompactAssistantDemo() {
   const [briefingView, setBriefingView] = useHistoryParam<TopBarView>(VIEW_PARAM, 'briefing', parseTopBarView, leaveView)
   /** Platform Settings opens over the Briefing, whichever landing it was opened from. */
   const landingVariant = briefingView === 'settings' ? 'briefing' : chosenLanding
+  /** The landing's loading screen; a preview mode or a link straight to the Studio or the settings opens without it. */
+  const landingLoader = useLandingLoader(previewMode == null && chosenLanding === 'briefing' && briefingView === 'briefing')
+  const { preview: previewLandingLoader } = landingLoader
+  /** The asset builder, opened from the command palette at any of its steps; each pick opens a fresh one. */
+  const [paletteBuilder, setPaletteBuilder] = useState<{ run: number; start: AssetBuilderStart } | null>(null)
+  const openAssetBuilder = useCallback(
+    (start: AssetBuilderStart) => setPaletteBuilder((current) => ({ run: (current?.run ?? 0) + 1, start })),
+    [],
+  )
   const [studioAskBar, setStudioAskBar] = useState<StudioAskBar | null>(null)
   /** The Briefing map fills the viewport: the page shader under it can't be seen. */
   const [briefingMapFills, setBriefingMapFills] = useState(false)
@@ -1998,6 +2013,13 @@ export function CompactAssistantDemo() {
     setStudioShader(next)
     setBriefingView('studio')
   }, [setBriefingView])
+  const pickLandingLoader = useCallback(
+    (mode: 'play' | 'hold') => {
+      setBriefingView('briefing')
+      previewLandingLoader(mode)
+    },
+    [previewLandingLoader, setBriefingView],
+  )
   const pickComparisonSplit = useCallback((next: ComparisonSplit) => {
     persistComparisonSplit(next)
     setComparisonSplit(next)
@@ -2850,6 +2872,9 @@ export function CompactAssistantDemo() {
   /** The ask stage or the expanded chat fills the screen: what's underneath stops animating. */
   const pageCovered = (Boolean(landingAsk) && !landingAskShrunk && !landingAskLeaving) || (open && expanded)
 
+  const loaderPhase = !storyActive && briefingView === 'briefing' ? landingLoader.phase : null
+  const loaderCovers = loaderPhase !== null && loaderPhase !== 'leaving'
+
   const landingHome =
     landingVariant === 'briefing' ? (
       <BriefingLanding
@@ -2873,10 +2898,12 @@ export function CompactAssistantDemo() {
         onViewChange={setBriefingView}
         onStudioAskBarChange={setStudioAskBar}
         covered={pageCovered}
+        loading={loaderCovers}
+        onMapReady={landingLoader.onMapReady}
         onMapFillsView={setBriefingMapFills}
       />
     ) : (
-      <Suspense fallback={null}>
+      <Suspense fallback={<LandingLoader />}>
         {landingVariant === 'briefing-2' ? (
           <Briefing2Landing
             topBar={topBar}
@@ -2915,6 +2942,7 @@ export function CompactAssistantDemo() {
         className={`${styles.demoPage}${open || landingAskRail ? ` ${styles.demoPageRailOpen}` : ''}${
           storyActive ? ` ${styles.demoPageStory}` : ''
         }`}
+        inert={loaderCovers}
       >
         <div className={styles.demoPageShader} aria-hidden>
           <MeshGradient
@@ -3425,7 +3453,21 @@ export function CompactAssistantDemo() {
           onDualStateAurora={launchDualStateAurora}
           spaceAlerts={SPACE_ALERTS}
           onSpaceAlert={launchSpaceAlert}
+          onView={setBriefingView}
+          onSettingsPage={openPlatformSettings}
+          onAssetBuilder={openAssetBuilder}
+          onLandingLoader={pickLandingLoader}
         />
+        {loaderPhase ? <LandingLoader phase={loaderPhase} onDismiss={landingLoader.dismiss} /> : null}
+        {paletteBuilder ? (
+          <Suspense fallback={null}>
+            <AssetBuilder
+              key={paletteBuilder.run}
+              start={paletteBuilder.start}
+              onClose={() => setPaletteBuilder(null)}
+            />
+          </Suspense>
+        ) : null}
         <ShareModal
           open={shareOpen}
           title={`Share “${chatTitle}”`}

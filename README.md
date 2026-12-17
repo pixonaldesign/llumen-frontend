@@ -34,7 +34,7 @@ This repository is a **frontend-only demo**. Conversations, findings, maps and s
 
 ### Demo spaces and prototype switches
 - `?space=dm` switches every surface to the Dubai Municipality demo (the default is the Abu Dhabi `llumen` space)
-- **⌘K** opens the command palette, which switches landing variants, top bar, chat entry model, findings and Studio styles, data states and alert demos. Each switch is mirrored in the URL (`landing`, `bar`, `ux`, `findings`, `studio`, `shader`, `comparison`), so a link opens the same setup
+- **⌘K** opens the command palette. It jumps to any view, Platform Settings page or asset builder step (straight to a visual's settings, for example), previews the landing's loading screen, and switches landing variants, top bar, chat entry model, findings and Studio styles, data states and alert demos. Each switch is mirrored in the URL (`landing`, `bar`, `ux`, `findings`, `studio`, `shader`, `comparison`), so a link opens the same setup
 
 ---
 

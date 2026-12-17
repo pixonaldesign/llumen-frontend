@@ -279,6 +279,10 @@ export type BriefingLandingProps = {
   onStudioAskBarChange?: (bar: StudioAskBar | null) => void
   /** Something full-screen sits over the page: the map holds still underneath. */
   covered?: boolean
+  /** The loading screen covers the page: the map's columns, the carousel and the introduction wait for it to lift. */
+  loading?: boolean
+  /** The Briefing map's first load (BriefingMap `onReady`). */
+  onMapReady?: (stage: 'loaded' | 'painted') => void
   /** Whether the opaque map fills the viewport, hiding whatever is painted beneath the page. */
   onMapFillsView?: (fills: boolean) => void
 }
@@ -305,6 +309,8 @@ export function BriefingLanding({
   onViewChange,
   onStudioAskBarChange,
   covered = false,
+  loading = false,
+  onMapReady,
   onMapFillsView,
 }: BriefingLandingProps) {
   const [ownView, setOwnView] = useState<TopBarView>('briefing')
@@ -960,7 +966,7 @@ export function BriefingLanding({
           <div ref={mapRef} className={`${styles.map}${mapBlurred ? ` ${styles.mapBlur}` : ''}`} aria-hidden>
             <BriefingMap
               place={mapPlace}
-              blank={mapBlurred}
+              blank={mapBlurred || loading}
               focusRight={findingsStyle === 2 || findingsStyle === 5}
               focusLow={findingsStyle === 8}
               chartTop={charted ? readChartTop : null}
@@ -969,7 +975,7 @@ export function BriefingLanding({
               onArrive={arriveAtStory}
               align={storyRelease && storyRelease !== 'home' ? storyRelease : null}
               start={returnHeld ? storyReturn.from : null}
-              onReady={onStoryReturnReady}
+              onReady={storyReturn ? onStoryReturnReady : onMapReady}
               onSampler={onMapSampler}
               paused={behind || covered}
             />
@@ -1000,6 +1006,7 @@ export function BriefingLanding({
                   autoplay &&
                   !behind &&
                   !covered &&
+                  !loading &&
                   /* Command Board, in every style (style 8's modal too), freezes the finding under it, so
                      closing the board returns to the finding that was there when it opened. */
                   !held &&
@@ -1106,7 +1113,7 @@ export function BriefingLanding({
       {intro !== null || introEpoch > 0 ? (
         <BriefingIntro
           key={introEpoch}
-          shown={introShown && !inSettings}
+          shown={introShown && !inSettings && !loading}
           delay={introEpoch > 0 ? INTRO_RETURN_DELAY_MS : INTRO_FIRST_DELAY_MS}
           onEnter={enterPlatform}
         />

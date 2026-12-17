@@ -4,13 +4,14 @@
   z-index: 80;
   display: flex;
   justify-content: center;
-  padding-top: 16vh;
+  padding-top: 12vh;
   background: var(--surface-modal-scrim);
 }
 
 .panel {
-  width: min(560px, calc(100vw - 32px));
-  max-height: min(640px, 70vh);
+  /* A set height, so the panel holds still as tabs and searches change how much there is to list. */
+  width: min(760px, calc(100vw - 32px));
+  height: min(640px, 76vh);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -63,20 +64,46 @@
   line-height: var(--line-height-16);
 }
 
-.tabs {
+.body {
   display: flex;
-  flex-shrink: 0;
-  gap: 4px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border-default);
-  overflow-x: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  width: 196px;
+  padding-block: var(--spacing-sm) var(--spacing-lg);
+  border-inline-end: 1px solid var(--border-default);
+  overflow-y: auto;
   scrollbar-width: none;
 }
 
-.tab {
-  flex: none;
+.tabGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3xs);
+  padding-inline: var(--spacing-sm);
+}
+
+.tabHeading {
   margin: 0;
-  padding: 5px 10px;
+  padding: var(--spacing-2xs) var(--spacing-sm);
+  color: var(--foreground-disabled);
+  font-size: var(--font-size-text-xs);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-16);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: var(--spacing-2xs) var(--spacing-sm);
   border: 0;
   border-radius: var(--radius-xs);
   background: transparent;
@@ -84,10 +111,32 @@
   font: inherit;
   font-size: var(--font-size-text-sm);
   line-height: var(--line-height-20);
+  text-align: start;
   cursor: pointer;
   transition:
     background-color 150ms ease,
     color 150ms ease;
+}
+
+.tab svg {
+  flex: none;
+}
+
+.tabName {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.tabCount {
+  color: var(--foreground-muted);
+  font-size: var(--font-size-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-16);
+}
+
+.tab[data-empty='true'] {
+  color: var(--foreground-disabled);
 }
 
 .tab:hover {
@@ -101,7 +150,7 @@
 
 .list {
   flex: 1 1 auto;
-  min-height: 0;
+  min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
   padding-block: 8px 12px;
@@ -189,7 +238,59 @@
 }
 
 .empty {
-  margin: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-xl);
   color: var(--foreground-muted);
   font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
+}
+
+.empty p {
+  margin: 0;
+}
+
+.showAll {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground-primary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* No room beside the list: the groups go back to one row above it. */
+@media (max-width: 640px) {
+  .body {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    gap: 0;
+    width: auto;
+    padding-block: var(--spacing-sm);
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border-default);
+    overflow-x: auto;
+  }
+
+  .tabGroup {
+    flex: none;
+    flex-direction: row;
+    padding-inline: var(--spacing-2xs);
+  }
+
+  .tabHeading {
+    display: none;
+  }
+
+  .list {
+    min-height: 0;
+  }
 }

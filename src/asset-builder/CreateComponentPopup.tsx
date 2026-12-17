@@ -1,7 +1,6 @@
 import { useState } from "react";
+import { UNTITLED_ASSET_LABEL } from "./host";
 import { CloseIcon } from "./icons";
-
-const UNTITLED_ASSET_LABEL = "Untitled Asset";
 
 type Props = {
   onClose: () => void;

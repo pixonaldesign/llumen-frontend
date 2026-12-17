@@ -1,0 +1,29 @@
+/* Over the whole page and its chat bar, under the command palette (80). */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: var(--surface-level-0);
+  transition: opacity 480ms ease;
+}
+
+.root[data-leaving='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The frames are 100px, so 64px stays sharp on most high-density screens. */
+.mark {
+  display: block;
+  width: 64px;
+  height: 64px;
+  animation: markIn 320ms ease 120ms backwards;
+}
+
+@keyframes markIn {
+  from {
+    opacity: 0;
+  }
+}

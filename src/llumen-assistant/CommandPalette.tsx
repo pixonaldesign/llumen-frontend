@@ -1,9 +1,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, MagnifyingGlass } from '@phosphor-icons/react'
+import {
+  Aperture,
+  Browser,
+  Buildings,
+  ChatCircle,
+  Check,
+  Columns,
+  Cube,
+  Gauge,
+  GearSix,
+  Lightbulb,
+  ListBullets,
+  MagnifyingGlass,
+  NavigationArrow,
+  PaintBrush,
+  SquaresFour,
+  SquareHalf,
+  VideoCamera,
+  type Icon,
+} from '@phosphor-icons/react'
+import type { AssetBuilderStart } from '../asset-builder/AssetBuilder'
+import type { VisualType } from '../asset-builder/visualCatalog'
+import { isReplaying } from '../demo-recorder/recorderStore'
 import { useDemoCommandBridge, useDemoCommands } from '../demo-recorder/useDemoCommands'
+import { helpHref } from '../help/routes'
+import type { SettingsGroup } from '../platform-settings/settingsPages'
 import { DEMO_SPACE, DEMO_SPACE_OPTIONS, switchDemoSpace } from './demoSpace'
 import type { ChatInteractionModel } from './interactionModel'
+import type { TopBarView } from './landing/LandingTopBar'
 import {
   COMPARISON_SPLIT_OPTIONS,
   FINDINGS_STYLE_OPTIONS,
@@ -22,6 +47,8 @@ import styles from './CommandPalette.module.css'
 type Command = {
   id: string
   group: string
+  /** A heading inside the group. */
+  section?: string
   label: string
   hint: string
   active?: boolean
@@ -32,22 +59,61 @@ type Command = {
   run: () => void
 }
 
-/** The tab row under the search: every command, or one group's. */
-const TABS = [
-  'All',
-  'Space',
-  'Landing',
-  'Findings',
-  'Studio',
-  'States',
-  'Shaders',
-  'Comparison',
-  'Top bar',
-  'UX',
-  'Aurora',
-  'Demo',
-] as const
-type Tab = (typeof TABS)[number]
+/** The sidebar: every command, or one group's. The list keeps this order too. */
+const SIDEBAR = [
+  { heading: null, tabs: [{ name: 'All', icon: ListBullets }] },
+  {
+    heading: 'Open',
+    tabs: [
+      { name: 'Go to', icon: NavigationArrow },
+      { name: 'Asset builder', icon: Cube },
+      { name: 'Settings', icon: GearSix },
+    ],
+  },
+  {
+    heading: 'Switch',
+    tabs: [
+      { name: 'Space', icon: Buildings },
+      { name: 'Landing', icon: Browser },
+      { name: 'Findings', icon: Lightbulb },
+      { name: 'Studio', icon: SquaresFour },
+      { name: 'Shaders', icon: PaintBrush },
+      { name: 'Comparison', icon: Columns },
+      { name: 'Top bar', icon: SquareHalf },
+      { name: 'UX', icon: ChatCircle },
+    ],
+  },
+  {
+    heading: 'Preview',
+    tabs: [
+      { name: 'States', icon: Gauge },
+      { name: 'Aurora', icon: Aperture },
+      { name: 'Demo', icon: VideoCamera },
+    ],
+  },
+] as const satisfies readonly { heading: string | null; tabs: readonly { name: string; icon: Icon }[] }[]
+type Tab = (typeof SIDEBAR)[number]['tabs'][number]['name']
+/** The recorder is dev only, so its tab is too. */
+const SECTIONS = SIDEBAR.map(({ heading, tabs }) => ({
+  heading,
+  tabs: (tabs as readonly { name: Tab; icon: Icon }[]).filter(({ name }) => name !== 'Demo' || import.meta.env.DEV),
+}))
+const TABS = SECTIONS.flatMap(({ tabs }) => tabs.map(({ name }) => name))
+
+/** Lists that live with the views they open, fetched with them so they stay out of the first download. */
+type Catalog = { visuals: { section: string; visuals: VisualType[] }[]; settings: readonly SettingsGroup[] }
+const EMPTY_CATALOG: Catalog = { visuals: [], settings: [] }
+
+async function loadCatalog(): Promise<Catalog> {
+  const [{ VISUAL_CATEGORIES, visualTypesForCategory }, { SETTINGS_GROUPS }] = await Promise.all([
+    import('../asset-builder/visualCatalog'),
+    import('../platform-settings/settingsPages'),
+  ])
+  return {
+    visuals: VISUAL_CATEGORIES.map(({ id, label }) => ({ section: label, visuals: visualTypesForCategory(id) })),
+    settings: SETTINGS_GROUPS,
+  }
+}
 
 /** Forced data states for reviewing Studio's asset cards and list. */
 const PREVIEW_STATE_OPTIONS: { state: StudioPreviewState; label: string; hint: string }[] = [
@@ -81,6 +147,10 @@ export type CommandPaletteProps = {
   /** The space's own alert, e.g. Dubai's potential rain flood; null hides the command. */
   spaceAlerts: { label: string; hint: string }[]
   onSpaceAlert: (index: number) => void
+  onView: (next: TopBarView) => void
+  onSettingsPage: (id: string) => void
+  onAssetBuilder: (start: AssetBuilderStart) => void
+  onLandingLoader: (mode: 'play' | 'hold') => void
 }
 
 export function CommandPalette({
@@ -105,22 +175,101 @@ export function CommandPalette({
   onDualStateAurora,
   spaceAlerts,
   onSpaceAlert,
+  onView,
+  onSettingsPage,
+  onAssetBuilder,
+  onLandingLoader,
 }: CommandPaletteProps) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState<Tab>('All')
   const [cursor, setCursor] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
   const previewState = useStudioPreviewState()
   const close = useCallback(() => onOpenChange(false), [onOpenChange])
   const demoCommands = useDemoCommands(open, close)
+  const [catalog, setCatalog] = useState(EMPTY_CATALOG)
+  useEffect(() => {
+    /* A replayed take runs commands without opening the palette. */
+    if (!open && !isReplaying()) return
+    let cancelled = false
+    void loadCatalog().then((next) => !cancelled && setCatalog(next))
+    return () => {
+      cancelled = true
+    }
+  }, [open])
 
   const paletteCommands = useMemo<Command[]>(() => {
     const choose = (run: () => void) => () => {
       run()
       onOpenChange(false)
     }
-    return [
+    const all: Command[] = [
+      {
+        id: 'go-briefings',
+        group: 'Go to',
+        label: 'Briefings',
+        hint: 'The landing page',
+        run: choose(() => onView('briefing')),
+      },
+      {
+        id: 'go-studio',
+        group: 'Go to',
+        label: 'Studio',
+        hint: 'Assets, apps and workflows',
+        run: choose(() => {
+          if (landing !== 'briefing') onLanding('briefing')
+          onView('studio')
+        }),
+      },
+      {
+        id: 'go-settings',
+        group: 'Go to',
+        label: 'Platform Settings',
+        hint: 'Organization, sources, users and security',
+        run: choose(() => onView('settings')),
+      },
+      {
+        id: 'go-help',
+        group: 'Go to',
+        label: 'Help',
+        hint: 'Guides and reference',
+        run: choose(() => window.location.assign(helpHref())),
+      },
+      {
+        id: 'builder-new',
+        group: 'Asset builder',
+        label: 'New asset',
+        hint: 'The whole flow, from its name and source',
+        run: choose(() => onAssetBuilder({ at: 'name' })),
+      },
+      {
+        id: 'builder-visuals',
+        group: 'Asset builder',
+        label: 'Pick a visual',
+        hint: 'Skips the name and source',
+        run: choose(() => onAssetBuilder({ at: 'visuals' })),
+      },
+      ...catalog.visuals.flatMap(({ section, visuals }) =>
+        visuals.map((visual) => ({
+          id: `builder-visual-${visual.id}`,
+          group: 'Asset builder',
+          section: `Configure · ${section}`,
+          label: visual.label,
+          hint: visual.description,
+          run: choose(() => onAssetBuilder({ at: 'settings', visualId: visual.id })),
+        })),
+      ),
+      ...catalog.settings.flatMap((group) =>
+        group.pages.map((page) => ({
+          id: `settings-${page.id}`,
+          group: 'Settings',
+          label: page.label,
+          hint: page.label === group.label ? 'Platform Settings' : `Platform Settings · ${group.label}`,
+          run: choose(() => onSettingsPage(page.id)),
+        })),
+      ),
       ...DEMO_SPACE_OPTIONS.map((option) => ({
         id: `space-${option.space}`,
         group: 'Space',
@@ -188,6 +337,20 @@ export function CommandPalette({
         active: landing === 'feed-chat',
         archived: true,
         run: choose(() => onLanding('feed-chat')),
+      },
+      {
+        id: 'landing-loader',
+        group: 'Landing',
+        label: 'Loading screen · Play',
+        hint: 'One loop, then the landing page comes in',
+        run: choose(() => onLandingLoader('play')),
+      },
+      {
+        id: 'landing-loader-hold',
+        group: 'Landing',
+        label: 'Loading screen · Hold',
+        hint: 'Stays up until you click or press Esc',
+        run: choose(() => onLandingLoader('hold')),
       },
       ...FINDINGS_STYLE_OPTIONS.map((option) => ({
         id: `findings-${option.style}`,
@@ -304,7 +467,14 @@ export function CommandPalette({
       })),
       ...demoCommands,
     ]
+    const order = (command: Command) => TABS.indexOf(command.group as Tab)
+    return all.sort((a, b) => order(a) - order(b))
   }, [
+    catalog,
+    onAssetBuilder,
+    onLandingLoader,
+    onSettingsPage,
+    onView,
     spaceAlerts,
     onSpaceAlert,
     comparisonSplit,
@@ -330,12 +500,21 @@ export function CommandPalette({
   ])
   const commands = useDemoCommandBridge(paletteCommands)
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    const inTab = tab === 'All' ? commands : commands.filter((command) => command.group === tab)
-    if (!q) return inTab
-    return inTab.filter((command) => `${command.group} ${command.label} ${command.hint}${command.archived ? ' archived' : ''}`.toLowerCase().includes(q))
-  }, [commands, query, tab])
+  const searching = query.trim() !== ''
+  const matches = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+    if (words.length === 0) return commands
+    return commands.filter((command) => {
+      const text =
+        `${command.group} ${command.section ?? ''} ${command.label} ${command.hint}${command.archived ? ' archived' : ''}`.toLowerCase()
+      return words.every((word) => text.includes(word))
+    })
+  }, [commands, query])
+  const filtered = useMemo(
+    () => (tab === 'All' ? matches : matches.filter((command) => command.group === tab)),
+    [matches, tab],
+  )
+  const countIn = (name: Tab) => (name === 'All' ? matches.length : matches.filter((command) => command.group === name).length)
 
   const pickTab = (next: Tab) => {
     setTab(next)
@@ -377,16 +556,24 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!open) return
+    tabsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [open, tab])
+
+  useEffect(() => {
+    if (!open) return
     const node = listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)
     node?.scrollIntoView({ block: 'nearest' })
   }, [activeIndex, open])
 
   if (!open) return null
 
+  /* The sidebar already names the picked group, so only its own sections are headed there. */
+  const headingOf = ({ group, section }: Command) => section ?? (tab === 'All' ? group : '')
   const groups: { name: string; items: { command: Command; index: number }[] }[] = []
   filtered.forEach((command, index) => {
+    const name = headingOf(command)
     const last = groups[groups.length - 1]
-    if (!last || last.name !== command.group) groups.push({ name: command.group, items: [{ command, index }] })
+    if (!last || last.name !== name) groups.push({ name, items: [{ command, index }] })
     else last.items.push({ command, index })
   })
 
@@ -424,62 +611,88 @@ export function CommandPalette({
               setQuery(event.target.value)
               setCursor(0)
             }}
-            placeholder="Landing, findings, Studio, states, shaders, comparison, top bar, UX, Aurora, demo…"
+            placeholder="Search commands"
             aria-label="Filter commands"
             aria-controls="command-palette-list"
             aria-activedescendant={filtered[activeIndex] ? `command-${filtered[activeIndex].id}` : undefined}
           />
           <kbd className={styles.kbd}>esc</kbd>
         </label>
-        <div className={styles.tabs} role="tablist" aria-label="Command groups">
-          {TABS.map((name) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={tab === name}
-              aria-controls="command-palette-list"
-              tabIndex={-1}
-              className={styles.tab}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => pickTab(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-        <div id="command-palette-list" className={styles.list} ref={listRef} role="listbox" aria-label="Commands">
-          {filtered.length === 0 ? <p className={styles.empty}>No matches</p> : null}
-          {groups.map((group) => (
-            <div key={group.name} className={styles.group}>
-              <p className={styles.groupLabel}>{group.name}</p>
-              {group.items.map(({ command, index }) => (
-                <button
-                  key={command.id}
-                  id={`command-${command.id}`}
-                  type="button"
-                  role="option"
-                  data-index={index}
-                  aria-selected={index === activeIndex}
-                  className={`${styles.item}${index === activeIndex ? ` ${styles.itemActive}` : ''}`}
-                  onMouseEnter={() => setCursor(index)}
-                  onClick={command.run}
-                >
-                  <span className={styles.itemCopy}>
-                    <span className={styles.itemLabel}>{command.label}</span>
-                    <span className={styles.itemHint}>{command.hint}</span>
-                  </span>
-                  {command.archived ? <span className={styles.archived}>Archived</span> : null}
-                  {command.shortcut ? (
-                    <kbd className={styles.kbd} aria-label={`Shortcut ${command.shortcut}`}>
-                      {command.shortcut}
-                    </kbd>
-                  ) : null}
-                  {command.active ? <Check size={16} weight="bold" aria-label="Selected" /> : null}
-                </button>
-              ))}
-            </div>
-          ))}
+        <div className={styles.body}>
+          <div ref={tabsRef} className={styles.sidebar} role="tablist" aria-label="Command groups" aria-orientation="vertical">
+            {SECTIONS.map(({ heading, tabs }) => (
+              <div key={heading ?? 'all'} className={styles.tabGroup} role="presentation">
+                {heading ? (
+                  <p className={styles.tabHeading} role="presentation">
+                    {heading}
+                  </p>
+                ) : null}
+                {tabs.map(({ name, icon: TabIcon }) => {
+                  const count = countIn(name)
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === name}
+                      aria-controls="command-palette-list"
+                      tabIndex={-1}
+                      className={styles.tab}
+                      data-empty={searching && count === 0}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => pickTab(name)}
+                    >
+                      <TabIcon size={16} aria-hidden />
+                      <span className={styles.tabName}>{name}</span>
+                      {searching && count > 0 ? <span className={styles.tabCount}>{count}</span> : null}
+                    </button>
+                  )
+                })}
+              </div>
+            ))}
+          </div>
+          <div id="command-palette-list" className={styles.list} ref={listRef} role="listbox" aria-label="Commands">
+            {filtered.length === 0 ? (
+              <div className={styles.empty}>
+                <p>{tab === 'All' ? 'No matches' : `No matches in ${tab}`}</p>
+                {tab !== 'All' && matches.length > 0 ? (
+                  <button type="button" className={styles.showAll} onClick={() => pickTab('All')}>
+                    Show {matches.length} in all groups
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {groups.map((group) => (
+              <div key={group.name} className={styles.group}>
+                {group.name ? <p className={styles.groupLabel}>{group.name}</p> : null}
+                {group.items.map(({ command, index }) => (
+                  <button
+                    key={command.id}
+                    id={`command-${command.id}`}
+                    type="button"
+                    role="option"
+                    data-index={index}
+                    aria-selected={index === activeIndex}
+                    className={`${styles.item}${index === activeIndex ? ` ${styles.itemActive}` : ''}`}
+                    onMouseEnter={() => setCursor(index)}
+                    onClick={command.run}
+                  >
+                    <span className={styles.itemCopy}>
+                      <span className={styles.itemLabel}>{command.label}</span>
+                      <span className={styles.itemHint}>{command.hint}</span>
+                    </span>
+                    {command.archived ? <span className={styles.archived}>Archived</span> : null}
+                    {command.shortcut ? (
+                      <kbd className={styles.kbd} aria-label={`Shortcut ${command.shortcut}`}>
+                        {command.shortcut}
+                      </kbd>
+                    ) : null}
+                    {command.active ? <Check size={16} weight="bold" aria-label="Selected" /> : null}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>,
