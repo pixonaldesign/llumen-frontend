@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { IcosahedronGeometry, OctahedronGeometry } from 'three'
 import { countWords, splitWordSpaceSegments } from '../src/llumen-assistant/wordSegments'
 import { hash01, kmPerDegLng, metersToPixels } from '../src/llumen-assistant/geoMath'
 import {
@@ -15,6 +16,8 @@ import {
   rgbToHsvColor,
   validHex,
 } from '../src/asset-builder/colorPaletteModel'
+import { DEFAULT_DESIGN, resetDesign, withChanges } from '../src/llumen-assistant/markers/markerDesign'
+import { roundedSolid } from '../src/llumen-assistant/markers/roundedSolid'
 import { SHAPE_IDS, markerShape } from '../src/llumen-assistant/markers/markerShapes'
 import { RISK_MARKERS } from '../src/llumen-assistant/markers/riskAreas'
 
@@ -132,8 +135,8 @@ describe('colour conversion', () => {
 describe('2D markers', () => {
   it('leaves every shape room for its icon, inside the outline', () => {
     for (const id of SHAPE_IDS) {
-      const { outline, hole, fit } = markerShape(id)
-      const nearest = Math.min(...(hole ?? outline).map(([x, y]) => Math.hypot(x - fit.x, y - fit.y)))
+      const { outline, fit } = markerShape(id)
+      const nearest = Math.min(...outline.map(([x, y]) => Math.hypot(x - fit.x, y - fit.y)))
       expect(fit.r, id).toBeGreaterThan(0.45)
       expect(fit.r, id).toBeLessThanOrEqual(nearest + 1e-6)
     }
@@ -142,5 +145,28 @@ describe('2D markers', () => {
   it('marks few enough areas to read, each once', () => {
     expect(RISK_MARKERS).toHaveLength(35)
     expect(new Set(RISK_MARKERS.map(({ id }) => id)).size).toBe(35)
+  })
+})
+
+describe('3D markers', () => {
+  it('rounds a solid into one closed surface, with no holes at its corners', () => {
+    for (const solid of [new OctahedronGeometry(1, 0), new IcosahedronGeometry(1, 0)]) {
+      const at = roundedSolid(solid, 0.07).getAttribute('position')
+      const key = (i: number) => [at.getX(i), at.getY(i), at.getZ(i)].map((n) => Math.round(n * 1e4) + 0).join()
+      const open = new Set<string>()
+      for (let i = 0; i < at.count; i += 3) {
+        for (const [from, to] of [[0, 1], [1, 2], [2, 0]]) {
+          const [a, b] = [key(i + from), key(i + to)]
+          if (a !== b && !open.delete(`${b}|${a}`)) open.add(`${a}|${b}`)
+        }
+      }
+      expect(open.size).toBe(0)
+    }
+  })
+
+  it('resets the kind on show and leaves the other as it was', () => {
+    const edited = withChanges(DEFAULT_DESIGN, { kind: '3d', shape: 'pinSquare', size: 2, solid: { shape: 'dome' } })
+    expect(resetDesign(edited)).toEqual({ ...DEFAULT_DESIGN, kind: '3d', shape: 'pinSquare' })
+    expect(resetDesign({ ...edited, kind: '2d' })).toEqual({ ...DEFAULT_DESIGN, solid: edited.solid })
   })
 })

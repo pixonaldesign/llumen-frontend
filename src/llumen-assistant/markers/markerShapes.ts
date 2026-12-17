@@ -1,5 +1,5 @@
 /**
- * The 2D marker shapes: 19 from the reference sheet, by the same names, and two open pins. Each is a few
+ * The 2D marker shapes: 15 from the reference sheet and two pins. Each is a few
  * corners with a radius, flattened once to an outline. Outlines are sized to the same visual weight rather
  * than the same width, and each knows the largest circle that fits inside it, which is where an icon goes.
  */
@@ -113,11 +113,7 @@ const OUTLINES = {
   clamshell: ['Clamshell', () => rounded(around([[0.171, 0.841, 0.159], [-0.02, 0.5, 0.14], [0.17, 0.159, 0.159]], 2))],
   pentagon: ['Pentagon', () => rounded(around([[0.5, -0.009, 0.172]], 5))],
   gem: ['Gem', () => rounded(around([[0.499, 1.023, 0.241], [-0.005, 0.792, 0.208], [0.073, 0.258, 0.228], [0.433, 0, 0.491]], 1, true))],
-  sunny: ['Sunny', () => rounded(star(8, 0.8, 0.15))],
-  cookie12: ['12-sided cookie', () => rounded(star(12, 0.8, 0.5, UP))],
-  ghostish: ['Ghost-ish', () => rounded(around([[0.5, 0, 1], [1, 0, 1], [1, 1.14, 0.254], [0.575, 0.906, 0.253]], 1, true))],
-  pixelCircle: ['Pixel circle', () => rounded(around([[0.5, 0], [0.704, 0], [0.704, 0.065], [0.843, 0.065], [0.843, 0.148], [0.926, 0.148], [0.926, 0.296], [1, 0.296]], 2, true))],
-  pixelTriangle: ['Pixel triangle', () => rounded(around([[0.11, 0.5], [0.113, 0], [0.287, 0], [0.287, 0.087], [0.421, 0.087], [0.421, 0.17], [0.56, 0.17], [0.56, 0.265], [0.674, 0.265], [0.675, 0.344], [0.789, 0.344], [0.789, 0.439], [0.888, 0.439]], 1, true))],
+  cookie12: ['Scalloped circle', () => rounded(star(12, 0.8, 0.5, UP))],
 } satisfies Record<string, [name: string, outline: () => Point[]]>
 
 type OutlineId = keyof typeof OUTLINES
@@ -128,8 +124,6 @@ export type MarkerShape = {
   name: string
   /** The outline round (0, 0), about 1 from the centre to the edge, y down, clockwise. */
   outline: Point[]
-  /** The opening in a pin. */
-  hole?: Point[]
   /** The largest circle inside it: an icon's place and room. */
   fit: { x: number; y: number; r: number }
   top: number
@@ -236,8 +230,7 @@ function pin(id: 'pinRound' | 'pinSquare'): MarkerShape {
       outline.push([Math.cos(at), Math.sin(at)])
     }
     const tip = rounded([[Math.sin(angle), Math.cos(angle)], [0, tipY, 0.09], [-Math.sin(angle), Math.cos(angle)]]).slice(1, -1)
-    const hole = ellipse(0.6, 0.6)
-    return { id, name: 'Round pin', outline: clockwise([...outline, ...tip]), hole, fit: { x: 0, y: 0, r: 0.6 }, top: -1, bottom: tipY }
+    return { id, name: 'Round pin', outline: clockwise([...outline, ...tip]), fit: { x: 0, y: 0, r: 1 }, top: -1, bottom: tipY }
   }
   const tipY = 1.62
   const outline = rounded([
@@ -249,8 +242,7 @@ function pin(id: 'pinRound' | 'pinSquare'): MarkerShape {
     [-0.4, 0.88, 0.06],
     [-0.88, 0.88, 0.3],
   ])
-  const hole = rounded(box(0.5, 0.5, [0.14, 0.14, 0.14, 0.14]))
-  return { id, name: 'Square pin', outline: clockwise(outline), hole, fit: { x: 0, y: 0, r: 0.5 }, top: -0.88, bottom: tipY }
+  return { id, name: 'Square pin', outline: clockwise(outline), fit: { x: 0, y: 0, r: 0.88 }, top: -0.88, bottom: tipY }
 }
 
 const made = new Map<ShapeId, MarkerShape>()
@@ -279,5 +271,4 @@ export const isShapeId = (id: unknown): id is ShapeId => SHAPE_IDS.includes(id a
 export const pathData = (points: readonly Point[]) =>
   `M${points.map(([x, y]) => `${x.toFixed(4)} ${y.toFixed(4)}`).join('L')}Z`
 
-/** A shape's whole drawing, its opening cut out by running the other way. */
-export const shapePath = ({ outline, hole }: MarkerShape) => pathData(outline) + (hole ? pathData([...clockwise(hole)].reverse()) : '')
+export const shapePath = ({ outline }: MarkerShape) => pathData(outline)

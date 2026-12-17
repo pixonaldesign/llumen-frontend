@@ -1,14 +1,32 @@
 /**
- * What a 2D marker looks like, as the settings panel edits it, and the one it starts from. One design is
+ * What a marker looks like, in 2D or 3D, as the settings panel edits it, and the one it starts from. One design is
  * live at a time: every map draws it, the panel writes it, and the browser remembers it.
  */
 import { useSyncExternalStore } from 'react'
 import { isIconName, type IconName, type IconWeight } from './markerIcons'
 import { isShapeId, type ShapeId } from './markerShapes'
 
+/**
+ * The 3D shapes. `scale` evens out their weight beside each other; `middle` is how high their centre sits, and
+ * `reach` how far they spread from it, both in radii.
+ */
+export const SOLID_FORMS = {
+  icosahedron: { name: 'Regular icosahedron', scale: 1.06, middle: 0.98, reach: 1 },
+  octahedron: { name: 'Octahedron', scale: 1.22, middle: 0.95, reach: 0.9 },
+  sphere: { name: 'Sphere', scale: 1, middle: 1, reach: 1 },
+  cube: { name: 'Cube', scale: 0.78, middle: 1, reach: 1.25 },
+  dome: { name: 'Dome', scale: 1.4, middle: 0.45, reach: 0.85 },
+} as const
+export type SolidId = keyof typeof SOLID_FORMS
+export const SOLID_IDS = Object.keys(SOLID_FORMS) as SolidId[]
+
 export type DiscFill = 'none' | 'solid' | 'dotted'
 
 export type MarkerDesign = {
+  /** A 3D marker takes its colour, size and ground disc from here too, and the rest of its look from `solid`. */
+  kind: '2d' | '3d'
+  /** `byRisk` sizes each one by its area's predicted risk. */
+  solid: { shape: SolidId; byRisk: boolean }
   shape: ShapeId
   /** `solid` fills the shape with its colour; `outline` makes it frosted glass, edged in that colour. */
   style: 'solid' | 'outline'
@@ -36,7 +54,7 @@ export type MarkerDesign = {
   }
   /** Lifts the marker off the ground: `length` and `width` in px at the standard size, `opacity` in %. */
   stick: { on: boolean; length: number; width: number; color: string; opacity: number }
-  /** `radius` in metres on the ground; `opacity` in %. */
+  /** `radius` in metres on the ground, from the edge of a 3D marker or the place of a 2D one; `opacity` in %. */
   disc: { on: boolean; fill: DiscFill; color: string; radius: number; opacity: number }
 }
 
@@ -49,6 +67,8 @@ export const SOLID_STROKE = 6
 export const OUTLINE_STROKE = 9
 
 export const DEFAULT_DESIGN: MarkerDesign = {
+  kind: '2d',
+  solid: { shape: 'icosahedron', byRisk: false },
   shape: 'circle',
   style: 'solid',
   color: LIGHT_BLUE,
@@ -68,11 +88,18 @@ export function withChanges(design: MarkerDesign, changes: Changes): MarkerDesig
   return {
     ...design,
     ...changes,
+    solid: { ...design.solid, ...changes.solid },
     tip: { ...design.tip, ...changes.tip },
     icon: { ...design.icon, ...changes.icon },
     stick: { ...design.stick, ...changes.stick },
     disc: { ...design.disc, ...changes.disc },
   }
+}
+
+/** The standard marker of the kind on show; what is set for the other kind alone stays. */
+export const resetDesign = (design: MarkerDesign): MarkerDesign => {
+  const { color, size, disc, solid } = DEFAULT_DESIGN
+  return design.kind === '3d' ? { ...design, color, size, disc, solid } : { ...DEFAULT_DESIGN, solid: design.solid }
 }
 
 const KEY = 'llumen.marker-design'
@@ -84,6 +111,7 @@ function read(): MarkerDesign {
     const saved = withChanges(DEFAULT_DESIGN, JSON.parse(window.localStorage.getItem(KEY) ?? '{}'))
     /* A shape that is no longer offered leaves the rest of the design as it was. */
     if (!isShapeId(saved.shape)) saved.shape = DEFAULT_DESIGN.shape
+    if (!(saved.solid.shape in SOLID_FORMS)) saved.solid.shape = DEFAULT_DESIGN.solid.shape
     const sound = isIconName(saved.icon.name) && [saved.color, saved.strokeColor, saved.stick.color, saved.disc.color].every(isHex)
     return sound ? saved : DEFAULT_DESIGN
   } catch {

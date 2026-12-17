@@ -1,11 +1,12 @@
 /**
- * Draws the risk areas as 2D markers over the map, in the design the settings panel edits. The markers are a 2D canvas on top of Mapbox's own:
- * a custom layer that draws nothing hands over each frame's matrix, and the canvas redraws in that same
- * frame, so markers stay fixed to the ground as the camera moves. Clicking one opens its details.
+ * Draws the risk areas as 2D or 3D markers over the map, in the design the settings panel edits. The markers are
+ * canvases on top of Mapbox's own: a custom layer that draws nothing hands over each frame's matrix, and they
+ * redraw in that same frame, so markers stay fixed to the ground as the camera moves. Clicking one opens its details.
  */
 import mapboxgl from 'mapbox-gl'
-import { drawMarker, markerAnchor, type MarkerPlace } from './drawMarker'
-import { markerDesign, onMarkerDesign } from './markerDesign'
+import { drawContact, drawDisc, drawMarker, markerAnchor, type Backdrop, type MarkerPlace } from './drawMarker'
+import { markerDesign, onMarkerDesign, SOLID_FORMS, withChanges, type MarkerDesign } from './markerDesign'
+import type { SolidMarkers } from './markerSolids'
 import { RISK_BANDS, type RiskMarker } from './riskAreas'
 import './riskMarkers.css'
 
@@ -14,6 +15,9 @@ const CELL_M = 145
 const CELL_PX = 40
 const MIN_SIZE = 0.5
 const MAX_SIZE = 1.45
+/** A 3D marker's radius at the standard size, px, and how far risk shrinks or grows it. */
+const SOLID_PX = 19
+const RISK_SIZES = [0.6, 1.5]
 /** Markers arrive rippling out from the riskiest area. */
 const ARRIVE_MS = 460
 const RIPPLE_MS = 620
@@ -37,7 +41,9 @@ type Item = {
   ripple: number
   focus: number
 }
-type Placed = { item: Item; depth: number; frame: MarkerPlace }
+/** `rise` is how far above its place its middle shows, and `radius` how far it reaches from there, px. */
+type Placed = { item: Item; depth: number; frame: MarkerPlace; rise: number; radius: number }
+type Project = (at: Vec3) => number[]
 
 const easeOutBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
 
@@ -45,6 +51,15 @@ const merc = (at: [number, number], altitude = 0): Vec3 => {
   const { x, y, z } = mapboxgl.MercatorCoordinate.fromLngLat(at, altitude)
   return [x, y, z]
 }
+
+/** Px a metre covers where it lies most squarely to the viewer. */
+const pxPerMetre = ({ east, north }: MarkerPlace) => {
+  const sum = east[0] ** 2 + east[1] ** 2 + north[0] ** 2 + north[1] ** 2
+  const area = east[0] * north[1] - east[1] * north[0]
+  return Math.sqrt((sum + Math.sqrt(Math.max(0, sum ** 2 - 4 * area ** 2))) / 2)
+}
+
+const riskSize = (value: number) => RISK_SIZES[0] + (RISK_SIZES[1] - RISK_SIZES[0]) * (value / 100)
 
 export class RiskMarkerLayer {
   private map: mapboxgl.Map
@@ -59,6 +74,9 @@ export class RiskMarkerLayer {
   private forget: () => void
   private blurs = BLUR_STEPS.map(() => document.createElement('canvas'))
   private blurred = false
+  private solids: SolidMarkers | null = null
+  private solidsState: 'idle' | 'loading' | 'ready' | 'failed' = 'idle'
+  private disposed = false
   private arrivedAt: number
   private grow = 0
   private hovered: string | null = null
@@ -145,6 +163,8 @@ export class RiskMarkerLayer {
     window.removeEventListener('keydown', this.onKey)
     this.map.off('render', this.onRender)
     this.forget()
+    this.disposed = true
+    this.solids?.dispose()
     this.canvas.remove()
     this.card.remove()
   }
@@ -171,11 +191,10 @@ export class RiskMarkerLayer {
 
   private hit({ x, y }: { x: number; y: number }) {
     for (let i = this.placed.length - 1; i >= 0; i -= 1) {
-      const { item, frame } = this.placed[i]
-      const { rise, radius } = markerAnchor(markerDesign(), frame.size)
+      const { item, frame, rise, radius } = this.placed[i]
       if (Math.hypot(frame.x - x, frame.y - rise - y) <= Math.max(7, radius)) return item.marker.id
       /* A raised mark also takes the pointer down its stem, to the ground it stands on. */
-      if (rise > radius && Math.abs(frame.x - x) <= 5 && y > frame.y - rise && y <= frame.y + 3) return item.marker.id
+      if (!this.drawsSolids(markerDesign()) && rise > radius && Math.abs(frame.x - x) <= 5 && y > frame.y - rise && y <= frame.y + 3) return item.marker.id
     }
     return null
   }
@@ -195,7 +214,7 @@ export class RiskMarkerLayer {
 
   /** The map's pixels can only be read in the frame it draws them; later redraws reuse this copy. */
   private blurMap() {
-    if (markerDesign().style !== 'outline' || this.grow <= 0 || !this.items.length) return
+    if (this.drawsSolids(markerDesign()) || markerDesign().style !== 'outline' || this.grow <= 0 || !this.items.length) return
     let source = this.map.getCanvas()
     const { clientWidth, clientHeight } = source
     this.blurs.forEach((canvas, index) => {
@@ -232,12 +251,15 @@ export class RiskMarkerLayer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, width, height)
     this.placed = []
+    const design = markerDesign()
+    const solid = this.drawsSolids(design)
+    if (solid) this.loadSolids()
+    if (this.solids) this.solids.canvas.hidden = !solid || this.grow <= 0 || !this.items.length
     if (!matrix || this.grow <= 0 || !this.items.length) return
 
     const now = performance.now()
     const still = this.reduced.matches
-    const design = markerDesign()
-    const project = ([x, y, z]: Vec3) => {
+    const project: Project = ([x, y, z]) => {
       const w = matrix[3] * x + matrix[7] * y + matrix[11] * z + matrix[15]
       return [
         (((matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12]) / w + 1) / 2) * width,
@@ -246,7 +268,7 @@ export class RiskMarkerLayer {
       ]
     }
     const blur = this.blurs[this.blurs.length - 1]
-    const backdrop = this.blurred ? { image: blur, scale: [blur.width / width, blur.height / height] as const } : undefined
+    const backdrop: Backdrop | undefined = this.blurred ? { image: blur, scale: [blur.width / width, blur.height / height] as const } : undefined
     let moving = false
     for (const item of this.items) {
       const [x, y, depth] = project(item.at)
@@ -258,24 +280,97 @@ export class RiskMarkerLayer {
       const [nx, ny] = project(item.north)
       const t = still ? 1 : Math.min(1, Math.max(0, (now - this.arrivedAt - item.ripple * RIPPLE_MS) / ARRIVE_MS))
       if (t < 1) moving = true
-      this.placed.push({
-        item,
-        depth,
-        frame: {
-          x,
-          y,
-          size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, (Math.hypot(ex - x, ey - y) * CELL_M) / CELL_PX)),
-          east: [ex - x, ey - y],
-          north: [nx - x, ny - y],
-          grow: Math.max(0, easeOutBack(t)) * this.grow,
-          focus: item.focus,
-        },
-      })
+      const frame: MarkerPlace = {
+        x,
+        y,
+        size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, (Math.hypot(ex - x, ey - y) * CELL_M) / CELL_PX)),
+        east: [ex - x, ey - y],
+        north: [nx - x, ny - y],
+        grow: Math.max(0, easeOutBack(t)) * this.grow,
+        focus: item.focus,
+      }
+      this.placed.push({ item, depth, frame, ...(solid ? this.solidAnchor(design, item, frame, project) : markerAnchor(design, frame.size)) })
     }
     this.placed.sort((a, b) => b.depth - a.depth)
-    for (const { frame } of this.placed) drawMarker(ctx, design, frame, backdrop)
+    if (solid) this.drawSolids(design, matrix, width, height, dpr)
+    else for (const { frame } of this.placed) drawMarker(ctx, design, frame, backdrop)
     this.placeCard()
     if (moving) this.wake()
+  }
+
+  /** Without WebGL to draw them, 3D markers stay 2D. */
+  private drawsSolids = ({ kind }: MarkerDesign) => kind === '3d' && this.solidsState !== 'failed'
+
+  private loadSolids() {
+    if (this.solidsState !== 'idle') return
+    this.solidsState = 'loading'
+    import('./markerSolids')
+      .then(({ SolidMarkers }) => {
+        if (this.disposed) return
+        this.solids = new SolidMarkers()
+        this.canvas.after(this.solids.canvas)
+        this.solidsState = 'ready'
+        this.arrivedAt = performance.now()
+      })
+      .catch(() => {
+        this.solidsState = 'failed'
+      })
+      .finally(() => {
+        if (!this.disposed) this.map.triggerRepaint()
+      })
+  }
+
+  /** A 3D marker's radius on the ground in metres, standing still at full size. */
+  private solidRadius({ size, solid }: MarkerDesign, { marker }: Item, frame: MarkerPlace) {
+    return (SOLID_PX * size * frame.size * (solid.byRisk ? riskSize(marker.value) : 1)) / pxPerMetre(frame)
+  }
+
+  private solidAnchor(design: MarkerDesign, item: Item, frame: MarkerPlace, project: Project) {
+    const { scale, middle, reach } = SOLID_FORMS[design.solid.shape]
+    const radius = this.solidRadius(design, item, frame) * scale
+    const unit = item.east[0] - item.at[0]
+    const [, y] = project([item.at[0], item.at[1], item.at[2] + radius * middle * unit])
+    return { rise: frame.y - y, radius: radius * reach * pxPerMetre(frame) }
+  }
+
+  private drawSolids(design: MarkerDesign, matrix: number[], width: number, height: number, dpr: number) {
+    if (!this.solids || !this.placed.length) return
+    const { shape } = design.solid
+    /* Metres around the first marker: whole-world coordinates are too coarse for the graphics card, and would shake. */
+    const origin = this.items[0].at
+    const unit = this.items[0].east[0] - origin[0]
+    const local = [0, 1, 2, 3].flatMap((column) =>
+      [0, 1, 2, 3].map((row) =>
+        column === 3
+          ? matrix[row] * origin[0] + matrix[4 + row] * origin[1] + matrix[8 + row] * origin[2] + matrix[12 + row]
+          : matrix[column * 4 + row] * (column === 1 ? -unit : unit),
+      ),
+    )
+    const eye = this.map.getFreeCameraOptions().position
+    const places = this.placed.map(({ item, frame }) => ({
+      east: (item.at[0] - origin[0]) / unit,
+      north: (origin[1] - item.at[1]) / unit,
+      radius: this.solidRadius(design, item, frame) * frame.grow * (1 + frame.focus * 0.1),
+      scale: pxPerMetre(frame),
+    }))
+    const { scale, reach } = SOLID_FORMS[shape]
+    this.placed.forEach(({ item, frame }, index) => {
+      /* The disc spreads from the marker's edge, or a large marker would stand over all of it. */
+      const edge = this.solidRadius(design, item, frame) * scale * reach
+      if (design.disc.on) drawDisc(this.ctx, withChanges(design, { disc: { radius: edge + design.disc.radius } }), frame)
+      if (shape !== 'dome') drawContact(this.ctx, frame, places[index].radius * scale * 1.15)
+    })
+    this.solids.draw({
+      shape,
+      color: design.color,
+      matrix: local,
+      camera: eye ? [(eye.x - origin[0]) / unit, (origin[1] - eye.y) / unit, (eye.z - origin[2]) / unit] : [0, 0, 1e4],
+      bearing: this.map.getBearing(),
+      width,
+      height,
+      dpr,
+      places,
+    })
   }
 
   private placeCard() {
@@ -283,7 +378,7 @@ export class RiskMarkerLayer {
     const placed = this.placed.find(({ item }) => item.marker.id === this.selected)
     this.card.style.visibility = placed ? '' : 'hidden'
     if (!placed) return
-    const { rise, radius } = markerAnchor(markerDesign(), placed.frame.size)
+    const { rise, radius } = placed
     const { x, y } = placed.frame
     const [width, height] = this.cardSize
     const centre = y - rise

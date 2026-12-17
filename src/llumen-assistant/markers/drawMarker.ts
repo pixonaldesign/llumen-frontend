@@ -62,8 +62,8 @@ const channel = (hex: string, at: number) => {
 const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5)
 
 /** What an icon draws in when no colour is chosen for it. */
-export function autoIconColor({ style, shape, color }: MarkerDesign) {
-  if (style === 'outline' || !takesTip(shape)) return color
+export function autoIconColor({ style, color }: MarkerDesign) {
+  if (style === 'outline') return color
   return luminance(color) > 0.3 ? INK : WHITE
 }
 
@@ -72,7 +72,7 @@ const radiusOf = (design: MarkerDesign, { size, grow, focus }: Pick<MarkerPlace,
 
 const liftOf = ({ stick }: MarkerDesign, { size, grow }: Pick<MarkerPlace, 'size' | 'grow'>) => (stick.on ? stick.length * size * grow : 0)
 
-function drawDisc(ctx: Ctx, { disc }: MarkerDesign, { x, y, east, north, grow, focus }: MarkerPlace) {
+export function drawDisc(ctx: Ctx, { disc }: MarkerDesign, { x, y, east, north, grow, focus }: MarkerPlace) {
   const radius = disc.radius * grow
   const width = radius * Math.hypot(east[0], north[0])
   if (width < 2) return
@@ -112,6 +112,22 @@ function drawDisc(ctx: Ctx, { disc }: MarkerDesign, { x, y, east, north, grow, f
   ctx.lineWidth = 1
   ctx.setLineDash([3, 3])
   ctx.stroke()
+  ctx.restore()
+}
+
+/** The soft dark patch where a 3D marker meets the ground, `radius` in metres. */
+export function drawContact(ctx: Ctx, { x, y, east, north }: MarkerPlace, radius: number) {
+  if (radius <= 0) return
+  const shade = ctx.createRadialGradient(0, 0, 0, 0, 0, radius)
+  shade.addColorStop(0, 'rgba(4, 7, 16, 0.6)')
+  shade.addColorStop(0.45, 'rgba(4, 7, 16, 0.34)')
+  shade.addColorStop(1, 'rgba(4, 7, 16, 0)')
+  ctx.save()
+  ctx.transform(east[0], east[1], north[0], north[1], x, y)
+  ctx.fillStyle = shade
+  ctx.beginPath()
+  ctx.arc(0, 0, radius, 0, TAU)
+  ctx.fill()
   ctx.restore()
 }
 
@@ -175,7 +191,7 @@ export function drawMarker(ctx: Ctx, design: MarkerDesign, place: MarkerPlace, b
 
   if (lift > 0) {
     /* It starts inside the shape, so no seam shows between them. */
-    const from = cy + (shape.hole ? bottom : shape.fit.y) * r * squash
+    const from = cy + shape.fit.y * r * squash
     ctx.globalAlpha = design.stick.opacity / 100
     ctx.strokeStyle = design.stick.color
     ctx.lineWidth = Math.max(1, design.stick.width * size * grow)

@@ -458,6 +458,11 @@
   background: transparent;
 }
 
+/* A handful of shapes has the room for its longer names. */
+.options[data-few] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .options p {
   grid-column: 1 / -1;
   margin: 12px 0;
