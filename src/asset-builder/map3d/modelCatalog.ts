@@ -1,3 +1,4 @@
+import aircraftTypes from "./aircraftTypes.json";
 import type {
   AircraftModel,
   DeliveryVehicleModel,
@@ -159,6 +160,7 @@ const ALL_MODELS: readonly ModelEntry[] = [
 export const MARKER_MODELS = {
   vehicle: [...GROUND_VEHICLE_MODELS, ...DELIVERY_VEHICLE_MODELS],
   watercraft: WATERCRAFT_MODELS,
+  aircraft: [...AIRCRAFT_MODELS, ...MILITARY_AIRCRAFT_MODELS],
   tower: TELECOM_MODELS,
 } as const satisfies Record<string, readonly ModelEntry[]>;
 
@@ -249,6 +251,16 @@ function isAircraftModel(
   id: PrimitiveType,
 ): id is AircraftModel | MilitaryAircraftModel {
   return AIRCRAFT_IDS.has(id);
+}
+
+/** The model that stands for an aircraft's ICAO type code, matched by its longest known start. */
+export function aircraftModelForType(code: string): PrimitiveType | null {
+  const type = code.trim().toUpperCase();
+  for (let length = type.length; length > 0; length--) {
+    const model = (aircraftTypes as Record<string, string>)[type.slice(0, length)];
+    if (model && isKnownModelId(model)) return model;
+  }
+  return null;
 }
 
 export function isGlbMarkerModel(id: PrimitiveType): boolean {

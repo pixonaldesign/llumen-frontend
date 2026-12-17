@@ -18,6 +18,7 @@ import { pointBevelFromConfig } from "./map3d/primitives";
 import { publicUrl } from "./map3d/publicUrl";
 import type { PlaygroundConfig, VizDataset, VizPoint } from "./map3d/types";
 import type { LiveMapScene } from "./liveMapScene";
+import { vehicleMarkers, type VehicleLayer } from "./vehicleLayer";
 import { LiveMapOverlay, overlayBounds } from "./liveMapOverlay";
 import type { MapDummyData, MapGeo } from "./mapDummyData";
 import type { MapOverlay } from "./mapOverlay";
@@ -71,7 +72,7 @@ function sceneConfig(scene: LiveMapScene, loaded: Loaded): PlaygroundConfig {
   return cfg;
 }
 
-function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
+function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig, layer?: VehicleLayer) {
   const raw = loaded.dataset;
   if (raw.kind === "area") {
     api.setAreas({
@@ -102,7 +103,8 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
     api.setOilSpill({ tracks: loaded.oil, settings: cfg.oilSpill, fallbackWater: loaded.water });
     return;
   }
-  const points = subsampleFeatures(applyValueProperty(raw.points, cfg.valueProperty), cfg.maxPoints);
+  const rows = subsampleFeatures(applyValueProperty(raw.points, cfg.valueProperty), cfg.maxPoints);
+  const { points, vehicles } = layer ? vehicleMarkers(rows, layer) : { points: rows, vehicles: undefined };
   if (cfg.pointVisual === "water-gradient") {
     api.setWaterGradients({
       points,
@@ -136,6 +138,7 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
     opacityRandomMax: cfg.opacityRandomMax,
     lod: cfg.markerLod,
     flagAura: cfg.flagAura,
+    vehicles,
   });
 }
 
@@ -172,12 +175,17 @@ function densestPoint(points: { lng: number; lat: number }[]): [number, number] 
 }
 
 /** Street-scale markers are metres wide, so a whole-city fit in a card would hide them. */
-function frame(map: mapboxgl.Map, dataset: VizDataset, cfg: PlaygroundConfig) {
+function frame(map: mapboxgl.Map, dataset: VizDataset, cfg: PlaygroundConfig, type?: VehicleLayer["type"]) {
+  if (type === "Air") {
+    const bounds = boundsOfDataset(dataset);
+    if (bounds) map.fitBounds(bounds, { padding: 24, duration: 0, pitch: 50, bearing: 0 });
+    return;
+  }
   if (dataset.kind === "point" && cfg.pointVisual === "marker" && cfg.pointScaleProfile === "local") {
     if (!dataset.points.length) return;
     map.jumpTo({
       center: densestPoint(dataset.points),
-      zoom: 15.4,
+      zoom: type === "Sea" ? 13.6 : 15.4,
       pitch: 60,
       bearing: -24,
     });
@@ -352,6 +360,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
 
   const cfgKey = useMemo(() => JSON.stringify(scene.config), [scene.config]);
   const overlayKey = useMemo(() => JSON.stringify(scene.overlay ?? null), [scene.overlay]);
+  const vehiclesKey = useMemo(() => JSON.stringify(scene.vehicles ?? null), [scene.vehicles]);
   const { table } = scene;
 
   useEffect(() => {
@@ -384,14 +393,15 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
         iconPaths: iconOutlines(iconRef.current),
       });
     }
-    const key = isFlat ? FLAT_KEY : identityKey(cfg);
+    const { vehicles } = sceneRef.current;
+    const key = isFlat ? FLAT_KEY : identityKey(cfg) + vehiclesKey;
     const last = builtKeyRef.current;
     if (key === last) return;
     builtKeyRef.current = key;
     if (!isFlat) flat.clear();
-    build(api, isFlat ? { ...current, dataset: NO_POINTS } : current, cfg);
-    if (last === null) frame(map, current.dataset, cfg);
-  }, [ready, loaded, cfgKey, overlayKey, table]);
+    build(api, isFlat ? { ...current, dataset: NO_POINTS } : current, cfg, isFlat ? undefined : vehicles);
+    if (last === null) frame(map, current.dataset, cfg, vehicles?.type);
+  }, [ready, loaded, cfgKey, overlayKey, vehiclesKey, table]);
 
   if (!TOKEN) {
     return (

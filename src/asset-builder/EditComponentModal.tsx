@@ -437,7 +437,11 @@ export default function EditComponentModal({
 
   const mapDummy = useMapDummyData(
     displayVisualId,
-    displayVisualId === "water-surfaces" ? waterSurfaceSettings(cfg).mode : null,
+    displayVisualId === "water-surfaces"
+      ? waterSurfaceSettings(cfg).mode
+      : displayVisualId === "vehicles"
+        ? String(cfg("Vehicles", "Type", "Ground"))
+        : null,
   );
 
   const getValByKey = (group: string, name: string) => {

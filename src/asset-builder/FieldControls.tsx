@@ -886,6 +886,7 @@ function Control({
             value={getVal(o)}
             onChange={(next) => setVal(o, next)}
             dataRangeOnly={isDataRangeScalingField(o)}
+            scaleUnit={o.group === "Vehicles" ? "× size" : undefined}
           />
         );
       }

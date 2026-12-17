@@ -21,6 +21,8 @@ type Props = {
   onChange: (next: ZoomScalingValue) => void;
   dataRangeOnly?: boolean;
   showStyleAcrossZoom?: boolean;
+  /** Read after each scale, in place of meters. */
+  scaleUnit?: string;
 };
 
 const RATE_OPTIONS = ZOOM_RATES.map((rate) => ({ value: rate, label: rate }));
@@ -443,6 +445,7 @@ export default function ZoomScalingControl({
   onChange,
   dataRangeOnly = false,
   showStyleAcrossZoom = true,
+  scaleUnit,
 }: Props) {
   const fieldDataset = useContext(FieldDatasetContext);
   const dataFieldOptions = useMemo(() => fieldOptionsFor("Y axis", fieldDataset), [fieldDataset]);
@@ -551,7 +554,7 @@ export default function ZoomScalingControl({
                       aria-label={`Stop ${i + 1} scale`}
                       onChange={(e) => updateStop(i, { scale: e.target.value })}
                     />
-                    <span className="zs-input__unit">{meterSuffix(stop.scale)}</span>
+                    <span className="zs-input__unit">{scaleUnit ?? meterSuffix(stop.scale)}</span>
                   </div>
                 </div>
               ) : (
@@ -570,7 +573,7 @@ export default function ZoomScalingControl({
                       aria-label={`Stop ${i + 1} scale`}
                       onChange={(e) => updateStop(i, { scale: e.target.value })}
                     />
-                    <span className="zs-input__unit">{meterSuffix(stop.scale)}</span>
+                    <span className="zs-input__unit">{scaleUnit ?? meterSuffix(stop.scale)}</span>
                   </span>
                 </div>
               )}

@@ -196,6 +196,13 @@ const VISUAL_TYPES: VisualType[] = [
     category: "map-layer",
   },
   {
+    id: "vehicles",
+    label: "Vehicles",
+    description: "Move 3D vehicles, boats and aircraft along their positions.",
+    chartId: "scatter",
+    category: "map-layer",
+  },
+  {
     id: "wind",
     label: "Wind",
     description: "Show directional flow and intensity across the map.",

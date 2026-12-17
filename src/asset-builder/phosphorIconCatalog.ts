@@ -1,6 +1,8 @@
 import {
   type Icon,
+  Airplane,
   ArrowsOut,
+  Boat,
   CalendarCheck,
   Car,
   CarProfile,
@@ -72,6 +74,8 @@ export const PHOSPHOR_ICON_OPTIONS: PhosphorIconOption[] = [
   { name: "Van", label: "Van", Icon: Van },
   { name: "Truck", label: "Truck", Icon: Truck },
   { name: "PoliceCar", label: "Police car", Icon: PoliceCar },
+  { name: "Boat", label: "Boat", Icon: Boat },
+  { name: "Airplane", label: "Airplane", Icon: Airplane },
   { name: "Package", label: "Package", Icon: Package },
   { name: "Recycle", label: "Recycle", Icon: Recycle },
   { name: "Mountains", label: "Mountains", Icon: Mountains },

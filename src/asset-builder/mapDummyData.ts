@@ -137,6 +137,36 @@ const WATER_SAMPLES: Record<string, MapSample> = {
   },
 };
 
+/** Vehicles swaps its table with the Vehicles Type. */
+const VEHICLE_SAMPLES: Record<string, MapSample> = {
+  Ground: { ...SAMPLES.points, mapping: {} },
+  Sea: {
+    file: "vehicles-amsterdam-watercraft",
+    name: "Amsterdam vessels (AIS)",
+    geo: { ...POINT, label: "name", value: "speed_kmh", category: "vehicle_type" },
+    mapping: {},
+  },
+  Air: {
+    file: "vehicles-amsterdam-aircraft",
+    name: "Aircraft around Schiphol (adsb.lol)",
+    geo: { ...POINT, label: "name", value: "speed_kmh", category: "vehicle_type" },
+    mapping: {},
+  },
+};
+
+/** One mapping for every Type; only Air shows the aircraft fields. */
+const VEHICLE_MAPPING: Record<string, string> = {
+  "Mapping::Coordinates": "geometry",
+  "Mapping::Heading": "bearing",
+  "Mapping::Value": "speed_kmh",
+  "Mapping::Aircraft type": "aircraft_type",
+  "Mapping::Altitude": "altitude_ft",
+  "Mapping::Ground speed": "ground_speed_kt",
+  "Mapping::Vertical speed": "vertical_speed_fpm",
+  "Mapping::Position time": "position_time",
+  "Color::Color by category field": "vehicle_type",
+};
+
 /** One mapping for every mode; each mode only shows the fields it uses. */
 const WATER_MAPPING: Record<string, string> = {
   "Mapping::Coordinates": "geometry",
@@ -151,8 +181,9 @@ const WATER_MAPPING: Record<string, string> = {
   "Mapping::Direction": "direction",
 };
 
-function sampleFor(visualId: string, waterMode?: string | null): MapSample | undefined {
-  if (visualId === "water-surfaces") return WATER_SAMPLES[waterMode || "Plume"] ?? WATER_SAMPLES.Plume;
+function sampleFor(visualId: string, mode?: string | null): MapSample | undefined {
+  if (visualId === "water-surfaces") return WATER_SAMPLES[mode || "Plume"] ?? WATER_SAMPLES.Plume;
+  if (visualId === "vehicles") return VEHICLE_SAMPLES[mode || "Ground"] ?? VEHICLE_SAMPLES.Ground;
   return SAMPLES[visualId];
 }
 
@@ -164,6 +195,7 @@ export function defaultMapColumn(visualId: string | undefined, group: string, na
   if (!visualId) return undefined;
   const key = `${group}::${name}`;
   if (visualId === "water-surfaces") return WATER_MAPPING[key];
+  if (visualId === "vehicles") return VEHICLE_MAPPING[key];
   if (key === CATEGORY_KEY) return SAMPLES[visualId]?.geo.category;
   return SAMPLES[visualId]?.mapping[key];
 }
@@ -201,8 +233,8 @@ async function loadSample(sample: MapSample): Promise<MockDataset> {
 }
 
 /** The map visual's default table once loaded; null for charts and while loading. */
-export function useMapDummyData(visualId: string, waterMode?: string | null): MapDummyData | null {
-  const sample = sampleFor(visualId, waterMode);
+export function useMapDummyData(visualId: string, mode?: string | null): MapDummyData | null {
+  const sample = sampleFor(visualId, mode);
   const [loaded, setLoaded] = useState<{ file: string; dataset: MockDataset } | null>(() => {
     const cached = sample && cache.get(sample.file);
     return sample && cached ? { file: sample.file, dataset: cached } : null;

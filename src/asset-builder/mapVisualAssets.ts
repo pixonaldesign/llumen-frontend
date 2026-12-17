@@ -8,6 +8,7 @@ const MAP_VISUAL_IDS = new Set([
   "map-area",
   "heatmap",
   "points",
+  "vehicles",
   "wind",
   "water-surfaces",
 ]);

@@ -457,7 +457,7 @@ export function derivePreviewSeries({
   }
 
   const isMap = [
-    "arcs", "fences", "pillars", "discs", "map-area", "heatmap", "points", "wind", "water-surfaces",
+    "arcs", "fences", "pillars", "discs", "map-area", "heatmap", "points", "vehicles", "wind", "water-surfaces",
   ].includes(visualId);
 
   if (
@@ -792,7 +792,7 @@ export function derivePreviewSeries({
             ? mapped(config, "Coordinates (Geometry)")
             : visualId === "arcs"
               ? mapped(config, "Origin")
-              : visualId === "wind" || visualId === "heatmap" || visualId === "water-surfaces"
+              : visualId === "wind" || visualId === "vehicles" || visualId === "heatmap" || visualId === "water-surfaces"
                 ? mapped(config, "Coordinates")
                 : visualId === "map-area"
                   ? mapped(config, "Type") || mapped(config, "Name")

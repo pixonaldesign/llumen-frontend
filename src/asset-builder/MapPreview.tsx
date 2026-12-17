@@ -372,6 +372,38 @@ export default function MapPreview({ cfg, visualId, series, compact, onMarkEnter
         })}
       </>
     );
+  } else if (visualId === "vehicles") {
+    const size = sliderMapped(cfg("Vehicles", "Size", 12.8), 0.2, 8, 1.2);
+    const type = str(cfg("Vehicles", "Type", "Ground"), "Ground");
+    const icon = type === "Air" ? "Airplane" : type === "Sea" ? "Boat" : "Car";
+    const disc = type !== "Air" && bool(cfg("Ground disc", "Show ground disc", true), true);
+    const dashed = str(cfg("Ground disc", "Border style", "Dashed"), "Dashed") === "Dashed";
+    const filled = str(cfg("Ground disc", "Fill style", "None"), "None") !== "None";
+    const r = 3 + size * 3;
+    layer = (
+      <>
+        {visible.map((p, i) => {
+          const color = mapColor(cfg, labels, p.value, max, p.category, i);
+          const x = P + p.x * (W - 2 * P);
+          const y = P + p.y * (H - 2 * P);
+          return (
+            <g key={p.id} transform={`translate(${x} ${y})`} opacity={faded(1, p.value)} {...hit(orig(p))}>
+              <circle
+                r={r * 1.3}
+                fill={color}
+                fillOpacity={disc && filled ? 0.18 : 0}
+                stroke={disc ? color : "none"}
+                strokeWidth={0.75}
+                strokeDasharray={dashed ? "2 1.5" : undefined}
+              />
+              <g transform={`translate(${-r} ${-r})`}>
+                <MarkerIcon name={icon} color={color} size={r * 2} />
+              </g>
+            </g>
+          );
+        })}
+      </>
+    );
   } else {
     const size = sliderMapped(cfg("Marker appearance", "Point Size", 30), 0.2, 8, 1.2);
     const kind = str(cfg("Marker Shape", "Marker type", "2D"), "2D");

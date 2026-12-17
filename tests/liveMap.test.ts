@@ -73,7 +73,7 @@ describe('live map scenes', () => {
   })
 
   it('leaves the colors of a map layer to its palette alone', () => {
-    for (const id of ['arcs', 'discs', 'fences', 'wind', 'pillars', 'points', 'map-area']) {
+    for (const id of ['arcs', 'discs', 'fences', 'wind', 'pillars', 'points', 'vehicles', 'map-area']) {
       const colors = fieldsForVisual(id).filter((o) => o.group === 'Color' && (o.type === 'color' || o.name === 'Color Source'))
       expect(colors.map((o) => o.name), id).toEqual(['Palette'])
     }
@@ -84,7 +84,7 @@ describe('live map scenes', () => {
     const perCategory = { 'Color::Palette': asColorMode({ style: 'Per Category' }) }
     const property = (id: string, changed: Record<string, unknown>) =>
       liveMapScene(id, settings(id, changed), {}, fleet)!.config.colorProperty
-    for (const id of ['points', 'pillars']) {
+    for (const id of ['points', 'vehicles', 'pillars']) {
       expect(property(id, perCategory), id).toBe('vehicle_type')
       expect(property(id, { ...perCategory, 'Color::Color by category field': 'name' }), id).toBe('name')
     }

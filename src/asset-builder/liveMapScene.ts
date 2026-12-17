@@ -15,7 +15,6 @@ import {
   sanitizeWaterGradient,
   DEFAULT_FLOOD,
 } from "./map3d/configIO";
-import { MARKER_MODELS } from "./map3d/modelCatalog";
 import type { FloodSimSource, PlaygroundConfig, PrimitiveType } from "./map3d/types";
 import type { Opt } from "./chartModel";
 import { heatmapConfigFromSettings } from "./heatmapSettings";
@@ -32,6 +31,7 @@ import {
   stripHexAlpha,
   type ColorModeConfig,
 } from "./previewTheme";
+import { asVehicleType, baseModel, VEHICLE_TYPES, type AltitudeUnit, type SpeedUnit, type VehicleLayer } from "./vehicleLayer";
 import { fieldsForVisual, MODEL_SHAPES } from "./visualSettingsCatalog";
 import {
   floodConfigFromSettings,
@@ -57,6 +57,8 @@ export type LiveMapScene = {
   table?: MapDummyData | null;
   /** Flat layers drawn instead of the 3D scene. */
   overlay?: MapOverlay | null;
+  /** What each vehicle of a Vehicles layer adds to a plain marker. */
+  vehicles?: VehicleLayer;
 };
 
 const parsedDefault = parseConfigJson(llumenDefault);
@@ -107,6 +109,8 @@ function liveColumn(cfg: Cfg, group: string, name: string, properties: readonly 
 
 const VEHICLE_NUMBERS = ["speed_kmh", "bearing"] as const;
 const VEHICLE_CATEGORIES = ["vehicle_type", "highway", "name", "id"] as const;
+const AIRCRAFT_NUMBERS = [...VEHICLE_NUMBERS, "altitude_ft", "ground_speed_kt", "vertical_speed_fpm"] as const;
+const AIRCRAFT_CATEGORIES = ["vehicle_type", "aircraft_type", "name", "id"] as const;
 const COUNTRY_NUMBERS = ["POP_EST", "GDP_MD"] as const;
 const COUNTRY_CATEGORIES = ["CONTINENT", "SUBREGION", "INCOME_GRP", "NAME", "ADM0_A3"] as const;
 
@@ -238,23 +242,6 @@ function flatMarkers(cfg: Cfg, colors: MapColors, size: number, categories: stri
   };
 }
 
-const VEHICLE_MODELS = new Set<PrimitiveType>([...MARKER_MODELS.vehicle, ...MARKER_MODELS.watercraft].map(({ id }) => id));
-
-/**
- * Vehicles and watercraft draw at their real size and stay readable when zoomed out, where nearby ones share a
- * number chip. Point Size scales how large they are out there; towers and plain shapes keep the metre scale.
- */
-function vehicleZoom(base: PlaygroundConfig, primitive: PrimitiveType, growth: number): Partial<PlaygroundConfig> {
-  const isVehicle = VEHICLE_MODELS.has(primitive);
-  return {
-    proportionalModels: isVehicle,
-    clusterMarkers: isVehicle,
-    clusterRadiusPixels: base.clusterRadiusPixels * Math.max(1, growth),
-    modelMinPixels: base.modelMinPixels * growth,
-    modelMaxPixels: base.modelMaxPixels * growth,
-  };
-}
-
 function pointsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   const base = LLUMEN_DEFAULT_CONFIG;
   const size = slider("points", cfg, "Marker appearance", "Point Size");
@@ -269,11 +256,101 @@ function pointsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
     pointScaleProfile: "local",
     valueProperty: "speed_kmh",
     localBaseScale: base.localBaseScale * growth,
-    ...vehicleZoom(base, primitive, growth),
+    proportionalModels: false,
+    clusterMarkers: false,
     markerLod: markerLod("points", cfg, base),
   };
   if (text("points", cfg, "Marker Shape", "Marker type") === "3D") return { datasetId: VEHICLES, config };
   return { datasetId: VEHICLES, config, overlay: flatMarkers(cfg, colors, size, data.categories) };
+}
+
+const VEHICLE_DATASETS = { Ground: VEHICLES, Sea: "amsterdam_watercraft", Air: "amsterdam_aircraft" } as const;
+
+function vehicleLayer(cfg: Cfg): VehicleLayer {
+  const pick = (group: string, name: string) => text("vehicles", cfg, group, name);
+  const size = (group: string, name: string) => slider("vehicles", cfg, group, name);
+  const isOn = (group: string, name: string, start: boolean) => cfg(group, name, start) === true;
+  const column = (group: string, name: string) => String(cfg(group, name, "") ?? "");
+  const type = asVehicleType(pick("Vehicles", "Type"));
+  const air = type === "Air";
+  const { setting, models, start } = VEHICLE_TYPES.find((option) => option.type === type)!;
+  const picked = pick("Vehicles", setting);
+  const indicator = pick("Grouping", air ? "Grouped aircraft indicator" : "Grouped indicator");
+  return {
+    type,
+    model: models.find(({ label }) => label === picked)?.id ?? start,
+    aircraftTypeField: air ? column("Mapping", "Aircraft type") : "",
+    headingField: column("Mapping", "Heading"),
+    sizeField: column("Vehicles", "Size by data"),
+    sizeStops: asZoomScaling(cfg("Vehicles", "Size stops", field("vehicles", "Vehicles", "Size stops")?.defaultValue)),
+    altitude:
+      air && isOn("Altitude", "Use altitude", true)
+        ? {
+            field: column("Mapping", "Altitude"),
+            unit: pick("Altitude", "Unit") as AltitudeUnit,
+            scale: size("Altitude", "Altitude scale"),
+            squash: isOn("Altitude", "Compress with zoom (experimental)", false),
+          }
+        : null,
+    speed: {
+      field: column("Mapping", "Ground speed"),
+      unit: pick("Movement", "Speed unit") as SpeedUnit,
+      moves: isOn("Movement", "Move between updates", true),
+    },
+    climbField: column("Mapping", "Vertical speed"),
+    timeField: column("Mapping", "Position time"),
+    stemMeters: !air && isOn("Stems", "Show stems", false) ? size("Stems", "Stem height") : null,
+    dropLines: isOn("Altitude", "Drop lines", false),
+    groundShadows: isOn("Altitude", "Ground shadows", true),
+    disc:
+      !air && isOn("Ground disc", "Show ground disc", true)
+        ? {
+            radius: size("Ground disc", "Disc radius multiplier"),
+            fill: pick("Ground disc", "Fill style") as NonNullable<VehicleLayer["disc"]>["fill"],
+            fillOpacity: size("Ground disc", "Disc fill opacity"),
+            dashed: pick("Ground disc", "Border style") === "Dashed",
+          }
+        : null,
+    grouping: isOn("Grouping", "Group nearby vehicles", true)
+      ? {
+          maxZoom: size("Grouping", "Stop grouping past zoom"),
+          value: pick("Grouping", "Group value") === "Highest" ? "Highest" : "Average",
+          count: indicator.toLowerCase().includes("count"),
+          ring: indicator.includes("Ring"),
+        }
+      : null,
+    avoidOverlaps: isOn("Grouping", "Avoid overlaps when enlarged", false),
+  };
+}
+
+/**
+ * Vehicles draw at their real size and stay readable when zoomed out, where nearby ones share a number chip.
+ * Size scales how large they are out there.
+ */
+function vehiclesScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
+  const base = LLUMEN_DEFAULT_CONFIG;
+  const vehicles = vehicleLayer(cfg);
+  const air = vehicles.type === "Air";
+  const growth = slider("vehicles", cfg, "Vehicles", "Size") / 1.2;
+  const valueProperty = liveColumn(cfg, "Mapping", "Value", air ? AIRCRAFT_NUMBERS : VEHICLE_NUMBERS, "speed_kmh");
+  const category = categoryColumn(cfg, air ? AIRCRAFT_CATEGORIES : VEHICLE_CATEGORIES, "vehicle_type");
+  const datasetId = VEHICLE_DATASETS[vehicles.type];
+  const config: PlaygroundConfig = {
+    ...withColor(base, mapColors(cfg, data, valueProperty, category)),
+    datasetId,
+    pointVisual: "marker",
+    primitive: baseModel(vehicles),
+    pointScaleProfile: "local",
+    valueProperty,
+    proportionalModels: true,
+    clusterMarkers: true,
+    collisionAwareScaling: vehicles.avoidOverlaps,
+    clusterRadiusPixels:
+      base.clusterRadiusPixels * Math.max(1, growth) * slider("vehicles", cfg, "Grouping", "Group when closer than"),
+    modelMinPixels: base.modelMinPixels * growth,
+    modelMaxPixels: base.modelMaxPixels * growth,
+  };
+  return { datasetId, config, vehicles };
 }
 
 function areaScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
@@ -480,6 +557,8 @@ export function liveMapScene(
       return pillarsScene(cfg, data);
     case "points":
       return pointsScene(cfg, data);
+    case "vehicles":
+      return vehiclesScene(cfg, data);
     case "map-area":
       return areaScene(cfg, data);
     case "heatmap":

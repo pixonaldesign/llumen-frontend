@@ -135,10 +135,10 @@ function mergePass(
   return next;
 }
 
-/** @param radiusMetersAt ground radius for grouping at a given zoom */
+/** @param radiusMetersAt ground radius for grouping at a given zoom; null keeps every marker apart */
 export function buildMarkerClusters(
   points: readonly ClusterPoint[],
-  radiusMetersAt: (zoom: number) => number,
+  radiusMetersAt: ((zoom: number) => number) | null,
 ): MarkerClusterTree {
   const n = points.length;
   const tree: MarkerClusterTree = {
@@ -157,9 +157,9 @@ export function buildMarkerClusters(
     const radius =
       level === TOP_LEVEL
         ? COINCIDENT_METERS
-        : Math.max(COINCIDENT_METERS, radiusMetersAt(clusterLevelZoom(level)));
+        : Math.max(COINCIDENT_METERS, radiusMetersAt?.(clusterLevelZoom(level)) ?? 0);
     // Merging moves centres, which can bring groups into each other's reach.
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; radiusMetersAt && pass < 3; pass++) {
       const next = mergePass(tree, active, radius, level);
       const merged = next.length < active.length;
       active = next;
@@ -230,16 +230,19 @@ export function clusterLabel(count: number): string {
 }
 
 /** Live position of a node. The renderer's own instance records satisfy this. */
-export type ClusterPose = { x: number; z: number; yaw: number };
+export type ClusterPose = { x: number; z: number; yaw: number; altitude?: number };
 
 type Move = {
   node: number;
+  end: number;
   fromX: number;
   fromZ: number;
   fromYaw: number;
+  fromAltitude: number;
   toX: number;
   toZ: number;
   toYaw: number;
+  toAltitude: number;
 };
 
 type Phase = "idle" | "unfurl" | "furl" | "fade";
@@ -271,6 +274,7 @@ export class ClusterMotion {
   private readonly tree: MarkerClusterTree;
   private readonly poses: ClusterPose[];
   private readonly homeYaw: readonly number[];
+  private readonly homeAltitude: number[];
   private target: number;
   private phase: Phase = "idle";
   private startMs = 0;
@@ -287,6 +291,7 @@ export class ClusterMotion {
     this.tree = tree;
     this.poses = poses;
     this.homeYaw = homeYaw;
+    this.homeAltitude = poses.map((pose) => pose.altitude ?? 0);
     this.level = level;
     this.target = level;
     this.settle(level);
@@ -298,6 +303,45 @@ export class ClusterMotion {
 
   get targetLevel(): number {
     return this.target;
+  }
+
+  /** Moves every marker on by `metersOf` (east, south, up); groups follow the mean of their members. */
+  drift(metersOf: (leaf: number) => readonly [number, number, number]): void {
+    const { tree, poses, homeAltitude } = this;
+    const total = tree.x.length;
+    const dx = new Float64Array(total);
+    const dz = new Float64Array(total);
+    const dy = new Float64Array(total);
+    for (let node = 0; node < total; node++) {
+      if (node < tree.leafCount) {
+        const [x, z, y] = metersOf(node);
+        dx[node] = x;
+        dz[node] = z;
+        dy[node] = Math.max(y, -homeAltitude[node]!);
+      } else {
+        for (const member of tree.children.get(node)!) {
+          const share = tree.count[member]! / tree.count[node]!;
+          dx[node]! += dx[member]! * share;
+          dz[node]! += dz[member]! * share;
+          dy[node]! += dy[member]! * share;
+        }
+      }
+      const pose = poses[node]!;
+      tree.x[node]! += dx[node]!;
+      tree.z[node]! += dz[node]!;
+      homeAltitude[node]! += dy[node]!;
+      pose.x += dx[node]!;
+      pose.z += dz[node]!;
+      pose.altitude = (pose.altitude ?? 0) + dy[node]!;
+    }
+    for (const move of this.moves) {
+      move.fromX += dx[move.node]!;
+      move.fromZ += dz[move.node]!;
+      move.fromAltitude += dy[move.node]!;
+      move.toX += dx[move.end]!;
+      move.toZ += dz[move.end]!;
+      move.toAltitude += dy[move.end]!;
+    }
   }
 
   /** Opacity of a node's chip during the current move. */
@@ -343,22 +387,27 @@ export class ClusterMotion {
       const toX = tree.x[end]!;
       const toZ = tree.z[end]!;
       const toYaw = homeYaw[end]!;
+      const toAltitude = this.homeAltitude[end]!;
       const still = from.x === toX && from.z === toZ && from.yaw === toYaw;
       if (!still && (visible(from.x, from.z) || visible(toX, toZ))) {
         this.moves.push({
           node,
+          end,
           fromX: from.x,
           fromZ: from.z,
           fromYaw: from.yaw,
+          fromAltitude: from.altitude ?? 0,
           toX,
           toZ,
           toYaw,
+          toAltitude,
         });
         if (other !== node) this.changed.add(node);
       } else {
         poses[node]!.x = toX;
         poses[node]!.z = toZ;
         poses[node]!.yaw = toYaw;
+        poses[node]!.altitude = toAltitude;
       }
     }
     this.level = drawn;
@@ -376,11 +425,12 @@ export class ClusterMotion {
       pose.z = move.fromZ + (move.toZ - move.fromZ) * this.progress;
       pose.yaw =
         move.fromYaw + shortestTurn(move.fromYaw, move.toYaw) * this.progress;
+      pose.altitude = move.fromAltitude + (move.toAltitude - move.fromAltitude) * this.progress;
     }
     if (t < 1) return true;
     // Land exactly, without interpolation rounding.
-    for (const { node, toX, toZ, toYaw } of this.moves) {
-      Object.assign(this.poses[node]!, { x: toX, z: toZ, yaw: toYaw });
+    for (const { node, toX, toZ, toYaw, toAltitude } of this.moves) {
+      Object.assign(this.poses[node]!, { x: toX, z: toZ, yaw: toYaw, altitude: toAltitude });
     }
     if (this.phase === "furl" && this.level !== this.target) {
       const before = this.level;
@@ -417,6 +467,7 @@ export class ClusterMotion {
       pose.x = this.tree.x[id]!;
       pose.z = this.tree.z[id]!;
       pose.yaw = this.homeYaw[id]!;
+      pose.altitude = this.homeAltitude[id]!;
     }
     this.finish();
   }

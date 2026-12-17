@@ -24,6 +24,8 @@ import {
 } from "./fillPatternSettings";
 import { HEATMAP_DEFAULT_PALETTE } from "./heatmapPalettes";
 import { MARKER_MODELS } from "./map3d/modelCatalog";
+import { DEFAULT_ZOOM_SCALING } from "./previewTheme";
+import { VEHICLE_TYPES } from "./vehicleLayer";
 import { WATER_PLUME_PALETTE } from "./waterPalettes";
 import type { ControlType, Opt, VisibleWhen, VisibleWhenCondition } from "./chartModel";
 
@@ -49,6 +51,7 @@ type NotionVisualType =
   | "KPI Grid"
   | "Data Table"
   | "Points"
+  | "Vehicles"
   | "Wind"
   | "Fences"
   | "Pillars"
@@ -79,6 +82,7 @@ const NOTION_TYPE_BY_VISUAL_ID: Record<string, NotionVisualType> = {
   "legacy-kpi": "KPI Card",
   table: "Data Table",
   points: "Points",
+  vehicles: "Vehicles",
   wind: "Wind",
   fences: "Fences",
   pillars: "Pillars",
@@ -116,6 +120,7 @@ const ALL_MAP_LAYERS: NotionVisualType[] = [
   "Water Surfaces",
   "Wind",
   "Points",
+  "Vehicles",
   "Areas",
   "Pillars",
 ];
@@ -193,8 +198,8 @@ const TOOLTIPS: NotionVisualType[] = [
 ];
 const BARS: NotionVisualType[] = ["Vertical Bar", "Horizontal Bar"];
 const LINE_AREA: NotionVisualType[] = ["Line", "Area"];
-const MAP_COLOR: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Wind", "Pillars", "Points", "Areas"];
-const MAP_TOOLTIPS: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Heatmap", "Water Surfaces", "Pillars", "Points", "Areas"];
+const MAP_COLOR: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Wind", "Pillars", "Points", "Vehicles", "Areas"];
+const MAP_TOOLTIPS: NotionVisualType[] = ["Arcs", "Discs", "Fences", "Heatmap", "Water Surfaces", "Pillars", "Points", "Vehicles", "Areas"];
 
 const SUBCATEGORY_ORDER = [
   "Mapping",
@@ -224,6 +229,9 @@ const SUBCATEGORY_ORDER = [
   "Size",
   "Disc Scaling",
   "Disc ring",
+  "Vehicles",
+  "Altitude",
+  "Movement",
   "Ground disc",
   "Marker Shape",
   "Marker appearance",
@@ -231,6 +239,7 @@ const SUBCATEGORY_ORDER = [
   "Surface Style",
   "3D height",
   "Stems",
+  "Grouping",
   "Extrusion",
   "Animation",
   "Zoom Scaling",
@@ -292,10 +301,21 @@ const MARKER_2D = { group: "Marker Shape", name: "Marker type", is: "2D" };
 const MARKER_3D = { group: "Marker Shape", name: "Marker type", is: "3D" };
 /** 3D shapes that are drawn as a model, and the models each one offers. */
 export const MODEL_SHAPES = [
-  { shape: "Vehicle model", setting: "Vehicle", models: MARKER_MODELS.vehicle, start: "sedan" },
-  { shape: "Watercraft model", setting: "Watercraft", models: MARKER_MODELS.watercraft, start: "boat-speed-a" },
   { shape: "Telecom tower", setting: "Tower", models: MARKER_MODELS.tower, start: "telecom-lattice" },
 ] as const;
+/** Value → how many times the base size, until the stops are edited. */
+const VEHICLE_SIZE_STOPS = {
+  ...DEFAULT_ZOOM_SCALING,
+  rate: "Custom" as const,
+  stops: [
+    { zoom: "0", scale: "1" },
+    { zoom: "100", scale: "2" },
+  ],
+};
+const VEHICLE_AIR = { group: "Vehicles", name: "Type", is: "Air" };
+const VEHICLE_NOT_AIR = { group: "Vehicles", name: "Type", isNot: "Air" };
+const VEHICLE_DISC_FILLED = { group: "Ground disc", name: "Fill style", isNot: "None" };
+const VEHICLES_GROUPED = { group: "Grouping", name: "Group nearby vehicles", is: "true" };
 /** 3D shapes carry no icon. */
 const ICON_SHOWN = [MARKER_2D, { group: "Marker Shape", name: "Show icon", is: "true" }];
 
@@ -515,7 +535,33 @@ const FIELDS: FieldDef[] = [
   f("Geometry", "field", "Mapping", ["Areas"], { required: true }),
   f("Name", "field", "Mapping", ["Areas"]),
   f("Type", "field", "Mapping", ["Areas"]),
-  f("Coordinates", "field", "Mapping", ["Heatmap", "Wind"], { required: true }),
+  f("Coordinates", "field", "Mapping", ["Heatmap", "Wind", "Vehicles"], { required: true }),
+  f("Heading", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. Degrees clockwise from north that each vehicle faces. Empty uses a column named bearing or heading.",
+  }),
+  f("Value", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. The number vehicles are colored by in a gradient or steps palette.",
+  }),
+  f("Aircraft type", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. ICAO type code (A388, B738) that picks each aircraft's model. Empty draws every aircraft with the model chosen in Vehicles.",
+    visibleWhen: VEHICLE_AIR,
+  }),
+  f("Altitude", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. Empty uses a column named alt or altitude.",
+    visibleWhen: VEHICLE_AIR,
+  }),
+  f("Ground speed", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. Moves each aircraft between data updates. Empty uses a column named gspeed or ground_speed.",
+    visibleWhen: VEHICLE_AIR,
+  }),
+  f("Vertical speed", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. Feet per minute: climbs and descents, and the nose tilt below 10,000 ft. Empty uses a column named vspeed.",
+    visibleWhen: VEHICLE_AIR,
+  }),
+  f("Position time", "field", "Mapping", ["Vehicles"], {
+    desc: "Optional. When each position was reported, so movement counts from there.",
+    visibleWhen: VEHICLE_AIR,
+  }),
   f("Intensity Value Field", "field", "Mapping", ["Heatmap"]),
   f("Time field", "field", "Mapping", ["Heatmap"], {
     desc: "Optional timestamp column. Mapping it turns on Animation.",
@@ -982,6 +1028,116 @@ const FIELDS: FieldDef[] = [
   f("Marker size by data", "repeatable", "Marker appearance", ["Points"], {
     desc: "Scales each marker by its value.",
   }),
+  /* ---- Vehicles ---- */
+  f("Type", "segmented", "Vehicles", ["Vehicles"], {
+    desc: "Ground: road vehicles and delivery scooters. Sea: boats and ships. Air: aircraft at their altitude.",
+    values: VEHICLE_TYPES.map(({ type }) => type),
+    defaultValue: "Ground",
+  }),
+  ...VEHICLE_TYPES.map(({ type, setting, models, start }) =>
+    f(setting, "dropdown", "Vehicles", ["Vehicles"], {
+      label: "Model",
+      desc:
+        type === "Air"
+          ? "Draws aircraft whose type is unknown, or every aircraft when Aircraft type is not mapped."
+          : "Drawn as a solid, data-colored shape facing its heading.",
+      values: models.map(({ label }) => label),
+      defaultValue: models.find(({ id }) => id === start)?.label,
+      visibleWhen: { group: "Vehicles", name: "Type", is: type },
+    }),
+  ),
+  f("Size", "slider", "Vehicles", ["Vehicles"], { desc: "0.2–8, step 0.1. Default 1.2." }),
+  f("Size by data", "field", "Vehicles", ["Vehicles"], {
+    desc: "Scale each vehicle from the base size by a numeric column. Empty keeps every vehicle the base size.",
+  }),
+  f("Size stops", "repeatable", "Vehicles", ["Vehicles"], {
+    desc: "How many times the base size a vehicle is drawn at each value.",
+    defaultValue: VEHICLE_SIZE_STOPS,
+    visibleWhen: { group: "Vehicles", name: "Size by data", isNot: "" },
+  }),
+  f("Use altitude", "toggle", "Altitude", ["Vehicles"], {
+    desc: "Fly each aircraft at its altitude. Off draws every aircraft on the ground.",
+  }),
+  f("Unit", "segmented", "Altitude", ["Vehicles"], { values: ["Feet", "Metres"], defaultValue: "Feet" }),
+  f("Altitude scale", "slider", "Altitude", ["Vehicles"], {
+    desc: "0.1–5, step 0.1. Default 1. 1 is true height. Lower it to keep high aircraft closer to the map when tilted.",
+  }),
+  f("Drop lines", "toggle", "Altitude", ["Vehicles"], {
+    desc: "A thin line from each aircraft down to the ground.",
+    def: false,
+  }),
+  f("Ground shadows", "toggle", "Altitude", ["Vehicles"], { desc: "A soft dot on the ground under each aircraft." }),
+  f("Compress with zoom (experimental)", "toggle", "Altitude", ["Vehicles"], {
+    desc: "Squash heights as you zoom in, so a cruising aircraft stays close to the ground.",
+    def: false,
+    advanced: true,
+  }),
+  f("Move between updates", "toggle", "Movement", ["Vehicles"], {
+    desc: "Keep each aircraft flying along its heading at its ground speed between data refreshes, for up to 3 minutes past its last position.",
+  }),
+  f("Speed unit", "segmented", "Movement", ["Vehicles"], {
+    values: ["Knots", "km/h", "m/s"],
+    defaultValue: "Knots",
+  }),
+  f("Show stems", "toggle", "Stems", ["Vehicles"], {
+    desc: "Raise each vehicle on a line above its spot, instead of sitting on the map.",
+    def: false,
+  }),
+  f("Stem height", "slider", "Stems", ["Vehicles"], {
+    desc: "10–1500 m, step 10. Default 80. From the ground to the vehicle.",
+  }),
+  f("Show ground disc", "toggle", "Ground disc", ["Vehicles"], {
+    desc: "A ring or fill on the ground under each vehicle.",
+  }),
+  f("Fill style", "segmented", "Ground disc", ["Vehicles"], {
+    values: ["None", "Solid", "Dotted"],
+    defaultValue: "None",
+  }),
+  f("Disc radius multiplier", "slider", "Ground disc", ["Vehicles"], { desc: "0.3–5, step 0.1. Default 1.2." }),
+  f("Disc fill opacity", "slider", "Ground disc", ["Vehicles"], {
+    desc: "0.05–1, step 0.01. Default 0.18.",
+    visibleWhen: VEHICLE_DISC_FILLED,
+  }),
+  f("Border style", "segmented", "Ground disc", ["Vehicles"], {
+    values: ["Solid", "Dashed"],
+    defaultValue: "Dashed",
+  }),
+  f("Group nearby vehicles", "toggle", "Grouping", ["Vehicles"], {
+    desc: "Vehicles that would overlap share one model, which opens into its members as you zoom in.",
+  }),
+  f("Group when closer than", "slider", "Grouping", ["Vehicles"], {
+    desc: "0.5–3, step 0.25. Default 1. In vehicle widths on screen.",
+    visibleWhen: VEHICLES_GROUPED,
+  }),
+  f("Stop grouping past zoom", "slider", "Grouping", ["Vehicles"], {
+    desc: "4–20, step 1. Default 20.",
+    visibleWhen: VEHICLES_GROUPED,
+  }),
+  f("Group value", "segmented", "Grouping", ["Vehicles"], {
+    desc: "The value a group is colored by in a gradient or steps palette.",
+    values: ["Average", "Highest"],
+    defaultValue: "Average",
+    visibleWhen: VEHICLES_GROUPED,
+  }),
+  f("Grouped indicator", "dropdown", "Grouping", ["Vehicles"], {
+    desc: "What marks a vehicle that stands for a group.",
+    values: ["Count", "Ring + count", "Ring", "None"],
+    defaultValue: "Count",
+    visibleWhen: [VEHICLES_GROUPED, VEHICLE_NOT_AIR],
+  }),
+  f("Grouped aircraft indicator", "segmented", "Grouping", ["Vehicles"], {
+    label: "Grouped indicator",
+    desc: "What marks an aircraft that stands for a group.",
+    values: ["Count", "None"],
+    defaultValue: "Count",
+    visibleWhen: [VEHICLES_GROUPED, VEHICLE_AIR],
+  }),
+  f("Avoid overlaps when enlarged", "toggle", "Grouping", ["Vehicles"], {
+    label: "Avoid overlaps",
+    desc: "Shrink vehicles that would touch a neighbor.",
+    def: false,
+  }),
+
   /* ---- Heatmap ---- */
   f("Mode", "segmented", "Heatmap Style", ["Heatmap"], {
     desc: "Cells show each cell's exact value. Soft is a smoothed sheet. Particles is a drifting point field.",
@@ -1173,7 +1329,8 @@ const FIELDS: FieldDef[] = [
   f("Level of distance (zoom visibility)", "slider", "Advanced", ["Areas", "Points"], {
     desc: "0–100. Default 0. 0 = off.",
   }),
-  f("Zoom scaling", "repeatable", "Zoom Scaling", ["All Map Layers"]),
+  /* Vehicles size themselves by zoom. */
+  f("Zoom scaling", "repeatable", "Zoom Scaling", ALL_MAP_LAYERS.filter((type) => type !== "Vehicles")),
   f("Show legend in Map Data", "toggle", "Map Legend", ["All Map Layers"]),
   f("Tooltip content fields", "multi", "Tooltips", MAP_TOOLTIPS.filter((t) => t !== "Heatmap" && t !== "Water Surfaces"), {
     desc: "Hover shows these mock-data columns: name, value, type, status.",
@@ -1983,6 +2140,7 @@ const SETTINGS_NAV_CORE = [
   "Size",
   "Disc Scaling",
   "Disc ring",
+  "Vehicles",
   "Ground disc",
   "Marker Shape",
   "Marker appearance",
@@ -2003,6 +2161,8 @@ const FEATURE_TAB_MASTERS: Record<string, string> = {
   Height: "Height Exaggeration",
   "3D height": "Extrude",
   Stems: "Show stems",
+  Altitude: "Use altitude",
+  Movement: "Move between updates",
 };
 
 function isToggleOn(value: unknown): boolean {
@@ -2029,7 +2189,13 @@ export type SettingsNavSection = {
 /** Tabs that only apply while another setting has a given value. */
 const TAB_VISIBLE_WHEN: Partial<Record<string, Partial<Record<NotionVisualType, VisibleWhen>>>> = {
   Animation: { Heatmap: { group: "Mapping", name: "Time field", isNot: "" } },
-  Stems: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: ["Current", "Flood"] } },
+  Stems: {
+    "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: ["Current", "Flood"] },
+    Vehicles: VEHICLE_NOT_AIR,
+  },
+  "Ground disc": { Vehicles: VEHICLE_NOT_AIR },
+  Altitude: { Vehicles: VEHICLE_AIR },
+  Movement: { Vehicles: VEHICLE_AIR },
   Color: { "Water Surfaces": { group: "Surface Style", name: "Mode", isNot: "Flood" } },
 };
 

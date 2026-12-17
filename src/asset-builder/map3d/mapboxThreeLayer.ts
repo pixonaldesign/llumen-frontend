@@ -62,6 +62,7 @@ import {
   prepareMarkerInstances,
   setInstancedFrustumCulled,
   writePreparedMarkers,
+  type MarkerItem,
   type PreparedMarkerInstance,
 } from "./instancedMarkers";
 import {
@@ -75,6 +76,7 @@ import {
   type MarkerClusterTree,
 } from "./markerClusters";
 import { chipLook, ClusterChips, type ClusterChip } from "./clusterChips";
+import { MarkerGround, type GroundDisc, type GroundLine, type GroundMark } from "./markerGround";
 import {
   createBearingTriangleMaterial,
   createBearingTriangleMesh,
@@ -275,6 +277,33 @@ import {
   type WaterTileId,
 } from "./waterMask";
 
+/** Zoomed in, a squashed cruising altitude stays this far above the ground. */
+const SQUASHED_PIXELS = 150;
+const CRUISING_METERS = 12_000;
+/** Movement runs this long past the last position, then starts over as if the data had refreshed. */
+const DRIFT_SECONDS = 180;
+/** Moving vehicles redraw once they have moved this far on screen, and regroup less often. */
+const DRIFT_STEP_PIXELS = 0.15;
+const REGROUP_PIXELS = 12;
+const REGROUP_SECONDS = 3;
+
+/** What a vehicle layer adds to plain markers. */
+export type VehicleMarkers = {
+  /** One per point. */
+  items: readonly MarkerItem[];
+  /** Metres per second east, south and up per point; null when nothing moves. */
+  velocity: readonly (readonly [number, number, number])[] | null;
+  line: GroundLine | null;
+  disc: GroundDisc | null;
+  /** A soft dot on the ground under each vehicle, in place of the baked contact shadow. */
+  groundShadows: boolean;
+  /** Squash altitudes while zooming in. */
+  squash: boolean;
+  avoidOverlaps: boolean;
+  /** Null keeps every vehicle on its own. */
+  grouping: { maxZoom: number; value: "Average" | "Highest"; count: boolean; ring: boolean } | null;
+};
+
 export type MarkerBuildParams = {
   points: VizPoint[];
   primitive: PrimitiveType;
@@ -297,6 +326,8 @@ export type MarkerBuildParams = {
   opacityRandomMax: number;
   lod: MarkerLodSettings;
   flagAura: FlagAuraSettings;
+  /** Needs `clusterRadiusPixels`. */
+  vehicles?: VehicleMarkers;
 };
 
 export type AreaBuildParams = {
@@ -483,6 +514,16 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     motion: ClusterMotion;
   } | null = null;
   let clustersStale = false;
+  let vehicles: VehicleMarkers | null = null;
+  /** Meshes of the models a mixed layer draws besides its own, finest first. */
+  const modelMeshes = new Map<PrimitiveType, THREE.InstancedMesh[]>();
+  let ground: MarkerGround | null = null;
+  let topSpeed = 0;
+  let topAltitude = 0;
+  let driftMs = 0;
+  let driftedSeconds = 0;
+  let driftedSinceGrouping = 0;
+  let driftTimer = 0;
   let clusterChips: ClusterChips | null = null;
   let shownChips: ClusterChip[] = [];
   const reducedMotion =
@@ -669,6 +710,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     setFlagAuraAdaptiveUniforms(flagBeaconMaterial, state);
     setFlagAuraAdaptiveUniforms(flagBeaconPoolMaterial, state);
     if (clusterChips) setFlagAuraAdaptiveUniforms(clusterChips.material, state);
+    ground?.setZoom(state);
     setFlagAuraAdaptiveUniforms(markerMaskMaterial, state);
     setAreaMaskAdaptiveUniforms(areaMaskMaterial, state);
     contactShadows.setAdaptiveZoomState(state);
@@ -1400,6 +1442,10 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       renderer.resetState();
       renderer.autoClear = false;
       for (const mesh of markerMeshes()) syncDepthPrepass(mesh, markersAreModels);
+      if (ground) {
+        const canvas = map.getCanvas();
+        ground.setScreen(canvas.clientWidth, canvas.clientHeight);
+      }
       renderer.render(scene, camera);
       if (
         dustSettings.view === "soft" &&
@@ -1444,6 +1490,8 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         (outlineOn && flagOutlineNeedsAnimation(flagAuraSettings))
       ) {
         map.triggerRepaint();
+      } else {
+        scheduleDrift();
       }
     },
     onRemove() {
@@ -1451,6 +1499,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       disposeInstancedMesh(markers);
       markers = null;
       disposeMarkerLodMeshes();
+      clearVehicles();
       disposeBearingTriangles(markerTicks);
       markerTicks = null;
       disposeFlagAura(flagAura);
@@ -1702,11 +1751,33 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
   }
 
   function markerMeshes(): THREE.InstancedMesh[] {
+    return [...ownMeshes(), ...[...modelMeshes.values()].flat()];
+  }
+
+  /** The layer's own model, finest first. */
+  function ownMeshes(): THREE.InstancedMesh[] {
     return markers ? [markers, ...markerLodMeshes] : markerLodMeshes;
+  }
+
+  function clearVehicles() {
+    for (const mesh of [...modelMeshes.values()].flat()) disposeInstancedMesh(mesh);
+    modelMeshes.clear();
+    ground?.dispose();
+    ground = null;
+    vehicles = null;
+    topSpeed = 0;
+    topAltitude = 0;
+    driftMs = 0;
+    driftedSeconds = 0;
+    driftedSinceGrouping = 0;
+    window.clearTimeout(driftTimer);
+    driftTimer = 0;
   }
 
   /** Prefer a mesh that actually has instances so empty LOD buckets are skipped. */
   function markerShadowCaster(): THREE.InstancedMesh | THREE.Mesh | null {
+    // Raised and mixed vehicles have no one silhouette to bake; they get soft dots instead.
+    if (vehicles && (vehicles.groundShadows || topAltitude > 0 || modelMeshes.size > 0)) return null;
     for (const mesh of markerMeshes()) {
       if (mesh.count > 0) return mesh;
     }
@@ -1723,6 +1794,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     disposeInstancedMesh(markers);
     markers = null;
     disposeMarkerLodMeshes();
+    clearVehicles();
     disposeBearingTriangles(markerTicks);
     markerTicks = null;
     clearFlagAuraMesh();
@@ -1761,7 +1833,9 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     const meanSize =
       leaves.reduce((sum, leaf) => sum + leaf.adaptiveSize, 0) /
       Math.max(1, leaves.length);
-    const tree = buildMarkerClusters(leaves, (zoom) => {
+    const grouping = vehicles?.grouping;
+    const radiusAt = (zoom: number) => {
+      if (grouping && zoom >= grouping.maxZoom) return 0;
       const metersPerPixel = metersPerPixelAtLatitude(zoom, origin.lat);
       const pixels = renderedMarkerPixels(
         meanSize,
@@ -1769,12 +1843,14 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         adaptiveZoomSettings,
       );
       return clusterRadiusPixels(pixels, source.radiusPixels) * metersPerPixel;
-    });
+    };
+    const tree = buildMarkerClusters(leaves, grouping === null ? null : radiusAt);
     const nodes = prepareClusterInstances(
       leaves,
       tree,
       source.colorMode,
       source.colorRamp,
+      grouping?.value,
     );
     const motion = new ClusterMotion(
       tree,
@@ -1785,6 +1861,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     preparedMarkers = nodes;
     clusters = { ...source, tree, motion };
     clustersStale = false;
+    driftedSinceGrouping = 0;
     markerLngLats = nodes.map((node, i) =>
       i < leaves.length ? source.leafLngLats[i]! : localMetersToLngLat(origin, node.x, node.z),
     );
@@ -1819,9 +1896,96 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     markerFlagSources = sources;
   }
 
+  /** Seconds between two redraws of moving vehicles, or null when nothing moves. */
+  function driftInterval(): number | null {
+    if (!clusters || !vehicles?.velocity || topSpeed <= 0 || reducedMotion?.matches) return null;
+    const metersPerPixel = metersPerPixelAtLatitude(map.getZoom(), origin.lat);
+    return Math.min(1, (DRIFT_STEP_PIXELS * metersPerPixel) / topSpeed);
+  }
+
+  function scheduleDrift() {
+    const interval = driftInterval();
+    if (interval === null || driftTimer) return;
+    driftTimer = window.setTimeout(() => {
+      driftTimer = 0;
+      map.triggerRepaint();
+    }, interval * 1000);
+  }
+
+  /** Flies moving vehicles on along their heading. Returns true when they moved. */
+  function driftVehicles(now: number): boolean {
+    const interval = driftInterval();
+    if (interval === null || !clusters || !vehicles?.velocity) return false;
+    if (!driftMs) {
+      driftMs = now;
+      return false;
+    }
+    const seconds = Math.min(1, (now - driftMs) / 1000);
+    if (seconds < interval * 0.9) return false;
+    driftMs = now;
+    const { velocity, items } = vehicles;
+    const { leaves, motion } = clusters;
+    driftedSeconds += seconds;
+    if (driftedSeconds > DRIFT_SECONDS) {
+      const back = driftedSeconds - seconds;
+      driftedSeconds = 0;
+      motion.drift((leaf) => {
+        const [east, south] = velocity[leaf]!;
+        return [-east * back, -south * back, items[leaf]!.altitude - (leaves[leaf]!.altitude ?? 0)];
+      });
+      for (let i = 0; i < leaves.length; i++) leaves[i]!.altitude = items[i]!.altitude;
+      driftedSinceGrouping = Infinity;
+    } else {
+      motion.drift((leaf) => {
+        const [east, south, up] = velocity[leaf]!;
+        const item = leaves[leaf]!;
+        const climb = Math.max(up * seconds, -(item.altitude ?? 0));
+        item.altitude = (item.altitude ?? 0) + climb;
+        return [east * seconds, south * seconds, climb];
+      });
+      driftedSinceGrouping += seconds;
+    }
+    const metersPerPixel = metersPerPixelAtLatitude(map.getZoom(), origin.lat);
+    if (
+      vehicles.grouping &&
+      !motion.running &&
+      driftedSinceGrouping > REGROUP_SECONDS &&
+      driftedSinceGrouping * topSpeed > REGROUP_PIXELS * metersPerPixel
+    ) {
+      clustersStale = true;
+    }
+    return true;
+  }
+
+  /** Share of their true altitude vehicles are drawn at. */
+  function altitudeScale(metersPerPixel: number): number {
+    return vehicles?.squash ? Math.min(1, (SQUASHED_PIXELS * metersPerPixel) / CRUISING_METERS) : 1;
+  }
+
+  /** The discs, shadows, rings and lines that go with the drawn markers. */
+  function writeGround(drawn: readonly number[]) {
+    if (!ground || !vehicles || !clusters) return;
+    const { tree, motion } = clusters;
+    const marks: GroundMark[] = [];
+    for (const node of drawn) {
+      if (vehicles.groundShadows) marks.push({ node, kind: "shadow", alpha: 1 });
+      if (vehicles.disc) marks.push({ node, kind: "disc", alpha: 1 });
+      if (vehicles.grouping?.ring && tree.count[node]! > 1) {
+        marks.push({ node, kind: "ring", alpha: motion.chipAlpha(node) });
+      }
+    }
+    ground.write(marks, vehicles.line ? drawn.filter((node) => preparedMarkers[node]!.y > 0) : [], preparedMarkers);
+  }
+
   function applyClusterPartition(force: boolean) {
     if (!clusters) return;
+    const drifted = driftVehicles(performance.now());
     if (clustersStale) {
+      // Moving vehicles regroup from where they are now.
+      clusters.leaves.forEach((leaf, i) => {
+        leaf.x = clusters!.tree.x[i]!;
+        leaf.z = clusters!.tree.z[i]!;
+      });
       buildClusters(clusters);
       syncAdaptiveZoom(true);
       force = true;
@@ -1836,8 +2000,10 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     const mpp = zoomState.metersPerPixel;
     // Ground rectangle on screen, padded so nothing pops in at the edges.
     const sample = preparedMarkers[0]!;
+    const squash = altitudeScale(mpp);
     const pad =
-      (120 + renderedMarkerPixels(sample.adaptiveSize, mpp, adaptiveZoomSettings)) * mpp;
+      (120 + renderedMarkerPixels(sample.adaptiveSize, mpp, adaptiveZoomSettings)) * mpp +
+      topAltitude * squash * 1.5;
     const bounds = map.getBounds();
     let minX = -Infinity;
     let maxX = Infinity;
@@ -1870,9 +2036,11 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       Math.round(maxZ / cell),
       Math.round(Math.log2(mpp) * 8),
       Math.round(map.getBearing() / 10),
+      squash,
     ].join(":");
-    if (!force && !moved && key === lastLodKey) return;
+    if (!force && !moved && !drifted && key === lastLodKey) return;
     lastLodKey = key;
+    if (vehicles) for (const item of preparedMarkers) item.y = (item.altitude ?? 0) * squash;
 
     let full3d = tree.levels[motion.level]!.filter((id) =>
       inView(preparedMarkers[id]!.x, preparedMarkers[id]!.z),
@@ -1894,8 +2062,9 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     const depth = (id: number) =>
       preparedMarkers[id]!.x * Math.sin(bearing) -
       preparedMarkers[id]!.z * Math.cos(bearing);
+    const counted = vehicles?.grouping?.count !== false;
     shownChips = full3d
-      .filter((id) => tree.count[id]! > 1)
+      .filter((id) => counted && tree.count[id]! > 1)
       .sort((a, b) => depth(b) - depth(a))
       .map((node) => ({
         node,
@@ -1904,6 +2073,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       }));
     clusterChips?.write(shownChips, preparedMarkers);
     writeMarkerPartition({ full3d, lod2d }, zoomState);
+    writeGround(full3d);
     lodStats.groups = shownChips.length;
     contactShadows.markDirty();
   }
@@ -1926,7 +2096,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         adaptiveZoomSettings,
         item.scaleCap,
       );
-      _pickClip.set(item.x, item.sy * objectTop * factor, item.z, 1);
+      _pickClip.set(item.x, item.y + item.sy * objectTop * factor, item.z, 1);
       _pickClip.applyMatrix4(camera.projectionMatrix);
       const screen = projectSceneToCss(
         _pickClip.x,
@@ -1938,7 +2108,9 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       if (!screen || !clusterChips.hit(chip.label, cssX, cssY, screen.x, screen.y)) {
         continue;
       }
-      const coord = markerLngLats[chip.node]!;
+      const coord = vehicles?.velocity
+        ? localMetersToLngLat(origin, item.x, item.z)
+        : markerLngLats[chip.node]!;
       return {
         ...coord,
         zoom: Math.max(
@@ -1997,36 +2169,49 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     part: MarkerLodPartition,
     zoomState: ReturnType<typeof makeAdaptiveZoomUniformState>,
   ) {
-    const levels =
-      markerLodMeshes.length === 0
-        ? [part.full3d]
-        : splitIndicesByGeometryLod(
-            part.full3d,
-            (index) => {
-              const item = preparedMarkers[index];
-              if (!item) return markerLodMeshes.length;
-              return geometryLodLevel(
-                renderedMarkerPixels(
-                  item.adaptiveSize,
-                  zoomState.metersPerPixel,
-                  adaptiveZoomSettings,
-                  item.scaleCap,
-                ),
-              );
-            },
-            markerLodMeshes.length + 1,
-          );
-    const meshes = markerMeshes();
-    for (let level = 0; level < meshes.length; level++) {
-      const mesh = meshes[level]!;
-      const indices = levels[level] ?? [];
-      writePreparedMarkers(mesh, preparedMarkers, indices);
-      writePillarBottomLight(
-        mesh,
-        markerFlagSources,
-        indices,
-        flagAuraSettings,
-      );
+    const writeModel = (meshes: THREE.InstancedMesh[], shown: number[]) => {
+      const levels =
+        meshes.length <= 1
+          ? [shown]
+          : splitIndicesByGeometryLod(
+              shown,
+              (index) => {
+                const item = preparedMarkers[index];
+                if (!item) return meshes.length - 1;
+                return geometryLodLevel(
+                  (renderedMarkerPixels(
+                    item.adaptiveSize,
+                    zoomState.metersPerPixel,
+                    adaptiveZoomSettings,
+                    item.scaleCap,
+                  ) *
+                    item.sx) /
+                    item.adaptiveSize,
+                );
+              },
+              meshes.length,
+            );
+      for (let level = 0; level < meshes.length; level++) {
+        const mesh = meshes[level]!;
+        const indices = levels[level] ?? [];
+        writePreparedMarkers(mesh, preparedMarkers, indices);
+        writePillarBottomLight(
+          mesh,
+          markerFlagSources,
+          indices,
+          flagAuraSettings,
+        );
+      }
+      return levels;
+    };
+    const modelOf = (index: number) => preparedMarkers[index]!.model;
+    const isOwn = (index: number) => {
+      const model = modelOf(index);
+      return !model || !modelMeshes.has(model);
+    };
+    const levels = writeModel(ownMeshes(), modelMeshes.size ? part.full3d.filter(isOwn) : part.full3d);
+    for (const [model, meshes] of modelMeshes) {
+      writeModel(meshes, part.full3d.filter((index) => modelOf(index) === model));
     }
     syncFlagAuraMesh(part.full3d);
     if (markerTicks) {
@@ -2075,9 +2260,13 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     setAdaptiveScaleMode(material, "point");
     setMarkerAmbientOcclusion(material, false);
 
-    const commitMarkers = (geometries?: THREE.BufferGeometry[]) => {
+    const mixed = [...new Set(params.vehicles?.items.map((item) => item.model))].filter(
+      (model): model is PrimitiveType => model !== undefined && model !== params.primitive,
+    );
+
+    const commitMarkers = (geometries?: THREE.BufferGeometry[], mixedGeometries: THREE.BufferGeometry[][] = []) => {
       if (generation !== markersGeneration) {
-        geometries?.forEach((geometry) => geometry.dispose());
+        for (const geometry of [...(geometries ?? []), ...mixedGeometries.flat()]) geometry.dispose();
         return;
       }
 
@@ -2093,6 +2282,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       flagAuraSettings = { ...(params.flagAura ?? DEFAULT_FLAG_AURA) };
       const markerOptions = {
         points: params.points,
+        items: params.vehicles?.items,
         origin,
         primitive: params.primitive,
         quality: params.quality,
@@ -2116,7 +2306,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       const prepared = prepareMarkerInstances({
         ...markerOptions,
         geometry: geometries?.[0],
-        skipCollisionCaps: grouped,
+        skipCollisionCaps: params.vehicles ? !params.vehicles.avoidOverlaps : grouped,
       });
       const cap = markerLodSettings.enabled || grouped
         ? Math.min(markerLodSettings.maxFull3d, prepared.length)
@@ -2130,6 +2320,14 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         );
         if (mesh) nextMeshes.push(mesh);
       }
+      const nextMixed = mixedGeometries.map((lods, i) => {
+        const drawn = params.vehicles!.items.filter((item) => item.model === mixed[i]).length;
+        return lods
+          .map((geometry) =>
+            createInstancedMarkerMesh({ ...markerOptions, primitive: mixed[i]!, geometry }, Math.min(cap, drawn)),
+          )
+          .filter((mesh) => mesh !== null);
+      });
       const next = nextMeshes[0] ?? null;
       const ticks = markerLodSettings.enabled || grouped
         ? createBearingTriangleMesh(
@@ -2140,7 +2338,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         : null;
 
       if (generation !== markersGeneration) {
-        for (const mesh of nextMeshes) disposeInstancedMesh(mesh);
+        for (const mesh of [...nextMeshes, ...nextMixed.flat()]) disposeInstancedMesh(mesh);
         disposeBearingTriangles(ticks);
         return;
       }
@@ -2156,6 +2354,15 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       markerLodMeshes = nextMeshes.slice(1);
       markerTicks = ticks;
       instanceCount = prepared.length;
+      if (params.vehicles) {
+        vehicles = params.vehicles;
+        nextMixed.forEach((meshes, i) => modelMeshes.set(mixed[i]!, meshes));
+        topAltitude = vehicles.items.reduce((top, item) => Math.max(top, item.altitude), 0);
+        topSpeed = vehicles.velocity?.reduce((top, [east, south]) => Math.max(top, Math.hypot(east, south)), 0) ?? 0;
+        // Each vehicle may carry both a shadow and a group ring.
+        ground = new MarkerGround(cap * 2, vehicles.disc, vehicles.line);
+        scene.add(ground.group);
+      }
       if (params.clusterRadiusPixels !== undefined) {
         buildClusters({
           leaves: prepared,
@@ -2166,7 +2373,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
           colorRamp: params.colorRamp,
         });
       }
-      for (const mesh of nextMeshes) scene.add(mesh);
+      for (const mesh of [...nextMeshes, ...nextMixed.flat()]) scene.add(mesh);
       if (markerTicks) scene.add(markerTicks);
       lastAdaptiveKey = "";
       lastLodKey = "";
@@ -2177,8 +2384,8 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     };
 
     if (isGlbMarkerModel(params.primitive)) {
-      void loadMarkerModelLods(params.primitive)
-        .then((geometries) => commitMarkers(geometries))
+      void Promise.all([params.primitive, ...mixed].map(loadMarkerModelLods))
+        .then(([geometries, ...mixedGeometries]) => commitMarkers(geometries, mixedGeometries))
         .catch((error) => {
           console.error(
             `[map-3d] Failed to load marker model "${params.primitive}"`,
@@ -2860,6 +3067,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       disposeInstancedMesh(markers);
       markers = null;
       disposeMarkerLodMeshes();
+      clearVehicles();
       disposeBearingTriangles(markerTicks);
       markerTicks = null;
       disposeFlagAura(flagAura);

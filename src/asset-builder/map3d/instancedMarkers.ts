@@ -109,8 +109,24 @@ function categoryColor(
   return c.color;
 }
 
+/** What a vehicle layer sets per marker. */
+export type MarkerItem = {
+  /** Drawn instead of the layer's own model. */
+  model?: PrimitiveType;
+  /** Multiplies the layer's size. */
+  scale: number;
+  /** Metres above the ground. */
+  altitude: number;
+  /** Radians the nose points up. */
+  pitch: number;
+  /** Degrees clockwise from north; null reads the feature's own bearing. */
+  bearing: number | null;
+};
+
 export type InstancedMarkersOptions = {
   points: VizPoint[];
+  /** One per point. */
+  items?: readonly MarkerItem[];
   origin: SceneOrigin;
   primitive: PrimitiveType;
   /** Preloaded GLB geometry for vehicle models. Owned/disposed by caller path. */
@@ -153,6 +169,10 @@ export type PreparedMarkerInstance = {
   bevelRadius: number;
   /** Position on the colour ramp, when colouring by value. */
   colorValue?: number;
+  model?: PrimitiveType;
+  /** Metres above the ground. `y` is where it is drawn, which zoom may squash. */
+  altitude?: number;
+  pitch?: number;
 };
 
 export function disposeInstancedMesh(mesh: THREE.InstancedMesh | null): void {
@@ -255,14 +275,16 @@ export function prepareMarkerInstances(
       _alpha * sampleFeatureOpacity(i, options.opacityRandomMin, options.opacityRandomMax);
     if (opacity < 0.999) needsFeatureOpacityTransparency = true;
     const colorValue = options.colorMode === "value" ? rampPosition : undefined;
-    const bearing = bearingFromProperties(p.properties);
+    const item = options.items?.[i];
+    const bearing = item?.bearing ?? bearingFromProperties(p.properties);
+    const scale = item?.scale ?? 1;
     prepared[i] = {
       x: _pos.x,
-      y: _pos.y,
+      y: _pos.y + (item?.altitude ?? 0),
       z: _pos.z,
-      sx,
-      sy,
-      sz,
+      sx: sx * scale,
+      sy: sy * scale,
+      sz: sz * scale,
       yaw: bearing == null ? 0 : yawFromBearingDegrees(bearing),
       colorR: _color.r,
       colorG: _color.g,
@@ -272,6 +294,7 @@ export function prepareMarkerInstances(
       scaleCap: UNLIMITED_COLLISION_SCALE_CAP,
       bevelRadius: options.bevelSize * options.baseScale,
       ...(colorValue === undefined ? {} : { colorValue }),
+      ...(item ? { model: item.model, altitude: item.altitude, pitch: item.pitch } : {}),
     };
   }
 
@@ -304,14 +327,15 @@ export function prepareMarkerInstances(
 
 /**
  * Instance records for every node of a cluster tree: the markers, then the
- * groups. A group shows the mean value (or the most common category), the mean
- * size, and its members' shared heading, or north when they disagree.
+ * groups. A group shows the mean or highest value (or the most common category),
+ * the mean size and altitude, and its members' shared heading, or north when they disagree.
  */
 export function prepareClusterInstances(
   leaves: readonly PreparedMarkerInstance[],
   tree: MarkerClusterTree,
   colorMode: ColorMode,
   colorRamp: string[],
+  groupValue: "Average" | "Highest" = "Average",
 ): PreparedMarkerInstance[] {
   const nodes: PreparedMarkerInstance[] = leaves.map((leaf) => ({ ...leaf }));
   const total = tree.x.length;
@@ -319,8 +343,11 @@ export function prepareClusterInstances(
   const sumSin = new Float64Array(total);
   const sumSize = new Float64Array(total);
   const sumHeight = new Float64Array(total);
+  const sumAdaptive = new Float64Array(total);
+  const sumAltitude = new Float64Array(total);
   const sumOpacity = new Float64Array(total);
   const sumValue = new Float64Array(total);
+  const topValue = new Float64Array(total).fill(-Infinity);
   const tallies = new Map<number, Map<string, { count: number; leaf: number }>>();
   const ramp = colorMode === "value" ? buildRampColors(colorRamp) : [];
   const colorKey = (leaf: PreparedMarkerInstance) =>
@@ -332,8 +359,11 @@ export function prepareClusterInstances(
     sumSin[i] = Math.sin(leaf.yaw);
     sumSize[i] = leaf.sx;
     sumHeight[i] = leaf.sy;
+    sumAdaptive[i] = leaf.adaptiveSize;
+    sumAltitude[i] = leaf.altitude ?? 0;
     sumOpacity[i] = leaf.opacity;
     sumValue[i] = leaf.colorValue ?? 0;
+    topValue[i] = leaf.colorValue ?? 0;
   }
   // Groups are created after their members, so one forward pass is enough.
   for (let node = leaves.length; node < total; node++) {
@@ -344,8 +374,11 @@ export function prepareClusterInstances(
       sumSin[node]! += sumSin[member]!;
       sumSize[node]! += sumSize[member]!;
       sumHeight[node]! += sumHeight[member]!;
+      sumAdaptive[node]! += sumAdaptive[member]!;
+      sumAltitude[node]! += sumAltitude[member]!;
       sumOpacity[node]! += sumOpacity[member]!;
       sumValue[node]! += sumValue[member]!;
+      topValue[node] = Math.max(topValue[node]!, topValue[member]!);
       if (colorMode !== "categorical") continue;
       const entries =
         member < leaves.length
@@ -371,11 +404,11 @@ export function prepareClusterInstances(
       }
     }
     const look = leaves[colorLeaf]!;
-    if (colorMode === "value") lerpColor(sumValue[node]! / count, ramp);
+    if (colorMode === "value") lerpColor(groupValue === "Highest" ? topValue[node]! : sumValue[node]! / count, ramp);
     else _color.setRGB(look.colorR, look.colorG, look.colorB);
     nodes.push({
       x: tree.x[node]!,
-      y: 0,
+      y: sumAltitude[node]! / count,
       z: tree.z[node]!,
       sx: size,
       sy: sumHeight[node]! / count,
@@ -386,9 +419,11 @@ export function prepareClusterInstances(
       colorG: _color.g,
       colorB: _color.b,
       opacity: sumOpacity[node]! / count,
-      adaptiveSize: size,
+      adaptiveSize: sumAdaptive[node]! / count,
       scaleCap: UNLIMITED_COLLISION_SCALE_CAP,
       bevelRadius: look.bevelRadius,
+      model: look.model,
+      altitude: sumAltitude[node]! / count,
     });
   }
   return nodes;
@@ -518,7 +553,7 @@ export function writePreparedMarkers(
       useWorldBevel ? 1 : item.sy,
       useWorldBevel ? 1 : item.sz,
     );
-    _dummy.rotation.set(0, item.yaw, 0);
+    _dummy.rotation.set(-(item.pitch ?? 0), item.yaw, 0, "YXZ");
     _dummy.updateMatrix();
     mesh.setMatrixAt(slot, _dummy.matrix);
     if (adaptiveSizes) adaptiveSizes.setX(slot, item.adaptiveSize);

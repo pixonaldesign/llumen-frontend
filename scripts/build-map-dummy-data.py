@@ -9,8 +9,8 @@ layer reads.
     python3 scripts/build-map-dummy-data.py fetch <download-dir>   # open data, once
     python3 scripts/build-map-dummy-data.py build <download-dir>   # write the tables
 
-`fetch` downloads OpenFlights, Natural Earth, OpenStreetMap (Overpass) and
-Open-Meteo extracts into <download-dir>. `build` also reads the llumen3Viz
+`fetch` downloads OpenFlights, Natural Earth, OpenStreetMap (Overpass),
+Open-Meteo and adsb.lol extracts into <download-dir>. `build` also reads the llumen3Viz
 clone at ~/Cursor/Map 3D (read only) and this repo's public map data.
 Sources and licences: src/asset-builder/map3d/geo/samples/DATA_SOURCES.md.
 """
@@ -24,6 +24,7 @@ import sys
 import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -43,6 +44,9 @@ OVERPASS = "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
 # Dubai Metro Red Line (Centrepoint → UAE Exchange) on OpenStreetMap.
 RED_LINE_RELATION = 12820285
 STORM_DAY = "2024-04-16"
+# Aircraft within 60 nautical miles of Schiphol.
+AIRCRAFT = "https://api.adsb.lol/v2/lat/52.31/lon/4.76/dist/60"
+AIRCRAFT_TYPES = ROOT / "src" / "asset-builder" / "map3d" / "aircraftTypes.json"
 
 
 def get(url: str, data: bytes | None = None) -> bytes:
@@ -92,6 +96,7 @@ def fetch(dl: Path) -> None:
         }
     )
     (dl / "current_raw.json").write_bytes(get("https://marine-api.open-meteo.com/v1/marine?" + current))
+    (dl / "aircraft_raw.json").write_bytes(get(AIRCRAFT))
 
 
 # ---- helpers -----------------------------------------------------------------
@@ -124,7 +129,7 @@ def write(name: str, columns: list[tuple[str, str, str]], rows: list[list]) -> N
         "rows": rows,
     }
     path = OUT / f"{name}.json"
-    path.write_text(json.dumps(table, separators=(",", ":"), ensure_ascii=False) + "\n")
+    path.write_text(json.dumps(table, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{path.relative_to(ROOT)}  {len(rows)} rows  {path.stat().st_size / 1024:.1f} KB")
 
 
@@ -199,7 +204,7 @@ def arcs(dl: Path) -> None:
 
 
 def links(dl: Path) -> None:
-    data = json.loads((dl / "metro_lines.json").read_text())
+    data = json.loads((dl / "metro_lines.json").read_text(encoding="utf-8"))
     nodes = {e["id"]: e for e in data["elements"] if e["type"] == "node"}
     rel = next(e for e in data["elements"] if e["type"] == "relation" and e["id"] == RED_LINE_RELATION)
     stops = [nodes[m["ref"]] for m in rel["members"] if m["type"] == "node" and m["role"].startswith("stop")]
@@ -228,7 +233,7 @@ def links(dl: Path) -> None:
 
 
 def discs(dl: Path) -> None:
-    data = json.loads((dl / "ne_places.geojson").read_text())
+    data = json.loads((dl / "ne_places.geojson").read_text(encoding="utf-8"))
     rows = []
     for f in data["features"]:
         lng, lat = f["geometry"]["coordinates"][:2]
@@ -254,7 +259,7 @@ def discs(dl: Path) -> None:
 
 
 def wind(dl: Path) -> None:
-    data = json.loads((dl / "wind_raw.json").read_text())
+    data = json.loads((dl / "wind_raw.json").read_text(encoding="utf-8"))
     hours = [6, 9, 12, 15]
     order = stride_order(len(data), 10)
     rows = []
@@ -287,7 +292,7 @@ def wind(dl: Path) -> None:
 
 
 def currents(dl: Path) -> None:
-    data = json.loads((dl / "current_raw.json").read_text())
+    data = json.loads((dl / "current_raw.json").read_text(encoding="utf-8"))
     seen = {}
     for loc in data:
         key = (round(loc["latitude"], 3), round(loc["longitude"], 3))
@@ -328,7 +333,7 @@ def currents(dl: Path) -> None:
 
 
 def vehicles() -> None:
-    data = json.loads((PUBLIC / "amsterdam_ground_vehicles.geojson").read_text())
+    data = json.loads((PUBLIC / "amsterdam_ground_vehicles.geojson").read_text(encoding="utf-8"))
     rows = []
     for f in data["features"]:
         p = f["properties"]
@@ -348,8 +353,90 @@ def vehicles() -> None:
     ], rows)
 
 
+def moving(name: str, public: str, columns: list[tuple[str, str, str]], points: list[tuple[float, float, dict]]) -> None:
+    """Write one kind of moving vehicle twice: the file the map draws and the table the fields read."""
+    features = [
+        {
+            "type": "Feature",
+            "id": p["id"],
+            "properties": p,
+            "geometry": {"type": "Point", "coordinates": [r(lng, 5), r(lat, 5)]},
+        }
+        for lng, lat, p in points
+    ]
+    path = PUBLIC / f"{public}.geojson"
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
+    print(f"{path.relative_to(ROOT)}  {len(features)} rows  {path.stat().st_size / 1024:.1f} KB")
+    rows = [
+        [*(p[column] for column, _, _ in columns), r(lat, 5), r(lng, 5), point_wkt(lng, lat)]
+        for lng, lat, p in points
+    ]
+    write(name, [*columns, *GEO], rows)
+
+
+def watercraft() -> None:
+    """AIS positions around Amsterdam. The vessels' MMSI numbers are left out."""
+    data = json.loads((MAP3D / "amsterdam_watercraft.geojson").read_text(encoding="utf-8"))
+    points = []
+    for i, f in enumerate(data["features"], 1):
+        p = f["properties"]
+        points.append((*f["geometry"]["coordinates"][:2], {
+            "id": f"vessel-{i}",
+            "name": f"Vessel {i}",
+            "vehicle_type": p["watercraft_type"],
+            "speed_kmh": p["speed_kmh"],
+            "bearing": p["bearing"],
+        }))
+    moving("vehicles-amsterdam-watercraft", "amsterdam_watercraft", [
+        ("id", "Vessel", "string"),
+        ("name", "Name", "string"),
+        ("vehicle_type", "Vessel type", "string"),
+        ("speed_kmh", "Speed (km/h)", "number"),
+        ("bearing", "Bearing (°)", "number"),
+    ], points)
+
+
+def aircraft(dl: Path) -> None:
+    """ADS-B positions around Schiphol. Callsigns and registrations are left out."""
+    data = json.loads((dl / "aircraft_raw.json").read_text(encoding="utf-8"))
+    types = json.loads(AIRCRAFT_TYPES.read_text(encoding="utf-8"))
+    points = []
+    for a in data["ac"]:
+        code = a.get("t") or ""
+        model = next((types[code[:n]] for n in range(len(code), 0, -1) if code[:n] in types), None)
+        flying = isinstance(a.get("alt_baro"), (int, float)) and a.get("gs") and "track" in a
+        if not model or not flying or a.get("seen_pos", 99) > 30:
+            continue
+        seen = datetime.fromtimestamp(data["now"] / 1000 - a["seen_pos"], timezone.utc)
+        i = len(points) + 1
+        points.append((a["lon"], a["lat"], {
+            "id": f"flight-{i}",
+            "name": f"Flight {i}",
+            "aircraft_type": code,
+            "vehicle_type": model,
+            "altitude_ft": a["alt_baro"],
+            "ground_speed_kt": a["gs"],
+            "speed_kmh": r(a["gs"] * 1.852, 1),
+            "vertical_speed_fpm": a.get("baro_rate") or 0,
+            "bearing": r(a["track"], 1),
+            "position_time": seen.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        }))
+    moving("vehicles-amsterdam-aircraft", "amsterdam_aircraft", [
+        ("id", "Flight", "string"),
+        ("name", "Name", "string"),
+        ("aircraft_type", "Aircraft type (ICAO)", "string"),
+        ("vehicle_type", "Aircraft class", "string"),
+        ("altitude_ft", "Altitude (ft)", "number"),
+        ("ground_speed_kt", "Ground speed (kt)", "number"),
+        ("speed_kmh", "Speed (km/h)", "number"),
+        ("vertical_speed_fpm", "Vertical speed (ft/min)", "number"),
+        ("bearing", "Bearing (°)", "number"),
+        ("position_time", "Position time", "datetime"),
+    ], points)
+
+
 def countries() -> None:
-    data = json.loads((PUBLIC / "countries.geojson").read_text())
+    data = json.loads((PUBLIC / "countries.geojson").read_text(encoding="utf-8"))
     rows = []
     for f in data["features"]:
         p = f["properties"]
@@ -383,7 +470,7 @@ def _rings(geom: dict) -> list:
 
 
 def dust() -> None:
-    meta = json.loads((PUBLIC / "particulate" / "gulf-pm-20260913.json").read_text())
+    meta = json.loads((PUBLIC / "particulate" / "gulf-pm-20260913.json").read_text(encoding="utf-8"))
     rows_n, cols_n, frames = meta["rows"], meta["cols"], meta["frames"]
     grid = np.fromfile(PUBLIC / "particulate" / "gulf-pm-20260913.bin", dtype="<f2").astype(np.float32)
     grid = grid.reshape(frames, rows_n, cols_n, len(meta["channels"]))
@@ -413,7 +500,7 @@ def dust() -> None:
 
 
 def outfalls() -> None:
-    data = json.loads((PUBLIC / "nyc_water_outfalls.geojson").read_text())
+    data = json.loads((PUBLIC / "nyc_water_outfalls.geojson").read_text(encoding="utf-8"))
     rows = []
     for f in data["features"][::3]:
         p = f["properties"]
@@ -462,7 +549,7 @@ def spill() -> None:
 
 
 def flood() -> None:
-    meta = json.loads((PUBLIC / "flood" / "downtown-dubai.json").read_text())
+    meta = json.loads((PUBLIC / "flood" / "downtown-dubai.json").read_text(encoding="utf-8"))
     rain = meta["rain"]
     b = meta["breach"]
     rows = []
@@ -534,6 +621,8 @@ def build(dl: Path) -> None:
     wind(dl)
     currents(dl)
     vehicles()
+    watercraft()
+    aircraft(dl)
     countries()
     dust()
     outfalls()
