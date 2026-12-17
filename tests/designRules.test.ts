@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const SRC = join(import.meta.dirname, '../src')
+/** Every path under src, with forward slashes on Windows too, so it matches the paths named below. */
+const FILES = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((file) => file.replaceAll('\\', '/'))
 
 /** Every way to bring the browser's own resize grip back. */
 const NATIVE_RESIZE = [
@@ -12,7 +14,7 @@ const NATIVE_RESIZE = [
 
 describe('design rules', () => {
   it('never shows the native resize grip (.cursor/rules/text-area-resize.mdc)', () => {
-    const offenders = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).flatMap((file) =>
+    const offenders = FILES.flatMap((file) =>
       NATIVE_RESIZE.filter((rule) => rule.files.test(file)).flatMap((rule) =>
         (readFileSync(join(SRC, file), 'utf8').match(rule.pattern) ?? []).map((hit) => `${file}: ${hit}`),
       ),
@@ -49,9 +51,11 @@ const OWN_PALETTE = 'help/help.css'
 
 const blankComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, (hit) => hit.replace(/[^\n]/g, ' '))
 
-const sources = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
-  .filter((file) => /\.(css|tsx?)$/.test(file))
-  .map((file) => ({ file, css: file.endsWith('.css'), text: blankComments(readFileSync(join(SRC, file), 'utf8')) }))
+const sources = FILES.filter((file) => /\.(css|tsx?)$/.test(file)).map((file) => ({
+  file,
+  css: file.endsWith('.css'),
+  text: blankComments(readFileSync(join(SRC, file), 'utf8')),
+}))
 
 /** Every `--name: value` in a stylesheet, plus the names registered with @property. */
 const definitions = (text: string) => [
