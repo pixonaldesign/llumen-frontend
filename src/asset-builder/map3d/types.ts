@@ -638,6 +638,8 @@ export type PlaygroundConfig = {
   colorProperty: string | null;
   /** Ordered hex stops for value ramps and categorical palettes. */
   colorRamp: string[];
+  /** Category value → hex, for palettes that name their categories. */
+  categoryColors?: Record<string, string>;
   maxPoints: number;
   primitive: PrimitiveType;
   geometryQuality: GeometryQuality;

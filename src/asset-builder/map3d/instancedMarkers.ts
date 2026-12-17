@@ -11,6 +11,7 @@ import type { GeometryQuality } from "./types";
 import {
   categoryPaletteStops,
   DEFAULT_COLOR_RAMP,
+  splitRampColor,
 } from "./colorRamp";
 import { CONTACT_SHADOW_LAYER } from "./contactShadows";
 import {
@@ -61,18 +62,25 @@ function valueRange(points: VizPoint[]): { min: number; max: number } {
   return { min, max };
 }
 
+/** Opacity of the last color `lerpColor` or a category wrote into `_color`. */
+let _alpha = 1;
+let _rampAlphas: number[] = [];
+
 function buildRampColors(stops: string[]): THREE.Color[] {
   const source = stops.length >= 2 ? stops : [...DEFAULT_COLOR_RAMP];
   while (_rampScratch.length < source.length) {
     _rampScratch.push(new THREE.Color());
   }
+  _rampAlphas = [];
   for (let i = 0; i < source.length; i++) {
-    _rampScratch[i]!.set(source[i]!);
+    const { color, alpha } = splitRampColor(source[i]!);
+    _rampScratch[i]!.set(color);
+    _rampAlphas.push(alpha);
   }
   return _rampScratch.slice(0, source.length);
 }
 
-/** Piecewise lerp across N color stops for t ∈ [0, 1]. Writes into `_color`. */
+/** Piecewise lerp across N color stops for t ∈ [0, 1]. Writes into `_color` and `_alpha`. */
 function lerpColor(t: number, ramp: THREE.Color[]): THREE.Color {
   const clamped = Math.min(1, Math.max(0, t));
   if (ramp.length === 1) return _color.copy(ramp[0]!);
@@ -80,21 +88,24 @@ function lerpColor(t: number, ramp: THREE.Color[]): THREE.Color {
   const scaled = clamped * segments;
   const i = Math.min(segments - 1, Math.floor(scaled));
   const localT = scaled - i;
+  _alpha = THREE.MathUtils.lerp(_rampAlphas[i]!, _rampAlphas[i + 1]!, localT);
   return _color.copy(ramp[i]!).lerp(ramp[i + 1]!, localT);
 }
 
 function categoryColor(
   key: string,
-  cache: Map<string, THREE.Color>,
+  cache: Map<string, { color: THREE.Color; alpha: number }>,
   palette: string[],
+  byCategory?: Record<string, string>,
 ): THREE.Color {
   let c = cache.get(key);
   if (!c) {
-    const idx = cache.size % palette.length;
-    c = new THREE.Color(palette[idx]);
+    const { color, alpha } = splitRampColor(byCategory?.[key] ?? palette[cache.size % palette.length]!);
+    c = { color: new THREE.Color(color), alpha };
     cache.set(key, c);
   }
-  return c;
+  _alpha = c.alpha;
+  return c.color;
 }
 
 export type InstancedMarkersOptions = {
@@ -114,6 +125,8 @@ export type InstancedMarkersOptions = {
   colorMode: ColorMode;
   colorProperty: string | null;
   colorRamp: string[];
+  /** Category value → color. Categories it misses take `colorRamp` in order. */
+  categoryColors?: Record<string, string>;
   opacityRandomMin: number;
   opacityRandomMax: number;
   frustumCulled: boolean;
@@ -176,7 +189,7 @@ export function prepareMarkerInstances(
     }
   }
   const colorSpan = colorMax - colorMin || 1;
-  const catCache = new Map<string, THREE.Color>();
+  const catCache = new Map<string, { color: THREE.Color; alpha: number }>();
   const valueRamp =
     options.colorMode === "value" ? buildRampColors(options.colorRamp) : [];
   const categoryStops =
@@ -190,12 +203,7 @@ export function prepareMarkerInstances(
   for (let i = 0; i < points.length; i++) {
     const p = points[i]!;
     lngLatToLocalMeters(options.origin, p.lng, p.lat, 0, _pos);
-    const opacity = sampleFeatureOpacity(
-      i,
-      options.opacityRandomMin,
-      options.opacityRandomMax,
-    );
-    if (opacity < 0.999) needsFeatureOpacityTransparency = true;
+    _alpha = 1;
     const t =
       typeof p.value === "number" && Number.isFinite(p.value)
         ? (p.value - min) / span
@@ -229,11 +237,15 @@ export function prepareMarkerInstances(
     } else if (options.colorMode === "categorical" && options.colorProperty) {
       const raw = p.properties[options.colorProperty];
       _color.copy(
-        categoryColor(String(raw ?? "unknown"), catCache, categoryStops),
+        categoryColor(String(raw ?? "unknown"), catCache, categoryStops, options.categoryColors),
       );
     } else {
       _color.copy(fallbackColor);
     }
+
+    const opacity =
+      _alpha * sampleFeatureOpacity(i, options.opacityRandomMin, options.opacityRandomMax);
+    if (opacity < 0.999) needsFeatureOpacityTransparency = true;
 
     const bearing = bearingFromProperties(p.properties);
     prepared[i] = {
@@ -256,7 +268,10 @@ export function prepareMarkerInstances(
 
   material.userData.needsFeatureOpacityTransparency =
     needsFeatureOpacityTransparency;
-  if (needsFeatureOpacityTransparency) material.transparent = true;
+  if (needsFeatureOpacityTransparency && !material.transparent) {
+    material.transparent = true;
+    material.needsUpdate = true;
+  }
 
   const unit = unitGroundHalfExtents(options.geometry);
   const footprints = prepared.map((item) => ({

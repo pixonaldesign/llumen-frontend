@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { categoryPaletteStops, DEFAULT_COLOR_RAMP } from "./colorRamp";
+import { categoryPaletteStops, DEFAULT_COLOR_RAMP, splitRampColor } from "./colorRamp";
 import { lngLatToLocalMeters, type SceneOrigin } from "./mercator";
 import type { ColorMode, VizArea } from "./types";
 import { CONTACT_SHADOW_LAYER } from "./contactShadows";
@@ -26,6 +26,8 @@ export type ExtrudedAreasOptions = {
   colorMode: ColorMode;
   colorProperty: string | null;
   colorRamp: string[];
+  /** Category value → color. Categories it misses take `colorRamp` in order. */
+  categoryColors?: Record<string, string>;
   opacityRandomMin: number;
   opacityRandomMax: number;
   frustumCulled: boolean;
@@ -60,14 +62,36 @@ function numericRange(
     : { min: 0, max: 1 };
 }
 
-function rampColor(stops: string[], t: number, target: THREE.Color): THREE.Color {
+/** Writes the ramp color into `target` and returns its opacity. */
+function rampColor(stops: string[], t: number, target: THREE.Color): number {
   const source = stops.length >= 2 ? stops : [...DEFAULT_COLOR_RAMP];
   const clamped = THREE.MathUtils.clamp(t, 0, 1);
   const scaled = clamped * (source.length - 1);
   const index = Math.min(source.length - 2, Math.floor(scaled));
-  return target
-    .set(source[index]!)
-    .lerp(new THREE.Color(source[index + 1]!), scaled - index);
+  const from = splitRampColor(source[index]!);
+  const to = splitRampColor(source[index + 1]!);
+  target.set(from.color).lerp(new THREE.Color(to.color), scaled - index);
+  return THREE.MathUtils.lerp(from.alpha, to.alpha, scaled - index);
+}
+
+/**
+ * See-through areas would blend their top over their own floor. The lid triangles come first in an
+ * ExtrudeGeometry, floor before top, so the floor is the first half of that group.
+ */
+function withoutFloor(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const lids = geometry.groups[0];
+  if (!lids || geometry.index) return geometry;
+  const skip = lids.count / 2;
+  const open = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const { array, itemSize } = attribute as THREE.BufferAttribute;
+    open.setAttribute(
+      name,
+      new THREE.BufferAttribute((array as Float32Array).slice(skip * itemSize), itemSize),
+    );
+  }
+  geometry.dispose();
+  return open;
 }
 
 function ringToPoints(
@@ -169,7 +193,7 @@ export function buildExtrudedAreas(
   const colorRange = numericRange(options.areas, (area) =>
     numericProperty(area, options.colorProperty),
   );
-  const categoryColors = new Map<string, THREE.Color>();
+  const categoryColors = new Map<string, { color: THREE.Color; alpha: number }>();
   const color = new THREE.Color();
   const geometries: THREE.BufferGeometry[] = [];
   const flagSpans: AreaFlagSpan[] = [];
@@ -187,13 +211,12 @@ export function buildExtrudedAreas(
       0,
       1,
     );
-    const featureOpacity = sampleFeatureOpacity(
+    let featureOpacity = sampleFeatureOpacity(
       featureIndex,
       options.opacityRandomMin,
       options.opacityRandomMax,
     );
     featureIndex += 1;
-    if (featureOpacity < 0.999) needsFeatureOpacityTransparency = true;
     const depth = Math.max(1, options.baseHeight + t * options.extrusionScale);
     const bevelRadius = Math.min(
       depth * 0.25,
@@ -207,21 +230,25 @@ export function buildExtrudedAreas(
           ? t
           : (colorValue - colorRange.min) /
             (colorRange.max - colorRange.min || 1);
-      rampColor(options.colorRamp, colorT, color);
+      featureOpacity *= rampColor(options.colorRamp, colorT, color);
     } else if (options.colorMode === "categorical" && options.colorProperty) {
       const key = String(area.properties[options.colorProperty] ?? "unknown");
       let categoryColor = categoryColors.get(key);
       if (!categoryColor) {
         const palette = categoryPaletteStops(options.colorRamp);
-        categoryColor = new THREE.Color(
-          palette[categoryColors.size % palette.length],
+        const { color: hex, alpha } = splitRampColor(
+          options.categoryColors?.[key] ?? palette[categoryColors.size % palette.length]!,
         );
+        categoryColor = { color: new THREE.Color(hex), alpha };
         categoryColors.set(key, categoryColor);
       }
-      color.copy(categoryColor);
+      color.copy(categoryColor.color);
+      featureOpacity *= categoryColor.alpha;
     } else {
-      color.copy(options.material.color);
+      // The material's own color multiplies the vertex color, so one color needs a white vertex.
+      color.setRGB(1, 1, 1);
     }
+    if (featureOpacity < 0.999) needsFeatureOpacityTransparency = true;
 
     const polygons =
       area.geometry.type === "Polygon"
@@ -239,7 +266,7 @@ export function buildExtrudedAreas(
         bevelSegments: Math.max(1, Math.round(options.bevelSegments)),
         curveSegments: 1,
       };
-      let geometry = new THREE.ExtrudeGeometry(shape, extrusionOptions);
+      let geometry: THREE.BufferGeometry = new THREE.ExtrudeGeometry(shape, extrusionOptions);
       // Complex coastlines can contain near-collinear corners for which
       // ExtrudeGeometry's bevel offset becomes undefined. Fall back per-part
       // instead of poisoning the merged mesh with NaN positions.
@@ -256,6 +283,7 @@ export function buildExtrudedAreas(
         geometry.dispose();
         continue;
       }
+      if (featureOpacity < 0.999) geometry = withoutFloor(geometry);
       geometry.rotateX(-Math.PI / 2);
       const adaptiveSizes = new Float32Array(
         geometry.getAttribute("position").count,

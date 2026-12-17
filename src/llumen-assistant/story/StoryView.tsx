@@ -2361,7 +2361,7 @@ export function StoryView({
 
   const modeSwitch = (target: 'upper' | 'lower') => (
     <div
-      className={`${styles.modeSwitch}${storyMode === 'edit' ? ` ${styles.modeSwitchEdit}` : ''}`}
+      className={styles.modeSwitch}
       role="group"
       aria-label={target === 'lower' ? 'Comparison map mode' : 'Story mode'}
     >
@@ -2395,29 +2395,27 @@ export function StoryView({
       >
         <PencilSimple size={20} weight="regular" aria-hidden />
       </button>
-      <div className={styles.modeActions} aria-hidden={storyMode !== 'edit'} inert={storyMode !== 'edit'}>
-        <div className={styles.modeActionsClip}>
-          <div className={styles.modeActionsInner}>
-            <span className={styles.modeDivider} aria-hidden />
-            <button
-              type="button"
-              className={`${styles.modeAction}${toolActive('assets', target) ? ` ${styles.modeActionActive}` : ''}`}
-              onClick={() => toggleTool('assets', target)}
-            >
-              <Plus size={18} weight="bold" aria-hidden />
-              Assets
-            </button>
-            <button
-              type="button"
-              className={`${styles.modeAction}${toolActive('tools', target) ? ` ${styles.modeActionActive}` : ''}`}
-              onClick={() => toggleTool('tools', target)}
-            >
-              <Toolbox size={18} weight="regular" aria-hidden />
-              Tools
-            </button>
-          </div>
+      {storyMode === 'edit' ? (
+        <div className={styles.modeActions}>
+          <span className={styles.modeDivider} aria-hidden />
+          <button
+            type="button"
+            className={`${styles.modeAction}${toolActive('assets', target) ? ` ${styles.modeActionActive}` : ''}`}
+            onClick={() => toggleTool('assets', target)}
+          >
+            <Plus size={18} weight="bold" aria-hidden />
+            Assets
+          </button>
+          <button
+            type="button"
+            className={`${styles.modeAction}${toolActive('tools', target) ? ` ${styles.modeActionActive}` : ''}`}
+            onClick={() => toggleTool('tools', target)}
+          >
+            <Toolbox size={18} weight="regular" aria-hidden />
+            Tools
+          </button>
         </div>
-      </div>
+      ) : null}
     </div>
   )
 

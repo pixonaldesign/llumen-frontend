@@ -84,6 +84,7 @@ import {
   toUiStops,
   validHex,
 } from "./colorPaletteModel";
+import { PaletteCategoriesContext, usePaletteCategories } from "./paletteCategories";
 
 const PaletteContext = createContext<{
   selection: PaletteSelection;
@@ -91,7 +92,6 @@ const PaletteContext = createContext<{
 } | null>(null);
 
 const DataRangeContext = createContext<DataRange | null>(null);
-const PaletteCategoriesContext = createContext<string[]>([]);
 const ValueOpacityContext = createContext<ValueOpacity | null | undefined>(undefined);
 const PaletteEdgeCaseContext =
   createContext<PaletteCardinalityEdgeCase>(null);
@@ -1221,6 +1221,8 @@ export default function ColorPalette({
   onChange,
   styles,
   valueOpacity,
+  categoryField,
+  restyle,
 }: {
   color: string;
   setColor: (c: string) => void;
@@ -1230,6 +1232,10 @@ export default function ColorPalette({
   styles?: PaletteStyle[];
   /** Undefined: not offered. Null: offered but switched off. Falls back to the provider. */
   valueOpacity?: ValueOpacity | null;
+  /** Per Category: the picker of the column the categories come from. */
+  categoryField?: ReactNode;
+  /** Colors that change along with the palette type, if any. */
+  restyle?: (current: ColorModeConfig, next: PaletteStyle) => Partial<ColorModeConfig> | null;
 }) {
   const isSimple = variant === "simple";
   const isSwatch = variant === "swatch";
@@ -1238,7 +1244,7 @@ export default function ColorPalette({
   const providedFade = useContext(ValueOpacityContext);
   const fade = valueOpacity !== undefined ? valueOpacity : isFull ? providedFade : undefined;
   const dataRange = useContext(DataRangeContext);
-  const previewCategoryLabels = useContext(PaletteCategoriesContext);
+  const previewCategoryLabels = usePaletteCategories();
   const paletteEdgeCase = useContext(PaletteEdgeCaseContext);
   const [local, setLocal] = useState<ColorModeConfig>(() => asColorMode(value ?? { ...DEFAULT_COLOR_MODE, color }));
   const config = asColorMode(value ?? local);
@@ -1263,6 +1269,9 @@ export default function ColorPalette({
   const [sStops, setSStops] = useState<Stop[]>(() =>
     config.style === "Steps" && config.stops.length ? toUiStops(config.stops) : stepStops(config.colors, config.paletteFamily, domainMin ?? 0, domainMax ?? 100),
   );
+
+  /** The palette the stops were built from; Per Category can move to another one and leave them be. */
+  const stopsPalette = useRef(config.paletteName);
 
   const [ctxSelection] = usePaletteSelection();
   const paletteFamily = isStepsOnly ? ctxSelection.type : config.paletteFamily;
@@ -1313,6 +1322,7 @@ export default function ColorPalette({
         current[i]?.opacityPinned ? { ...stop, opacity: current[i].opacity, opacityPinned: true } : stop,
       );
       setSStops(s);
+      stopsPalette.current = config.paletteName;
       commit({ style: "Steps", stops: persistable(s) });
       return;
     }
@@ -1329,6 +1339,7 @@ export default function ColorPalette({
       gStops[i]?.opacityPinned ? { ...s, opacity: gStops[i].opacity, opacityPinned: true } : s,
     );
     setGStops(g);
+    stopsPalette.current = config.paletteName;
     commit({ stops: persistable(g) });
     // Domain identity only — stop lists are rebuilt here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1341,6 +1352,7 @@ export default function ColorPalette({
     const s = stepStops(preset.colors, preset.type, min, max);
     setGStops(g);
     setSStops(s);
+    stopsPalette.current = preset.name;
     const opaque = preset.colors.filter((c) => !/^#[0-9a-f]{8}$/i.test(c));
     const representativeColor =
       preset.type === "Sequential"
@@ -1473,8 +1485,19 @@ export default function ColorPalette({
     });
   };
   const setStyle = (next: PaletteStyle) => {
-    const src = next === "Steps" ? sStops : gStops;
+    const recolor = restyle?.(config, next);
+    let [g, s] = [gStops, sStops];
+    if (next !== "Per Category" && recolor?.colors && stopsPalette.current !== recolor.paletteName) {
+      const family = recolor.paletteFamily ?? paletteFamily;
+      g = gradientStops(recolor.colors, family, domainMin ?? 0, domainMax ?? 100, config.distribution);
+      s = stepStops(recolor.colors, family, domainMin ?? 0, domainMax ?? 100);
+      setGStops(g);
+      setSStops(s);
+      stopsPalette.current = recolor.paletteName ?? config.paletteName;
+    }
+    const src = next === "Steps" ? s : g;
     commit({
+      ...recolor,
       style: next,
       categoryLabels: next === "Per Category" ? categoryLabels : config.categoryLabels,
       sequentialBasis:
@@ -1559,6 +1582,8 @@ export default function ColorPalette({
           onRemove={() => {}}
         />
       )}
+
+      {isFull && style === "Per Category" && categoryField}
 
       {isFull && style === "Per Category" && (
         <Field label="Category values">

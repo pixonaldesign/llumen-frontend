@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import { Cursor, Minus, Plus } from "@phosphor-icons/react";
+import { Cursor, Minus, Plus, type IconProps } from "@phosphor-icons/react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { createMapboxThreeLayer, type ThreeLayerApi } from "./map3d/mapboxThreeLayer";
 import { getDatasetMeta } from "./map3d/geo/catalog";
@@ -15,8 +15,13 @@ import { loadDustStormField, type LoadedDustField } from "./map3d/dustStorm";
 import { loadOilSpillTracks, type OilSpillTracks } from "./map3d/oilSpill";
 import { pointBevelFromConfig } from "./map3d/primitives";
 import { publicUrl } from "./map3d/publicUrl";
-import type { PlaygroundConfig, VizDataset } from "./map3d/types";
+import type { PlaygroundConfig, VizDataset, VizPoint } from "./map3d/types";
 import type { LiveMapScene } from "./liveMapScene";
+import { LiveMapOverlay, overlayBounds } from "./liveMapOverlay";
+import type { MapDummyData, MapGeo } from "./mapDummyData";
+import type { MapOverlay } from "./mapOverlay";
+import { getPhosphorIcon } from "./phosphorIconCatalog";
+import { registerDemoMap } from "../demo-recorder/demoMaps";
 import { MAPBOX_TOKEN } from "../mapbox";
 
 const TOKEN = MAPBOX_TOKEN;
@@ -46,6 +51,9 @@ function identityKey(cfg: PlaygroundConfig): string {
     cfg.colorMode,
     cfg.colorProperty,
     cfg.colorRamp,
+    cfg.categoryColors,
+    cfg.opacityRandomMin,
+    cfg.opacityRandomMax,
     cfg.valueProperty,
     cfg.waterGradient.radiusFromValue,
     cfg.markerLod.enabled,
@@ -72,6 +80,7 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
       colorMode: cfg.colorMode,
       colorProperty: cfg.colorProperty,
       colorRamp: cfg.colorRamp,
+      categoryColors: cfg.categoryColors,
       opacityRandomMin: cfg.opacityRandomMin,
       opacityRandomMax: cfg.opacityRandomMax,
     });
@@ -115,6 +124,7 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
     colorMode: cfg.colorMode,
     colorProperty: cfg.colorProperty,
     colorRamp: cfg.colorRamp,
+    categoryColors: cfg.categoryColors,
     opacityRandomMin: cfg.opacityRandomMin,
     opacityRandomMax: cfg.opacityRandomMax,
     lod: cfg.markerLod,
@@ -179,6 +189,39 @@ function frame(map: mapboxgl.Map, dataset: VizDataset, cfg: PlaygroundConfig) {
   if (bounds) map.fitBounds(bounds, { padding: 24, duration: 0, maxZoom: 15, pitch: 45 });
 }
 
+/** Tilt each table visual is first seen at: links and arcs rise off the ground, the others lie on it. */
+const TABLE_PITCH: Record<MapOverlay["kind"], number> = { arcs: 22, links: 58, discs: 30, wind: 0, markers: 0 };
+
+function frameTable(map: mapboxgl.Map, { dataset, geo }: MapDummyData, kind: MapOverlay["kind"]) {
+  const bounds = overlayBounds(dataset.rows, geo);
+  if (bounds) {
+    map.fitBounds(bounds, {
+      padding: { top: 72, bottom: 40, left: 40, right: 40 },
+      duration: 0,
+      pitch: TABLE_PITCH[kind],
+      bearing: kind === "links" ? -24 : 0,
+    });
+  }
+}
+
+/** The 3D dataset's points in the shape the flat layers read. */
+const POINT_GEO: MapGeo = { lat: "lat", lng: "lng", label: "id", value: "speed_kmh", category: "vehicle_type" };
+const pointRows = (points: VizPoint[]) =>
+  points.map(({ id, lng, lat, properties }) => ({ ...properties, id, lng, lat }));
+
+/** The path data of each icon rendered in `host`, by icon name. */
+const iconOutlines = (host: HTMLElement | null): Record<string, string[]> =>
+  Object.fromEntries(
+    Array.from(host?.querySelectorAll<SVGElement>("[data-icon]") ?? [], (svg) => [
+      svg.dataset.icon ?? "",
+      Array.from(svg.querySelectorAll("path"), (path) => path.getAttribute("d") ?? ""),
+    ]),
+  );
+
+/** Stands in for a 3D build key while the points are flat and the 3D scene is empty. */
+const FLAT_KEY = "flat";
+const NO_POINTS: VizDataset = { kind: "point", points: [] };
+
 async function loadScene(datasetId: string): Promise<Loaded> {
   const meta = getDatasetMeta(datasetId);
   if (!meta) throw new Error(`Unknown dataset ${datasetId}`);
@@ -211,6 +254,9 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
   const apiRef = useRef<ThreeLayerApi | null>(null);
   const loadedRef = useRef<Loaded | null>(null);
   const builtKeyRef = useRef<string | null>(null);
+  const flatRef = useRef<LiveMapOverlay | null>(null);
+  const framedTableRef = useRef<string | null>(null);
+  const iconRef = useRef<HTMLSpanElement | null>(null);
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
   const [ready, setReady] = useState(false);
@@ -230,6 +276,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
       projection: "mercator",
       attributionControl: false,
     });
+    if (import.meta.env.DEV) registerDemoMap(map);
     mapRef.current = map;
     const onStyleLoad = () => {
       // The Llumen styles ship Mapbox terrain, which occludes the sea-level Three.js surfaces
@@ -239,7 +286,9 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
       const api = createMapboxThreeLayer(map);
       apiRef.current = api;
       if (!map.getLayer(api.layer.id)) map.addLayer(api.layer);
+      flatRef.current = new LiveMapOverlay(map);
       builtKeyRef.current = null;
+      framedTableRef.current = null;
       setReady(true);
     };
     const onError = (e: mapboxgl.ErrorEvent) => {
@@ -254,6 +303,8 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
       resize.disconnect();
       map.off("style.load", onStyleLoad);
       map.off("error", onError);
+      flatRef.current?.dispose();
+      flatRef.current = null;
       apiRef.current?.dispose();
       apiRef.current = null;
       map.remove();
@@ -262,9 +313,13 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     };
   }, []);
 
+  /** Table visuals get their rows handed in, so there is no file to fetch. */
+  const onTable = scene.table !== undefined;
+
   useEffect(() => {
     let cancelled = false;
     setError(null);
+    if (onTable) return;
     loadScene(scene.datasetId)
       .then((next) => {
         if (cancelled) return;
@@ -278,24 +333,50 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     return () => {
       cancelled = true;
     };
-  }, [scene.datasetId]);
+  }, [scene.datasetId, onTable]);
 
   const cfgKey = useMemo(() => JSON.stringify(scene.config), [scene.config]);
+  const overlayKey = useMemo(() => JSON.stringify(scene.overlay ?? null), [scene.overlay]);
+  const { table } = scene;
 
   useEffect(() => {
     const api = apiRef.current;
     const map = mapRef.current;
+    const flat = flatRef.current;
+    const { overlay } = sceneRef.current;
+    if (!ready || !api || !map || !flat) return;
+
+    if (table !== undefined) {
+      if (!table || !overlay) return;
+      if (framedTableRef.current !== table.dataset.id) {
+        framedTableRef.current = table.dataset.id;
+        frameTable(map, table, overlay.kind);
+      }
+      flat.show({ overlay, rows: table.dataset.rows, geo: table.geo, iconPaths: {} });
+      return;
+    }
+
     const current = loadedRef.current;
-    if (!ready || !api || !map || !current || current.datasetId !== sceneRef.current.datasetId) return;
+    if (!current || current.datasetId !== sceneRef.current.datasetId) return;
     const cfg = sceneConfig(sceneRef.current, current);
     applyLook(api, cfg);
-    const key = identityKey(cfg);
-    if (key === builtKeyRef.current) return;
-    const firstBuild = builtKeyRef.current === null;
+    const isFlat = Boolean(overlay) && current.dataset.kind === "point";
+    if (isFlat && overlay && current.dataset.kind === "point") {
+      flat.show({
+        overlay,
+        rows: pointRows(current.dataset.points),
+        geo: POINT_GEO,
+        iconPaths: iconOutlines(iconRef.current),
+      });
+    }
+    const key = isFlat ? FLAT_KEY : identityKey(cfg);
+    const last = builtKeyRef.current;
+    if (key === last) return;
     builtKeyRef.current = key;
-    build(api, current, cfg);
-    if (firstBuild) frame(map, current.dataset, cfg);
-  }, [ready, loaded, cfgKey]);
+    if (!isFlat) flat.clear();
+    build(api, isFlat ? { ...current, dataset: NO_POINTS } : current, cfg);
+    if (last === null) frame(map, current.dataset, cfg);
+  }, [ready, loaded, cfgKey, overlayKey, table]);
 
   if (!TOKEN) {
     return (
@@ -305,9 +386,16 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     );
   }
 
+  const icon = scene.overlay?.kind === "markers" ? scene.overlay.icon : null;
+  const icons = icon && typeof icon === "object" ? [...new Set(Object.values(icon.byCategory))] : icon ? [icon] : [];
+
   return (
     <div className="live-map-stage">
       <div ref={containerRef} className="live-map-stage__map" />
+      {/* Markers are drawn on canvas from these icons' outlines. */}
+      <span ref={iconRef} hidden>
+        {icons.map((name) => createElement(getPhosphorIcon(name), { key: name, weight: "fill", "data-icon": name } as IconProps))}
+      </span>
       <div className="live-map-stage__controls" role="group" aria-label="Map controls">
         <button
           type="button"
@@ -337,7 +425,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
           <Minus size={18} weight="regular" aria-hidden />
         </button>
       </div>
-      {(!ready || !loaded) && !error ? <div className="live-map-stage__status">Loading map…</div> : null}
+      {(!ready || !(onTable ? scene.table : loaded)) && !error ? <div className="live-map-stage__status">Loading map…</div> : null}
       {error ? <div className="live-map-stage__status live-map-stage__status--error">{error}</div> : null}
     </div>
   );

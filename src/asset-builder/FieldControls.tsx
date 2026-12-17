@@ -1,19 +1,22 @@
 /** Setting-field controls for the asset settings panel: inputs, pickers, hover tips and grouped field cards. */
 import { portalRoot } from "./host";
-import { Fragment, useContext, useState, useRef, useCallback, useEffect, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { Fragment, useContext, useState, useRef, useCallback, useEffect, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AlignBottomSimple, AlignLeftSimple, AlignRightSimple, AlignTopSimple, Lock, LockOpen, Question } from "@phosphor-icons/react";
 import { CloseIcon, SearchIcon, RequiredIcon } from "./icons";
 import type { Opt } from "./chartModel";
 import { isFieldVisible } from "./visualSettingsCatalog";
 import ColorPalette, { CategoryColorMap } from "./ColorPalette";
+import { usePaletteCategories } from "./paletteCategories";
+import { CATEGORY_KEY } from "./mapDummyData";
+import { categoryIcons } from "./markerIcons";
 import ZoomScalingControl from "./ZoomScalingControl";
 import { ControlIcon } from "./controlIcons";
 import Dropdown from "./Dropdown";
 import PhosphorIconPicker from "./PhosphorIconPicker";
 import { FieldDatasetContext, fieldOptionsFor } from "./mockDataset";
-import { BRAND, PALETTE, DEFAULT_COLOR_MODE, asColorMode, asGradient, asRepeatable, asStringArray, repeatableToStops, stopsToRepeatable, type GradientStop, type PaletteStyle, type RepeatableRow } from "./previewTheme";
-import { decimalsOf, defaultColorList, isDataRangeScalingField, isMinMaxNumber, isMultiToggle, isPaletteField, isZoomScalingField, joinMinMax, type MarginsValue, multiChoices, opacityPercent, opacityPercentToSlider, parseMargins, sliderDisplay, sliderScale, sliderValue, splitMinMax } from "./settingValues";
+import { BRAND, PALETTE, DEFAULT_COLOR_MODE, asColorMode, asGradient, asRecord, asRepeatable, asStringArray, repeatableToStops, stopsToRepeatable, type GradientStop, type PaletteStyle, type RepeatableRow } from "./previewTheme";
+import { decimalsOf, isDataRangeScalingField, isMinMaxNumber, isMultiToggle, isPaletteField, isZoomScalingField, joinMinMax, keyOf, type MarginsValue, multiChoices, opacityPercent, opacityPercentToSlider, paletteForStyle, parseMargins, sliderDisplay, sliderScale, sliderValue, splitMinMax } from "./settingValues";
 import { clusterFields, isXField, isYField, pairAxes } from "./fieldRows";
 
 /* ---------- low-level interactive primitives ---------- */
@@ -564,13 +567,16 @@ function Control({
   getVal,
   setVal,
   multiOptionExtra,
+  categoryField,
 }: {
   o: Opt;
   getVal: (o: Opt) => unknown;
   setVal: (o: Opt, v: unknown) => void;
   multiOptionExtra?: { after: string; content: ReactNode };
+  categoryField?: ReactNode;
 }) {
   const fieldDataset = useContext(FieldDatasetContext);
+  const paletteCategories = usePaletteCategories();
   if (o.group === "Marker Shape" && o.name === "Icons") {
     return (
       <PhosphorIconPicker
@@ -791,6 +797,8 @@ function Control({
             setColor={() => {}}
             value={current}
             onChange={(next) => setVal(o, next)}
+            categoryField={categoryField}
+            restyle={categoryField ? paletteForStyle : undefined}
             styles={
               o.values.length
                 ? (o.values as PaletteStyle[])
@@ -827,18 +835,17 @@ function Control({
       );
     }
 
-    case "colorList": {
-      const map = (getVal(o) as Record<string, string>) ?? {};
-      const entries = Object.keys(map).length ? Object.entries(map) : Object.entries(defaultColorList(o));
+    case "iconList": {
+      const icons = categoryIcons(paletteCategories, asRecord(getVal(o)));
       return (
-        <div className="ia-surface ia-color-list">
-          {entries.map(([label, color]) => (
-            <div key={label} className="ia-color-list__row">
-              <span className="ia-color-list__label">{label}</span>
-              <ColorPalette
-                color={color}
-                setColor={(c) => setVal(o, { ...map, [label]: c })}
-                variant="swatch"
+        <div className="ia-icon-list">
+          {Object.entries(icons).map(([label, icon]) => (
+            <div key={label} className="ia-icon-list__row">
+              <span className="ia-icon-list__label" title={label}>{label}</span>
+              <PhosphorIconPicker
+                label={label}
+                value={icon}
+                onChange={(name) => setVal(o, { ...asRecord(getVal(o)), [label]: name })}
               />
             </div>
           ))}
@@ -1034,7 +1041,7 @@ function Control({
         <Dropdown
           value={String(getVal(o))}
           onChange={(v) => setVal(o, v)}
-          allowEmpty={o.type === "field" && o.level !== "required"}
+          allowEmpty={o.type === "field" && o.level !== "required" && keyOf(o) !== CATEGORY_KEY}
           searchable={o.type === "field"}
           placeholder={o.type === "field" ? `Select ${o.name.toLowerCase()}` : undefined}
           options={list}
@@ -1050,16 +1057,19 @@ function FieldBlock({
   getVal,
   setVal,
   multiOptionExtra,
+  categoryField,
 }: {
   o: Opt;
   getVal: (o: Opt) => unknown;
   setVal: (o: Opt, v: unknown) => void;
   multiOptionExtra?: { after: string; content: ReactNode };
+  /** The category column's picker, shown right above the category colors. */
+  categoryField?: ReactNode;
 }) {
   if (isPaletteField(o)) {
     return (
       <div className="ia-color-mode">
-        <Control o={o} getVal={getVal} setVal={setVal} />
+        <Control o={o} getVal={getVal} setVal={setVal} categoryField={categoryField} />
       </div>
     );
   }
@@ -1268,19 +1278,9 @@ function renderFieldRows(
   );
 }
 
-function RevealPanel({
-  open,
-  children,
-}: {
-  open: boolean;
-  children: ReactNode;
-}) {
-  const inertProps = { inert: !open || undefined } as HTMLAttributes<HTMLDivElement>;
-  return (
-    <div className={"ia-reveal" + (open ? " is-open" : "")} aria-hidden={!open} {...inertProps}>
-      <div className="ia-reveal__inner">{children}</div>
-    </div>
-  );
+/** Fields that depend on an option. They swap in place, with no slide. */
+function RevealPanel({ open, children }: { open: boolean; children: ReactNode }) {
+  return open ? <div className="ia-reveal">{children}</div> : null;
 }
 
 function fieldClusterNodes(
@@ -1290,7 +1290,8 @@ function fieldClusterNodes(
   getValByKey: (group: string, name: string) => unknown,
   tickLabelAdvanced?: ReactNode,
 ): ReactNode[] {
-  const clusters = clusterFields(items);
+  const category = items.find((o) => keyOf(o) === CATEGORY_KEY);
+  const clusters = clusterFields(items.filter((o) => o !== category));
   const nodes: ReactNode[] = [];
   const renderClusterField = (o: Opt, key = `${o.group}:${o.name}`) => (
     <FieldBlock
@@ -1298,6 +1299,7 @@ function fieldClusterNodes(
       o={o}
       getVal={getVal}
       setVal={setVal}
+      categoryField={category && isPaletteField(o) && <FieldBlock o={category} getVal={getVal} setVal={setVal} />}
       multiOptionExtra={
         o.name === "Show ticks / tick labels / gridlines" && tickLabelAdvanced
           ? { after: "Show Tick Labels", content: tickLabelAdvanced }
@@ -1347,8 +1349,9 @@ function fieldClusterNodes(
       i += 1;
       continue;
     }
-    const reveals = cluster.reveals.map((group) => (
-      <RevealPanel key={group.key} open={isFieldVisible(group.fields[0], getValByKey)}>
+    // Two groups can wait on the same choice, so the key needs the position too.
+    const reveals = cluster.reveals.map((group, index) => (
+      <RevealPanel key={`${group.key}:${index}`} open={isFieldVisible(group.fields[0], getValByKey)}>
         {renderFieldRows(pairAxes(group.fields), getVal, setVal)}
       </RevealPanel>
     ));
@@ -1372,13 +1375,8 @@ function fieldClusterNodes(
       nodes.push(renderClusterField(cluster.parent));
       continue;
     }
-    /* Tiles swap one set of fields for another in the same slot, so nothing slides. */
-    const instant = cluster.parent.type === "tiles";
     nodes.push(
-      <div
-        className={"ia-field-cluster" + (instant ? " ia-field-cluster--instant" : "")}
-        key={cluster.parent.group + cluster.parent.name}
-      >
+      <div className="ia-field-cluster" key={cluster.parent.group + cluster.parent.name}>
         {renderClusterField(cluster.parent)}
         {reveals}
       </div>,

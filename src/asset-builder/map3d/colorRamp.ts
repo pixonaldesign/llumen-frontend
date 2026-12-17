@@ -127,6 +127,12 @@ export function categoryPaletteStops(stops: string[]): string[] {
   return stops.length >= 2 ? stops : [...DEFAULT_CATEGORY_PALETTE];
 }
 
+/** Ramp and category colors may carry opacity as `#rrggbbaa`, which THREE.Color cannot parse. */
+export function splitRampColor(value: string): { color: string; alpha: number } {
+  if (!/^#[0-9a-f]{8}$/i.test(value)) return { color: value, alpha: 1 };
+  return { color: value.slice(0, 7), alpha: parseInt(value.slice(7), 16) / 255 };
+}
+
 /** Ensure at least two valid hex-like stops; fall back to defaults. */
 export function sanitizeColorRamp(value: unknown): string[] {
   if (!Array.isArray(value)) return [...DEFAULT_COLOR_RAMP];

@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import type { MockDataset } from "./mockDataset";
 
 const QUERY_COLUMNS = [
   "grid_id",
@@ -25,13 +26,41 @@ const QUERY_ROWS = Array.from({ length: 30 }, (_, index) => {
   ];
 });
 
-export default function DataSourceQueryPreview() {
+type PreviewTable = { columns: string[]; widths: string[]; minWidth?: number; rows: string[][] };
+
+const QUERY_TABLE: PreviewTable = { columns: QUERY_COLUMNS, widths: QUERY_COLUMN_WIDTHS, rows: QUERY_ROWS };
+
+/** Width of a mono character and the cell padding, to size columns to what they hold. */
+const CHARACTER_PX = 8;
+const CELL_PADDING_PX = 36;
+
+function sampleTable({ columns, rows }: MockDataset): PreviewTable {
+  const cells = rows.map((row) => columns.map(({ name }) => String(row[name] ?? "")));
+  const widths = columns.map(({ name }, i) => {
+    const longest = cells.reduce((length, row) => Math.max(length, row[i].length), name.length);
+    return Math.min(longest, 36) * CHARACTER_PX + CELL_PADDING_PX;
+  });
+  return {
+    columns: columns.map(({ name }) => name),
+    widths: widths.map((width) => `${width}px`),
+    minWidth: widths.reduce((sum, width) => sum + width, 0),
+    rows: cells,
+  };
+}
+
+/** Query results; `dataset` swaps in the table a map visual draws. */
+export default function DataSourceQueryPreview({ dataset }: { dataset?: MockDataset | null }) {
+  const table = useMemo(() => (dataset ? sampleTable(dataset) : QUERY_TABLE), [dataset]);
+  const size = table.minWidth ? { minWidth: table.minWidth } : undefined;
+  const headerRef = useRef<HTMLTableElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const syncScrollIndicator = useCallback(() => {
     const scroller = scrollRef.current;
     const indicator = indicatorRef.current;
     if (!scroller || !indicator) return;
+    // The header sits outside the scroller, so it follows sideways scrolling by hand.
+    if (headerRef.current) headerRef.current.style.transform = `translateX(${-scroller.scrollLeft}px)`;
     const { clientHeight, scrollHeight, scrollTop } = scroller;
     const scrollable = scrollHeight > clientHeight + 1;
     indicator.hidden = !scrollable;
@@ -57,22 +86,22 @@ export default function DataSourceQueryPreview() {
     if (!scroller) return;
     const observer = new ResizeObserver(syncScrollIndicator);
     observer.observe(scroller);
-    const table = scroller.querySelector("table");
-    if (table) observer.observe(table);
+    const body = scroller.querySelector("table");
+    if (body) observer.observe(body);
     return () => observer.disconnect();
-  }, [syncScrollIndicator]);
+  }, [syncScrollIndicator, table]);
 
   return (
     <div className="data-source-query-preview" aria-label="Query results">
-      <table className="data-source-query-preview__header">
+      <table ref={headerRef} className="data-source-query-preview__header" style={size}>
         <colgroup>
-          {QUERY_COLUMN_WIDTHS.map((width, index) => (
-            <col key={QUERY_COLUMNS[index]} style={{ width }} />
+          {table.widths.map((width, index) => (
+            <col key={table.columns[index]} style={{ width }} />
           ))}
         </colgroup>
         <thead>
           <tr>
-            {QUERY_COLUMNS.map((column) => (
+            {table.columns.map((column) => (
               <th key={column} scope="col">
                 {column}
               </th>
@@ -85,17 +114,17 @@ export default function DataSourceQueryPreview() {
         className="data-source-query-preview__scroll"
         onScroll={syncScrollIndicator}
       >
-        <table aria-label="Query result rows">
+        <table aria-label="Query result rows" style={size}>
           <colgroup>
-            {QUERY_COLUMN_WIDTHS.map((width, index) => (
-              <col key={QUERY_COLUMNS[index]} style={{ width }} />
+            {table.widths.map((width, index) => (
+              <col key={table.columns[index]} style={{ width }} />
             ))}
           </colgroup>
           <tbody>
-            {QUERY_ROWS.map((row) => (
-              <tr key={row[0]}>
+            {table.rows.map((row, rowIndex) => (
+              <tr key={rowIndex}>
                 {row.map((value, index) => (
-                  <td key={QUERY_COLUMNS[index]}>{value}</td>
+                  <td key={table.columns[index]} title={dataset ? value : undefined}>{value}</td>
                 ))}
               </tr>
             ))}

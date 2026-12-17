@@ -156,11 +156,15 @@ function sampleFor(visualId: string, waterMode?: string | null): MapSample | und
   return SAMPLES[visualId];
 }
 
+/** The setting that names the column a layer's categories come from. */
+export const CATEGORY_KEY = "Color::Color by category field";
+
 /** The column a map visual's field starts on, or undefined to keep the field's own default. */
 export function defaultMapColumn(visualId: string | undefined, group: string, name: string): string | undefined {
   if (!visualId) return undefined;
   const key = `${group}::${name}`;
   if (visualId === "water-surfaces") return WATER_MAPPING[key];
+  if (key === CATEGORY_KEY) return SAMPLES[visualId]?.geo.category;
   return SAMPLES[visualId]?.mapping[key];
 }
 

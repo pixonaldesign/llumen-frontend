@@ -293,7 +293,6 @@ export function mapMeasureColumn(config: Config, dataset: MockDataset, geo: MapG
 
 function mapSeriesFromGeo(
   out: PreviewSeries,
-  visualId: string,
   config: Config,
   rows: MockRow[],
   dataset: MockDataset,
@@ -308,8 +307,7 @@ function mapSeriesFromGeo(
   const paletteCategory = asColorMode(config["Color::Palette"]).categoryField;
   const explicitCategory =
     (paletteCategory !== "Auto" ? paletteCategory : "") ||
-    (visualId === "points" ? cfgStr(config, "Color", "Color by category field") : "") ||
-    (visualId === "map-area" ? mapped(config, "Type") : "");
+    cfgStr(config, "Color", "Color by category field");
   const catCol = typeOf(explicitCategory) && !isGeometry(explicitCategory) ? explicitCategory : geo.category;
   const valueAgg = agg.startsWith("None") ? "Average" : agg;
   const coordOf = (row: MockRow, lat = geo.lat, lng = geo.lng) => ({ lat: numCell(row, lat), lng: numCell(row, lng) });
@@ -759,7 +757,7 @@ export function derivePreviewSeries({
     return out;
   }
 
-  if (isMap && geo) return mapSeriesFromGeo(out, visualId, config, rows, dataset, geo, agg, statusCol);
+  if (isMap && geo) return mapSeriesFromGeo(out, config, rows, dataset, geo, agg, statusCol);
 
   if (isMap) {
     const locCol =

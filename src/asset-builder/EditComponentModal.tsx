@@ -50,7 +50,7 @@ import {
   numericExtent,
   numericPercentileExtent,
 } from "./mockDataset";
-import { useMapDummyData } from "./mapDummyData";
+import { CATEGORY_KEY, useMapDummyData } from "./mapDummyData";
 import {
   asColorMode,
   expandPaletteToCount,
@@ -73,7 +73,11 @@ import {
   keyOf,
   LEGACY_SETTING_KEYS,
   sectionHasErrors,
+  categoryKeyOf,
+  hasStartingColors,
+  isSeedPalette,
   seededPalette,
+  storeKeyOf,
   waterSurfaceModeDefault,
   withPaletteCardinalityEdgeCase,
 } from "./settingValues";
@@ -93,13 +97,18 @@ function LiveMapPreview({ scene }: { scene: LiveMapScene }) {
   );
 }
 
-/** Settings the user changed; a palette still equal to its selection seed counts as untouched. */
+/** Settings the user changed; a palette still on its starting look counts as untouched. */
 function liveMapExplicit(config: Record<string, unknown>, visualId: string): Record<string, unknown> {
   const paletteField = fieldsForVisual(visualId).find(isPaletteField);
   if (!paletteField) return config;
   const key = keyOf(paletteField);
   if (config[key] === undefined) return config;
-  if (JSON.stringify(config[key]) !== JSON.stringify(seededPalette(paletteField, visualId))) return config;
+  const untouched =
+    visualId === "heatmap"
+      ? // Its stops are the colors on the map, so they count too.
+        JSON.stringify(config[key]) === JSON.stringify(seededPalette(paletteField, visualId))
+      : isSeedPalette(paletteField, visualId, config[key]);
+  if (!untouched) return config;
   const rest = { ...config };
   delete rest[key];
   return rest;
@@ -111,6 +120,12 @@ function withSeededPalette(config: Config, visualId: string): Config {
   if (!paletteField) return config;
   const key = keyOf(paletteField);
   return { ...config, [key]: seededPalette(paletteField, visualId, config[key]) };
+}
+
+/** The palette setting `withSeededPalette` fills, with the visual it was filled for. */
+function seededPaletteKeys(visualId: string): Record<string, string> {
+  const paletteField = fieldsForVisual(visualId).find(isPaletteField);
+  return paletteField ? { [keyOf(paletteField)]: visualId } : {};
 }
 
 type VizPhase = "picker" | "settings";
@@ -125,28 +140,16 @@ function PreviewModeToggle({
   value: PreviewMode;
   onChange: (mode: PreviewMode) => void;
 }) {
-  const [hoveredMode, setHoveredMode] = useState<PreviewMode | null>(null);
-
   return (
-    <div className="preview__asset-mode-toggle" role="tablist" aria-label="Preview mode">
+    <div className="ia-toggle-group preview__asset-mode-toggle" role="tablist" aria-label="Preview mode">
       {(["asset", "data"] as PreviewMode[]).map((mode) => (
         <button
           key={mode}
           type="button"
           role="tab"
           aria-selected={value === mode}
-          className={
-            (value === mode ? "is-active" : "") +
-            (hoveredMode === mode ? " is-hovered" : "")
-          }
-          onPointerEnter={() => setHoveredMode(mode)}
-          onPointerLeave={() =>
-            setHoveredMode((current) => (current === mode ? null : current))
-          }
-          onClick={() => {
-            onChange(mode);
-            setHoveredMode(null);
-          }}
+          className={"ia-toggle-group__item" + (value === mode ? " is-active" : "")}
+          onClick={() => onChange(mode)}
         >
           {mode[0].toUpperCase() + mode.slice(1)}
         </button>
@@ -343,10 +346,12 @@ export default function EditComponentModal({
   }, [devMenuOpen]);
 
   const getVal = (o: Opt) => {
-    const currentKey = keyOf(o);
+    const currentKey = storeKeyOf(o, displayVisualId);
     const legacyKey = LEGACY_SETTING_KEYS[currentKey];
     const v = config[currentKey] ?? (legacyKey !== undefined ? config[legacyKey] : undefined);
-    if (o.type === "field" && o.level === "required" && !isValueFilled(o, v)) {
+    // Categories always come from some column, so this field is never empty.
+    const alwaysFilled = o.type === "field" && (o.level === "required" || keyOf(o) === CATEGORY_KEY);
+    if (alwaysFilled && !isValueFilled(o, v)) {
       return defaultFor(o, displayVisualId);
     }
     const modeDefault = waterSurfaceModeDefault(displayVisualId, config["Surface Style::Mode"], o);
@@ -355,7 +360,19 @@ export default function EditComponentModal({
     }
     return v;
   };
-  const setVal = (o: Opt, v: unknown) => setConfig((c) => ({ ...c, [keyOf(o)]: v }));
+  const setVal = (o: Opt, v: unknown) =>
+    setConfig((c) => {
+      const storeKey = storeKeyOf(o, displayVisualId);
+      const next: Config = { ...c, [storeKey]: v };
+      const palette = baseVisualFields.find(isPaletteField);
+      if (!palette) return next;
+      const paletteKey = keyOf(palette);
+      if (storeKey === categoryKeyOf(displayVisualId) && c[paletteKey] !== undefined) {
+        // These follow the old column's order, so they would land on the wrong categories.
+        next[paletteKey] = { ...asColorMode(c[paletteKey]), categoryLabels: [], categoryOpacities: [] };
+      }
+      return next;
+    });
   const visualFields = useMemo(
     () =>
       withConditionalRequired(baseVisualFields, (group, name) => {
@@ -418,7 +435,6 @@ export default function EditComponentModal({
     return configured;
   };
 
-  const liveScene = liveMapScene(displayVisualId, cfg, liveMapExplicit(config, displayVisualId));
   const mapDummy = useMapDummyData(
     displayVisualId,
     displayVisualId === "water-surfaces" ? waterSurfaceSettings(cfg).mode : null,
@@ -466,6 +482,7 @@ export default function EditComponentModal({
         next[k] = defaultFor(o, displayVisualId);
       }
     }
+    if (next[CATEGORY_KEY] !== undefined) next[CATEGORY_KEY] = next[categoryKeyOf(displayVisualId)];
     return next;
   }, [config, visualFields, displayVisualId]);
 
@@ -496,7 +513,13 @@ export default function EditComponentModal({
   );
 
   const paletteCategoryLabels = useMemo(() => {
-    const candidates = previewSeries.groups?.length
+    // An arc's ends are places, not categories, so arcs read theirs from the rows.
+    const arcRows = mapDummy?.geo.arc ? mapDummy.dataset.rows : null;
+    const picked = String(resolvedConfig[CATEGORY_KEY] ?? "");
+    const arcCategory = arcRows?.[0] && picked in arcRows[0] ? picked : (mapDummy?.geo.category ?? "");
+    const candidates = arcRows
+      ? arcRows.map((row) => row[arcCategory])
+      : previewSeries.groups?.length
       ? previewSeries.groups.map((group) => group.name)
       : previewSeries.mapPoints?.some((point) => point.category)
         ? previewSeries.mapPoints.map((point) => point.category)
@@ -518,7 +541,7 @@ export default function EditComponentModal({
     return Array.from(
       new Set(candidates.map((candidate) => String(candidate).trim()).filter(Boolean)),
     );
-  }, [previewSeries]);
+  }, [previewSeries, mapDummy, resolvedConfig]);
 
   const isHeatmap = displayVisualId === "heatmap";
   const isWaterSurfaces = displayVisualId === "water-surfaces";
@@ -535,6 +558,11 @@ export default function EditComponentModal({
       ? numericPercentileExtent(measure, 10, 99, mapDummy?.dataset)
       : numericExtent(measure, mapDummy?.dataset);
   }, [resolvedConfig, clipOutliers, mapDummy]);
+  const liveScene = liveMapScene(displayVisualId, cfg, liveMapExplicit(config, displayVisualId), {
+    table: mapDummy,
+    categories: paletteCategoryLabels,
+    range: colorDataRange,
+  });
   const fadeSetting = isMapLayer && waterMode !== "Spill" ? valueFade(cfg) : undefined;
   const fadeKey = fadeSetting ? `${fadeSetting.strength}:${fadeSetting.curve}` : String(fadeSetting);
   const valueOpacity = useMemo(
@@ -589,8 +617,30 @@ export default function EditComponentModal({
     goNext();
   };
 
+  /** Which visual each palette setting was last seeded for. */
+  const paletteSeedRef = useRef<Record<string, string>>(configuring ? seededPaletteKeys(startVisualId) : {});
   const selectVisual = (visual: VisualType) => {
-    setConfig((current) => withSeededPalette(current, visual.id));
+    const paletteField = fieldsForVisual(visual.id).find(isPaletteField);
+    if (paletteField) {
+      const paletteKey = keyOf(paletteField);
+      const seededFor = paletteSeedRef.current[paletteKey];
+      const seededField = seededFor ? fieldsForVisual(seededFor).find(isPaletteField) : undefined;
+      paletteSeedRef.current[paletteKey] = visual.id;
+      setConfig((current) => {
+        const chosen = current[paletteKey];
+        // A palette the user picked follows them to the next visual; a starting one does not.
+        const untouched =
+          chosen === undefined ||
+          (visualTypeById(seededFor ?? "")?.category === "map-layer" && hasStartingColors(chosen)) ||
+          (seededFor && seededField && isSeedPalette(seededField, seededFor, chosen));
+        return {
+          ...current,
+          // Each map layer has its own table, so the last one's category column does not carry over.
+          [CATEGORY_KEY]: seededFor === visual.id ? current[CATEGORY_KEY] : undefined,
+          [paletteKey]: seededPalette(paletteField, visual.id, untouched ? undefined : chosen),
+        };
+      });
+    }
     setSelectedVisualId(visual.id);
     setActiveChart(visual.chartId);
     setActiveSubCategory("Mapping");
@@ -622,6 +672,9 @@ export default function EditComponentModal({
   const mappingIncomplete = sectionHasErrors(mappingFields, getVal, visualFields);
   const hasCompletedVisual =
     vizPhase === "settings" && Boolean(selectedVisualId) && !mappingIncomplete;
+  /** A map visual previews its own table; everything else shares the query's rows. */
+  const sampleDataset = isDataSourceStep && !hasCompletedVisual ? null : (mapDummy?.dataset ?? null);
+  const rowCount = (sampleDataset?.rows.length ?? 1467).toLocaleString("en-US");
   const generalInfoIncomplete =
     !generalInfo.name.trim() ||
     !generalInfo.description.trim() ||
@@ -1203,7 +1256,7 @@ export default function EditComponentModal({
                           }
                           onClick={() => setDataPreviewMode("results")}
                         >
-                          Data (1,467 rows)
+                          Data ({rowCount} rows)
                         </button>
                         <button
                           type="button"
@@ -1228,7 +1281,7 @@ export default function EditComponentModal({
                       dataSourceQuery.trim() ? (
                         dataPreviewMode === "results" ? (
                           <div className="preview__stage preview__stage--query" role="tabpanel">
-                            <DataSourceQueryPreview />
+                            <DataSourceQueryPreview dataset={sampleDataset} />
                           </div>
                         ) : (
                           <div className="preview__stage preview__stage--profile" role="tabpanel">
@@ -1355,7 +1408,7 @@ export default function EditComponentModal({
                         }
                         onClick={() => setDataPreviewMode("results")}
                       >
-                        Data (1,467 rows)
+                        Data ({rowCount} rows)
                       </button>
                       <button
                         type="button"
@@ -1372,7 +1425,7 @@ export default function EditComponentModal({
                     </div>
                     {dataPreviewMode === "results" ? (
                       <div className="preview__stage preview__stage--query" role="tabpanel">
-                        <DataSourceQueryPreview />
+                        <DataSourceQueryPreview dataset={sampleDataset} />
                       </div>
                     ) : (
                       <div className="preview__stage preview__stage--profile" role="tabpanel">

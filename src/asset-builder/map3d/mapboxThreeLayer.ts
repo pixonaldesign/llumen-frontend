@@ -271,6 +271,7 @@ export type MarkerBuildParams = {
   colorMode: ColorMode;
   colorProperty: string | null;
   colorRamp: string[];
+  categoryColors?: Record<string, string>;
   opacityRandomMin: number;
   opacityRandomMax: number;
   lod: MarkerLodSettings;
@@ -287,6 +288,7 @@ export type AreaBuildParams = {
   colorMode: ColorMode;
   colorProperty: string | null;
   colorRamp: string[];
+  categoryColors?: Record<string, string>;
   opacityRandomMin: number;
   opacityRandomMax: number;
 };
@@ -1805,6 +1807,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         colorMode: params.colorMode,
         colorProperty: params.colorProperty,
         colorRamp: params.colorRamp,
+        categoryColors: params.categoryColors,
         opacityRandomMin: params.opacityRandomMin,
         opacityRandomMax: params.opacityRandomMax,
         frustumCulled: frustumCulled && !adaptiveZoomSettings.enabled,
@@ -1908,6 +1911,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       colorMode: params.colorMode,
       colorProperty: params.colorProperty,
       colorRamp: params.colorRamp,
+      categoryColors: params.categoryColors,
       opacityRandomMin: params.opacityRandomMin,
       opacityRandomMax: params.opacityRandomMax,
       frustumCulled: frustumCulled && !adaptiveZoomSettings.enabled,
