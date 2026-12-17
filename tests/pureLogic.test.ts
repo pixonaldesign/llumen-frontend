@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { derivePreviewSeries } from '../src/asset-builder/derivePreviewSeries'
+import { defaultFor } from '../src/asset-builder/settingValues'
+import { fieldsForVisual } from '../src/asset-builder/visualSettingsCatalog'
 import { countWords, splitWordSpaceSegments } from '../src/llumen-assistant/wordSegments'
 import { hash01, kmPerDegLng, metersToPixels } from '../src/llumen-assistant/geoMath'
 import {
@@ -23,6 +26,18 @@ import {
   type Stop,
 } from '../src/asset-builder/colorPaletteModel'
 import { asColorMode, MAX_RAMP_COLORS, rampColorsFor, resolveColorMode } from '../src/asset-builder/previewTheme'
+
+describe('KPI grid columns', () => {
+  const tiles = (config: Record<string, unknown>) => derivePreviewSeries({ visualId: 'kpi-grid', chartId: 'kpiGrid', config }).kpiTiles
+
+  it('fills two rows of the chosen columns, and starts on two', () => {
+    const field = fieldsForVisual('kpi-grid').find((o) => o.group === 'KPI Grid' && o.name === 'Columns')!
+    expect(field.values).toEqual(['2', '3'])
+    expect(defaultFor(field, 'kpi-grid')).toBe('2')
+    expect(tiles({})).toHaveLength(4)
+    expect(tiles({ 'KPI Grid::Columns': '3' })).toHaveLength(6)
+  })
+})
 
 describe('word segments', () => {
   it('keeps whitespace runs and numbers words from the offset', () => {

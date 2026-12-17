@@ -399,6 +399,9 @@ function layoutFor(label: string, i: number) {
   };
 }
 
+/** How many KPIs a KPI Grid's preview holds: two rows of its Columns setting. */
+export const kpiGridSlots = (columns: unknown) => (String(columns) === "3" ? 6 : 4);
+
 export function derivePreviewSeries({
   visualId,
   chartId,
@@ -488,7 +491,7 @@ export function derivePreviewSeries({
     const labelCol = mapped(config, "Metric label", "district");
     const valueCol = mapped(config, "Value", "completion_rate");
     const secondaryCol = mapped(config, "Secondary label/context", "region");
-    const groups = groupRows(rows, labelCol).slice(0, 4);
+    const groups = groupRows(rows, labelCol).slice(0, kpiGridSlots(config["KPI Grid::Columns"]));
     out.kpiTiles = groups.map((g) => ({
       label: g.label,
       secondary: strCell(g.rows[0] ?? {}, secondaryCol),

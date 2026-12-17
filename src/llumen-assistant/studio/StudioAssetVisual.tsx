@@ -332,7 +332,8 @@ function KpiGrid({ visual }: { visual: Of<'kpiGrid'> }) {
 export function KpiGridView({ title, tiles, caption }: { title: string; tiles: KpiTile[]; caption?: string }) {
   const visual = { title, tiles, caption }
   const n = visual.tiles.length
-  const cols = n <= 4 ? Math.min(n, 2) : 3
+  // Two and four KPIs fill two columns; any other count past one takes three.
+  const cols = n === 3 || n > 4 ? 3 : Math.min(n, 2)
   const rows = Math.ceil(n / cols)
   return (
     <div className={styles.kpiLayout}>
@@ -341,6 +342,7 @@ export function KpiGridView({ title, tiles, caption }: { title: string; tiles: K
       </p>
       <div
         className={styles.kpiGrid}
+        data-columns={cols}
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
       >
         {visual.tiles.map((tile, i) => (

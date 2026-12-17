@@ -820,6 +820,7 @@ const FIELDS: FieldDef[] = [
   f("Show comparison vs last period", "toggle", "KPI card", ["KPI Card"], {
     desc: "Uses mapped comparison value.",
   }),
+  f("Columns", "segmented", "KPI Grid", ["KPI Grid"], { values: ["2", "3"], defaultValue: "2" }),
   f("Show status pill", "toggle", "KPI Grid", ["KPI Grid"]),
   f("Highlight critical tiles (glow)", "toggle", "KPI Grid", ["KPI Grid"], { def: false }),
   f("Status → tile accent color", "repeatable", "Status", ["KPI Grid"], {

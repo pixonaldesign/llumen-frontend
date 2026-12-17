@@ -466,6 +466,26 @@
   }
 }
 
+/* Three columns in a narrow card: the badge would cover the value, so it stays under it, set tighter. */
+@container kpi-cell (min-height: 68px) and (max-height: 96px) and (max-width: 140px) {
+  .kpiGrid[data-columns='3'] .kpiInner {
+    gap: 2px;
+    padding: 4px 0;
+  }
+
+  .kpiGrid[data-columns='3'] .kpiLabel {
+    font-size: var(--font-size-text-xs);
+    line-height: var(--line-height-16);
+  }
+
+  .kpiGrid[data-columns='3'] .kpiRow {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 3px;
+  }
+}
+
 .kpiCaption {
   position: relative;
   margin: 0 12px;

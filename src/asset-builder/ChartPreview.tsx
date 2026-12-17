@@ -7,6 +7,7 @@ import { portalRoot } from "./host";
 import { createContext, useContext, useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { MarkTip, PreviewSeries } from "./componentPreviewProfiles";
+import { kpiGridSlots } from "./derivePreviewSeries";
 import MapPreview from "./MapPreview";
 import { columnLabel } from "./mockDataset";
 import {
@@ -1826,20 +1827,27 @@ function KpiGrid({ cfg, series }: RenderProps) {
     ),
   );
   const gap = 8;
-  const cardW = (W - 2 * P - gap) / 2;
+  const slots = kpiGridSlots(cfg("KPI Grid", "Columns", "2"));
+  const cols = slots / 2;
+  const cardW = (W - 2 * P - gap * (cols - 1)) / cols;
   const cardH = (H - 2 * P - gap) / 2;
-  const items = tiles.length ? tiles : [
+  const items = (tiles.length ? tiles : [
     { label: "North", secondary: "Metro", value: "94", status: "On track" },
     { label: "East", secondary: "Coastal", value: "76", status: "At risk" },
-  ];
+  ]).slice(0, slots);
+  const inner = cardW - 16;
+  // Cells too narrow for the label and status side by side move every status to the foot.
+  const statusAtFoot = showPill && items.some((t) => (t.label.length + t.status.length) * 4 + 6 > inner);
+  const showSecondary = !statusAtFoot || cardH >= 60;
   return (
     <>
-      {items.slice(0, 4).map((t, i) => {
-        const col = i % 2;
-        const row = Math.floor(i / 2);
+      {items.map((t, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
         const x = P + col * (cardW + gap);
         const y = P + row * (cardH + gap);
-        const accent = accents[t.status] || colorMode(cfg, i, Number(t.value), 100, t.status, 4);
+        const accent = accents[t.status] || colorMode(cfg, i, Number(t.value), 100, t.status, slots);
+        const valueSize = Math.max(8, Math.min(14, inner / (t.value.length * 0.6)));
         const critical = /risk|fail|critical/i.test(t.status);
         return (
           <g key={t.label}>
@@ -1857,16 +1865,22 @@ function KpiGrid({ cfg, series }: RenderProps) {
             <text x={x + 8} y={y + 14} fill="var(--foreground-muted)" fontSize="7">
               {t.label}
             </text>
-            <text x={x + 8} y={y + 32} fill="var(--foreground-primary)" fontSize="14" fontWeight="500">
+            <text x={x + 8} y={y + 32} fill="var(--foreground-primary)" fontSize={valueSize} fontWeight="500">
               {t.value}
             </text>
-            {t.secondary && (
-              <text x={x + 8} y={y + cardH - 8} fill="var(--foreground-disabled)" fontSize="7">
+            {t.secondary && showSecondary && (
+              <text x={x + 8} y={y + cardH - (statusAtFoot ? 18 : 8)} fill="var(--foreground-disabled)" fontSize="7">
                 {t.secondary}
               </text>
             )}
             {showPill && (
-              <text x={x + cardW - 8} y={y + 14} fill={accent} fontSize="7" textAnchor="end">
+              <text
+                x={statusAtFoot ? x + 8 : x + cardW - 8}
+                y={statusAtFoot ? y + cardH - 8 : y + 14}
+                fill={accent}
+                fontSize="7"
+                textAnchor={statusAtFoot ? "start" : "end"}
+              >
                 {t.status}
               </text>
             )}
