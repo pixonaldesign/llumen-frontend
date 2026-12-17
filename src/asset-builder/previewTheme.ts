@@ -1,5 +1,7 @@
 /** Shared helpers so settings and the live preview interpret values the same way. */
 
+import type { StatusTone } from "../ui/KpiGridView";
+
 export const BRAND = "#73adf5";
 export const PALETTE = (base: string) => [base, "#c6a7ff", "#ffd58a", "#7ee0c0", "#f0888c", "#9bd1ff"];
 
@@ -806,3 +808,19 @@ export function resolveColorMode(
   const mapped = stops.map((s) => ({ color: s.color, at: ((s.value - min) / span) * 100 }));
   return withOpacity(rampFromStops(mapped, u), mode.opacity);
 }
+
+/** A KPI status's tone, as Studio's grids read it: "Watch" is neutral, "High" a warning. */
+export function kpiStatusTone(status: string): StatusTone {
+  if (/track|healthy|positive|complete/i.test(status)) return "positive";
+  if (/risk|fail|critical|negative|overdue/i.test(status)) return "negative";
+  if (/high|warn|review/i.test(status)) return "warning";
+  return "neutral";
+}
+
+/** The badge colours in the KPI grid's styles, as the hex values the colour pickers take. */
+export const KPI_TONE_COLORS: Record<StatusTone, string> = {
+  positive: "#51c87d",
+  warning: "#f0a830",
+  negative: "#ed5151",
+  neutral: "#d4d5d7",
+};

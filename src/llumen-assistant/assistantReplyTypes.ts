@@ -1,4 +1,4 @@
-import type { KpiTile } from './studio/studioAssetVisuals'
+import type { KpiTile } from '../ui/KpiGridView'
 /**
  * Assistant reply copy model — surface vs technical:
  *

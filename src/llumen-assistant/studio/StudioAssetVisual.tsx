@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
 import type { StudioAsset } from './studioData'
 import { STUDIO_ASSET_CHARTS } from './studioAssetCharts'
-import { STATUS_TONE, STUDIO_ASSET_VISUALS, type KpiTile, type StudioVisual } from './studioAssetVisuals'
+import { KpiGridView } from '../../ui/KpiGridView'
+import { STATUS_TONE, STUDIO_ASSET_VISUALS, type StudioVisual } from './studioAssetVisuals'
 import { StudioAssetChart } from './StudioAssetChart'
 import { useStudioPreviewState, type StudioPreviewState } from './studioPreviewState'
 import styles from './StudioAssetVisual.module.css'
@@ -198,7 +199,7 @@ function VisualBody({ visual }: { visual: StudioVisual }) {
     case 'map':
       return <MapShot visual={visual} />
     case 'kpiGrid':
-      return <KpiGrid visual={visual} />
+      return <KpiGridView title={visual.title} tiles={visual.tiles} caption={visual.caption} cellClassName={styles.fadeIn} />
   }
 }
 
@@ -274,100 +275,6 @@ function Table({ visual }: { visual: Of<'table'> }) {
           ))}
         </div>
       </div>
-    </div>
-  )
-}
-
-/** Scroll speed for an overflowing KPI value on hover, in px per second. */
-const KPI_SCROLL_PX_PER_S = 48
-
-/**
- * A KPI value that never truncates. When it is wider than its box (it shares the line with the badge in short
- * cells), the hidden end alpha-fades out instead of an ellipsis, and hovering the cell scrolls the value to its end.
- */
-function KpiValue({ title, children }: { title: string; children: ReactNode }) {
-  const boxRef = useRef<HTMLSpanElement>(null)
-  const textRef = useRef<HTMLSpanElement>(null)
-  const [overflow, setOverflow] = useState(0)
-
-  useLayoutEffect(() => {
-    const box = boxRef.current
-    const text = textRef.current
-    if (!box || !text) return
-    const measure = () => setOverflow(Math.max(0, Math.ceil(text.scrollWidth - box.clientWidth)))
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(box)
-    ro.observe(text)
-    return () => ro.disconnect()
-  }, [])
-
-  const style =
-    overflow > 0
-      ? ({
-          '--kpi-overflow': `${overflow}px`,
-          '--kpi-scroll-ms': `${Math.max(600, Math.round(((overflow + 20) / KPI_SCROLL_PX_PER_S) * 1000))}ms`,
-        } as CSSProperties)
-      : undefined
-
-  return (
-    <span ref={boxRef} className={styles.kpiValue} data-overflow={overflow > 0 ? '' : undefined} style={style} title={overflow > 0 ? title : undefined}>
-      <span ref={textRef} className={styles.kpiValueText}>
-        {children}
-      </span>
-    </span>
-  )
-}
-
-/**
- * Label, value and status badge per KPI, set straight on the card: rules separate the cells instead of each KPI
- * getting its own box. Every cell carries a rule along its top, the width of its own column, and column rules sit
- * in the gutter, stopping short of the row rules, so no two rules touch. The caption sits behind a rule of its own.
- */
-function KpiGrid({ visual }: { visual: Of<'kpiGrid'> }) {
-  return <KpiGridView title={visual.title} tiles={visual.tiles} caption={visual.caption} />
-}
-
-/** The KPI grid on its own, for any container that gives it a height (Studio cards, assistant reply cards). */
-export function KpiGridView({ title, tiles, caption }: { title: string; tiles: KpiTile[]; caption?: string }) {
-  const visual = { title, tiles, caption }
-  const n = visual.tiles.length
-  // Two and four KPIs fill two columns; any other count past one takes three.
-  const cols = n === 3 || n > 4 ? 3 : Math.min(n, 2)
-  const rows = Math.ceil(n / cols)
-  return (
-    <div className={styles.kpiLayout}>
-      <p className={styles.head}>
-        <span className={styles.title}>{visual.title}</span>
-      </p>
-      <div
-        className={styles.kpiGrid}
-        data-columns={cols}
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}
-      >
-        {visual.tiles.map((tile, i) => (
-          <div
-            key={tile.label}
-            className={`${styles.kpiCell} ${styles.fadeIn}`}
-            style={stagger(i, 60)}
-            data-column-rule={i % cols < cols - 1 && i + 1 < n ? '' : undefined}
-          >
-            <div className={styles.kpiInner}>
-              <span className={styles.kpiLabel}>{tile.label}</span>
-              <span className={styles.kpiRow}>
-                <KpiValue title={tile.unit ? `${tile.value} ${tile.unit}` : String(tile.value)}>
-                  {tile.value}
-                  {tile.unit ? <span className={styles.kpiUnit}>{tile.unit}</span> : null}
-                </KpiValue>
-                <span className={styles.kpiBadge} data-tone={tile.tone}>
-                  {tile.status}
-                </span>
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-      {visual.caption ? <p className={styles.kpiCaption}>{visual.caption}</p> : null}
     </div>
   )
 }

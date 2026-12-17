@@ -3551,6 +3551,11 @@ button {
   box-shadow: var(--focus-brand);
 }
 
+/* Keeps the grid's title clear of the info button. */
+.chart-card--deep-dive-preview .cp-preview--kpi-grid {
+  --kpi-head-end: calc(var(--spacing-3xl) + var(--spacing-3xl));
+}
+
 .chart-card--deep-dive-preview .cp-preview__badge {
   right: calc(var(--spacing-3xl) + var(--spacing-sm));
   display: inline-flex;
@@ -3566,6 +3571,16 @@ button {
   width: 100%;
   height: 100%;
   min-height: 0;
+}
+/* The KPI grid lays its own insets and rules, so its card has no padding, as in Studio. */
+.chart-card:has(> .cp-preview--kpi-grid) {
+  padding: 0;
+}
+.cp-preview--kpi-grid {
+  color: var(--foreground-primary);
+  font-family: var(--font-family-text);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-16);
 }
 @keyframes map-arc-shimmer {
   to {

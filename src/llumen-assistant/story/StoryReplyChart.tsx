@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { StoryReplyChartData } from '../assistantReplyTypes'
-import { KpiGridView } from '../studio/StudioAssetVisual'
+import { KpiGridView } from '../../ui/KpiGridView'
 import { BiodiversityChart, MonitoringSitesChart, TrendChart } from './StoryCharts'
 import storyStyles from './StoryView.module.css'
 import styles from './StoryReplyChart.module.css'

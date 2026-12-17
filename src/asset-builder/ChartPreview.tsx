@@ -10,6 +10,7 @@ import type { MarkTip, PreviewSeries } from "./componentPreviewProfiles";
 import { kpiGridSlots } from "./derivePreviewSeries";
 import MapPreview from "./MapPreview";
 import { columnLabel } from "./mockDataset";
+import { KpiGridView } from "../ui/KpiGridView";
 import {
   BRAND,
   asColorMode,
@@ -19,6 +20,7 @@ import {
   asRepeatable,
   asStringArray,
   formatNumberByNotation,
+  kpiStatusTone,
   listHas,
   parseMinMax,
   resolveColorMode,
@@ -1813,11 +1815,8 @@ function Kpi({ cfg, minimal, series }: RenderProps) {
   );
 }
 
-function KpiGrid({ cfg, series }: RenderProps) {
-  const { W, H, P } = usePlot();
-  const tiles = series?.kpiTiles ?? [];
-  const showPill = bool(cfg("KPI Grid", "Show status pill", true), true);
-  const glow = bool(cfg("KPI Grid", "Highlight critical tiles (glow)", false), false);
+/** The same grid Studio and story cards draw, fed by the builder's settings. */
+function KpiGrid({ cfg, series, title }: Pick<RenderProps, "cfg" | "series"> & { title?: string }) {
   const accents = asRecord(
     Object.fromEntries(
       asRepeatable(cfg("Status", "Status → tile accent color", undefined)).map((r) => [
@@ -1826,77 +1825,26 @@ function KpiGrid({ cfg, series }: RenderProps) {
       ]),
     ),
   );
-  const gap = 8;
   const slots = kpiGridSlots(cfg("KPI Grid", "Columns", "2"));
-  const cols = slots / 2;
-  const cardW = (W - 2 * P - gap * (cols - 1)) / cols;
-  const cardH = (H - 2 * P - gap) / 2;
-  const items = (tiles.length ? tiles : [
-    { label: "North", secondary: "Metro", value: "94", status: "On track" },
-    { label: "East", secondary: "Coastal", value: "76", status: "At risk" },
-  ]).slice(0, slots);
-  const inner = cardW - 16;
-  // Cells too narrow for the label and status side by side move every status to the foot.
-  const statusAtFoot = showPill && items.some((t) => (t.label.length + t.status.length) * 4 + 6 > inner);
-  const showSecondary = !statusAtFoot || cardH >= 60;
+  const source = series?.kpiTiles?.length
+    ? series.kpiTiles
+    : [
+        { label: "North", value: "94", status: "On track" },
+        { label: "East", value: "76", status: "At risk" },
+      ];
   return (
-    <>
-      {items.map((t, i) => {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const x = P + col * (cardW + gap);
-        const y = P + row * (cardH + gap);
-        const accent = accents[t.status] || colorMode(cfg, i, Number(t.value), 100, t.status, slots);
-        const valueSize = Math.max(8, Math.min(14, inner / (t.value.length * 0.6)));
-        const critical = /risk|fail|critical/i.test(t.status);
-        return (
-          <g key={t.label}>
-            <rect
-              x={x}
-              y={y}
-              width={cardW}
-              height={cardH}
-              rx={6}
-              fill="var(--background-subtle)"
-              stroke={accent}
-              strokeWidth={1.2}
-              filter={glow && critical ? "url(#cp-glow)" : undefined}
-            />
-            <text x={x + 8} y={y + 14} fill="var(--foreground-muted)" fontSize="7">
-              {t.label}
-            </text>
-            <text x={x + 8} y={y + 32} fill="var(--foreground-primary)" fontSize={valueSize} fontWeight="500">
-              {t.value}
-            </text>
-            {t.secondary && showSecondary && (
-              <text x={x + 8} y={y + cardH - (statusAtFoot ? 18 : 8)} fill="var(--foreground-disabled)" fontSize="7">
-                {t.secondary}
-              </text>
-            )}
-            {showPill && (
-              <text
-                x={statusAtFoot ? x + 8 : x + cardW - 8}
-                y={statusAtFoot ? y + cardH - 8 : y + 14}
-                fill={accent}
-                fontSize="7"
-                textAnchor={statusAtFoot ? "start" : "end"}
-              >
-                {t.status}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      <defs>
-        <filter id="cp-glow">
-          <feGaussianBlur stdDeviation="2.4" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-    </>
+    <KpiGridView
+      title={title}
+      tiles={source.slice(0, slots).map(({ secondary, ...tile }) => ({
+        ...tile,
+        note: secondary,
+        tone: kpiStatusTone(tile.status),
+        color: accents[tile.status],
+      }))}
+      columns={slots / 2}
+      showStatus={bool(cfg("KPI Grid", "Show status pill", true), true)}
+      highlightCritical={bool(cfg("KPI Grid", "Highlight critical tiles (glow)", false), false)}
+    />
   );
 }
 
@@ -2065,7 +2013,6 @@ export default function ChartPreview({
   else if (chartId === "sankey") body = <Sankey {...renderProps} />;
   else if (chartId === "funnel") body = <Funnel {...renderProps} />;
   else if (chartId === "range") body = <RangeChart {...renderProps} />;
-  else if (chartId === "kpiGrid") body = <KpiGrid {...renderProps} />;
   else if (chartId === "polar") body = <PolarRose {...renderProps} />;
   else if (chartId === "score" || chartId === "progress" || type === "horizontalBar") body = <HBars {...renderProps} />;
   else if (type === "line") body = <LineArea {...renderProps} />;
@@ -2077,8 +2024,10 @@ export default function ChartPreview({
   else body = <Bars {...renderProps} />;
 
   const title = chartTitle || series?.title;
+  const isKpiGrid = chartId === "kpiGrid";
   const showBadge =
     decorate &&
+    !isKpiGrid &&
     Boolean(series?.badge) &&
     bool(cfg("Status badge", "Show status badge", true), true);
 
@@ -2090,10 +2039,11 @@ export default function ChartPreview({
         className={
           "cp-preview" +
           (minimal ? " cp-preview--minimal" : "") +
-          (compact ? " cp-preview--compact" : "")
+          (compact ? " cp-preview--compact" : "") +
+          (isKpiGrid ? " cp-preview--kpi-grid" : "")
         }
       >
-        {title && decorate && type !== "kpi" && type !== "table" && <p className="cp-preview__chart-title">{title}</p>}
+        {title && decorate && !isKpiGrid && type !== "kpi" && type !== "table" && <p className="cp-preview__chart-title">{title}</p>}
         {decorate && series?.storyKpi && (
           <div className="cp-preview__story-kpi">
             <strong>{series.storyKpi.value}</strong>
@@ -2108,9 +2058,13 @@ export default function ChartPreview({
           </span>
         )}
         <div className="cp-preview__plot" ref={ref}>
-          <svg className="cp-svg" viewBox={`0 0 ${plot.W} ${plot.H}`} preserveAspectRatio="xMidYMid meet">
-            {body}
-          </svg>
+          {isKpiGrid ? (
+            <KpiGrid cfg={cfg} series={series} title={decorate ? title : undefined} />
+          ) : (
+            <svg className="cp-svg" viewBox={`0 0 ${plot.W} ${plot.H}`} preserveAspectRatio="xMidYMid meet">
+              {body}
+            </svg>
+          )}
         </div>
         {stageTip &&
           tipPos &&

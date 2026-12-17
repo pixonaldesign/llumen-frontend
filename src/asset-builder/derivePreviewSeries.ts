@@ -490,11 +490,13 @@ export function derivePreviewSeries({
   if (chartId === "kpiGrid" || visualId === "kpi-grid") {
     const labelCol = mapped(config, "Metric label", "district");
     const valueCol = mapped(config, "Value", "completion_rate");
-    const secondaryCol = mapped(config, "Secondary label/context", "region");
+    const secondaryCol = mapped(config, "Secondary label/context");
+    const tileUnitCol = mapped(config, "Unit");
     const groups = groupRows(rows, labelCol).slice(0, kpiGridSlots(config["KPI Grid::Columns"]));
     out.kpiTiles = groups.map((g) => ({
       label: g.label,
       secondary: strCell(g.rows[0] ?? {}, secondaryCol),
+      unit: strCell(g.rows[0] ?? {}, tileUnitCol),
       value: formatConfiguredNumber(
         config,
         aggregate(

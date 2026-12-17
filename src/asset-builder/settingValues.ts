@@ -6,7 +6,7 @@ import { visualTypeById } from "./visualCatalog";
 import { WATER_CURRENT_PALETTE, WATER_PLUME_PALETTE, WATER_SPILL_PALETTE } from "./waterPalettes";
 import { allColumnNames, uniqueValues } from "./mockDataset";
 import { CATEGORY_KEY, defaultMapColumn } from "./mapDummyData";
-import { BRAND, DEFAULT_COLOR_MODE, DEFAULT_GRADIENT, DEFAULT_REPEATABLE, DEFAULT_ZOOM_SCALING, asColorMode, type ColorModeConfig, type PaletteStyle } from "./previewTheme";
+import { BRAND, DEFAULT_COLOR_MODE, DEFAULT_GRADIENT, DEFAULT_REPEATABLE, DEFAULT_ZOOM_SCALING, KPI_TONE_COLORS, asColorMode, kpiStatusTone, type ColorModeConfig, type PaletteStyle } from "./previewTheme";
 import type { PreviewSeries } from "./componentPreviewProfiles";
 
 /** Where the category column is stored. Area's is its Mapping Type, so the two fields always agree. */
@@ -384,11 +384,10 @@ export function defaultFor(o: Opt, visualId?: string): unknown {
     case "repeatable":
       if (isZoomScalingField(o)) return { ...DEFAULT_ZOOM_SCALING, stops: DEFAULT_ZOOM_SCALING.stops.map((s) => ({ ...s })) };
       if (o.name === "Status → tile accent color") {
-        const statusColors = ["#34d399", "#fbbf24", "#f87171", BRAND];
-        return uniqueValues("status").map((label, i) => ({
+        return uniqueValues("status").map((label) => ({
           min: "",
           max: "",
-          color: statusColors[i % statusColors.length],
+          color: KPI_TONE_COLORS[kpiStatusTone(label)],
           label,
           opacity: 100,
         }));

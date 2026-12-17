@@ -36,7 +36,7 @@ export type PreviewSeries = {
   maxTotal?: number;
   maxTotals?: number[];
   storyKpi?: { value: string; unit: string };
-  kpiTiles?: { label: string; secondary?: string; value: string; status: string }[];
+  kpiTiles?: { label: string; secondary?: string; value: string; unit?: string; status: string }[];
   mapPoints?: {
     id: string;
     label: string;

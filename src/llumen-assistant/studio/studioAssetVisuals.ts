@@ -1,3 +1,4 @@
+import type { KpiTile, StatusTone } from '../../ui/KpiGridView'
 const staging = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/llumen-assets/studio/staging`
 
 type TableColumn = {
@@ -20,8 +21,6 @@ export const STATUS_TONE: Record<string, StatusTone> = {
   Recommended: 'positive',
 }
 
-export type StatusTone = 'positive' | 'warning' | 'negative' | 'neutral'
-
 /** Asset visuals laid out as HTML rather than drawn as SVG charts; keyed by `StudioAsset` id. */
 export type StudioVisual = { title: string } & (
   | {
@@ -39,9 +38,6 @@ export type StudioVisual = { title: string } & (
       caption?: string
     }
 )
-
-/** One KPI in a grid: its label, value and status badge. */
-export type KpiTile = { label: string; value: string; unit?: string; status: string; tone: StatusTone }
 
 const map = (title: string, slug: string): StudioVisual => ({ kind: 'map', title, src: `${staging}/map-${slug}.jpg` })
 

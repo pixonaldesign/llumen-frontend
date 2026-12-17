@@ -27,6 +27,20 @@ import {
 } from '../src/asset-builder/colorPaletteModel'
 import { asColorMode, MAX_RAMP_COLORS, rampColorsFor, resolveColorMode } from '../src/asset-builder/previewTheme'
 
+describe('KPI grid statuses', () => {
+  it('starts each status on the badge colour Studio gives it', () => {
+    const field = fieldsForVisual('kpi-grid').find((o) => o.name === 'Status → tile accent color')!
+    const colors = Object.fromEntries((defaultFor(field, 'kpi-grid') as { label: string; color: string }[]).map((r) => [r.label, r.color]))
+    expect(colors).toEqual({ 'On track': '#51c87d', Watch: '#d4d5d7', 'At risk': '#ed5151' })
+  })
+
+  it('shows a unit and secondary label only once they are mapped', () => {
+    const first = (config: Record<string, unknown>) => derivePreviewSeries({ visualId: 'kpi-grid', chartId: 'kpiGrid', config }).kpiTiles![0]
+    expect(first({})).toMatchObject({ unit: '', secondary: '' })
+    expect(first({ 'Mapping::Unit': 'unit', 'Mapping::Secondary label/context': 'region' })).toMatchObject({ unit: '%', secondary: 'Metro' })
+  })
+})
+
 describe('KPI grid columns', () => {
   const tiles = (config: Record<string, unknown>) => derivePreviewSeries({ visualId: 'kpi-grid', chartId: 'kpiGrid', config }).kpiTiles
 
