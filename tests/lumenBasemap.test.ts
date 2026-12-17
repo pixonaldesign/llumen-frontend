@@ -164,6 +164,42 @@ describe('Lumen basemaps', () => {
     }
   })
 
+  it.each([
+    ["Standard's own night lights", [], true],
+    ['its own lights', [{ id: 'ambient', type: 'ambient' }], false],
+  ])('softens roads toward the land as it looks under %s', (_, lights, corrected) => {
+    vi.useFakeTimers()
+    try {
+      const setConfigProperty = vi.fn()
+      const land = 'hsl(216, 19%, 62%)'
+      const config = {
+        lightPreset: 'night', roadsBrightness: '.25', colorLand: land, colorBuildings: '#aaa',
+        colorRoads: 'hsl(224, 24%, 59%)', colorMotorways: 'hsl(214, 24%, 63%)', colorHdRoads: 'hsl(214, 25%, 71%)',
+      }
+      const map = {
+        getStyle: () => ({ lights, layers: [], imports: [{ ...standard, config: { ...standard.config, ...config } }] }),
+        getContainer: () => ({ clientWidth: 1000, clientHeight: 1000 }),
+        queryRenderedFeatures: () => Array.from({ length: 300 }, (_, id) => ({ id })),
+        getLayer: () => false, isMoving: () => false, on: vi.fn(), off: vi.fn(), setConfigProperty,
+      } as unknown as MapboxMap
+      applyBasemapOptions(map, { url: 'mapbox://styles/custom/map', options: { ...DEFAULT_BASEMAP_OPTIONS, adaptive: true } }, ['points'])
+      vi.runOnlyPendingTimers()
+      const target = (key: string) => setConfigProperty.mock.calls.find(([, name]) => name === key)![2].at(-1)
+      expect(target('colorBuildings')).toEqual(['to-color', land])
+      if (!corrected) {
+        expect(target('colorRoads')).toEqual(['to-color', land])
+        return
+      }
+      // The brighter a road glows, the darker its colour has to be to look like the land.
+      const red = (key: string) => target(key)[1][1][2]
+      expect(red('colorRoads')).toBeCloseTo(0.18 / 0.385)
+      expect(red('colorHdRoads')).toBeCloseTo(0.18 / 0.508)
+      expect(red('colorMotorways')).toBeCloseTo(0.18 / 0.549)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each([true, false])('adapts and restores the original palette with custom landmarks set to %s', custom => {
     vi.useFakeTimers()
     try {

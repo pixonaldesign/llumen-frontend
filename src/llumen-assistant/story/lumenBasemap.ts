@@ -101,9 +101,28 @@ export function contrastStrength(marksPerMP: number) {
 
 // Let Mapbox interpolate both hex and HSL/RGBA Studio colours. Restore the exact
 // original value when the view becomes sparse again.
-function mix(color: string, land: string, amount: number): string | ExpressionSpecification {
+function mix(color: string, land: string | ExpressionSpecification, amount: number): string | ExpressionSpecification {
   if (!amount) return color
   return ['interpolate', ['linear'], amount, 0, ['to-color', color], 1, ['to-color', land]]
+}
+
+// How much of a flat colour Standard's own night lights leave, per channel. Land gets only this light, while
+// roads also glow, so the land colour drawn as a road would come out brighter than the land around it.
+const NIGHT_LIGHT = [0.18, 0.19, 0.28]
+
+// The road colour that looks like the land once Standard's night lights and the road's glow are applied.
+function nightLand(land: string, glow: number): ExpressionSpecification {
+  const [r, g, b] = NIGHT_LIGHT.map((light, i): ExpressionSpecification =>
+    ['*', ['at', i, ['to-rgba', ['to-color', land]]], light / (light + glow * (1 - light))],
+  )
+  return ['rgb', r, g, b]
+}
+
+// Standard's glow per road colour: HD roads are fixed, motorways and trunks get a little extra.
+function roadGlow(key: string, brightness: unknown) {
+  if (key === 'colorHdRoads') return 0.4
+  const base = Number(brightness ?? 0.4)
+  return key === 'colorRoads' ? base : base + 0.2
 }
 
 // Keep zoom at the top level of Mapbox camera expressions.
@@ -175,11 +194,14 @@ export function applyBasemapOptions(map: MapboxMap, style: BasemapStyle, layers:
           keys.push('color3dLandmarkWalls', 'color3dLandmarkRoofs', 'color3dLandmarkWindows')
         }
       }
+      // Styles with their own lights keep their colours as written; Dark Teal relies on Standard's night.
+      const night = config.lightPreset === 'night' && !hosted.lights?.length
       for (const key of keys) {
         const color = config[key]
-        const amount = key === 'colorBuildings' || key.startsWith('color3dLandmark') ? 0.6 : 0.48
+        const road = key !== 'colorBuildings' && !key.startsWith('color3dLandmark')
+        const target = road && night ? nightLand(land, roadGlow(key, config.roadsBrightness)) : land
         if (typeof color === 'string') {
-          adjustments.push(strength => map.setConfigProperty('basemap', key, mix(color, land, strength * amount)))
+          adjustments.push(strength => map.setConfigProperty('basemap', key, mix(color, target, strength * (road ? 0.48 : 0.6))))
         }
       }
     }
