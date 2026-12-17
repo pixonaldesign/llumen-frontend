@@ -24,8 +24,6 @@ type KpiGridViewProps = {
   /** Set by the asset's own setting; otherwise the number of KPIs decides. */
   columns?: number
   showStatus?: boolean
-  /** Lights the cells whose tone is negative. */
-  highlightCritical?: boolean
   cellClassName?: string
 }
 
@@ -84,7 +82,6 @@ export function KpiGridView({
   caption,
   columns,
   showStatus = true,
-  highlightCritical = false,
   cellClassName,
 }: KpiGridViewProps) {
   const n = tiles.length
@@ -109,7 +106,6 @@ export function KpiGridView({
             className={cellClassName ? `${styles.kpiCell} ${cellClassName}` : styles.kpiCell}
             style={{ '--i': `${i * 60}ms`, ...(tile.color ? { '--kpi-tone': tile.color } : null) } as CSSProperties}
             data-tone={tile.tone}
-            data-highlight={highlightCritical && tile.tone === 'negative' ? '' : undefined}
             data-row-rule={title || i >= cols ? '' : undefined}
             data-column-rule={i % cols < cols - 1 && i + 1 < n ? '' : undefined}
           >

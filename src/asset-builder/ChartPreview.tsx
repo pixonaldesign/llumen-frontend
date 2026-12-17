@@ -1843,7 +1843,6 @@ function KpiGrid({ cfg, series, title }: Pick<RenderProps, "cfg" | "series"> & {
       }))}
       columns={slots / 2}
       showStatus={bool(cfg("KPI Grid", "Show status pill", true), true)}
-      highlightCritical={bool(cfg("KPI Grid", "Highlight critical tiles (glow)", false), false)}
     />
   );
 }

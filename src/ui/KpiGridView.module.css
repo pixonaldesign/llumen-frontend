@@ -53,15 +53,6 @@
   --kpi-tone: var(--negative-600);
 }
 
-/* Highlighted: the status colour glows behind the KPI, gone before the cell's edges, and lights its row rule. */
-.kpiCell[data-highlight] {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--kpi-tone) 32%, transparent), transparent);
-}
-
-.kpiCell[data-row-rule][data-highlight]::after {
-  background: var(--kpi-tone);
-}
-
 /* Row rule, the width of the cell's own column, so it stops at the gutter. An untitled grid has none along its top. */
 .kpiCell[data-row-rule]::after {
   position: absolute;
