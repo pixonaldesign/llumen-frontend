@@ -45,10 +45,8 @@ export type MarkerDesign = {
     on: boolean
     name: IconName
     weight: IconWeight
-    /** % of the room the space around it leaves. */
+    /** % of the largest it can be in its shape. */
     size: number
-    /** Clear space between the icon and the shape's nearest edge, % of the shape's inner radius. */
-    space: number
     /** Unset, it takes whichever of dark or white reads best on the marker. */
     color: string | null
   }
@@ -77,7 +75,7 @@ export const DEFAULT_DESIGN: MarkerDesign = {
   strokeColor: '#141a29',
   flat: false,
   tip: { on: true, length: 34 },
-  icon: { on: true, name: 'ShieldCheck', weight: 'regular', size: 100, space: 30, color: null },
+  icon: { on: true, name: 'ShieldCheck', weight: 'regular', size: 100, color: null },
   stick: { on: false, length: 22, width: 1.5, color: '#ffffff', opacity: 50 },
   disc: { on: false, fill: 'solid', color: LIGHT_BLUE, radius: 90, opacity: 18 },
 }

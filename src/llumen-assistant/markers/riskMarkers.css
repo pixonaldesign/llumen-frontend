@@ -7,7 +7,8 @@
   pointer-events: none;
 }
 
-.risk-card {
+/* Named by element too, to hold its own against the asset builder's reset. */
+div.risk-card {
   position: absolute;
   top: 0;
   left: 0;
@@ -26,7 +27,7 @@
   -webkit-backdrop-filter: blur(30px) saturate(140%);
 }
 
-.risk-card[hidden] {
+div.risk-card[hidden] {
   display: none;
 }
 
@@ -49,6 +50,11 @@
   background: linear-gradient(to top, #fff, rgba(255, 255, 255, 0) 92%);
 }
 
+/* Shown while the pointer is on its marker, so it never takes the pointer itself. */
+.risk-card-passing {
+  pointer-events: none;
+}
+
 .risk-card p,
 .risk-card dl,
 .risk-card dd {
@@ -62,6 +68,17 @@
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
+}
+
+.risk-card-passing .risk-card-title {
+  padding-right: 0;
+}
+
+/* A title with nothing to set it apart from. */
+.risk-card .risk-card-title:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .risk-card dt {

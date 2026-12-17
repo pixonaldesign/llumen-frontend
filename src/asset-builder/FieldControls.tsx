@@ -9,7 +9,11 @@ import { isFieldVisible } from "./visualSettingsCatalog";
 import ColorPalette, { CategoryColorMap } from "./ColorPalette";
 import ZoomScalingControl from "./ZoomScalingControl";
 import Dropdown from "./Dropdown";
-import PhosphorIconPicker from "./PhosphorIconPicker";
+import GalleryPicker from "./GalleryPicker";
+import { ShapeDrawing, SolidDrawing } from "../llumen-assistant/markers/markerDrawings";
+import { SOLID_FORMS, SOLID_IDS } from "../llumen-assistant/markers/markerDesign";
+import { MARKER_ICONS } from "../llumen-assistant/markers/markerIcons";
+import { SHAPE_IDS, markerShape } from "../llumen-assistant/markers/markerShapes";
 import { fieldOptionsFor } from "./mockDataset";
 import { BRAND, PALETTE, DEFAULT_COLOR_MODE, asColorMode, asGradient, asRepeatable, asStringArray, repeatableToStops, stopsToRepeatable, type GradientStop, type PaletteStyle, type RepeatableRow } from "./previewTheme";
 import { decimalsOf, defaultColorList, isDataRangeScalingField, isMinMaxNumber, isMultiToggle, isPaletteField, isZoomScalingField, joinMinMax, type MarginsValue, multiChoices, opacityPercent, opacityPercentToSlider, parseMargins, sliderDisplay, sliderScale, sliderValue, splitMinMax } from "./settingValues";
@@ -429,6 +433,22 @@ function FieldInfoTip({ desc }: { desc: string }) {
   );
 }
 
+/** Marker Shape fields picked by their looks rather than by name. */
+const SHAPE_GALLERIES: Record<string, { noun: string; options: { value: string; label: string; drawing: ReactNode }[] }> = {
+  "2D shape": {
+    noun: "shape",
+    options: SHAPE_IDS.map((id) => {
+      const { name } = markerShape(id);
+      return { value: name, label: name, drawing: <ShapeDrawing id={id} size={24} /> };
+    }),
+  },
+  "3D shape": {
+    noun: "3D shape",
+    options: SOLID_IDS.map((id) => ({ value: SOLID_FORMS[id].name, label: SOLID_FORMS[id].name, drawing: <SolidDrawing id={id} size={24} /> })),
+  },
+};
+const ICON_OPTIONS = MARKER_ICONS.map(({ name, label, Icon }) => ({ value: name, label, drawing: <Icon size={20} aria-hidden="true" /> }));
+
 /* ---------- control renderer (one per option type) ---------- */
 function Control({
   o,
@@ -441,13 +461,23 @@ function Control({
   setVal: (o: Opt, v: unknown) => void;
   multiOptionExtra?: { after: string; content: ReactNode };
 }) {
-  if (o.group === "Marker Shape" && o.name === "Icons") {
-    return (
-      <PhosphorIconPicker
-        value={String(getVal(o))}
-        onChange={(value) => setVal(o, value)}
-      />
-    );
+  if (o.group === "Marker Shape") {
+    const gallery = SHAPE_GALLERIES[o.name];
+    if (gallery) return <GalleryPicker {...gallery} roomy value={String(getVal(o))} onChange={(value) => setVal(o, value)} />;
+    if (o.name === "Icons") return <GalleryPicker noun="icon" options={ICON_OPTIONS} value={String(getVal(o))} onChange={(value) => setVal(o, value)} />;
+    if (o.name === "Icon by category") {
+      const icons = getVal(o) as Record<string, string>;
+      return (
+        <div className="ia-surface ia-color-list">
+          {Object.entries(icons).map(([label, icon]) => (
+            <div key={label} className="ia-color-list__row">
+              <span className="ia-color-list__label">{label}</span>
+              <GalleryPicker noun="icon" options={ICON_OPTIONS} value={icon} onChange={(value) => setVal(o, { ...icons, [label]: value })} />
+            </div>
+          ))}
+        </div>
+      );
+    }
   }
 
   switch (o.type) {
@@ -742,6 +772,7 @@ function Control({
             value={getVal(o)}
             onChange={(next) => setVal(o, next)}
             dataRangeOnly={isDataRangeScalingField(o)}
+            mapZoom={o.mapZoom}
           />
         );
       }
@@ -1210,8 +1241,9 @@ function fieldClusterNodes(
       i += 1;
       continue;
     }
-    const reveals = cluster.reveals.map((group) => (
-      <RevealPanel key={group.key} open={isFieldVisible(group.fields[0], getValByKey)}>
+    /* A condition can come back further down, so its place is part of the key. */
+    const reveals = cluster.reveals.map((group, at) => (
+      <RevealPanel key={`${at}:${group.key}`} open={isFieldVisible(group.fields[0], getValByKey)}>
         {renderFieldRows(pairAxes(group.fields), getVal, setVal)}
       </RevealPanel>
     ));

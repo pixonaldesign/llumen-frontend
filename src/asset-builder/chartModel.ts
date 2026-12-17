@@ -44,6 +44,8 @@ export interface Opt {
   def: boolean;
   defaultValue?: unknown;
   editableValue?: boolean;
+  /** A scaling field whose stops are real map zooms and sizes relative to the standard one. */
+  mapZoom?: boolean;
   visibleWhen?: VisibleWhen;
   /** Required only while these conditions match. */
   requiredWhen?: VisibleWhen;

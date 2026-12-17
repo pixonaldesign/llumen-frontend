@@ -1,13 +1,15 @@
 /**
- * Draws the risk areas as 2D or 3D markers over the map, in the design the settings panel edits. The markers are
+ * Draws places as 2D or 3D markers over a map: the story's risk areas in the design its settings panel edits, or
+ * an asset's points in the look the asset builder gives them. The markers are
  * canvases on top of Mapbox's own: a custom layer that draws nothing hands over each frame's matrix, and they
  * redraw in that same frame, so markers stay fixed to the ground as the camera moves. Clicking one opens its details.
  */
 import mapboxgl from 'mapbox-gl'
 import { drawContact, drawDisc, drawMarker, markerAnchor, type Backdrop, type MarkerPlace } from './drawMarker'
-import { markerDesign, onMarkerDesign, SOLID_FORMS, withChanges, type MarkerDesign } from './markerDesign'
+import { markerDesign, onMarkerDesign, SOLID_FORMS, withChanges, type MarkerDesign, type SolidId } from './markerDesign'
 import type { SolidMarkers } from './markerSolids'
-import { RISK_BANDS, type RiskMarker } from './riskAreas'
+import { RISK_BANDS } from './riskAreas'
+import type { LngLat } from '../realEstate/estateGeo'
 import './riskMarkers.css'
 
 /** A grid cell, and the width on screen at which upright marks draw at full size. */
@@ -31,9 +33,27 @@ const EDGE_PX = 12
 const BLUR_STEPS = [4, 8, 8]
 const BLUR_SPREAD = [-2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].map((y) => [x, y] as const)).filter(([x, y]) => Math.hypot(x, y) < 2.5)
 
+export type MapMarker = { id: string; at: LngLat; value: number }
+
+/** What a marker's details card says. */
+export type MarkerCard = { label: string; title?: string; rows: readonly (readonly [name: string, value: string])[] }
+
+/** How a map draws its markers when it has a design of its own rather than the one the story's panel edits. */
+export type MarkerLook = {
+  design: MarkerDesign
+  /** The markers that differ from it in colour, icon or size. */
+  each?: ReadonlyMap<string, MarkerDesign>
+  /** At a map zoom: how much larger markers and discs draw, and the share of the markers shown, highest values first. */
+  atZoom?: (zoom: number) => { marker: number; disc: number; share: number }
+  card: (marker: MapMarker) => MarkerCard | null
+  cardOn: 'click' | 'hover'
+}
+
 type Vec3 = [number, number, number]
 type Item = {
-  marker: RiskMarker
+  marker: MapMarker
+  /** 0 for the highest value. */
+  rank: number
   at: Vec3
   east: Vec3
   north: Vec3
@@ -42,7 +62,7 @@ type Item = {
   focus: number
 }
 /** `rise` is how far above its place its middle shows, and `radius` how far it reaches from there, px. */
-type Placed = { item: Item; depth: number; frame: MarkerPlace; rise: number; radius: number }
+type Placed = { item: Item; design: MarkerDesign; depth: number; frame: MarkerPlace; rise: number; radius: number }
 type Project = (at: Vec3) => number[]
 
 const easeOutBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
@@ -61,6 +81,25 @@ const pxPerMetre = ({ east, north }: MarkerPlace) => {
 
 const riskSize = (value: number) => RISK_SIZES[0] + (RISK_SIZES[1] - RISK_SIZES[0]) * (value / 100)
 
+const bandOf = (value: number) => RISK_BANDS.filter(({ from }) => value >= from).at(-1)!
+
+/** The story's card, as its own map words it. */
+function riskCard({ value }: MapMarker): MarkerCard {
+  const { label } = bandOf(value)
+  return {
+    label: `Predicted risk ${value}%, ${label}`,
+    title: 'Olaya · predicted risk by area (UC-02)',
+    rows: [['Risk Band', label], ['Risk PCT', String(value)], ['Season Label', 'Riyadh Season'], ['Hour Label', '22:00']],
+  }
+}
+
+const textElement = (tag: string, text: string, className = '') => {
+  const element = document.createElement(tag)
+  element.textContent = text
+  element.className = className
+  return element
+}
+
 export class RiskMarkerLayer {
   private map: mapboxgl.Map
   private canvas = document.createElement('canvas')
@@ -69,7 +108,8 @@ export class RiskMarkerLayer {
   private layer: mapboxgl.CustomLayerInterface
   private matrix: number[] | null = null
   private items: Item[] = []
-  private markers: RiskMarker[] | undefined
+  private markers: MapMarker[] | undefined
+  private look: MarkerLook | null
   private placed: Placed[] = []
   private forget: () => void
   private blurs = BLUR_STEPS.map(() => document.createElement('canvas'))
@@ -85,9 +125,11 @@ export class RiskMarkerLayer {
   private cardSize = [0, 0]
   private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-  constructor(map: mapboxgl.Map) {
+  /** Without a `look` of its own, it draws the design the story's panel edits. */
+  constructor(map: mapboxgl.Map, look: MarkerLook | null = null) {
     this.map = map
-    this.forget = onMarkerDesign(() => map.triggerRepaint())
+    this.look = look
+    this.forget = look ? () => {} : onMarkerDesign(() => map.triggerRepaint())
     this.arrivedAt = performance.now()
     this.canvas.className = 'risk-markers'
     this.canvas.setAttribute('aria-hidden', 'true')
@@ -116,17 +158,33 @@ export class RiskMarkerLayer {
     if (!this.map.getLayer(this.layer.id)) this.map.addLayer(this.layer)
   }
 
-  sync(markers: RiskMarker[] | undefined, grow: number) {
+  setLook(look: MarkerLook) {
+    this.look = look
+    this.writeCard()
+    this.map.triggerRepaint()
+  }
+
+  private get design() {
+    return this.look?.design ?? markerDesign()
+  }
+
+  private designOf(marker: MapMarker) {
+    return this.look?.each?.get(marker.id) ?? this.design
+  }
+
+  sync(markers: MapMarker[] | undefined, grow: number) {
     if (markers !== this.markers) {
       this.markers = markers
       const peak = markers?.length ? markers.reduce((top, item) => (item.value > top.value ? item : top)) : undefined
-      const apart = (item: RiskMarker) => Math.hypot(item.at[0] - peak!.at[0], item.at[1] - peak!.at[1])
+      const apart = (item: MapMarker) => Math.hypot(item.at[0] - peak!.at[0], item.at[1] - peak!.at[1])
       const farthest = markers?.length ? Math.max(1e-9, ...markers.map(apart)) : 1
+      const ranks = new Map([...(markers ?? [])].sort((a, b) => b.value - a.value).map(({ id }, rank) => [id, rank]))
       this.items = (markers ?? []).map((marker) => {
         const at = merc(marker.at)
         const unit = mapboxgl.MercatorCoordinate.fromLngLat(marker.at).meterInMercatorCoordinateUnits()
         return {
           marker,
+          rank: ranks.get(marker.id)!,
           at,
           east: [at[0] + unit, at[1], at[2]],
           north: [at[0], at[1] - unit, at[2]],
@@ -147,6 +205,7 @@ export class RiskMarkerLayer {
     const hit = point ? this.hit(point) : null
     if (hit !== this.hovered) {
       this.hovered = hit
+      if (this.look?.cardOn === 'hover') this.select(hit)
       this.wake()
     }
     return hit !== null
@@ -154,7 +213,7 @@ export class RiskMarkerLayer {
 
   click(point: { x: number; y: number }) {
     const hit = this.hit(point)
-    this.select(hit === this.selected ? null : hit)
+    this.select(hit === this.selected && this.look?.cardOn !== 'hover' ? null : hit)
     return hit !== null
   }
 
@@ -176,17 +235,27 @@ export class RiskMarkerLayer {
   private select(id: string | null) {
     if (id === this.selected) return
     this.selected = id
-    const marker = this.items.find((item) => item.marker.id === id)?.marker
-    this.card.hidden = !marker
-    if (marker) {
-      const band = RISK_BANDS[marker.band]
-      this.card.setAttribute('aria-label', `Predicted risk ${marker.value}%, ${band.label}`)
-      this.card.innerHTML = `<button type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7"/></svg></button>
-        <p class="risk-card-title">Olaya · predicted risk by area (UC-02)</p>
-        <dl><dt>Risk Band</dt><dd>${band.label}</dd><dt>Risk PCT</dt><dd>${marker.value}</dd><dt>Season Label</dt><dd>Riyadh Season</dd><dt>Hour Label</dt><dd>22:00</dd></dl>`
-      this.cardSize = [this.card.offsetWidth, this.card.offsetHeight]
-    }
+    this.writeCard()
     this.wake()
+  }
+
+  private writeCard() {
+    const marker = this.items.find((item) => item.marker.id === this.selected)?.marker
+    const content = marker && (this.look?.card ?? riskCard)(marker)
+    this.card.hidden = !content
+    if (!content) return
+    const passing = this.look?.cardOn === 'hover'
+    this.card.classList.toggle('risk-card-passing', passing)
+    this.card.setAttribute('role', passing ? 'tooltip' : 'dialog')
+    this.card.setAttribute('aria-label', content.label)
+    const list = document.createElement('dl')
+    content.rows.forEach(([name, value]) => list.append(textElement('dt', name), textElement('dd', value)))
+    this.card.innerHTML = passing
+      ? ''
+      : '<button type="button" aria-label="Close"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7m0-7l-7 7"/></svg></button>'
+    if (content.title) this.card.append(textElement('p', content.title, 'risk-card-title'))
+    if (content.rows.length) this.card.append(list)
+    this.cardSize = [this.card.offsetWidth, this.card.offsetHeight]
   }
 
   private hit({ x, y }: { x: number; y: number }) {
@@ -194,7 +263,7 @@ export class RiskMarkerLayer {
       const { item, frame, rise, radius } = this.placed[i]
       if (Math.hypot(frame.x - x, frame.y - rise - y) <= Math.max(7, radius)) return item.marker.id
       /* A raised mark also takes the pointer down its stem, to the ground it stands on. */
-      if (!this.drawsSolids(markerDesign()) && rise > radius && Math.abs(frame.x - x) <= 5 && y > frame.y - rise && y <= frame.y + 3) return item.marker.id
+      if (!this.drawsSolids(this.design) && rise > radius && Math.abs(frame.x - x) <= 5 && y > frame.y - rise && y <= frame.y + 3) return item.marker.id
     }
     return null
   }
@@ -214,7 +283,7 @@ export class RiskMarkerLayer {
 
   /** The map's pixels can only be read in the frame it draws them; later redraws reuse this copy. */
   private blurMap() {
-    if (this.drawsSolids(markerDesign()) || markerDesign().style !== 'outline' || this.grow <= 0 || !this.items.length) return
+    if (this.drawsSolids(this.design) || this.design.style !== 'outline' || this.grow <= 0 || !this.items.length) return
     let source = this.map.getCanvas()
     const { clientWidth, clientHeight } = source
     this.blurs.forEach((canvas, index) => {
@@ -251,8 +320,8 @@ export class RiskMarkerLayer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, width, height)
     this.placed = []
-    const design = markerDesign()
-    const solid = this.drawsSolids(design)
+    const { design: base } = this
+    const solid = this.drawsSolids(base)
     if (solid) this.loadSolids()
     if (this.solids) this.solids.canvas.hidden = !solid || this.grow <= 0 || !this.items.length
     if (!matrix || this.grow <= 0 || !this.items.length) return
@@ -269,8 +338,13 @@ export class RiskMarkerLayer {
     }
     const blur = this.blurs[this.blurs.length - 1]
     const backdrop: Backdrop | undefined = this.blurred ? { image: blur, scale: [blur.width / width, blur.height / height] as const } : undefined
+    const { marker: zoomed, disc: spread, share } = this.look?.atZoom?.(this.map.getZoom()) ?? { marker: 1, disc: 1, share: 1 }
+    const shown = Math.max(1, Math.round(this.items.length * share))
     let moving = false
     for (const item of this.items) {
+      if (item.rank >= shown) continue
+      const own = this.designOf(item.marker)
+      const design = spread === 1 ? own : withChanges(own, { disc: { radius: own.disc.radius * spread } })
       const [x, y, depth] = project(item.at)
       const target = item.marker.id === this.hovered || item.marker.id === this.selected ? 1 : 0
       item.focus = still || Math.abs(target - item.focus) < 0.01 ? target : item.focus + (target - item.focus) * FOCUS_RATE
@@ -283,17 +357,17 @@ export class RiskMarkerLayer {
       const frame: MarkerPlace = {
         x,
         y,
-        size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, (Math.hypot(ex - x, ey - y) * CELL_M) / CELL_PX)),
+        size: Math.min(MAX_SIZE, Math.max(MIN_SIZE, (Math.hypot(ex - x, ey - y) * CELL_M) / CELL_PX)) * zoomed,
         east: [ex - x, ey - y],
         north: [nx - x, ny - y],
         grow: Math.max(0, easeOutBack(t)) * this.grow,
         focus: item.focus,
       }
-      this.placed.push({ item, depth, frame, ...(solid ? this.solidAnchor(design, item, frame, project) : markerAnchor(design, frame.size)) })
+      this.placed.push({ item, design, depth, frame, ...(solid ? this.solidAnchor(design, item, frame, project) : markerAnchor(design, frame.size)) })
     }
     this.placed.sort((a, b) => b.depth - a.depth)
-    if (solid) this.drawSolids(design, matrix, width, height, dpr)
-    else for (const { frame } of this.placed) drawMarker(ctx, design, frame, backdrop)
+    if (solid) this.drawSolids(base.solid.shape, matrix, width, height, dpr)
+    else for (const { frame, design } of this.placed) drawMarker(ctx, design, frame, backdrop)
     this.placeCard()
     if (moving) this.wake()
   }
@@ -333,9 +407,8 @@ export class RiskMarkerLayer {
     return { rise: frame.y - y, radius: radius * reach * pxPerMetre(frame) }
   }
 
-  private drawSolids(design: MarkerDesign, matrix: number[], width: number, height: number, dpr: number) {
+  private drawSolids(shape: SolidId, matrix: number[], width: number, height: number, dpr: number) {
     if (!this.solids || !this.placed.length) return
-    const { shape } = design.solid
     /* Metres around the first marker: whole-world coordinates are too coarse for the graphics card, and would shake. */
     const origin = this.items[0].at
     const unit = this.items[0].east[0] - origin[0]
@@ -347,14 +420,15 @@ export class RiskMarkerLayer {
       ),
     )
     const eye = this.map.getFreeCameraOptions().position
-    const places = this.placed.map(({ item, frame }) => ({
+    const places = this.placed.map(({ item, design, frame }) => ({
       east: (item.at[0] - origin[0]) / unit,
       north: (origin[1] - item.at[1]) / unit,
       radius: this.solidRadius(design, item, frame) * frame.grow * (1 + frame.focus * 0.1),
       scale: pxPerMetre(frame),
+      color: design.color,
     }))
     const { scale, reach } = SOLID_FORMS[shape]
-    this.placed.forEach(({ item, frame }, index) => {
+    this.placed.forEach(({ item, design, frame }, index) => {
       /* The disc spreads from the marker's edge, or a large marker would stand over all of it. */
       const edge = this.solidRadius(design, item, frame) * scale * reach
       if (design.disc.on) drawDisc(this.ctx, withChanges(design, { disc: { radius: edge + design.disc.radius } }), frame)
@@ -362,7 +436,6 @@ export class RiskMarkerLayer {
     })
     this.solids.draw({
       shape,
-      color: design.color,
       matrix: local,
       camera: eye ? [(eye.x - origin[0]) / unit, (origin[1] - eye.y) / unit, (eye.z - origin[2]) / unit] : [0, 0, 1e4],
       bearing: this.map.getBearing(),

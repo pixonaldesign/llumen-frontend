@@ -14,7 +14,7 @@ import {
   DEFAULT_FLOOD,
 } from "./map3d/configIO";
 import { ensurePaletteForMode } from "./map3d/colorRamp";
-import type { ColorMode, FloodSimSource, PlaygroundConfig, PrimitiveType } from "./map3d/types";
+import type { ColorMode, FloodSimSource, PlaygroundConfig } from "./map3d/types";
 import type { Opt } from "./chartModel";
 import { heatmapConfigFromSettings } from "./heatmapSettings";
 import { asColorMode, asRecord, type ColorModeConfig } from "./previewTheme";
@@ -144,22 +144,6 @@ function withColor(base: PlaygroundConfig, choice: ColorChoice): PlaygroundConfi
   };
 }
 
-const SHAPE_PRIMITIVE: Record<string, PrimitiveType> = {
-  Circle: "icosphere",
-  Sphere: "icosphere",
-  Square: "pillar",
-  Cube: "pillar",
-  Diamond: "octahedron",
-  Cone: "octahedron",
-  "Vehicle model": "sedan",
-};
-
-function markerLod(visualId: string, cfg: Cfg, base: PlaygroundConfig): PlaygroundConfig["markerLod"] {
-  const lod = slider(visualId, cfg, "Advanced", "Level of distance (zoom visibility)");
-  if (lod <= 0) return base.markerLod;
-  return { ...base.markerLod, enabled: true, maxFull3d: Math.max(50, Math.round(base.markerLod.maxFull3d * (1 - lod / 100))) };
-}
-
 function pillarsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
   const base = LLUMEN_DEFAULT_CONFIG;
   const maxHeight = slider("pillars", cfg, "Size", "Max Height");
@@ -178,35 +162,6 @@ function pillarsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
     pointScaleProfile: "local",
     valueProperty: "speed_kmh",
     localHeightScale: base.localHeightScale * (maxHeight / 3000),
-  };
-  return { datasetId: config.datasetId, config };
-}
-
-function pointsScene(cfg: Cfg, explicit: Explicit): LiveMapScene {
-  const base = LLUMEN_DEFAULT_CONFIG;
-  const kind = text("points", cfg, "Marker Shape", "Marker type");
-  const shape = kind === "3D" ? text("points", cfg, "Marker Shape", "3D shape") : text("points", cfg, "Marker Shape", "2D shape");
-  const size = slider("points", cfg, "Marker appearance", "Point Size");
-  let choice = colorChoice(cfg, explicit, base, "speed_kmh", "vehicle_type");
-  const categoryField = text("points", cfg, "Color", "Color by category field");
-  if (choice.colorMode === "none" && categoryField && categoryField !== "None") {
-    choice = {
-      colorMode: "categorical",
-      colorProperty: "vehicle_type",
-      colorRamp: ensurePaletteForMode("categorical", base.colorRamp),
-    };
-  } else if (choice.colorMode === "none" && !choice.materialColor && isSet(explicit, "Color", "Marker color")) {
-    choice = { ...choice, materialColor: String(cfg("Color", "Marker color", base.material.color)).slice(0, 7) };
-  }
-  const config: PlaygroundConfig = {
-    ...withColor(base, choice),
-    datasetId: "amsterdam_ground_vehicles",
-    pointVisual: "marker",
-    primitive: SHAPE_PRIMITIVE[shape] ?? "icosphere",
-    pointScaleProfile: "local",
-    valueProperty: "speed_kmh",
-    localBaseScale: base.localBaseScale * (size / 1.2),
-    markerLod: markerLod("points", cfg, base),
   };
   return { datasetId: config.datasetId, config };
 }
@@ -320,13 +275,11 @@ function waterScene(cfg: Cfg): LiveMapScene | null {
   return null;
 }
 
-/** Null when the visual has no Map 3D renderer yet and keeps the SVG preview. */
+/** Null when the visual has no Map 3D renderer: Points have a map of their own, and the rest keep the SVG preview. */
 export function liveMapScene(visualId: string, cfg: Cfg, explicit: Explicit): LiveMapScene | null {
   switch (visualId) {
     case "pillars":
       return pillarsScene(cfg, explicit);
-    case "points":
-      return pointsScene(cfg, explicit);
     case "map-area":
       return areaScene(cfg, explicit);
     case "heatmap":

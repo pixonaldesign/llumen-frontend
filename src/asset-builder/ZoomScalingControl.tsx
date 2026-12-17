@@ -21,6 +21,8 @@ type Props = {
   onChange: (next: ZoomScalingValue) => void;
   dataRangeOnly?: boolean;
   showStyleAcrossZoom?: boolean;
+  /** Stops are map zooms, and scales are times the standard size. */
+  mapZoom?: boolean;
 };
 
 const RATE_OPTIONS = ZOOM_RATES.map((rate) => ({ value: rate, label: rate }));
@@ -87,14 +89,15 @@ function ScaleChart({ value }: { value: ZoomScalingValue }) {
   const zSpan = zMax - zMin || 1;
   const sSpan = sMax - sMin || 1;
   const xOf = (z: number) => padL + ((z - zMin) / zSpan) * plotW;
-  const yOf = (s: number) => padT + plotH - ((s - sMin) / sSpan) * plotH;
+  /* A scale that never changes runs through the middle. */
+  const yOf = (s: number) => padT + plotH - (sMax === sMin ? 0.5 : (s - sMin) / sSpan) * plotH;
   const pts = parsed.map((p) => ({ x: xOf(p.zoom), y: yOf(p.scale) }));
   const first = pts[0] ?? { x: padL, y: padT + plotH };
   const last = pts[pts.length - 1] ?? { x: padL + plotW, y: padT };
   const ticks = Array.from({ length: 5 }, (_, i) => {
     const t = i / 4;
     const raw = zMin + zSpan * t;
-    const value = i === 0 ? zMin : i === 4 ? zMax : Math.round(raw / 50) * 50;
+    const value = i === 0 ? zMin : i === 4 ? zMax : zSpan < 100 ? Math.round(raw * 10) / 10 : Math.round(raw / 50) * 50;
     return { value, x: padL + plotW * t };
   });
   const mids = ticks.slice(0, -1).map((tick, i) => (tick.x + ticks[i + 1].x) / 2);
@@ -444,11 +447,13 @@ export default function ZoomScalingControl({
   onChange,
   dataRangeOnly = false,
   showStyleAcrossZoom = true,
+  mapZoom = false,
 }: Props) {
   const current = asZoomScaling(value);
   const parsed = parsedZoomStops(current);
   const zMin = parsed.length ? parsed[0].zoom : 0;
   const zMax = parsed.length ? parsed[parsed.length - 1].zoom : 0;
+  const unitOf = (scale: string) => (mapZoom ? "×" : meterSuffix(scale));
   const custom = dataRangeOnly || current.rate === "Custom";
 
   const commit = (patch: Partial<ZoomScalingValue>) =>
@@ -502,7 +507,7 @@ export default function ZoomScalingControl({
       <div className="zs-block">
         {!dataRangeOnly && (
           <div className="zs-controls">
-            <div className="zs-field">
+            {!mapZoom && <div className="zs-field">
               <div className="ia-field-name">Data field</div>
               <Dropdown
                 value={current.dataField}
@@ -513,7 +518,7 @@ export default function ZoomScalingControl({
                 ariaLabel="Data field"
                 minMenuWidth={360}
               />
-            </div>
+            </div>}
             <div className="zs-field">
               <div className="ia-field-name">Rate of change</div>
               <Dropdown
@@ -527,7 +532,7 @@ export default function ZoomScalingControl({
         )}
 
         <p className="zs-range">
-          data range: {zMin} - {zMax}
+          {mapZoom ? "zoom range" : "data range"}: {zMin} - {zMax}
         </p>
 
         <div className="zs-stops">
@@ -550,7 +555,7 @@ export default function ZoomScalingControl({
                       aria-label={`Stop ${i + 1} scale`}
                       onChange={(e) => updateStop(i, { scale: e.target.value })}
                     />
-                    <span className="zs-input__unit">{meterSuffix(stop.scale)}</span>
+                    <span className="zs-input__unit">{unitOf(stop.scale)}</span>
                   </div>
                 </div>
               ) : (
@@ -569,7 +574,7 @@ export default function ZoomScalingControl({
                       aria-label={`Stop ${i + 1} scale`}
                       onChange={(e) => updateStop(i, { scale: e.target.value })}
                     />
-                    <span className="zs-input__unit">{meterSuffix(stop.scale)}</span>
+                    <span className="zs-input__unit">{unitOf(stop.scale)}</span>
                   </span>
                 </div>
               )}
@@ -594,7 +599,7 @@ export default function ZoomScalingControl({
         </button>
       </div>
 
-      {!dataRangeOnly && showStyleAcrossZoom && (
+      {!dataRangeOnly && !mapZoom && showStyleAcrossZoom && (
         <div className={"ia-toggle-flat zs-style-toggle" + (current.styleAcrossZoom ? " is-open" : "")}>
           <div className="ia-toggle-line">
             <div className="ia-toggle-line-label">

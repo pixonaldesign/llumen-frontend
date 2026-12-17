@@ -16,7 +16,11 @@ import {
   rgbToHsvColor,
   validHex,
 } from '../src/asset-builder/colorPaletteModel'
-import { DEFAULT_DESIGN, resetDesign, withChanges } from '../src/llumen-assistant/markers/markerDesign'
+import { pointsValue } from '../src/asset-builder/pointsDefaults'
+import { colorAtValue, pointsView } from '../src/asset-builder/pointsMarkers'
+import { DEFAULT_COLOR_MODE } from '../src/asset-builder/previewTheme'
+import { fieldsForVisual } from '../src/asset-builder/visualSettingsCatalog'
+import { DEFAULT_DESIGN, SOLID_FORMS, SOLID_IDS, resetDesign, withChanges } from '../src/llumen-assistant/markers/markerDesign'
 import { roundedSolid } from '../src/llumen-assistant/markers/roundedSolid'
 import { SHAPE_IDS, markerShape } from '../src/llumen-assistant/markers/markerShapes'
 import { RISK_MARKERS } from '../src/llumen-assistant/markers/riskAreas'
@@ -168,5 +172,54 @@ describe('3D markers', () => {
     const edited = withChanges(DEFAULT_DESIGN, { kind: '3d', shape: 'pinSquare', size: 2, solid: { shape: 'dome' } })
     expect(resetDesign(edited)).toEqual({ ...DEFAULT_DESIGN, kind: '3d', shape: 'pinSquare' })
     expect(resetDesign({ ...edited, kind: '2d' })).toEqual({ ...DEFAULT_DESIGN, solid: edited.solid })
+  })
+})
+
+describe('points in the asset builder', () => {
+  const config: Record<string, unknown> = {}
+  const fields = fieldsForVisual('points')
+  const cfg = (group: string, name: string, fallback: unknown) => {
+    const field = fields.find((o) => o.group === group && o.name === name)
+    return (field && pointsValue(config, field)) ?? config[`${group}::${name}`] ?? fallback
+  }
+  const view = (changes: Record<string, unknown>) => {
+    Object.keys(config).forEach((key) => delete config[key])
+    Object.assign(config, changes)
+    return pointsView(cfg, { min: 20, max: 60 })
+  }
+
+  it('opens on the standard marker, with the asset builder’s own icon and no disc', () => {
+    const { look } = view({})
+    expect(look.design).toEqual(withChanges(DEFAULT_DESIGN, { icon: { name: 'MapPin' } }))
+    expect(look.atZoom!(11)).toEqual({ marker: 1, disc: 1, share: 1 })
+  })
+
+  it('offers every shape the story does', () => {
+    for (const id of SHAPE_IDS) expect(view({ 'Marker Shape::2D shape': markerShape(id).name }).look.design.shape).toBe(id)
+    for (const id of SOLID_IDS) expect(view({ 'Marker Shape::3D shape': SOLID_FORMS[id].name }).look.design.solid.shape).toBe(id)
+  })
+
+  it('gives each type its color and icon, and the highest value the largest marker', () => {
+    const { look } = view({
+      'Color::Color Source': 'Type',
+      'Color::Categorical color stops + Other': { Residential: '#112233' },
+      'Marker Shape::Icon mode': 'By category',
+      'Marker appearance::Size by data': true,
+    })
+    const drawn = [...look.each!.values()]
+    expect(drawn.filter(({ icon }) => icon.name === 'House').every(({ color }) => color === '#112233')).toBe(true)
+    expect(new Set(drawn.map(({ icon }) => icon.name)).size).toBe(4)
+    expect(Math.max(...drawn.map(({ size }) => size))).toBeCloseTo(1.5)
+    expect(Math.min(...drawn.map(({ size }) => size))).toBeCloseTo(0.6)
+  })
+
+  it('reads a palette in the units of the data', () => {
+    const stops = [{ value: 20, color: '#000000', opacity: 100 }, { value: 60, color: '#ffffff', opacity: 50 }]
+    const palette = { ...DEFAULT_COLOR_MODE, stops }
+    const range = { min: 20, max: 60 }
+    expect(colorAtValue({ ...palette, style: 'Gradient' }, range, 20)).toBe('#000000')
+    expect(colorAtValue({ ...palette, style: 'Gradient' }, range, 60)).toBe('#ffffff80')
+    expect(colorAtValue({ ...palette, style: 'Gradient', gradientReverse: true }, range, 60)).toBe('#000000')
+    expect(colorAtValue({ ...palette, style: 'Steps' }, range, 59)).toBe('#000000')
   })
 })

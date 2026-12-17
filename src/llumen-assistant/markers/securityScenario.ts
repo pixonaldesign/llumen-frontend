@@ -19,12 +19,15 @@ const ACCENT = '#f5c542'
 const FRAMED_ZOOM = 13.748
 const FRAMED_HEIGHT = 1215
 
-const CAMERA: EstateCamera = {
+/** The story's opening view, on a map this tall. */
+export const securityCamera = (height: number): EstateCamera => ({
   center: [46.665437, 24.710091],
-  zoom: FRAMED_ZOOM + (typeof window === 'undefined' ? 0 : Math.log2(Math.max(500, window.innerHeight) / FRAMED_HEIGHT)),
+  zoom: FRAMED_ZOOM + Math.log2(Math.max(500, height) / FRAMED_HEIGHT),
   pitch: 74.45,
   bearing: -28.74,
-}
+})
+
+const CAMERA = securityCamera(typeof window === 'undefined' ? FRAMED_HEIGHT : window.innerHeight)
 
 /** The Briefing turns around the southern zones, far enough out that all five stay above the finding. */
 const BRIEFING_CAMERA: EstateCamera = { center: [46.6805, 24.6995], zoom: 13.7, pitch: 62, bearing: -28.74 }

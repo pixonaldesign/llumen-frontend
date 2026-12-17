@@ -15,11 +15,12 @@ export type SolidPlace = {
   radius: number
   /** Px on screen per metre there. */
   scale: number
+  /** `#rrggbb`, or with its opacity after it. */
+  color: string
 }
 
 export type SolidScene = {
   shape: SolidId
-  color: string
   /** Takes metres around the origin to the screen. */
   matrix: readonly number[]
   /** The viewer, in metres around the origin. */
@@ -132,6 +133,7 @@ const VERTEX = /* glsl */ `
 /** Three tones of the one colour, by how squarely a surface faces the light. */
 const TONES = /* glsl */ `
   uniform vec3 uColor;
+  uniform float uAlpha;
   uniform vec3 uLight;
   uniform vec3 uCamera;
   varying vec3 vNormal;
@@ -152,7 +154,7 @@ const SOLID = /* glsl */ `
     /* Turning away from the viewer it darkens a little, which keeps two that overlap apart. */
     lit -= 0.22 * pow(1.0 - max(dot(normal, view), 0.0), 3.0);
     float sheen = pow(max(dot(normal, normalize(uLight + view)), 0.0), 36.0) * 0.16;
-    gl_FragColor = vec4(mix(tone(clamp(lit, 0.0, 1.0)), vec3(1.0), sheen), 1.0);
+    gl_FragColor = vec4(mix(tone(clamp(lit, 0.0, 1.0)), vec3(1.0), sheen), uAlpha);
   }
 `
 
@@ -169,14 +171,15 @@ const DOME = /* glsl */ `
     vec3 lines = (1.0 - smoothstep(uWire * 0.5 - 0.5, uWire * 0.5 + 0.5, away)) * mix(vec3(1.0), vec3(uFine), vFine);
     float line = max(lines.x, max(lines.y, lines.z));
     vec3 wire = mix(uColor, vec3(1.0), 0.5);
-    gl_FragColor = vec4(mix(tone(lit), wire, line), mix(0.4, 0.95, line));
+    gl_FragColor = vec4(mix(tone(lit), wire, line), mix(0.4, 0.95, line) * uAlpha);
   }
 `
 
 const RING = /* glsl */ `
   uniform vec3 uColor;
+  uniform float uAlpha;
   void main() {
-    gl_FragColor = vec4(uColor, 0.8);
+    gl_FragColor = vec4(uColor, 0.8 * uAlpha);
   }
 `
 
@@ -187,14 +190,15 @@ export class SolidMarkers {
   private camera = new THREE.Camera()
   private uniforms = {
     uColor: { value: new THREE.Vector3() },
+    uAlpha: { value: 1 },
     uLight: { value: new THREE.Vector3(0, 0, 1) },
     uCamera: { value: new THREE.Vector3() },
     uWire: { value: WIRE_PX },
     uFine: { value: 1 },
   }
   private solid = this.material(SOLID)
-  private dome = this.material(DOME, true)
-  private ring = this.material(RING, true)
+  private dome = this.material(DOME)
+  private ring = this.material(RING)
   private ringGeometry = new THREE.RingGeometry(0.95, 1.03, 72)
   private geometries = new Map<SolidId, THREE.BufferGeometry>()
   private meshes: { body: THREE.Mesh; ring: THREE.Mesh }[] = []
@@ -207,14 +211,12 @@ export class SolidMarkers {
     this.renderer.setClearColor(0, 0)
   }
 
-  draw({ shape, color, matrix, camera, bearing, width, height, dpr, places }: SolidScene) {
+  draw({ shape, matrix, camera, bearing, width, height, dpr, places }: SolidScene) {
     const { renderer, uniforms } = this
     if (this.canvas.width !== Math.floor(width * dpr) || this.canvas.height !== Math.floor(height * dpr)) {
       renderer.setPixelRatio(dpr)
       renderer.setSize(width, height, false)
     }
-    const [red, green, blue] = [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16) / 255)
-    uniforms.uColor.value.set(red, green, blue)
     uniforms.uCamera.value.set(...camera)
     uniforms.uWire.value = WIRE_PX * dpr
     /* The light stays over the viewer's left shoulder as the map turns, so no side of it is all shadow. */
@@ -236,6 +238,9 @@ export class SolidMarkers {
       body.geometry = geometry
       body.material = isDome ? this.dome : this.solid
       const size = place.radius * SOLID_FORMS[shape].scale
+      const [red, green, blue, alpha] = [1, 3, 5, 7].map((at) => parseInt(place.color.slice(at, at + 2) || 'ff', 16) / 255)
+      ;(body.userData.color as THREE.Vector3).set(red, green, blue)
+      body.userData.alpha = alpha
       body.userData.fine = THREE.MathUtils.smoothstep(size * place.scale, FINE_PX[0], FINE_PX[1])
       body.scale.setScalar(Math.max(1e-6, size))
       body.position.set(place.east, place.north, 0)
@@ -254,8 +259,8 @@ export class SolidMarkers {
     this.canvas.remove()
   }
 
-  private material(fragmentShader: string, clear = false) {
-    return new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader, transparent: clear })
+  private material(fragmentShader: string) {
+    return new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERTEX, fragmentShader, transparent: true })
   }
 
   private geometry(shape: SolidId) {
@@ -271,9 +276,15 @@ export class SolidMarkers {
     const order = -this.meshes.length * 2
     const ring = new THREE.Mesh(this.ringGeometry, this.ring)
     const body = new THREE.Mesh(this.ringGeometry, this.solid)
-    body.onBeforeRender = () => {
-      this.uniforms.uFine.value = body.userData.fine
-      this.dome.uniformsNeedUpdate = true
+    body.userData.color = new THREE.Vector3()
+    /* The markers share their materials, so each hands over its own colour as it is drawn. */
+    for (const mesh of [ring, body]) {
+      mesh.onBeforeRender = () => {
+        this.uniforms.uColor.value.copy(body.userData.color)
+        this.uniforms.uAlpha.value = body.userData.alpha
+        this.uniforms.uFine.value = body.userData.fine
+        ;(mesh.material as THREE.ShaderMaterial).uniformsNeedUpdate = true
+      }
     }
     ring.renderOrder = order - 1
     body.renderOrder = order

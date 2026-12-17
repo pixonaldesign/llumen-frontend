@@ -18,10 +18,10 @@ import {
   withChanges,
   type DiscFill,
   type MarkerDesign,
-  type SolidId,
 } from './markerDesign'
 import { MARKER_ICONS, markerIcon, type IconWeight } from './markerIcons'
-import { SHAPE_IDS, markerShape, shapePath, takesTip, type ShapeId } from './markerShapes'
+import { ShapeDrawing, SolidDrawing } from './markerDrawings'
+import { SHAPE_IDS, markerShape, takesTip } from './markerShapes'
 import css from './MarkerPanel.module.css'
 
 const SHAPES = SHAPE_IDS.map((id) => ({ id, name: markerShape(id).name }))
@@ -211,60 +211,6 @@ function Gallery<T extends string>({ label, value, options, onChange }: {
   )
 }
 
-function ShapeDrawing({ id }: { id: ShapeId }) {
-  const shape = markerShape(id)
-  const middle = (shape.top + shape.bottom) / 2
-  return (
-    <svg viewBox={`-1.4 ${middle - 1.4} 2.8 2.8`} width={28} height={28} fill="currentColor" aria-hidden>
-      <path d={shapePath(shape)} />
-    </svg>
-  )
-}
-
-/** Each solid's sides, lightest to darkest by how they take the light. */
-const SOLID_SIDES: Record<SolidId, readonly (readonly [path: string, opacity: number])[]> = {
-  icosahedron: [
-    ['M14 3 8.2 11h11.6z', 1],
-    ['M14 3 4 8.5 8.2 11z', 0.8],
-    ['M14 3l10 5.5-4.2 2.5z', 0.6],
-    ['M8.2 11h11.6L14 20.5z', 0.7],
-    ['M4 8.5v11l4.2-8.5z', 0.6],
-    ['M24 8.5v11L19.8 11z', 0.36],
-    ['M8.2 11 4 19.5l10 1z', 0.5],
-    ['M19.8 11 24 19.5l-10 1z', 0.36],
-    ['M4 19.5 14 25v-4.5z', 0.36],
-    ['M24 19.5 14 25v-4.5z', 0.24],
-  ],
-  octahedron: [
-    ['M14 2.5 4 14l7.5 2.5z', 1],
-    ['M14 2.5 24 14l-12.5 2.5z', 0.62],
-    ['M4 14l7.5 2.5L14 25.5z', 0.5],
-    ['M24 14l-12.5 2.5L14 25.5z', 0.3],
-  ],
-  sphere: [
-    ['M14 3.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21z', 0.45],
-    ['M14 3.5a10.5 10.5 0 0 0-8.8 16.2C13 20.5 21 15 21.9 7A10.5 10.5 0 0 0 14 3.5z', 1],
-  ],
-  cube: [
-    ['M14 3.5 4.5 8.5l9.5 5 9.5-5z', 1],
-    ['M4.5 8.5v11l9.5 5v-11z', 0.62],
-    ['M23.5 8.5v11l-9.5 5v-11z', 0.34],
-  ],
-  dome: [['M3 21a11 11 0 0 1 22 0z', 0.3]],
-}
-const DOME_LINES = 'M3 21a11 11 0 0 1 22 0zM14 10l-4.5 5h9zM9.5 15 3 21M9.5 15l-3-2.2M9.5 15l0 6 4.5-6 4.5 6v-6l6.5 6M18.5 15l3-2.2'
-
-function SolidDrawing({ id }: { id: SolidId }) {
-  return (
-    <svg viewBox="0 0 28 28" width={28} height={28} fill="currentColor" aria-hidden>
-      {SOLID_SIDES[id].map(([path, opacity]) => (
-        <path key={path} d={path} opacity={opacity} />
-      ))}
-      {id === 'dome' ? <path d={DOME_LINES} fill="none" stroke="currentColor" strokeWidth={1} strokeLinejoin="round" /> : null}
-    </svg>
-  )
-}
-
 const SOLID_OPTIONS = SOLID_IDS.map((id) => ({ id, name: SOLID_FORMS[id].name, drawing: <SolidDrawing id={id} /> }))
 const SHAPE_OPTIONS = SHAPES.map(({ id, name }) => ({ id, name, drawing: <ShapeDrawing id={id} /> }))
 const ICON_OPTIONS = MARKER_ICONS.map(({ name, label, Icon }) => ({ id: name, name: label, drawing: <Icon size={24} aria-hidden /> }))
@@ -364,7 +310,6 @@ export function MarkerPanel({ open, onOpenChange }: { open: boolean; onOpenChang
           <Section title="Icon" on={icon.on} onToggle={(on) => change({ icon: { on } })}>
             <Gallery label="Icon" value={icon.name} options={ICON_OPTIONS} onChange={(name) => change({ icon: { name: markerIcon(name).name } })} />
             <Segmented label="Weight" value={icon.weight} options={WEIGHTS} onChange={(weight) => change({ icon: { weight } })} />
-            <Slider label="Space around icon" value={icon.space} min={10} max={60} unit="%" onChange={(space) => change({ icon: { space } })} />
             <Slider label="Icon size" value={icon.size} min={50} max={100} unit="%" onChange={(size) => change({ icon: { size } })} />
             <ColorField
               label="Icon color"

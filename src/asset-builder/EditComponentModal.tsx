@@ -35,6 +35,8 @@ import {
 } from "./visualSettingsCatalog";
 import ChartPreview from "./ChartPreview";
 import { liveMapScene, type LiveMapScene } from "./liveMapScene";
+import { pointsValue } from "./pointsDefaults";
+import { pointsView, type PointsView } from "./pointsMarkers";
 import DataSourceQueryPreview from "./DataSourceQueryPreview";
 import DataSourceDataProfile from "./DataSourceDataProfile";
 import HighlightedSourceSql from "./HighlightedSourceSql";
@@ -82,10 +84,14 @@ const LazyLiveMapStage = lazy(() =>
   import("./LiveMapStage").then((m) => ({ default: m.LiveMapStage })),
 );
 
-function LiveMapPreview({ scene }: { scene: LiveMapScene }) {
+const LazyPointsMapStage = lazy(() =>
+  import("./PointsMapStage").then((m) => ({ default: m.PointsMapStage })),
+);
+
+function LiveMapPreview({ scene, points }: { scene: LiveMapScene | null; points: PointsView | null }) {
   return (
     <Suspense fallback={<div className="live-map-stage live-map-stage--empty">Loading map…</div>}>
-      <LazyLiveMapStage scene={scene} />
+      {points ? <LazyPointsMapStage view={points} /> : scene ? <LazyLiveMapStage scene={scene} /> : null}
     </Suspense>
   );
 }
@@ -329,6 +335,8 @@ export default function EditComponentModal({
   }, [devMenuOpen]);
 
   const getVal = (o: Opt) => {
+    const pointsSetting = displayVisualId === "points" ? pointsValue(config, o) : null;
+    if (pointsSetting !== null) return pointsSetting;
     const currentKey = keyOf(o);
     const legacyKey = LEGACY_SETTING_KEYS[currentKey];
     const v = config[currentKey] ?? (legacyKey !== undefined ? config[legacyKey] : undefined);
@@ -513,6 +521,12 @@ export default function EditComponentModal({
         : numericExtent(mappedMeasureColumn(resolvedConfig)),
     [resolvedConfig, clipOutliers],
   );
+  const pointsPreview = useMemo(
+    () => (displayVisualId === "points" ? pointsView(cfg, colorDataRange) : null),
+    // cfg is rebuilt every render but only reads these.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [displayVisualId, config, paletteEdgeCase, colorDataRange],
+  );
   const fadeSetting = isMapLayer && waterMode !== "Spill" ? valueFade(cfg) : undefined;
   const fadeKey = fadeSetting ? `${fadeSetting.strength}:${fadeSetting.curve}` : String(fadeSetting);
   const valueOpacity = useMemo(
@@ -640,7 +654,7 @@ export default function EditComponentModal({
   const displayVisualCategory = displayVisual?.category ?? "chart";
   const showChartPreview = !isDataSourceStep && !isVizPicker;
   const liveMapFillsPreview =
-    liveScene !== null &&
+    (liveScene !== null || pointsPreview !== null) &&
     !(isDeepDiveStep && deepDiveHasTabs) &&
     (isDataSourceStep
       ? hasCompletedVisual && previewMode === "asset"
@@ -1146,9 +1160,9 @@ export default function EditComponentModal({
 
           {!isVizPicker && !isDataSourcePicker && (
           <section className={"preview" + (liveMapFillsPreview ? " preview--live-map" : "")}>
-            {liveMapFillsPreview && liveScene && (
+            {liveMapFillsPreview && (
               <div className="preview__live-map">
-                <LiveMapPreview scene={liveScene} />
+                <LiveMapPreview scene={liveScene} points={pointsPreview} />
               </div>
             )}
             {isDataSourceStep ? (

@@ -35,6 +35,8 @@ const FROST = 'rgba(206, 218, 240, 0.14)'
 const TAU = Math.PI * 2
 /** Phosphor's icons reach about this far from their middle; wider ones shrink to fit, smaller ones don't grow. */
 const ICON_REACH = 108
+/** A full-size icon takes this much of the room in its shape; the rest stays clear around it. */
+const ICON_SHARE = 0.7
 /** Dots across a disc's radius, and the closest they may stand on screen. */
 const DOTS = 8
 const MIN_DOT_GAP_PX = 3.2
@@ -221,7 +223,7 @@ export function drawMarker(ctx: Ctx, design: MarkerDesign, place: MarkerPlace, b
   const { icon } = design
   if (!icon.on) return
   const { x: ix, y: iy, r: room } = shape.fit
-  const reach = room * (1 - icon.space / 100) * (icon.size / 100)
+  const reach = room * ICON_SHARE * (icon.size / 100)
   const drawing = iconDrawing(icon.name, icon.weight)
   ctx.save()
   toMarker()

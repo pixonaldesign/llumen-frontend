@@ -1,34 +1,42 @@
 import { portalRoot } from "./host";
 import {
-  createElement,
   useCallback,
   useEffect,
   useRef,
   useState,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
-import {
-  PHOSPHOR_ICON_OPTIONS,
-  getPhosphorIcon,
-} from "./phosphorIconCatalog";
 
-type PhosphorIconPickerProps = {
-  value: string;
-  onChange: (value: string) => void;
-};
+export type GalleryOption = { value: string; label: string; drawing: ReactNode };
 
-export default function PhosphorIconPicker({
+/** Fewer options than this are quicker to look over than to search. */
+const SEARCH_FROM = 9;
+
+/** A dropdown whose options are drawings: icons and marker shapes. `noun` is what they are called in the singular. */
+export default function GalleryPicker({
   value,
+  options,
+  noun,
+  roomy = false,
   onChange,
-}: PhosphorIconPickerProps) {
+}: {
+  value: string;
+  options: readonly GalleryOption[];
+  noun: string;
+  /** Larger cells, with names in full. */
+  roomy?: boolean;
+  onChange: (value: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, width: 320 });
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const syncMenuPosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -56,6 +64,9 @@ export default function PhosphorIconPicker({
     if (!open) return;
     syncMenuPosition();
     searchRef.current?.focus();
+    const grid = gridRef.current;
+    const picked = grid?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (grid && picked) grid.scrollTop = picked.offsetTop - (grid.clientHeight - picked.offsetHeight) / 2;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) return;
@@ -79,12 +90,10 @@ export default function PhosphorIconPicker({
 
   const normalizedQuery = search.trim().toLowerCase();
   const filtered = normalizedQuery
-    ? PHOSPHOR_ICON_OPTIONS.filter(
-        ({ name, label }) =>
-          name.toLowerCase().includes(normalizedQuery) ||
-          label.toLowerCase().includes(normalizedQuery),
-      )
-    : PHOSPHOR_ICON_OPTIONS;
+    ? options.filter((option) => option.label.toLowerCase().includes(normalizedQuery))
+    : options;
+  const current = options.find((option) => option.value === value) ?? options[0];
+  const searchable = options.length >= SEARCH_FROM;
 
   const pick = (next: string) => {
     onChange(next);
@@ -99,6 +108,7 @@ export default function PhosphorIconPicker({
         className={"cp-picker-trigger icon-picker__trigger" + (open ? " is-open" : "")}
         aria-expanded={open}
         aria-haspopup="dialog"
+        aria-label={`${noun}: ${current.label}`}
         onClick={() => {
           if (open) {
             close();
@@ -110,8 +120,8 @@ export default function PhosphorIconPicker({
         }}
       >
         <span className="icon-picker__selection">
-          {createElement(getPhosphorIcon(value), { size: 18, weight: "regular", "aria-hidden": "true" })}
-          <span className="cp-picker-trigger-name">{value || "MapPin"}</span>
+          {current.drawing}
+          <span className="cp-picker-trigger-name">{current.label}</span>
         </span>
         <ChevronDownIcon className="cp-caret" width={16} height={16} aria-hidden="true" />
       </button>
@@ -122,7 +132,7 @@ export default function PhosphorIconPicker({
             ref={menuRef}
             className="cp-picker-menu cp-picker-menu--flyout icon-picker__menu"
             role="dialog"
-            aria-label="Choose a Phosphor icon"
+            aria-label={`Choose a ${noun}`}
             style={
               {
                 top: menuPos.top,
@@ -132,12 +142,12 @@ export default function PhosphorIconPicker({
             }
           >
             <div className="dropdown-menu__inner">
-              <div className="cp-picker-search">
+              {searchable && <div className="cp-picker-search">
                 <input
                   ref={searchRef}
                   type="search"
-                  placeholder="Search icons"
-                  aria-label="Search icons"
+                  placeholder={`Search ${options.length} ${noun}s`}
+                  aria-label={`Search ${noun}s`}
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   onKeyDown={(event) => {
@@ -148,7 +158,7 @@ export default function PhosphorIconPicker({
                     }
                     if (event.key !== "Enter" || !filtered[0]) return;
                     event.preventDefault();
-                    pick(filtered[0].name);
+                    pick(filtered[0].value);
                   }}
                 />
                 {search && (
@@ -163,26 +173,26 @@ export default function PhosphorIconPicker({
                   </button>
                 )}
                 <SearchIcon className="cp-picker-search-ico" width={14} height={14} aria-hidden="true" />
-              </div>
+              </div>}
 
-              <div className="icon-picker__grid" role="listbox" aria-label="Phosphor icons">
-                {filtered.map(({ name, label, Icon }) => (
+              <div ref={gridRef} className={"icon-picker__grid" + (roomy ? " icon-picker__grid--roomy" : "")} role="listbox" aria-label={`${noun}s`}>
+                {filtered.map((option) => (
                   <button
-                    key={name}
+                    key={option.value}
                     type="button"
                     role="option"
-                    aria-label={label}
-                    aria-selected={name === value}
-                    className={"icon-picker__option" + (name === value ? " is-selected" : "")}
-                    title={label}
-                    onClick={() => pick(name)}
+                    aria-label={option.label}
+                    aria-selected={option.value === current.value}
+                    className={"icon-picker__option" + (option.value === current.value ? " is-selected" : "")}
+                    title={option.label}
+                    onClick={() => pick(option.value)}
                   >
-                    <Icon size={20} weight="regular" aria-hidden="true" />
-                    <span>{label}</span>
+                    {option.drawing}
+                    <span>{option.label}</span>
                   </button>
                 ))}
               </div>
-              {!filtered.length && <div className="cp-picker-empty">No icons found</div>}
+              {!filtered.length && <div className="cp-picker-empty">No {noun}s found</div>}
             </div>
           </div>,
           portalRoot(),
