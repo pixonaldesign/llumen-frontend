@@ -5,7 +5,6 @@ import { Check, Copy, DotsThreeVertical, PencilSimple, Plus, Question, Play, Tra
 import { storyThumbLayers, landingAssets } from '../landing/landingAssets'
 import { BASEMAP_GROUPS, BASEMAP_PRESETS, type BasemapOption } from './lumenPresets'
 import { basemapOptions, mapboxStyle } from './lumenBasemap'
-import { SettingToggle } from './SettingToggle'
 import { BACKGROUND_COLOR_GROUPS, BACKGROUND_COLORS, BACKGROUND_MEDIA_PRESETS, BACKGROUND_MEDIA_TYPES, BACKGROUND_TABS, DEFAULT_BACKGROUND_COLOR, colorBackground, mediaBackground, type BackgroundMediaSource, type BackgroundMediaType, type BackgroundTab, type BackgroundBasemap, type StoryBackground } from './storyBackground'
 import { InlineColorPicker } from './StoryCustomColorPicker'
 import type { StoryFilter, StorySlide } from './storyDemoData'
@@ -254,7 +253,6 @@ export function BackgroundPicker({
   useEffect(() => {
     if (tab === 'basemap') activeStyleRef.current?.scrollIntoView({ block: 'nearest' })
   }, [tab])
-  const [options, setOptions] = useState(() => basemapOptions(basemap.style))
   const [customOpen, setCustomOpen] = useState(false)
   const [customUrl, setCustomUrl] = useState('')
   const [mediaType, setMediaType] = useState<BackgroundMediaType>(
@@ -316,7 +314,7 @@ export function BackgroundPicker({
   const apply = () => {
     if (tab === 'basemap') {
       if (!selected?.url) return
-      const style = { url: selected.url, options }
+      const style = { url: selected.url, options: basemapOptions(basemap.style) }
       onApply({ kind: 'basemap', id: selected.id, style, dimension: basemap.dimension })
     } else if (tab === 'media') {
       onApply(
@@ -513,26 +511,6 @@ export function BackgroundPicker({
           <Plus size={15} weight="bold" aria-hidden />
           Custom Style URL
         </button>
-      </div>
-      <div className={styles.basemapSettings} role="group" aria-label="Options for all basemaps">
-        <SettingToggle
-          label="Place and road names"
-          description="Show city, district and street names."
-          checked={options.labels}
-          onChange={labels => setOptions({ ...options, labels })}
-        />
-        <SettingToggle
-          label="Buildings"
-          description="Show buildings and landmarks up close."
-          checked={options.buildings}
-          onChange={buildings => setOptions({ ...options, buildings })}
-        />
-        <SettingToggle
-          label="Auto contrast"
-          description="Soften the map as more points appear."
-          checked={options.adaptive}
-          onChange={adaptive => setOptions({ ...options, adaptive })}
-        />
       </div>
       {customOpen ? (
         <form

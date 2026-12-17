@@ -53,6 +53,7 @@ describe('Lumen basemaps', () => {
     const map = {
       getStyle: () => ({ imports: [standard], sources, layers: [] }),
       getLayer: (id: string) => id === 'lumen-regional-texture',
+      getConfigProperty: () => '#38605D',
       setConfigProperty, setPaintProperty, setLayoutProperty, addLayer, addSource,
     } as unknown as MapboxMap
     const style = { ...preset, options: DEFAULT_BASEMAP_OPTIONS }
@@ -100,6 +101,42 @@ describe('Lumen basemaps', () => {
     expect(setLayoutProperty).not.toHaveBeenCalledWith('blocks', 'visibility', 'none')
   })
 
+  it('puts the published style back so other options apply without loading it again', () => {
+    const published = { ...standard.config, colorBuildings: '#38605D', lightPreset: 'night' }
+    const config: Record<string, unknown> = { ...published }
+    const visibility: Record<string, string> = { blocks: 'visible', city: 'none' }
+    const added = new Set<string>()
+    const map = {
+      getStyle: () => ({
+        // Only part of the config is written in the style; the rest comes from Standard's own defaults.
+        imports: [{ ...standard, config: standard.config }],
+        sources: {},
+        layers: [
+          { id: 'blocks', type: 'fill', 'source-layer': 'building' },
+          { id: 'city', type: 'symbol', 'source-layer': 'place_label', layout: { 'text-field': 'town', visibility: 'none' } },
+        ],
+      }),
+      getConfigProperty: (_: string, key: string) => config[key],
+      setConfigProperty: (_: string, key: string, value: unknown) => { config[key] = value },
+      setLayoutProperty: (id: string, _: string, value: string) => { visibility[id] = value },
+      getLayer: (id: string) => added.has(id),
+      getSource: (id: string) => added.has(id),
+      addLayer: ({ id }: { id: string }) => added.add(id),
+      addSource: (id: string) => added.add(id),
+      removeLayer: (id: string) => added.delete(id),
+      removeSource: vi.fn(),
+    } as unknown as MapboxMap
+    const options = { labels: true, buildings: false, adaptive: false }
+    const detach = applyBasemapOptions(map, { url: LUMEN_PRESETS[0].url, options }, [])
+    expect(config).toMatchObject({ showPlaceLabels: true, show3dBuildings: false, colorBuildings: 'rgba(0,0,0,0)' })
+    expect(visibility).toEqual({ blocks: 'none', city: 'visible' })
+    expect(added.size).toBe(1)
+    detach!(true)
+    expect(config).toEqual(published)
+    expect(visibility).toEqual({ blocks: 'visible', city: 'none' })
+    expect(added.size).toBe(0)
+  })
+
   it('softens flat map roads without nesting zoom expressions or bringing back hidden buildings', () => {
     vi.useFakeTimers()
     try {
@@ -113,7 +150,7 @@ describe('Lumen basemaps', () => {
         getContainer: () => ({ clientWidth: 1000, clientHeight: 1000 }),
         getPaintProperty: () => ['interpolate', ['linear'], ['zoom'], 4, 0, 10, 1],
         queryRenderedFeatures: () => Array.from({ length: 300 }, (_, id) => ({ id })),
-        getLayer: () => false, isMoving: () => false, on: vi.fn(), off: vi.fn(),
+        getConfigProperty: () => null, getLayer: () => false, isMoving: () => false, on: vi.fn(), off: vi.fn(),
         setLayoutProperty: vi.fn(), setConfigProperty, setPaintProperty,
       } as unknown as MapboxMap
       const detach = applyBasemapOptions(map, { url: 'mapbox://styles/custom/map', options: { labels: false, buildings: false, adaptive: true } }, ['points'])

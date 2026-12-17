@@ -40,6 +40,8 @@ import { registerDemoMap } from '../../demo-recorder/demoMaps'
 import { MAPBOX_TOKEN } from '../../mapbox'
 
 const PREFIX = 'estate'
+/** Layers whose marks Auto contrast counts. */
+const CONTRAST_LAYERS = [`${PREFIX}-point`, `${PREFIX}-pillar`]
 const FLY_MS = 2600
 const SHRINK_MS = 500
 const GROW_MS = 1500
@@ -126,7 +128,9 @@ export function EstateMap({
   const drawnRef = useRef<{ scene: EstateMapScene; grow: number }>({ scene, grow: 0 })
   const latestRef = useRef({ camera, scene, hidden, padding, flat, focus })
   const tweenRef = useRef(0)
-  const detachContrast = useRef<(() => void) | undefined>(undefined)
+  const detachOptions = useRef<ReturnType<typeof applyBasemapOptions>>(undefined)
+  /** False while a basemap loads; its options go on once it has. */
+  const styleLoadedRef = useRef(false)
   const styleRef = useRef(basemapStyle)
   const onReadyRef = useRef(onReady)
   const onClickRef = useRef(onTowerClick)
@@ -237,9 +241,10 @@ export function EstateMap({
 
     // A new basemap drops the layers and the towers' states; put them back over it.
     map.on('style.load', () => {
+      styleLoadedRef.current = true
       forgetTowers(map)
       mountEstateLayers(map, PREFIX, latestRef.current.scene.towers, mapboxStyle(styleRef.current) === ESTATE_MAP_STYLE)
-      detachContrast.current = applyBasemapOptions(map, styleRef.current, [PREFIX + '-point', PREFIX + '-pillar'])
+      detachOptions.current = applyBasemapOptions(map, styleRef.current, CONTRAST_LAYERS)
       labels.mount()
       flags.mount()
       if (readyRef.current) paint(map)
@@ -327,9 +332,10 @@ export function EstateMap({
       camera.dispose()
       labels.clear()
       flags.clear()
-      detachContrast.current?.()
+      detachOptions.current?.()
       map.remove()
       mapRef.current = null
+      styleLoadedRef.current = false
       readyRef.current = false
     }
     // The map mounts once; later props are read from latestRef.
@@ -458,8 +464,19 @@ export function EstateMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map || styleRef.current === basemapStyle) return
-    detachContrast.current?.()
+    const sameStyle = mapboxStyle(styleRef.current) === mapboxStyle(basemapStyle)
+    if (sameStyle && !styleLoadedRef.current) {
+      styleRef.current = basemapStyle
+      return
+    }
+    detachOptions.current?.(sameStyle)
     styleRef.current = basemapStyle
+    if (sameStyle) {
+      detachOptions.current = applyBasemapOptions(map, basemapStyle, CONTRAST_LAYERS)
+      return
+    }
+    styleLoadedRef.current = false
+    detachOptions.current = undefined
     replaceBasemap(map, basemapStyle)
   }, [basemapStyle])
 

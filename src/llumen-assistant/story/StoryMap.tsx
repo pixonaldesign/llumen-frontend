@@ -1027,7 +1027,7 @@ export function StoryMap({
   const mapRef = useRef<mapboxgl.Map | null>(null)
   const handleRef = useRef<InteractiveMapHandle | null>(null)
   const [ready, setReady] = useState(false)
-  const detachContrast = useRef<(() => void) | undefined>(undefined)
+  const detachOptions = useRef<ReturnType<typeof applyBasemapOptions>>(undefined)
   const appliedStyleRef = useRef(basemapStyle)
   const layersRef = useRef(layers)
   const layerOpacityRef = useRef(layerOpacity)
@@ -1140,7 +1140,7 @@ export function StoryMap({
       mountStoryLayers(map, frameRef.current)
       mountAnnotationLayers(map, frameRef.current.lift)
       syncDemoLayers(map, layersRef.current, layerOpacityRef.current)
-      detachContrast.current = applyBasemapOptions(map, appliedStyleRef.current, CONTRAST_LAYERS)
+      detachOptions.current = applyBasemapOptions(map, appliedStyleRef.current, CONTRAST_LAYERS)
       setReady(true)
       onReadyRef.current?.('loaded')
       // The scene timeline repaints every frame, so the map never goes `idle`.
@@ -1174,7 +1174,7 @@ export function StoryMap({
       drawingRef.current = null
       labelsRef.current?.destroy()
       labelsRef.current = null
-      detachContrast.current?.()
+      detachOptions.current?.()
       map.remove()
       mapRef.current = null
       handleRef.current = null
@@ -1538,15 +1538,20 @@ export function StoryMap({
   useEffect(() => {
     const map = mapRef.current
     if (!map || !ready || appliedStyleRef.current === basemapStyle) return
-    detachContrast.current?.()
+    const sameStyle = mapboxStyle(appliedStyleRef.current) === mapboxStyle(basemapStyle)
+    detachOptions.current?.(sameStyle)
     appliedStyleRef.current = basemapStyle
+    if (sameStyle) {
+      detachOptions.current = applyBasemapOptions(map, basemapStyle, CONTRAST_LAYERS)
+      return
+    }
     setReady(false)
     map.once('style.load', () => {
       if (mapboxStyle(basemapStyle) === ESTATE_MAP_STYLE) coverLandUse(map)
       mountStoryLayers(map, frameRef.current)
       mountAnnotationLayers(map, frameRef.current.lift)
       syncDemoLayers(map, layersRef.current, layerOpacityRef.current)
-      detachContrast.current = applyBasemapOptions(map, appliedStyleRef.current, CONTRAST_LAYERS)
+      detachOptions.current = applyBasemapOptions(map, appliedStyleRef.current, CONTRAST_LAYERS)
       setReady(true)
     })
     replaceBasemap(map, basemapStyle)

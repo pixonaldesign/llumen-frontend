@@ -124,29 +124,48 @@ export function hideSatellite(map: MapboxMap) {
   if (map.getLayer(texture)) map.setLayoutProperty(texture, 'visibility', 'none')
 }
 
+/**
+ * Returns a cleanup when there is something to clean up. Called with `restore` on a loaded style, the cleanup
+ * also puts the style back as published, so other options can be applied to it without loading it again.
+ */
 export function applyBasemapOptions(map: MapboxMap, style: BasemapStyle, layers: string[]) {
   hideSatellite(map)
+  const undo: (() => void)[] = []
   const { labels, buildings, adaptive } = basemapOptions(style)
   const hosted = map.getStyle()
   const standard = hosted.imports?.find(item => item.id === 'basemap' && item.url === 'mapbox://styles/mapbox/standard')
   const adjustments: ((strength: number) => void)[] = []
   const config = { ...standard?.config }
+  const setConfig = (key: string, value: boolean | string) => {
+    const before = config[key] ?? map.getConfigProperty('basemap', key)
+    undo.push(() => map.setConfigProperty('basemap', key, before))
+    map.setConfigProperty('basemap', key, value)
+  }
+  const setVisibility = (layer: StyleSpecification['layers'][number], visibility: 'visible' | 'none') => {
+    const before = layer.layout?.visibility ?? 'visible'
+    undo.push(() => map.setLayoutProperty(layer.id, 'visibility', before))
+    map.setLayoutProperty(layer.id, 'visibility', visibility)
+  }
   if (standard) {
     for (const [key, value] of Object.entries({
       showPlaceLabels: labels, showRoadLabels: false,
       show3dBuildings: buildings, show3dLandmarks: buildings,
     })) {
-      if (config[key] !== value) map.setConfigProperty('basemap', key, value)
+      if (config[key] !== value) setConfig(key, value)
     }
     if (labels) {
       addStreetNames(map, hosted.sources, config.lightPreset === 'night' || config.lightPreset === 'dusk')
+      undo.push(() => {
+        if (map.getLayer(STREET_NAMES)) map.removeLayer(STREET_NAMES)
+        if (map.getSource(STREET_NAMES)) map.removeSource(STREET_NAMES)
+      })
     } else {
       for (const key of ['showPointOfInterestLabels', 'showTransitLabels', 'showLandmarkIconLabels']) {
-        if (config[key] === true) map.setConfigProperty('basemap', key, false)
+        if (config[key] === true) setConfig(key, false)
       }
     }
     // Standard falls back to 2D footprints when extrusions are off.
-    if (!buildings) map.setConfigProperty('basemap', 'colorBuildings', 'rgba(0,0,0,0)')
+    if (!buildings) setConfig('colorBuildings', 'rgba(0,0,0,0)')
     const land = config.colorLand
     if (adaptive && typeof land === 'string') {
       const keys = ['colorRoads', 'colorMotorways', 'colorTrunks', 'colorHdRoads']
@@ -180,13 +199,13 @@ export function applyBasemapOptions(map: MapboxMap, style: BasemapStyle, layers:
     if (layer.type === 'symbol' && layer.layout?.['text-field']) {
       // Custom styles may expose route shields as standalone layers.
       const shield = /shield|road-number|road-exit/i.test(layer.id)
-      if (shield || (!labels && source.endsWith('_label'))) map.setLayoutProperty(layer.id, 'visibility', 'none')
-      else if (NAME_SOURCES.has(source)) map.setLayoutProperty(layer.id, 'visibility', labels ? 'visible' : 'none')
+      if (shield || (!labels && source.endsWith('_label'))) setVisibility(layer, 'none')
+      else if (NAME_SOURCES.has(source)) setVisibility(layer, labels ? 'visible' : 'none')
     }
     const building = source === 'building' || source === 'building_part'
     if (layer.type !== 'fill' && layer.type !== 'fill-extrusion' && layer.type !== 'line') continue
     if (building && !buildings) {
-      map.setLayoutProperty(layer.id, 'visibility', 'none')
+      setVisibility(layer, 'none')
       continue
     }
     if (!adaptive || (!building && source !== 'road' && source !== 'transportation')) continue
@@ -197,7 +216,15 @@ export function applyBasemapOptions(map: MapboxMap, style: BasemapStyle, layers:
       adjustments.push(strength => map.setPaintProperty(layer.id, property, fade(opacity, 1 - strength * amount)))
     }
   }
-  if (!adjustments.length) return
+  const putBack = () => {
+    for (const step of undo.reverse()) step()
+  }
+  if (!adjustments.length) {
+    if (!undo.length) return
+    return (restore = false) => {
+      if (restore) putBack()
+    }
+  }
   let previous = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   const update = () => {
@@ -232,11 +259,14 @@ export function applyBasemapOptions(map: MapboxMap, style: BasemapStyle, layers:
   map.on('resize', schedule)
   map.on('idle', schedule)
   schedule()
-  return () => {
+  return (restore = false) => {
     clearTimeout(timer)
     map.off('sourcedata', sourceChanged)
     map.off('moveend', schedule)
     map.off('resize', schedule)
     map.off('idle', schedule)
+    if (!restore) return
+    if (previous) for (const adjust of adjustments) adjust(0)
+    putBack()
   }
 }

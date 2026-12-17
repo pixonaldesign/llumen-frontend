@@ -87,6 +87,8 @@ import {
 } from './storySummary'
 import gradientStyles from './storyGradientBorder.module.css'
 import type { StoryMapLayerPick } from './StoryAssetsPicker'
+import { BasemapSettings } from './BasemapSettings'
+import type { BasemapStyle } from './lumenBasemap'
 import { StoryEditPanel, type StoryEditSection } from './StoryEditPanel'
 import {
   getLandingStory,
@@ -1010,6 +1012,20 @@ export function StoryView({
     setMapStyle((current) => ({ ...current, dimension }))
     setBackground((current) => (current.kind === 'basemap' ? { ...current, dimension } : current))
   }
+  const setBasemapStyle = (pane: MapPane, style: BasemapStyle) => {
+    if (pane === 'lower') {
+      updateComparison((current) => ({ ...current, mapStyle: { ...(current.mapStyle ?? mapStyle), style } }))
+      return
+    }
+    setMapStyle((current) => ({ ...current, style }))
+    setBackground((current) => (current.kind === 'basemap' ? { ...current, style } : current))
+  }
+  const basemapSettings = (pane: MapPane) => (
+    <BasemapSettings
+      style={(pane === 'upper' ? mapStyle : lowerMapStyle).style}
+      onChange={(style) => setBasemapStyle(pane, style)}
+    />
+  )
   const projectionRow = (pane: MapPane) => {
     const dimension = (pane === 'upper' ? mapStyle : lowerMapStyle).dimension
     return (
@@ -2047,6 +2063,7 @@ export function StoryView({
         {open ? (
           <>
             {storyMode === 'edit' ? projectionRow(pane) : null}
+            {storyMode === 'edit' ? basemapSettings(pane) : null}
             {showTabs ? (
               <div className={annotationStyles.tabs} role="tablist" aria-label="Map data">
                 {(['layers', 'annotations'] as const).map((name) => (
@@ -2908,11 +2925,7 @@ export function StoryView({
             {timeSeries}
             {storyMode === 'edit' ? (
               <div className={styles.mapData}>
-                <div
-                  className={`${styles.mapDataHeader} ${styles.mapDataHeaderEdit}${
-                    background.kind === 'basemap' ? ` ${styles.mapDataHeaderSolo}` : ''
-                  }`}
-                >
+                <div className={`${styles.mapDataHeader} ${styles.mapDataHeaderEdit}`}>
                   <span>Grid Background</span>
                   {backgroundButton}
                 </div>
@@ -2922,7 +2935,9 @@ export function StoryView({
                     onChange={setBackground}
                     onReplace={() => toggleSection('map')}
                   />
-                ) : null}
+                ) : (
+                  basemapSettings('upper')
+                )}
               </div>
             ) : null}
           </div>
@@ -2941,7 +2956,9 @@ export function StoryView({
           </>
         ) : (
         <div
-          className={`${styles.mapStack}${viewLayout === 'grid' ? ` ${styles.mapStackUnderGrid}` : ''}`}
+          className={`${styles.mapStack}${
+            viewLayout === 'grid' ? ` ${styles.mapStackUnderGrid}` : storyMode === 'edit' ? ` ${styles.mapStackEdit}` : ''
+          }`}
           aria-hidden={viewLayout === 'grid' || undefined}
         >
           {viewLayout === 'grid' ? null : timeSeries}
@@ -2977,6 +2994,7 @@ export function StoryView({
             ) : legendOpen || storyMode === 'edit' ? (
               <>
                 {storyMode === 'edit' ? projectionRow('upper') : null}
+                {storyMode === 'edit' ? basemapSettings('upper') : null}
                 {showAnnotationsTab ? (
                   <div className={annotationStyles.tabs} role="tablist" aria-label="Map data">
                     {(['layers', 'annotations'] as const).map((tab) => (

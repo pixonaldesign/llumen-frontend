@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useAnchoredTooltip } from '../landing/useAnchoredTooltip'
 import styles from './StoryEditPanel.module.css'
 
 export function SettingToggle({
@@ -8,28 +8,33 @@ export function SettingToggle({
   onChange,
 }: {
   label: string
+  /** Explains the setting in a tooltip on hover and focus. */
   description?: string
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
-  const descriptionId = useId()
+  const tooltip = useAnchoredTooltip(Boolean(description))
   return (
-    <div className={styles.toggleSetting}>
-      <span className={styles.label}>
-        {label}
-        {description && <span id={descriptionId} className={styles.settingDescription}>{description}</span>}
-      </span>
+    <div
+      className={styles.toggleSetting}
+      onMouseEnter={tooltip.show}
+      onMouseLeave={tooltip.hide}
+      onFocus={tooltip.show}
+      onBlur={tooltip.hide}
+    >
+      <span className={styles.label}>{label}</span>
       <button
         type="button"
         role="switch"
         className={`${styles.switch}${checked ? ` ${styles.switchOn}` : ''}`}
         aria-checked={checked}
         aria-label={label}
-        aria-describedby={description ? descriptionId : undefined}
+        aria-describedby={tooltip.describedBy}
         onClick={() => onChange(!checked)}
       >
         <span className={styles.switchThumb} />
       </button>
+      {description ? tooltip.node(description) : null}
     </div>
   )
 }

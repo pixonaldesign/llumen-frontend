@@ -2037,6 +2037,11 @@ button.summaryStatus:disabled {
 .mapStackComparisonUpper,
 .mapStackCompared {
   --map-controls-room: 121px;
+}
+
+.mapStackEdit,
+.mapStackComparisonUpper,
+.mapStackCompared {
   overflow-y: auto;
   overflow-y: overlay;
   overscroll-behavior: contain;
@@ -2046,12 +2051,14 @@ button.summaryStatus:disabled {
  * Chromium treats overlay as auto, so the thumb takes width. The scroller runs one thumb past the panels'
  * edge, and the thumb takes that strip instead of narrowing the panels.
  */
+.mapStack.mapStackEdit,
 .mapStack.mapStackComparisonUpper,
 .mapStack.mapStackCompared {
   width: calc(300px + var(--spacing-2xs));
   margin-right: calc(-1 * var(--spacing-2xs));
 }
 
+.mapStack.mapStackEdit > *,
 .mapStackComparisonUpper > *,
 .mapStackCompared > * {
   flex-shrink: 0;
@@ -2060,6 +2067,7 @@ button.summaryStatus:disabled {
 
 /* The landing layer's inherited scrollbar-color makes Chromium drop ::-webkit-scrollbar sizing, bringing back the thick system bar. */
 @supports selector(::-webkit-scrollbar) {
+  .mapStackEdit,
   .mapStackComparisonUpper,
   .mapStackCompared {
     scrollbar-width: auto;
@@ -2067,20 +2075,28 @@ button.summaryStatus:disabled {
   }
 }
 
+.mapStackEdit::-webkit-scrollbar,
 .mapStackComparisonUpper::-webkit-scrollbar,
 .mapStackCompared::-webkit-scrollbar {
   width: var(--spacing-2xs);
 }
 
+.mapStackEdit::-webkit-scrollbar-track,
 .mapStackComparisonUpper::-webkit-scrollbar-track,
 .mapStackCompared::-webkit-scrollbar-track {
   background: transparent;
 }
 
+.mapStackEdit::-webkit-scrollbar-thumb,
 .mapStackComparisonUpper::-webkit-scrollbar-thumb,
 .mapStackCompared::-webkit-scrollbar-thumb {
   border-radius: var(--radius-full);
   background: var(--background-default);
+}
+
+/* While editing, the sidebar layout's map data stops at the header's rule on short screens. */
+.mapStack.mapStackEdit {
+  max-height: calc(100cqh - 18px - var(--story-header-end, 155px));
 }
 
 .mapStack.mapStackComparisonUpper {

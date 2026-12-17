@@ -2068,49 +2068,29 @@
   background: var(--background-default-hover);
 }
 
+/* The Map Data panel's switches, in line with its Projection row. */
 .basemapSettings {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spacing-xl);
-  padding: var(--spacing-xl) var(--spacing-2xl) 0;
+  gap: var(--spacing-md);
+  padding: var(--spacing-lg) var(--spacing-xl) 0;
+}
+
+.basemapSettings:last-child {
+  padding-bottom: var(--spacing-lg);
 }
 
 .basemapSettings .toggleSetting {
-  align-items: flex-start;
-  gap: var(--spacing-md);
-}
-
-.basemapSettings .toggleSetting + .toggleSetting {
-  padding-inline-start: var(--spacing-xl);
-  border-inline-start: 1px solid var(--border-default);
+  min-height: 0;
 }
 
 .basemapSettings .label {
   color: var(--foreground-primary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-20);
 }
 
 .basemapSettings .switch {
-  align-self: center;
   flex-shrink: 0;
-}
-
-.settingDescription {
-  display: block;
-  margin-top: var(--spacing-2xs);
-  font: var(--text-body-sm);
-  color: var(--foreground-secondary);
-}
-
-@media (max-width: 760px) {
-  .basemapSettings {
-    grid-template-columns: 1fr;
-    gap: var(--spacing-sm);
-  }
-
-  .basemapSettings .toggleSetting + .toggleSetting {
-    padding-inline-start: 0;
-    border: 0;
-  }
 }
 
 .mapStyleFooter {

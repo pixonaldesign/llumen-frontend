@@ -58,6 +58,8 @@ import type { StoryMapView } from '../story/StoryMap'
 import { STORY_CAMERA_PADDING } from '../story/storyMapStyle'
 import { StoryMonitorModal } from '../story/StoryMonitorModal'
 import { StorySummaryConfigModal } from '../story/StorySummaryConfigModal'
+import { BasemapSettings } from '../story/BasemapSettings'
+import type { BasemapStyle } from '../story/lumenBasemap'
 import { BASEMAP_DIMENSIONS, type BackgroundBasemap, type StoryBackground } from '../story/storyBackground'
 import type { ChatComponent } from '../story/storyChartPeriod'
 import type { StoryFilter, StorySlide } from '../story/storyDemoData'
@@ -547,6 +549,11 @@ export function EstateStoryView({
   const setDimension = (dimension: '2d' | '3d') => {
     setMapStyle((current) => ({ ...current, dimension }))
     setBackground((current) => (current.kind === 'basemap' ? { ...current, dimension } : current))
+  }
+
+  const setBasemapStyle = (style: BasemapStyle) => {
+    setMapStyle((current) => ({ ...current, style }))
+    setBackground((current) => (current.kind === 'basemap' ? { ...current, style } : current))
   }
 
   /* —— Cards —— */
@@ -1048,6 +1055,7 @@ export function EstateStoryView({
                 </div>
               </div>
             ) : null}
+            {editing ? <BasemapSettings style={mapStyle.style} onChange={setBasemapStyle} /> : null}
             {mapLayers}
           </>
         ) : null}
@@ -1414,7 +1422,7 @@ export function EstateStoryView({
         ) : null}
 
         <div
-          className={`${styles.mapStack} ${css.diveRight}${grid ? ` ${styles.mapStackUnderGrid}` : ''}`}
+          className={`${styles.mapStack} ${css.diveRight}${grid ? ` ${styles.mapStackUnderGrid}` : editing ? ` ${styles.mapStackEdit}` : ''}`}
           inert={Boolean(building) || grid}
         >
           {page.player && !grid ? (
