@@ -7,10 +7,11 @@
  * shader takes min(desiredAdaptiveFactor, max(1, cap)).
  */
 
-export const UNLIMITED_COLLISION_SCALE_CAP = 1_000_000;
+/** Far above any real factor (a bicycle at zoom 0 needs about a million). */
+export const UNLIMITED_COLLISION_SCALE_CAP = 1_000_000_000;
 /** Extra meters on each half-extent so scaled markers keep a small visual gap. */
 export const COLLISION_FOOTPRINT_PADDING_METERS = 0.2;
-const MAX_SEARCH_METERS = 4000;
+const DEFAULT_SEARCH_METERS = 4000;
 
 export type CollisionScaleItem = {
   x: number;
@@ -66,9 +67,14 @@ function pairUniformScaleCap(
   );
 }
 
-/** Per-item max uniform scale before the closest neighbor footprint collides. */
+/**
+ * Per-item max uniform scale before the closest neighbor footprint collides.
+ * Neighbors beyond `maxSearchMeters` are ignored. Pass Infinity when markers
+ * are tiny against their spacing (real-size models on a world dataset).
+ */
 export function collisionScaleCaps(
   items: readonly CollisionScaleItem[],
+  maxSearchMeters = DEFAULT_SEARCH_METERS,
 ): Float32Array {
   const n = items.length;
   const caps = new Float32Array(n);
@@ -84,7 +90,24 @@ export function collisionScaleCaps(
     if (radius > maxRadius) maxRadius = radius;
   }
 
-  const cellSize = Math.max(16, maxRadius * 4);
+  let cellSize = Math.max(16, maxRadius * 4);
+  let searchMeters = maxSearchMeters;
+  if (!Number.isFinite(maxSearchMeters)) {
+    // Size cells by average spacing, or an isolated marker would walk
+    // thousands of empty rings before it finds a neighbor.
+    let minX = Infinity;
+    let maxX = -Infinity;
+    let minZ = Infinity;
+    let maxZ = -Infinity;
+    for (const item of items) {
+      minX = Math.min(minX, item.x);
+      maxX = Math.max(maxX, item.x);
+      minZ = Math.min(minZ, item.z);
+      maxZ = Math.max(maxZ, item.z);
+    }
+    searchMeters = Math.max(maxX - minX, maxZ - minZ);
+    cellSize = Math.max(cellSize, searchMeters / Math.sqrt(n));
+  }
   const grid = new Map<string, number[]>();
   const cellCoord = (value: number) => Math.floor(value / cellSize);
   const cellKey = (ix: number, iz: number) => `${ix}:${iz}`;
@@ -100,7 +123,7 @@ export function collisionScaleCaps(
     bucket.push(i);
   }
 
-  const maxRings = Math.max(1, Math.ceil(MAX_SEARCH_METERS / cellSize));
+  const maxRings = Math.max(1, Math.ceil(searchMeters / cellSize));
 
   for (let i = 0; i < n; i++) {
     const a = items[i]!;

@@ -1,8 +1,6 @@
 import type { MarkerLodSettings } from "./types";
 import {
-  adaptiveScaleFactor,
-  applyCollisionScaleCap,
-  collisionAwareEnabled,
+  markerScaleFactor,
   type AdaptiveZoomSettings,
 } from "./zoomScaling";
 
@@ -220,10 +218,11 @@ export function renderedMarkerPixels(
   ) {
     return 0;
   }
-  const factor = applyCollisionScaleCap(
-    adaptiveScaleFactor(sizeMeters, metersPerPixel, adaptive),
+  const factor = markerScaleFactor(
+    sizeMeters,
+    metersPerPixel,
+    adaptive,
     scaleCap,
-    collisionAwareEnabled(adaptive),
   );
   return (sizeMeters * factor) / metersPerPixel;
 }

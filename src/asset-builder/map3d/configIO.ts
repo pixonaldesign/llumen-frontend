@@ -22,14 +22,19 @@ import type { FillPatternSettings } from "./shaders/fillPattern";
 import { DEFAULT_FLAG_AURA, sanitizeBeaconMark } from "./flagAura";
 import { sanitizeSheenPalette } from "./sheenPalettes";
 import { normalizeOpacityRange } from "./featureOpacity";
+import { DEFAULT_CLUSTER_RADIUS_PIXELS } from "./markerClusters";
 import { sanitizeMarkerLod } from "./markerLod";
+import {
+  DEFAULT_MODEL_MAX_PIXELS,
+  DEFAULT_MODEL_MIN_PIXELS,
+} from "./modelSizes";
 import {
   DEFAULT_ZOOM_SCALE_MAX_PIXELS,
   DEFAULT_ZOOM_SCALE_MIN_PIXELS,
   normalizeZoomPixelBounds,
 } from "./zoomScaling";
 
-export const CONFIG_VERSION = 16;
+export const CONFIG_VERSION = 17;
 /** Sim seconds per real second. A recorded storm runs about a day of sim time. */
 export const FLOOD_SIM_MAX_SPEED = 960;
 export const FLOOD_RAIN_MAX_TIME_LAPSE = 600;
@@ -943,8 +948,22 @@ export function sanitizeConfigScales(config: PlaygroundConfig): PlaygroundConfig
     config.zoomScaleMinPixels,
     config.zoomScaleMaxPixels,
   );
+  const modelBounds = normalizeZoomPixelBounds(
+    sanitizeScale(config.modelMinPixels, DEFAULT_MODEL_MIN_PIXELS, { min: 1 }),
+    sanitizeScale(config.modelMaxPixels, DEFAULT_MODEL_MAX_PIXELS, { min: 1 }),
+  );
   return {
     ...config,
+    proportionalModels: config.proportionalModels !== false,
+    clusterMarkers: config.clusterMarkers !== false,
+    clusterRadiusPixels: Math.min(
+      200,
+      sanitizeScale(config.clusterRadiusPixels, DEFAULT_CLUSTER_RADIUS_PIXELS, {
+        min: 10,
+      }),
+    ),
+    modelMinPixels: modelBounds.minPixels,
+    modelMaxPixels: modelBounds.maxPixels,
     // baseScale must be > 0 or markers vanish
     baseScale: sanitizeScale(config.baseScale, DEFAULT_BASE_SCALE, { min: 1 }),
     heightScale: sanitizeScale(config.heightScale, DEFAULT_HEIGHT_SCALE, {
@@ -1111,10 +1130,16 @@ export function parseConfigJson(data: unknown): PlaygroundConfig {
   const raw = isObject(data.config) ? data.config : data;
   // v4 and raw legacy configs predate adaptive sizing. Preserve their visual
   // behavior unless the setting is explicitly present.
-  const withAdaptive =
+  const adaptive =
     "adaptiveZoomScaling" in raw
       ? raw
       : { ...raw, adaptiveZoomScaling: false };
+  // Before v17 the model minimum was scaled per model, so an old number means
+  // something else now.
+  const withAdaptive =
+    typeof data.version === "number" && data.version < 17
+      ? { ...adaptive, modelMinPixels: undefined }
+      : adaptive;
   // Before v15 the oil stem used the water gradient's fade, which hid it too late.
   const version = typeof data.version === "number" ? data.version : 0;
   const oilSpill = (withAdaptive as { oilSpill?: unknown }).oilSpill;

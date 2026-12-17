@@ -11,6 +11,18 @@ export type AdaptiveZoomSettings = {
   maxPixels: number;
   /** Cap min-pixel scale-up so neighboring markers do not overlap. */
   collisionAware?: boolean;
+  /**
+   * Legibility floor for crowded markers: the collision cap never takes one
+   * below this many CSS pixels. 0 or unset = no floor.
+   */
+  crowdedMinPixels?: number;
+  /**
+   * Real size of the marker, in meters. When set, the minimum size eases into
+   * the real size instead of switching to it, so growth has no visible kink.
+   */
+  easeToMeters?: number;
+  /** Upper limit for far 2D ticks, in CSS pixels. Unset = same as the marker. */
+  tickMaxPixels?: number;
 };
 
 export type AdaptiveZoomUniformState = AdaptiveZoomSettings & {
@@ -56,15 +68,45 @@ export function collisionAwareEnabled(
   return settings?.collisionAware !== false;
 }
 
-/** Keep true-meter size as a floor; only min-pixel scale-up is collision-capped. */
+/**
+ * Keep true-meter size as a floor; only min-pixel scale-up is collision-capped.
+ * `crowdedFactor` is the scale that reaches `crowdedMinPixels`.
+ */
 export function applyCollisionScaleCap(
   factor: number,
   cap: number,
   enabled = true,
+  crowdedFactor = 0,
 ): number {
   if (!enabled) return factor;
   const safe = Number.isFinite(cap) && cap > 0 ? cap : Number.POSITIVE_INFINITY;
-  return Math.min(factor, Math.max(1, safe));
+  return Math.min(factor, Math.max(1, safe, crowdedFactor));
+}
+
+/** Final uniform scale for one marker: pixel limits, then the collision cap. */
+export function markerScaleFactor(
+  sizeMeters: number,
+  metersPerPixel: number,
+  settings: AdaptiveZoomSettings,
+  scaleCap: number,
+): number {
+  const crowded = settings.crowdedMinPixels ?? 0;
+  return applyCollisionScaleCap(
+    adaptiveScaleFactor(sizeMeters, metersPerPixel, settings),
+    scaleCap,
+    collisionAwareEnabled(settings),
+    settings.enabled && crowded > 0 && sizeMeters > 0
+      ? (crowded * metersPerPixel) / sizeMeters
+      : 0,
+  );
+}
+
+/**
+ * Smooth maximum of the readable minimum and the real size. Never below
+ * either, always growing with zoom, and within 1% of real size at 3x.
+ */
+export function easedMinPixels(minPixels: number, realPixels: number): number {
+  return Math.cbrt(minPixels ** 3 + realPixels ** 3);
 }
 
 export function adaptiveScaleFactor(
@@ -86,8 +128,14 @@ export function adaptiveScaleFactor(
     settings.maxPixels,
   );
   const projectedPixels = sizeMeters / metersPerPixel;
+  const minPixels = settings.easeToMeters
+    ? Math.min(
+        bounds.maxPixels,
+        easedMinPixels(bounds.minPixels, settings.easeToMeters / metersPerPixel),
+      )
+    : bounds.minPixels;
   const clampedPixels = Math.max(
-    bounds.minPixels,
+    minPixels,
     Math.min(bounds.maxPixels, projectedPixels),
   );
   return clampedPixels / projectedPixels;
@@ -102,11 +150,20 @@ export function makeAdaptiveZoomUniformState(
     settings.minPixels,
     settings.maxPixels,
   );
+  const metersPerPixel = metersPerPixelAtLatitude(zoom, latitude);
   return {
     enabled: settings.enabled,
-    minPixels: bounds.minPixels,
+    // Already eased, so `easeToMeters` is not passed on.
+    minPixels: settings.easeToMeters
+      ? Math.min(
+          bounds.maxPixels,
+          easedMinPixels(bounds.minPixels, settings.easeToMeters / metersPerPixel),
+        )
+      : bounds.minPixels,
     maxPixels: bounds.maxPixels,
     collisionAware: collisionAwareEnabled(settings),
-    metersPerPixel: metersPerPixelAtLatitude(zoom, latitude),
+    crowdedMinPixels: settings.crowdedMinPixels ?? 0,
+    tickMaxPixels: settings.tickMaxPixels,
+    metersPerPixel,
   };
 }

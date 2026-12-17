@@ -87,6 +87,7 @@ type AdaptiveScaleUniforms = {
   uAdaptiveMinPixels: { value: number };
   uAdaptiveMaxPixels: { value: number };
   uCollisionAwareEnabled: { value: number };
+  uCrowdedMinPixels: { value: number };
 };
 
 type AreaPatternUniforms = FillPatternUniforms & {
@@ -122,6 +123,7 @@ function writeAdaptiveScaleUniforms(
   uniforms.uAdaptiveMinPixels.value = state.minPixels;
   uniforms.uAdaptiveMaxPixels.value = state.maxPixels;
   uniforms.uCollisionAwareEnabled.value = state.collisionAware === false ? 0 : 1;
+  uniforms.uCrowdedMinPixels.value = state.crowdedMinPixels ?? 0;
 }
 
 /**
@@ -139,6 +141,7 @@ function ensureAdaptiveScaleUniforms(
       uAdaptiveMinPixels: { value: 8 },
       uAdaptiveMaxPixels: { value: 64 },
       uCollisionAwareEnabled: { value: 1 },
+      uCrowdedMinPixels: { value: 0 },
     };
   }
   return ud.adaptiveScaleUniforms;
@@ -234,6 +237,7 @@ function ensureFresnelShader(material: THREE.MeshPhysicalMaterial): void {
     shader.uniforms.uAdaptiveMaxPixels = adaptiveUniforms.uAdaptiveMaxPixels;
     shader.uniforms.uCollisionAwareEnabled =
       adaptiveUniforms.uCollisionAwareEnabled;
+    shader.uniforms.uCrowdedMinPixels = adaptiveUniforms.uCrowdedMinPixels;
 
     const uniforms: FresnelUniforms = {
       uFresnelColor: shader.uniforms

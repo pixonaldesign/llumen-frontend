@@ -13,6 +13,7 @@ import {
 import { loadFloodGrid, floodSettingsForGrid, type LoadedFloodGrid } from "./map3d/flood";
 import { loadDustStormField, type LoadedDustField } from "./map3d/dustStorm";
 import { loadOilSpillTracks, type OilSpillTracks } from "./map3d/oilSpill";
+import { groupsMarkers, resolveMarkerSizing } from "./map3d/modelSizes";
 import { pointBevelFromConfig } from "./map3d/primitives";
 import { publicUrl } from "./map3d/publicUrl";
 import type { PlaygroundConfig, VizDataset, VizPoint } from "./map3d/types";
@@ -46,6 +47,9 @@ function identityKey(cfg: PlaygroundConfig): string {
     cfg.pointScaleProfile,
     cfg.localBaseScale,
     cfg.localHeightScale,
+    cfg.proportionalModels,
+    cfg.clusterMarkers,
+    cfg.clusterRadiusPixels,
     cfg.areaBaseHeight,
     cfg.areaExtrusionScale,
     cfg.colorMode,
@@ -111,6 +115,7 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
     return;
   }
   const bevel = pointBevelFromConfig(cfg);
+  const sizing = resolveMarkerSizing(cfg);
   api.setMarkers({
     points,
     primitive: cfg.primitive,
@@ -119,8 +124,10 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
     bevelEnabled: bevel.enabled,
     bevelSize: bevel.size,
     bevelSegments: bevel.segments,
-    baseScale: cfg.pointScaleProfile === "local" ? cfg.localBaseScale : cfg.baseScale,
-    heightScale: cfg.pointScaleProfile === "local" ? cfg.localHeightScale : cfg.heightScale,
+    baseScale: sizing.baseScale,
+    heightScale: sizing.heightScale,
+    collisionSearchMeters: sizing.collisionSearchMeters,
+    clusterRadiusPixels: groupsMarkers(cfg) ? cfg.clusterRadiusPixels : undefined,
     colorMode: cfg.colorMode,
     colorProperty: cfg.colorProperty,
     colorRamp: cfg.colorRamp,
@@ -132,16 +139,11 @@ function build(api: ThreeLayerApi, loaded: Loaded, cfg: PlaygroundConfig) {
   });
 }
 
-function applyLook(api: ThreeLayerApi, cfg: PlaygroundConfig) {
+function applyLook(api: ThreeLayerApi, cfg: PlaygroundConfig, kind: VizDataset["kind"]) {
   api.applyMaterial(cfg.material);
   api.applyLighting(cfg.lighting);
   api.applyRenderer(cfg.renderer);
-  api.applyZoomScaling({
-    enabled: cfg.adaptiveZoomScaling,
-    minPixels: cfg.zoomScaleMinPixels,
-    maxPixels: cfg.zoomScaleMaxPixels,
-    collisionAware: cfg.collisionAwareScaling,
-  });
+  api.applyZoomScaling(resolveMarkerSizing(cfg, kind).zoomScaling);
   api.applyMarkerLod(cfg.markerLod);
   api.applyFlagAura(cfg.flagAura);
   if (cfg.pointVisual === "water-gradient") api.applyWaterGradient(cfg.waterGradient);
@@ -295,14 +297,27 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
       const msg = e.error?.message ?? "";
       if (/style|unauthorized|401|403/i.test(msg)) setError(`Map style failed to load: ${msg}`);
     };
+    /** A number chip stands for a group of vehicles; clicking it zooms to where the group opens. */
+    const groupAt = ({ point }: mapboxgl.MapMouseEvent) => apiRef.current?.pickCluster(point.x, point.y) ?? null;
+    const onClick = (event: mapboxgl.MapMouseEvent) => {
+      const group = groupAt(event);
+      if (group) map.easeTo({ center: [group.lng, group.lat], zoom: group.zoom, duration: 700 });
+    };
+    const onMouseMove = (event: mapboxgl.MapMouseEvent) => {
+      map.getCanvas().style.cursor = groupAt(event) ? "pointer" : "";
+    };
     const resize = new ResizeObserver(() => map.resize());
     resize.observe(containerRef.current);
     map.on("style.load", onStyleLoad);
     map.on("error", onError);
+    map.on("click", onClick);
+    map.on("mousemove", onMouseMove);
     return () => {
       resize.disconnect();
       map.off("style.load", onStyleLoad);
       map.off("error", onError);
+      map.off("click", onClick);
+      map.off("mousemove", onMouseMove);
       flatRef.current?.dispose();
       flatRef.current = null;
       apiRef.current?.dispose();
@@ -359,7 +374,7 @@ export function LiveMapStage({ scene }: { scene: LiveMapScene }) {
     const current = loadedRef.current;
     if (!current || current.datasetId !== sceneRef.current.datasetId) return;
     const cfg = sceneConfig(sceneRef.current, current);
-    applyLook(api, cfg);
+    applyLook(api, cfg, current.dataset.kind);
     const isFlat = Boolean(overlay) && current.dataset.kind === "point";
     if (isFlat && overlay && current.dataset.kind === "point") {
       flat.show({

@@ -87,6 +87,7 @@ type FlagAuraUniforms = {
   uAdaptiveMinPixels: { value: number };
   uAdaptiveMaxPixels: { value: number };
   uCollisionAwareEnabled: { value: number };
+  uCrowdedMinPixels: { value: number };
 };
 
 const FLAG_AURA_ANIM_MODE: Record<FlagAuraAnimation, number> = {
@@ -165,6 +166,22 @@ export function flagAuraSourcesFromPoints(
   points: readonly VizPoint[],
 ): FlagAuraSource[] {
   return points.map((point) => ({ id: point.id, value: point.value }));
+}
+
+const FLAG_SEVERITY: Record<LookdevFlag, number> = {
+  positive: 1,
+  neutral: 2,
+  negative: 3,
+};
+
+/** 0 = no flag, 3 = most serious. */
+export function flagSeverity(
+  source: FlagAuraSource,
+  settings: FlagAuraSettings,
+  range: { min: number; max: number } | null,
+): number {
+  if (!isLookdevFlagCovered(source.id, settings.coverage ?? 1)) return 0;
+  return FLAG_SEVERITY[assignLookdevFlag(source, settings.assignMode, range)];
 }
 
 export function flagColorHex(
@@ -253,7 +270,7 @@ function weldConnectedHull(
   return welded;
 }
 
-function attachFlagAuraAttributes(
+export function attachFlagAuraAttributes(
   geometry: THREE.BufferGeometry,
   capacity: number,
 ): void {
@@ -326,6 +343,7 @@ type FlagBeaconUniforms = {
   uAdaptiveMinPixels: { value: number };
   uAdaptiveMaxPixels: { value: number };
   uCollisionAwareEnabled: { value: number };
+  uCrowdedMinPixels: { value: number };
 };
 
 export function createFlagBeaconMaterial(
@@ -348,6 +366,7 @@ export function createFlagBeaconMaterial(
     uAdaptiveMinPixels: { value: 8 },
     uAdaptiveMaxPixels: { value: 64 },
     uCollisionAwareEnabled: { value: 1 },
+    uCrowdedMinPixels: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
@@ -450,6 +469,7 @@ type FlagBeaconPoolUniforms = {
   uAdaptiveMinPixels: { value: number };
   uAdaptiveMaxPixels: { value: number };
   uCollisionAwareEnabled: { value: number };
+  uCrowdedMinPixels: { value: number };
 };
 
 export function createFlagBeaconPoolMaterial(
@@ -470,6 +490,7 @@ export function createFlagBeaconPoolMaterial(
     uAdaptiveMinPixels: { value: 8 },
     uAdaptiveMaxPixels: { value: 64 },
     uCollisionAwareEnabled: { value: 1 },
+    uCrowdedMinPixels: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
@@ -560,6 +581,7 @@ export function createFlagAuraMaterial(
     uAdaptiveMinPixels: { value: 8 },
     uAdaptiveMaxPixels: { value: 64 },
     uCollisionAwareEnabled: { value: 1 },
+    uCrowdedMinPixels: { value: 0 },
   };
   const material = new THREE.ShaderMaterial({
     uniforms: uniforms as unknown as Record<string, THREE.IUniform>,
@@ -650,6 +672,7 @@ export function setFlagAuraAdaptiveUniforms(
   uniforms.uAdaptiveMinPixels.value = state.minPixels;
   uniforms.uAdaptiveMaxPixels.value = state.maxPixels;
   uniforms.uCollisionAwareEnabled.value = state.collisionAware ? 1 : 0;
+  uniforms.uCrowdedMinPixels.value = state.crowdedMinPixels ?? 0;
 }
 
 export function createFlagAuraMesh(
@@ -695,7 +718,7 @@ export function writeFlagAura(
   const adaptiveCaps = geometry.getAttribute("adaptiveScaleCap");
   const phases = geometry.getAttribute("auraPhase");
   const colors = geometry.getAttribute("auraColor");
-  const range = flagValueRange(sources);
+  const range = settings.assignMode === "value" ? flagValueRange(sources) : null;
   const coverage = settings.coverage ?? 1;
 
   let slot = 0;
@@ -741,7 +764,7 @@ export function writePillarBottomLight(
     settings.enabled &&
     settings.animation === "pillar" &&
     settings.pillarBase !== false;
-  const range = flagValueRange(sources);
+  const range = settings.assignMode === "value" ? flagValueRange(sources) : null;
   const coverage = settings.coverage ?? 1;
   const count = Math.min(indices.length, mesh.count, colors.count);
   for (let slot = 0; slot < count; slot++) {

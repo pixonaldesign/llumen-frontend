@@ -15,6 +15,7 @@ import {
   sanitizeWaterGradient,
   DEFAULT_FLOOD,
 } from "./map3d/configIO";
+import { MARKER_MODELS } from "./map3d/modelCatalog";
 import type { FloodSimSource, PlaygroundConfig, PrimitiveType } from "./map3d/types";
 import type { Opt } from "./chartModel";
 import { heatmapConfigFromSettings } from "./heatmapSettings";
@@ -237,18 +238,38 @@ function flatMarkers(cfg: Cfg, colors: MapColors, size: number, categories: stri
   };
 }
 
+const VEHICLE_MODELS = new Set<PrimitiveType>([...MARKER_MODELS.vehicle, ...MARKER_MODELS.watercraft].map(({ id }) => id));
+
+/**
+ * Vehicles and watercraft draw at their real size and stay readable when zoomed out, where nearby ones share a
+ * number chip. Point Size scales how large they are out there; towers and plain shapes keep the metre scale.
+ */
+function vehicleZoom(base: PlaygroundConfig, primitive: PrimitiveType, growth: number): Partial<PlaygroundConfig> {
+  const isVehicle = VEHICLE_MODELS.has(primitive);
+  return {
+    proportionalModels: isVehicle,
+    clusterMarkers: isVehicle,
+    clusterRadiusPixels: base.clusterRadiusPixels * Math.max(1, growth),
+    modelMinPixels: base.modelMinPixels * growth,
+    modelMaxPixels: base.modelMaxPixels * growth,
+  };
+}
+
 function pointsScene(cfg: Cfg, data: LiveMapData): LiveMapScene {
   const base = LLUMEN_DEFAULT_CONFIG;
   const size = slider("points", cfg, "Marker appearance", "Point Size");
+  const growth = size / 1.2;
+  const primitive = markerPrimitive(cfg);
   const colors = mapColors(cfg, data, "speed_kmh", pointCategory(cfg));
   const config: PlaygroundConfig = {
     ...withColor(base, colors),
     datasetId: VEHICLES,
     pointVisual: "marker",
-    primitive: markerPrimitive(cfg),
+    primitive,
     pointScaleProfile: "local",
     valueProperty: "speed_kmh",
-    localBaseScale: base.localBaseScale * (size / 1.2),
+    localBaseScale: base.localBaseScale * growth,
+    ...vehicleZoom(base, primitive, growth),
     markerLod: markerLod("points", cfg, base),
   };
   if (text("points", cfg, "Marker Shape", "Marker type") === "3D") return { datasetId: VEHICLES, config };

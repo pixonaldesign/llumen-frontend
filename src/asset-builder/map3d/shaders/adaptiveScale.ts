@@ -23,11 +23,16 @@ float adaptiveScaleFactorFor( float sizeMeters ) {
 export const ADAPTIVE_POINT_COLLISION_DECLARATIONS = /* glsl */ `
 attribute float adaptiveScaleCap;
 uniform float uCollisionAwareEnabled;
+uniform float uCrowdedMinPixels;
 
 float collisionAwareAdaptiveScaleFactorFor( float sizeMeters ) {
   float factor = adaptiveScaleFactorFor( sizeMeters );
   if ( uCollisionAwareEnabled < 0.5 ) return factor;
-  return min( factor, max( adaptiveScaleCap, 1.0 ) );
+  // Crowded markers may overlap rather than shrink out of sight.
+  float crowded = uAdaptiveScaleEnabled < 0.5
+    ? 0.0
+    : uCrowdedMinPixels * uAdaptiveMetersPerPixel / max( sizeMeters, 0.000001 );
+  return min( factor, max( max( adaptiveScaleCap, 1.0 ), crowded ) );
 }
 `;
 

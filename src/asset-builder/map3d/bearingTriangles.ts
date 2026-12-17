@@ -1,9 +1,7 @@
 import * as THREE from "three";
 import type { PreparedMarkerInstance } from "./instancedMarkers";
 import {
-  adaptiveScaleFactor,
-  applyCollisionScaleCap,
-  collisionAwareEnabled,
+  markerScaleFactor,
   type AdaptiveZoomSettings,
 } from "./zoomScaling";
 
@@ -32,6 +30,7 @@ const BEARING_TICK_DESIGN_HEIGHT_PX = 24;
 const BEARING_TICK_LOCAL_HEIGHT =
   BEARING_TICK_TIP.z - BEARING_TICK_LEFT.z;
 const CORNER_SEGMENTS = 6;
+const MIN_TICK_METERS = 0.5;
 
 function sub(a: TickPoint, b: TickPoint): TickPoint {
   return { x: a.x - b.x, z: a.z - b.z };
@@ -225,17 +224,20 @@ export function writeBearingTriangles(
 
   for (let slot = 0; slot < count; slot++) {
     const item = prepared[indices[slot]!]!;
-    const factor = applyCollisionScaleCap(
-      adaptiveScaleFactor(
-        item.adaptiveSize,
-        zoom.metersPerPixel,
-        zoom,
-      ),
+    let factor = markerScaleFactor(
+      item.adaptiveSize,
+      zoom.metersPerPixel,
+      zoom,
       item.scaleCap,
-      collisionAwareEnabled(zoom),
     );
-    const sx = Math.max(item.sx * factor, 0.5);
-    const sz = Math.max(item.sz * factor, 0.5);
+    if (zoom.tickMaxPixels && item.adaptiveSize > 0) {
+      factor = Math.min(
+        factor,
+        (zoom.tickMaxPixels * zoom.metersPerPixel) / item.adaptiveSize,
+      );
+    }
+    const sx = Math.max(item.sx * factor, MIN_TICK_METERS);
+    const sz = Math.max(item.sz * factor, MIN_TICK_METERS);
     _dummy.position.set(item.x, item.y, item.z);
     _dummy.scale.set(sx, 1, sz);
     _dummy.rotation.set(0, item.yaw, 0);

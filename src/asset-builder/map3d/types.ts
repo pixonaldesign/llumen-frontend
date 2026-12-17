@@ -353,7 +353,7 @@ export type OilSpillSettings = {
   stemFadeEndZoom: number;
 };
 
-type DatasetKind = "point" | "area";
+export type DatasetKind = "point" | "area";
 type PointScaleProfile = "global" | "local";
 
 export type MaterialSide = "front" | "back" | "double";
@@ -671,6 +671,19 @@ export type PlaygroundConfig = {
   octahedronBevelEnabled: boolean;
   octahedronBevelSize: number;
   octahedronBevelSegments: number;
+  /**
+   * Draw GLB models at their real relative sizes. Off = every model shares the
+   * base scale, so a bicycle is as long as a ship.
+   */
+  proportionalModels: boolean;
+  /** Group models that would overlap into one with a number chip. */
+  clusterMarkers: boolean;
+  /** Screen distance below which models are grouped, in CSS pixels. */
+  clusterRadiusPixels: number;
+  /** Shared on-screen size of proportional models when zoomed out, in CSS pixels. */
+  modelMinPixels: number;
+  /** Largest on-screen size of a car-sized proportional model, in CSS pixels. */
+  modelMaxPixels: number;
   baseScale: number;
   heightScale: number;
   pointScaleProfile: PointScaleProfile;

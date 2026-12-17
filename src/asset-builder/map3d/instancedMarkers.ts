@@ -19,6 +19,7 @@ import {
   yawFromBearingDegrees,
 } from "./bearing";
 import { sampleFeatureOpacity } from "./featureOpacity";
+import { meanYaw, type MarkerClusterTree } from "./markerClusters";
 import {
   COLLISION_FOOTPRINT_PADDING_METERS,
   UNLIMITED_COLLISION_SCALE_CAP,
@@ -130,6 +131,9 @@ export type InstancedMarkersOptions = {
   opacityRandomMin: number;
   opacityRandomMax: number;
   frustumCulled: boolean;
+  /** Neighbor search radius for the collision cap. */
+  collisionSearchMeters?: number;
+  skipCollisionCaps?: boolean;
 };
 
 export type PreparedMarkerInstance = {
@@ -147,6 +151,8 @@ export type PreparedMarkerInstance = {
   adaptiveSize: number;
   scaleCap: number;
   bevelRadius: number;
+  /** Position on the colour ramp, when colouring by value. */
+  colorValue?: number;
 };
 
 export function disposeInstancedMesh(mesh: THREE.InstancedMesh | null): void {
@@ -221,6 +227,7 @@ export function prepareMarkerInstances(
       sz = s;
     }
 
+    let rampPosition = t;
     if (options.colorMode === "value") {
       let ct = t;
       if (options.colorProperty) {
@@ -233,6 +240,7 @@ export function prepareMarkerInstances(
               : NaN;
         if (Number.isFinite(n)) ct = (n - colorMin) / colorSpan;
       }
+      rampPosition = ct;
       lerpColor(ct, valueRamp);
     } else if (options.colorMode === "categorical" && options.colorProperty) {
       const raw = p.properties[options.colorProperty];
@@ -246,7 +254,7 @@ export function prepareMarkerInstances(
     const opacity =
       _alpha * sampleFeatureOpacity(i, options.opacityRandomMin, options.opacityRandomMax);
     if (opacity < 0.999) needsFeatureOpacityTransparency = true;
-
+    const colorValue = options.colorMode === "value" ? rampPosition : undefined;
     const bearing = bearingFromProperties(p.properties);
     prepared[i] = {
       x: _pos.x,
@@ -263,6 +271,7 @@ export function prepareMarkerInstances(
       adaptiveSize: sx,
       scaleCap: UNLIMITED_COLLISION_SCALE_CAP,
       bevelRadius: options.bevelSize * options.baseScale,
+      ...(colorValue === undefined ? {} : { colorValue }),
     };
   }
 
@@ -273,6 +282,8 @@ export function prepareMarkerInstances(
     material.needsUpdate = true;
   }
 
+  // Grouped markers never crowd each other, so they need no overlap cap.
+  if (options.skipCollisionCaps) return prepared;
   const unit = unitGroundHalfExtents(options.geometry);
   const footprints = prepared.map((item) => ({
     x: item.x,
@@ -281,11 +292,106 @@ export function prepareMarkerInstances(
     hx: Math.max(1e-4, unit.hx * item.sx + COLLISION_FOOTPRINT_PADDING_METERS),
     hz: Math.max(1e-4, unit.hz * item.sz + COLLISION_FOOTPRINT_PADDING_METERS),
   }));
-  const caps = collisionScaleCaps(footprints);
+  const caps = collisionScaleCaps(
+    footprints,
+    options.collisionSearchMeters,
+  );
   for (let i = 0; i < prepared.length; i++) {
     prepared[i]!.scaleCap = caps[i]!;
   }
   return prepared;
+}
+
+/**
+ * Instance records for every node of a cluster tree: the markers, then the
+ * groups. A group shows the mean value (or the most common category), the mean
+ * size, and its members' shared heading, or north when they disagree.
+ */
+export function prepareClusterInstances(
+  leaves: readonly PreparedMarkerInstance[],
+  tree: MarkerClusterTree,
+  colorMode: ColorMode,
+  colorRamp: string[],
+): PreparedMarkerInstance[] {
+  const nodes: PreparedMarkerInstance[] = leaves.map((leaf) => ({ ...leaf }));
+  const total = tree.x.length;
+  const sumCos = new Float64Array(total);
+  const sumSin = new Float64Array(total);
+  const sumSize = new Float64Array(total);
+  const sumHeight = new Float64Array(total);
+  const sumOpacity = new Float64Array(total);
+  const sumValue = new Float64Array(total);
+  const tallies = new Map<number, Map<string, { count: number; leaf: number }>>();
+  const ramp = colorMode === "value" ? buildRampColors(colorRamp) : [];
+  const colorKey = (leaf: PreparedMarkerInstance) =>
+    `${leaf.colorR}|${leaf.colorG}|${leaf.colorB}`;
+
+  for (let i = 0; i < leaves.length; i++) {
+    const leaf = leaves[i]!;
+    sumCos[i] = Math.cos(leaf.yaw);
+    sumSin[i] = Math.sin(leaf.yaw);
+    sumSize[i] = leaf.sx;
+    sumHeight[i] = leaf.sy;
+    sumOpacity[i] = leaf.opacity;
+    sumValue[i] = leaf.colorValue ?? 0;
+  }
+  // Groups are created after their members, so one forward pass is enough.
+  for (let node = leaves.length; node < total; node++) {
+    const members = tree.children.get(node) ?? [];
+    const tally = new Map<string, { count: number; leaf: number }>();
+    for (const member of members) {
+      sumCos[node]! += sumCos[member]!;
+      sumSin[node]! += sumSin[member]!;
+      sumSize[node]! += sumSize[member]!;
+      sumHeight[node]! += sumHeight[member]!;
+      sumOpacity[node]! += sumOpacity[member]!;
+      sumValue[node]! += sumValue[member]!;
+      if (colorMode !== "categorical") continue;
+      const entries =
+        member < leaves.length
+          ? [[colorKey(leaves[member]!), { count: 1, leaf: member }] as const]
+          : tallies.get(member)!;
+      for (const [key, entry] of entries) {
+        const known = tally.get(key);
+        if (known) known.count += entry.count;
+        else tally.set(key, { ...entry });
+      }
+    }
+    if (colorMode === "categorical") tallies.set(node, tally);
+
+    const count = tree.count[node]!;
+    const size = sumSize[node]! / count;
+    let colorLeaf = members[0]!;
+    while (colorLeaf >= leaves.length) colorLeaf = tree.children.get(colorLeaf)![0]!;
+    let best = 0;
+    for (const entry of tally.values()) {
+      if (entry.count > best) {
+        best = entry.count;
+        colorLeaf = entry.leaf;
+      }
+    }
+    const look = leaves[colorLeaf]!;
+    if (colorMode === "value") lerpColor(sumValue[node]! / count, ramp);
+    else _color.setRGB(look.colorR, look.colorG, look.colorB);
+    nodes.push({
+      x: tree.x[node]!,
+      y: 0,
+      z: tree.z[node]!,
+      sx: size,
+      sy: sumHeight[node]! / count,
+      sz: size,
+      yaw:
+        meanYaw(sumCos[node]!, sumSin[node]!, count) ?? yawFromBearingDegrees(0),
+      colorR: _color.r,
+      colorG: _color.g,
+      colorB: _color.b,
+      opacity: sumOpacity[node]! / count,
+      adaptiveSize: size,
+      scaleCap: UNLIMITED_COLLISION_SCALE_CAP,
+      bevelRadius: look.bevelRadius,
+    });
+  }
+  return nodes;
 }
 
 export function createInstancedMarkerMesh(

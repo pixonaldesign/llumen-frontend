@@ -87,6 +87,7 @@ type CasterUniforms = {
   uAdaptiveMinPixels: { value: number };
   uAdaptiveMaxPixels: { value: number };
   uCollisionAwareEnabled: { value: number };
+  uCrowdedMinPixels: { value: number };
 };
 
 type CasterUserData = {
@@ -105,6 +106,7 @@ function writeCasterUniforms(
   uniforms.uAdaptiveMinPixels.value = state.minPixels;
   uniforms.uAdaptiveMaxPixels.value = state.maxPixels;
   uniforms.uCollisionAwareEnabled.value = state.collisionAware === false ? 0 : 1;
+  uniforms.uCrowdedMinPixels.value = state.crowdedMinPixels ?? 0;
 }
 
 function setCasterMaterialOpacity(
@@ -135,6 +137,7 @@ function makeCasterMaterial(
     shader.uniforms.uAdaptiveMinPixels = { value: 8 };
     shader.uniforms.uAdaptiveMaxPixels = { value: 64 };
     shader.uniforms.uCollisionAwareEnabled = { value: 1 };
+    shader.uniforms.uCrowdedMinPixels = { value: 0 };
     shader.uniforms.uMaterialOpacity = { value: 1 };
     const uniforms: CasterUniforms = {
       uAdaptiveScaleEnabled: shader.uniforms
@@ -147,6 +150,8 @@ function makeCasterMaterial(
         .uAdaptiveMaxPixels as CasterUniforms["uAdaptiveMaxPixels"],
       uCollisionAwareEnabled: shader.uniforms
         .uCollisionAwareEnabled as CasterUniforms["uCollisionAwareEnabled"],
+      uCrowdedMinPixels: shader.uniforms
+        .uCrowdedMinPixels as CasterUniforms["uCrowdedMinPixels"],
     };
     const data = material.userData as CasterUserData;
     data.adaptiveUniforms = uniforms;

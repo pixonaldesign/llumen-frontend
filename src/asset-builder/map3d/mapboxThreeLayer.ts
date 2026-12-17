@@ -51,17 +51,30 @@ import {
   buildModelTransformMatrix,
   createSceneOrigin,
   lngLatToLocalMeters,
+  localMetersToLngLat,
   mapCameraToLocalMeters,
   type SceneOrigin,
 } from "./mercator";
 import {
   createInstancedMarkerMesh,
   disposeInstancedMesh,
+  prepareClusterInstances,
   prepareMarkerInstances,
   setInstancedFrustumCulled,
   writePreparedMarkers,
   type PreparedMarkerInstance,
 } from "./instancedMarkers";
+import {
+  buildMarkerClusters,
+  CLUSTER_MAX_ZOOM,
+  clusterExpansionZoom,
+  clusterLabel,
+  clusterLevelForZoom,
+  ClusterMotion,
+  clusterRadiusPixels,
+  type MarkerClusterTree,
+} from "./markerClusters";
+import { chipLook, ClusterChips, type ClusterChip } from "./clusterChips";
 import {
   createBearingTriangleMaterial,
   createBearingTriangleMesh,
@@ -76,6 +89,7 @@ import {
   partitionMarkerLod,
   renderedMarkerPixels,
   splitIndicesByGeometryLod,
+  type MarkerLodPartition,
 } from "./markerLod";
 import { centroidOfPoints } from "./geo/loadDataset";
 import { primitiveUsesWorldBevel } from "./primitives";
@@ -90,9 +104,8 @@ import {
 } from "./extrudedAreas";
 import { centroidOfAreas } from "./geo/loadDataset";
 import {
-  adaptiveScaleFactor,
-  applyCollisionScaleCap,
   makeAdaptiveZoomUniformState,
+  markerScaleFactor,
   metersPerPixelAtLatitude,
   type AdaptiveZoomSettings,
 } from "./zoomScaling";
@@ -113,6 +126,8 @@ import {
   flagAuraNeedsAnimation,
   flagAuraSourcesFromPoints,
   flagOutlineNeedsAnimation,
+  flagSeverity,
+  flagValueRange,
   isLookdevFlagCovered,
   setFlagAuraAdaptiveUniforms,
   setFlagAuraCameraPosition,
@@ -270,6 +285,10 @@ export type MarkerBuildParams = {
   bevelSegments: number;
   baseScale: number;
   heightScale: number;
+  /** Neighbor search radius for the collision cap. Default 4 km. */
+  collisionSearchMeters?: number;
+  /** Group markers closer than this on screen (CSS px). Unset = no grouping. */
+  clusterRadiusPixels?: number;
   colorMode: ColorMode;
   colorProperty: string | null;
   colorRamp: string[];
@@ -378,6 +397,7 @@ export type ThreeLayerApi = {
     full3d: number;
     lod2d: number;
     geometry?: number[];
+    groups?: number;
   };
   getContactShadowStats: () => ContactShadowStats;
   getFlagAuraBloomStats: () => FlagAuraBloomStats;
@@ -388,6 +408,11 @@ export type ThreeLayerApi = {
   getDustStormFrame: () => number;
   getDustStormLabel: () => string;
   pickBeacon: (cssX: number, cssY: number) => { lng: number; lat: number } | null;
+  /** Number chip under the cursor, and the zoom that opens its group. */
+  pickCluster: (
+    cssX: number,
+    cssY: number,
+  ) => { lng: number; lat: number; zoom: number } | null;
   dispose: () => void;
 };
 
@@ -446,6 +471,24 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
   let markerFlagSources: FlagAuraSource[] = [];
   let markerLngLats: Array<{ lng: number; lat: number }> = [];
   let beaconPickTargets: BeaconPickTarget[] = [];
+  /** Present while markers are grouped; `preparedMarkers` then holds its nodes. */
+  let clusters: {
+    leaves: PreparedMarkerInstance[];
+    leafSources: FlagAuraSource[];
+    leafLngLats: Array<{ lng: number; lat: number }>;
+    radiusPixels: number;
+    colorMode: ColorMode;
+    colorRamp: string[];
+    tree: MarkerClusterTree;
+    motion: ClusterMotion;
+  } | null = null;
+  let clustersStale = false;
+  let clusterChips: ClusterChips | null = null;
+  let shownChips: ClusterChip[] = [];
+  const reducedMotion =
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
   const _pickClip = new THREE.Vector4();
   let flagAuraSettings: FlagAuraSettings = { ...DEFAULT_FLAG_AURA };
   let markerLodSettings: MarkerLodSettings = { ...DEFAULT_MARKER_LOD };
@@ -454,6 +497,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     full3d: number;
     lod2d: number;
     geometry?: number[];
+    groups?: number;
   } = { full3d: 0, lod2d: 0 };
   let areas: THREE.Mesh | null = null;
   let waterGradients: THREE.InstancedMesh | null = null;
@@ -615,6 +659,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       state.minPixels,
       state.maxPixels,
       state.collisionAware ? 1 : 0,
+      state.crowdedMinPixels ?? 0,
     ].join(":");
     if (!force && key === lastAdaptiveKey) return;
     lastAdaptiveKey = key;
@@ -623,6 +668,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     setFlagAuraAdaptiveUniforms(flagAuraMaterial, state);
     setFlagAuraAdaptiveUniforms(flagBeaconMaterial, state);
     setFlagAuraAdaptiveUniforms(flagBeaconPoolMaterial, state);
+    if (clusterChips) setFlagAuraAdaptiveUniforms(clusterChips.material, state);
     setFlagAuraAdaptiveUniforms(markerMaskMaterial, state);
     setAreaMaskAdaptiveUniforms(areaMaskMaterial, state);
     contactShadows.setAdaptiveZoomState(state);
@@ -1375,6 +1421,17 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       } else if (flagAura && flagAuraSettings.bloomEnabled) {
         flagAuraBloom.composite(renderer);
       }
+      if (clusterChips && clusterChips.count > 0) {
+        const canvas = map.getCanvas();
+        clusterChips.setScreen(
+          canvas.clientWidth,
+          canvas.clientHeight,
+          markerObjectTop(),
+        );
+        renderer.resetState();
+        renderer.autoClear = false;
+        renderer.render(clusterChips.scene, camera);
+      }
       renderer.resetState();
       fps.tick();
       if (
@@ -1382,6 +1439,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         oilBlob !== null ||
         dustField !== null ||
         floodGrid !== null ||
+        clusters?.motion.running ||
         (!outlineOn && flagAura && flagAuraNeedsAnimation(flagAuraSettings)) ||
         (outlineOn && flagOutlineNeedsAnimation(flagAuraSettings))
       ) {
@@ -1427,6 +1485,8 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       discMaskMaterial.dispose();
       material.dispose();
       contactShadows.dispose();
+      clusterChips?.dispose();
+      clusterChips = null;
       flagAuraBloom.dispose();
       flagOutline.dispose();
       envMap?.dispose();
@@ -1501,14 +1561,11 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     let best: { lng: number; lat: number } | null = null;
     let bestScore = Infinity;
     for (const target of beaconPickTargets) {
-      const factor = applyCollisionScaleCap(
-        adaptiveScaleFactor(
-          target.adaptiveSize,
-          zoomState.metersPerPixel,
-          adaptiveZoomSettings,
-        ),
+      const factor = markerScaleFactor(
+        target.adaptiveSize,
+        zoomState.metersPerPixel,
+        adaptiveZoomSettings,
         target.scaleCap,
-        zoomState.collisionAware,
       );
       const anchorY = beaconAnchorY(target.y, target.sy, objectTop, factor);
       _pickClip.set(target.x, anchorY, target.z, 1);
@@ -1673,12 +1730,232 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     markerFlagSources = [];
     markerLngLats = [];
     beaconPickTargets = [];
+    clusters = null;
+    clustersStale = false;
+    shownChips = [];
+    clusterChips?.clear();
     lastLodKey = "";
     lodStats = { full3d: 0, lod2d: 0 };
   }
 
+  function markerObjectTop(): number {
+    const geometry = markers?.geometry;
+    if (!geometry) return 1;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    return Math.max(geometry.boundingBox?.max.y ?? 1, 0.05);
+  }
+
+  /** (Re)group the markers for the current size settings. */
+  function buildClusters(
+    source: Pick<
+      NonNullable<typeof clusters>,
+      | "leaves"
+      | "leafSources"
+      | "leafLngLats"
+      | "radiusPixels"
+      | "colorMode"
+      | "colorRamp"
+    >,
+  ) {
+    const { leaves } = source;
+    const meanSize =
+      leaves.reduce((sum, leaf) => sum + leaf.adaptiveSize, 0) /
+      Math.max(1, leaves.length);
+    const tree = buildMarkerClusters(leaves, (zoom) => {
+      const metersPerPixel = metersPerPixelAtLatitude(zoom, origin.lat);
+      const pixels = renderedMarkerPixels(
+        meanSize,
+        metersPerPixel,
+        adaptiveZoomSettings,
+      );
+      return clusterRadiusPixels(pixels, source.radiusPixels) * metersPerPixel;
+    });
+    const nodes = prepareClusterInstances(
+      leaves,
+      tree,
+      source.colorMode,
+      source.colorRamp,
+    );
+    const motion = new ClusterMotion(
+      tree,
+      nodes,
+      nodes.map((node) => node.yaw),
+      clusterLevelForZoom(map.getZoom()),
+    );
+    preparedMarkers = nodes;
+    clusters = { ...source, tree, motion };
+    clustersStale = false;
+    markerLngLats = nodes.map((node, i) =>
+      i < leaves.length ? source.leafLngLats[i]! : localMetersToLngLat(origin, node.x, node.z),
+    );
+    assignClusterFlags();
+    if (!clusterChips) {
+      clusterChips = new ClusterChips(chipLook(map.getContainer()), () => {
+        lastLodKey = "";
+        map.triggerRepaint();
+      });
+      lastAdaptiveKey = "";
+    }
+  }
+
+  /** A group carries the flag of its most serious member. */
+  function assignClusterFlags() {
+    if (!clusters) return;
+    const { tree, leafSources } = clusters;
+    const range =
+      flagAuraSettings.assignMode === "value" ? flagValueRange(leafSources) : null;
+    const severity = leafSources.map((source) =>
+      flagSeverity(source, flagAuraSettings, range),
+    );
+    const sources = leafSources.slice();
+    for (let node = tree.leafCount; node < tree.x.length; node++) {
+      let worst = tree.children.get(node)![0]!;
+      for (const member of tree.children.get(node)!) {
+        if (severity[member]! > severity[worst]!) worst = member;
+      }
+      sources.push(sources[worst]!);
+      severity.push(severity[worst]!);
+    }
+    markerFlagSources = sources;
+  }
+
+  function applyClusterPartition(force: boolean) {
+    if (!clusters) return;
+    if (clustersStale) {
+      buildClusters(clusters);
+      syncAdaptiveZoom(true);
+      force = true;
+    }
+    const { tree, motion } = clusters;
+    const now = performance.now();
+    const zoomState = makeAdaptiveZoomUniformState(
+      map.getZoom(),
+      origin.lat,
+      adaptiveZoomSettings,
+    );
+    const mpp = zoomState.metersPerPixel;
+    // Ground rectangle on screen, padded so nothing pops in at the edges.
+    const sample = preparedMarkers[0]!;
+    const pad =
+      (120 + renderedMarkerPixels(sample.adaptiveSize, mpp, adaptiveZoomSettings)) * mpp;
+    const bounds = map.getBounds();
+    let minX = -Infinity;
+    let maxX = Infinity;
+    let minZ = -Infinity;
+    let maxZ = Infinity;
+    if (bounds) {
+      const sw = lngLatToLocalMeters(origin, bounds.getWest(), bounds.getSouth(), 0, _lodCenter);
+      minX = sw.x - pad;
+      maxZ = sw.z + pad;
+      const ne = lngLatToLocalMeters(origin, bounds.getEast(), bounds.getNorth(), 0, _lodCenter);
+      maxX = ne.x + pad;
+      minZ = ne.z - pad;
+    }
+    const inView = (x: number, z: number) =>
+      x >= minX && x <= maxX && z >= minZ && z <= maxZ;
+
+    motion.setTarget(
+      clusterLevelForZoom(map.getZoom(), motion.targetLevel),
+      now,
+      inView,
+      !reducedMotion?.matches,
+    );
+    const moved = motion.step(now);
+    const cell = mpp * 48;
+    const key = [
+      motion.level,
+      Math.round(minX / cell),
+      Math.round(maxX / cell),
+      Math.round(minZ / cell),
+      Math.round(maxZ / cell),
+      Math.round(Math.log2(mpp) * 8),
+      Math.round(map.getBearing() / 10),
+    ].join(":");
+    if (!force && !moved && key === lastLodKey) return;
+    lastLodKey = key;
+
+    let full3d = tree.levels[motion.level]!.filter((id) =>
+      inView(preparedMarkers[id]!.x, preparedMarkers[id]!.z),
+    );
+    let lod2d: number[] = [];
+    const limit = Math.max(1, markerLodSettings.maxFull3d);
+    if (full3d.length > limit) {
+      const centerX = (minX + maxX) / 2;
+      const centerZ = (minZ + maxZ) / 2;
+      const distance = (id: number) =>
+        (preparedMarkers[id]!.x - centerX) ** 2 +
+        (preparedMarkers[id]!.z - centerZ) ** 2;
+      full3d.sort((a, b) => distance(a) - distance(b));
+      lod2d = full3d.slice(limit);
+      full3d = full3d.slice(0, limit);
+    }
+    // Far to near along the view, so nearer chips cover farther ones.
+    const bearing = (map.getBearing() * Math.PI) / 180;
+    const depth = (id: number) =>
+      preparedMarkers[id]!.x * Math.sin(bearing) -
+      preparedMarkers[id]!.z * Math.cos(bearing);
+    shownChips = full3d
+      .filter((id) => tree.count[id]! > 1)
+      .sort((a, b) => depth(b) - depth(a))
+      .map((node) => ({
+        node,
+        label: clusterLabel(tree.count[node]!),
+        alpha: motion.chipAlpha(node),
+      }));
+    clusterChips?.write(shownChips, preparedMarkers);
+    writeMarkerPartition({ full3d, lod2d }, zoomState);
+    lodStats.groups = shownChips.length;
+    contactShadows.markDirty();
+  }
+
+  function pickCluster(
+    cssX: number,
+    cssY: number,
+  ): { lng: number; lat: number; zoom: number } | null {
+    if (!clusters || !clusterChips) return null;
+    const canvas = map.getCanvas();
+    const metersPerPixel = metersPerPixelAtLatitude(map.getZoom(), origin.lat);
+    const objectTop = markerObjectTop();
+    // Nearest chips are last and drawn on top.
+    for (let i = shownChips.length - 1; i >= 0; i--) {
+      const chip = shownChips[i]!;
+      const item = preparedMarkers[chip.node]!;
+      const factor = markerScaleFactor(
+        item.adaptiveSize,
+        metersPerPixel,
+        adaptiveZoomSettings,
+        item.scaleCap,
+      );
+      _pickClip.set(item.x, item.sy * objectTop * factor, item.z, 1);
+      _pickClip.applyMatrix4(camera.projectionMatrix);
+      const screen = projectSceneToCss(
+        _pickClip.x,
+        _pickClip.y,
+        _pickClip.w,
+        canvas.clientWidth || 1,
+        canvas.clientHeight || 1,
+      );
+      if (!screen || !clusterChips.hit(chip.label, cssX, cssY, screen.x, screen.y)) {
+        continue;
+      }
+      const coord = markerLngLats[chip.node]!;
+      return {
+        ...coord,
+        zoom: Math.max(
+          map.getZoom(),
+          clusterExpansionZoom(clusters.tree, chip.node) ?? CLUSTER_MAX_ZOOM,
+        ),
+      };
+    }
+    return null;
+  }
+
   function applyMarkerLodPartition(force = false) {
     if (!markers || preparedMarkers.length === 0) return;
+    if (clusters) {
+      applyClusterPartition(force);
+      return;
+    }
     const center = map.getCenter();
     lngLatToLocalMeters(origin, center.lng, center.lat, 0, _lodCenter);
     const zoomState = makeAdaptiveZoomUniformState(
@@ -1712,6 +1989,14 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       markerLodSettings,
       radiusMeters,
     );
+    writeMarkerPartition(part, zoomState);
+  }
+
+  /** Fill the instance buffers: 3D models by detail level, the rest as ticks. */
+  function writeMarkerPartition(
+    part: MarkerLodPartition,
+    zoomState: ReturnType<typeof makeAdaptiveZoomUniformState>,
+  ) {
     const levels =
       markerLodMeshes.length === 0
         ? [part.full3d]
@@ -1818,6 +2103,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         material,
         baseScale: params.baseScale,
         heightScale: params.heightScale,
+        collisionSearchMeters: params.collisionSearchMeters,
         colorMode: params.colorMode,
         colorProperty: params.colorProperty,
         colorRamp: params.colorRamp,
@@ -1826,11 +2112,13 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         opacityRandomMax: params.opacityRandomMax,
         frustumCulled: frustumCulled && !adaptiveZoomSettings.enabled,
       };
+      const grouped = params.clusterRadiusPixels !== undefined;
       const prepared = prepareMarkerInstances({
         ...markerOptions,
         geometry: geometries?.[0],
+        skipCollisionCaps: grouped,
       });
-      const cap = markerLodSettings.enabled
+      const cap = markerLodSettings.enabled || grouped
         ? Math.min(markerLodSettings.maxFull3d, prepared.length)
         : prepared.length;
       const geometryList = geometries?.length ? geometries : [undefined];
@@ -1843,7 +2131,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
         if (mesh) nextMeshes.push(mesh);
       }
       const next = nextMeshes[0] ?? null;
-      const ticks = markerLodSettings.enabled
+      const ticks = markerLodSettings.enabled || grouped
         ? createBearingTriangleMesh(
             createBearingTriangleMaterial(`#${material.color.getHexString()}`),
             prepared.length,
@@ -1868,6 +2156,16 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       markerLodMeshes = nextMeshes.slice(1);
       markerTicks = ticks;
       instanceCount = prepared.length;
+      if (params.clusterRadiusPixels !== undefined) {
+        buildClusters({
+          leaves: prepared,
+          leafSources: markerFlagSources,
+          leafLngLats: markerLngLats,
+          radiusPixels: params.clusterRadiusPixels,
+          colorMode: params.colorMode,
+          colorRamp: params.colorRamp,
+        });
+      }
       for (const mesh of nextMeshes) scene.add(mesh);
       if (markerTicks) scene.add(markerTicks);
       lastAdaptiveKey = "";
@@ -2099,6 +2397,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     applyFlagAuraSettings(flagAuraMaterial, settings);
     syncPillarBottomLight();
     refreshFlagAttributes();
+    assignClusterFlags();
     lastLodKey = "";
     applyMarkerLodPartition(true);
     map.triggerRepaint();
@@ -2168,6 +2467,13 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
   }
 
   function applyZoomScaling(settings: AdaptiveZoomSettings) {
+    // Which markers overlap depends on how large they are drawn.
+    if (
+      clusters &&
+      JSON.stringify(settings) !== JSON.stringify(adaptiveZoomSettings)
+    ) {
+      clustersStale = true;
+    }
     adaptiveZoomSettings = { ...settings };
     lastAdaptiveKey = "";
     lastLodKey = "";
@@ -2547,6 +2853,7 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
     getDustStormLabel: () =>
       dustField ? dustTimestampLabel(dustField, dustFrame) : "",
     pickBeacon,
+    pickCluster,
     dispose: () => {
       markersGeneration += 1;
       detachMaskListeners();
@@ -2590,6 +2897,8 @@ export function createMapboxThreeLayer(map: MapboxMap): ThreeLayerApi {
       discMaskMaterial.dispose();
       material.dispose();
       contactShadows.dispose();
+      clusterChips?.dispose();
+      clusterChips = null;
       flagAuraBloom.dispose();
       flagOutline.dispose();
       envMap?.dispose();

@@ -50,6 +50,20 @@ function mercatorToLocalMeters(
   return target.set(dx, dz, dy);
 }
 
+/** Inverse of `lngLatToLocalMeters` on the ground plane. */
+export function localMetersToLngLat(
+  origin: SceneOrigin,
+  x: number,
+  z: number,
+): { lng: number; lat: number } {
+  const { lng, lat } = new mapboxgl.MercatorCoordinate(
+    origin.mercator.x + x * origin.meterScale,
+    origin.mercator.y + z * origin.meterScale,
+    0,
+  ).toLngLat();
+  return { lng, lat };
+}
+
 /**
  * Mapbox camera position in the Three scene's local meters.
  * Needed for view-dependent shading (fresnel rim) because the custom layer
